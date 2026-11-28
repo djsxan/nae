@@ -919,18 +919,18 @@ function flameStats(p) {
   const sig = x => 1 / (1 + Math.exp(-(x - 15) / 5)), k = Math.min(1.15, Math.max(0, (sig(L) - sig(1)) / (sig(30) - sig(1))));
   return { R: 2.5 + 3.5 * k, F: 1 + 5 * k, k };
 }
-function flameStop(p, why) { if (!p.flame) return; p.flame = null; near(p.x, p.y, { t: 'flamefx', id: p.id, on: 0 }); if (why) tell(p, why); }
+function flameStopSrv(p, why) {   /* servidor; o magic.js tem o flameStop do cliente, que substituía este */ if (!p.flame) return; p.flame = null; near(p.x, p.y, { t: 'flamefx', id: p.id, on: 0 }); if (why) tell(p, why); }
 function flameMsg(p, m) {
-  if (p.cls !== 'mage' || p.downed || p.carriedBy || p.bound || p.bath) { flameStop(p); return; }
-  if (!m.on) { flameStop(p); return; }
+  if (p.cls !== 'mage' || p.downed || p.carriedBy || p.bound || p.bath) { flameStopSrv(p); return; }
+  if (!m.on) { flameStopSrv(p); return; }
   const now = now_(); if (!p.flame) { if ((p.mp || 0) < 2) { tell(p, 'Mana insuficiente.'); return; } p.flame = { t0: now, tick: now, hit: now - 300, fx: 0 }; useGain(p, 'el_fire', 1); anim('p', p, 'castup', p.x, p.y, { s: 'Chamas!' }); }
   p.flame.a = +m.a || 0; p.flame.last = now; p.dir = dirFromVecS(Math.cos(p.flame.a), Math.sin(p.flame.a));
 }
 function flameTick(now) {
   for (const p of Object.values(S.players)) { const F = p.flame; if (!F) continue;
-    if (p.downed || p.cls !== 'mage' || now - (F.last || 0) > 700) { flameStop(p); continue; }
+    if (p.downed || p.cls !== 'mage' || now - (F.last || 0) > 700) { flameStopSrv(p); continue; }
     const dt = (now - F.tick) / 1000; if (dt < 0.1) continue; F.tick = now;
-    p.mp -= 6 * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStop(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
+    p.mp -= 6 * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStopSrv(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
     const st = flameStats(p), ca = Math.cos(F.a), sa = Math.sin(F.a);
     if (now - F.fx > 260) { F.fx = now; near(p.x, p.y, { t: 'flamefx', id: p.id, on: 1, a: +F.a.toFixed(3), r: +st.R.toFixed(2), fs: Math.round(elemStrength(p, 'fire')) }); }   /* força do Fogo: a cor passa do azul ao verde e ao roxo */
     if (now - F.hit >= 450) { F.hit = now; if (typeof entFlameHit === 'function') entFlameHit(p, F, st, now);
@@ -1224,14 +1224,14 @@ function pplTarget(p, now) {   /* o alvo clicado, ou quem atacou nos últimos 10
   return null; }
 function autoMsg(p, m) {
   if (p.cls !== 'archer' && p.cls !== 'mage') return;
-  if (!m.on) { if (p.autoAtk) { p.autoAtk = 0; if (p.flame && p.flame.auto) flameStop(p); Net.toOne(p.id, { t: 'autoatk', on: 0 }); tell(p, 'Ataque automático desligado.'); } return; }
+  if (!m.on) { if (p.autoAtk) { p.autoAtk = 0; if (p.flame && p.flame.auto) flameStopSrv(p); Net.toOne(p.id, { t: 'autoatk', on: 0 }); tell(p, 'Ataque automático desligado.'); } return; }
   if (p.cls === 'archer' && p.sheathed) { tell(p, 'Saque o arco primeiro (G).'); Net.toOne(p.id, { t: 'autoatk', on: 0 }); return; }
   if (Array.isArray(m.slots)) p.autoSlots = m.slots.slice(0, 5).map(s => s && s.c != null ? { c: s.c | 0 } : { b: s.b | 0, n: s.n | 0 }); if (p.autoAtk) return;   /* só atualizou as teclas */
   p.autoAtk = 1; Net.toOne(p.id, { t: 'autoatk', on: 1 }); tell(p, 'Ataque automático ligado: ' + (p.cls === 'archer' ? 'flechas em todo monstro à vista' : 'usa tudo o que está nas suas teclas (ataques, defesas e curas quando fizerem falta) e as Chamas no intervalo; sem mana, espera e volta') + '. R desliga.');
 }
 function autoTick(now) {
   for (const p of Object.values(S.players)) { if (!p.autoAtk) continue;
-    if (p.downed || p.cls === 'knight' || (p.cls === 'archer' && p.sheathed)) { p.autoAtk = 0; if (p.flame && p.flame.auto) flameStop(p); Net.toOne(p.id, { t: 'autoatk', on: 0 }); continue; }
+    if (p.downed || p.cls === 'knight' || (p.cls === 'archer' && p.sheathed)) { p.autoAtk = 0; if (p.flame && p.flame.auto) flameStopSrv(p); Net.toOne(p.id, { t: 'autoatk', on: 0 }); continue; }
     if (p.cls === 'mage') { autoMage(p, now); continue; }   /* mago: rotação das magias dos botões */
     if (p.duel || p.bath || p.sleep != null || p.carrying || p.lifted || p.grabbed || p.bound || p.atk || p.casting || p.flame || p.train || now < (p.nextAtk || 0) || inSafe(p.x, p.y)) continue;
     if (p.cls === 'mage' && (p.mp || 0) < 2) { if (now > (p._autoMpT || 0)) { p._autoMpT = now + 8000; tell(p, 'Sem mana para o ataque automático: ele volta quando a mana encher.'); } continue; }
@@ -1264,7 +1264,7 @@ function meditMsg(p, m) {
   if (p.cls !== 'mage') return; const el = MEDIT_EL[m.el] ? m.el : 'fire';
   if (p.downed || p.bath || p.carrying || p.lifted || p.bound || p.train || p.duel || p.sleep != null) return;
   const dg = meditDanger(p); if (dg) { tell(p, 'Não dá para meditar com perigo por perto (' + ((MON[dg.type] || {}).name || 'inimigo') + ').'); return; }
-  if (p.flame) flameStop(p); if (p.autoAtk) { p.autoAtk = 0; Net.toOne(p.id, { t: 'autoatk', on: 0 }); } p.sit = null;
+  if (p.flame) flameStopSrv(p); if (p.autoAtk) { p.autoAtk = 0; Net.toOne(p.id, { t: 'autoatk', on: 0 }); } p.sit = null;
   const now = now_(), bo = meditBoost(p, el); p.medit = { el, t0: now, tick: now, x: p.x, y: p.y, gain: 0, bo };
   near(p.x, p.y, { t: 'medit', id: p.id, on: 1, el });
   tell(p, 'Você medita sobre ' + (el === 'water' || el === 'earth' || el === 'holy' ? 'a ' : 'o ') + MEDIT_EL[el].n + '.' + (bo ? ' Este lugar ajuda: rende mais.' : ' Rende mais ' + MEDIT_EL[el].near + '.') + ' Ande para parar.');
@@ -1326,14 +1326,14 @@ function autoMageKeys(p, now) {
   const list = p.autoSlots.map(s => { if (s.c != null) { const C = MAGE_COMBOS[s.c]; return C && { id: C.id, c: s.c, mp: C.mp, key: 'c' + s.c, ok: treeHas(p, C.id) && elemStrength(p, C.a) >= COMBO_NEED && elemStrength(p, C.b) >= COMBO_NEED }; }
     const br = TREE.mage[s.b], nd = br && br.nodes[s.n]; return nd && nd.evo ? { id: nd.id, b: s.b, n: s.n, mp: nd.mp, key: s.b + 20 + s.n * 10, ok: elemStrength(p, br.el) >= nd.need } : null; }).filter(Boolean).sort((a, b) => PRI(a.id) - PRI(b.id));
   p.tcd = p.tcd || {};
-  for (const s of list) { if (!s.ok || now < (p.tcd[s.key] || 0) || (p.mp || 0) < s.mp) continue; const m = want(s.id); if (!m) continue; if (p.flame) flameStop(p); const mp0 = p.mp;
+  for (const s of list) { if (!s.ok || now < (p.tcd[s.key] || 0) || (p.mp || 0) < s.mp) continue; const m = want(s.id); if (!m) continue; if (p.flame) flameStopSrv(p); const mp0 = p.mp;
     if (s.c != null) comboSkill(p, Object.assign({ c: s.c }, m)); else treeSkill(p, s.b, Object.assign({ n: s.n }, m)); if (p.mp < mp0 || (p.tcd[s.key] || 0) > now) return true; }
   return false; }
 function autoMage(p, now) {
-  if (p.duel || p.bath || p.sleep != null || p.carrying || p.lifted || p.grabbed || p.bound || p.casting || p.train || p.medit || inSafe(p.x, p.y)) { if (p.flame && p.flame.auto) flameStop(p); return; }
+  if (p.duel || p.bath || p.sleep != null || p.carrying || p.lifted || p.grabbed || p.bound || p.casting || p.train || p.medit || inSafe(p.x, p.y)) { if (p.flame && p.flame.auto) flameStopSrv(p); return; }
   if (p.autoSlots && p.autoSlots.length && now >= (p._autoCast || 0) && now >= (p.stunUntil || 0) && now >= (p.knockUntil || 0)) { if (autoMageKeys(p, now)) { p._autoCast = now + 900; return; } }
   const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5 && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id);
-  const cast = (id, msg) => { if (p.flame) flameStop(p); useSkill(p, idx(id), msg || {}); };
+  const cast = (id, msg) => { if (p.flame) flameStopSrv(p); useSkill(p, idx(id), msg || {}); };
   const close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
   if (close && ready(idx('windstep')) && now > (p._autoWs || 0)) { p._autoWs = now + 3500; cast('windstep', { a: Math.atan2(p.y - close.y, p.x - close.x) }); return; }   /* um monstro encostou: recua com o vento */
   if (p.hp < p.maxHp * 0.55 && ready(idx('faith'))) { cast('faith'); return; }   /* vida baixa: cura */
@@ -1342,7 +1342,7 @@ function autoMage(p, now) {
   if (p.pplAuto) { const T = pplTarget(p, now), st0 = flameStats(p); if (T && dist(p.x, p.y, T.q.x, T.q.y) <= st0.R + 0.3 && (p.mp || 0) >= 2) { const a = Math.atan2(T.q.y - p.y, T.q.x - p.x); if (!p.flame) { flameMsg(p, { on: 1, a }); if (p.flame) p.flame.auto = 1; } else { p.flame.a = a; p.flame.last = now; p.dir = dirFromVecS(Math.cos(a), Math.sin(a)); } return; } }
   const st = flameStats(p), mons = Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= st.R + ((MON[o.type] || {}).rad || 0) + 0.3);
   if (p._autoLow && (p.mp || 0) >= (p.maxMp || 50) * 0.35) p._autoLow = 0;
-  if (!mons.length || p._autoLow || (p.mp || 0) < 2) { if (p.flame && p.flame.auto) flameStop(p); if ((p.mp || 0) < 2 && !p._autoLow) { p._autoLow = 1; if (mons.length) tell(p, 'Sem mana: o ataque automático espera a mana voltar.'); } return; }
+  if (!mons.length || p._autoLow || (p.mp || 0) < 2) { if (p.flame && p.flame.auto) flameStopSrv(p); if ((p.mp || 0) < 2 && !p._autoLow) { p._autoLow = 1; if (mons.length) tell(p, 'Sem mana: o ataque automático espera a mana voltar.'); } return; }
   let best = 0, bc = -1, bd = 1e9; for (const o of mons) { const a0 = Math.atan2(o.y - p.y, o.x - p.x), ca = Math.cos(a0), sa = Math.sin(a0); let c = 0; for (const q of mons) { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; if (al > 0.2 && Math.abs(-dx * sa + dy * ca) <= 0.35 + al * 0.18) c++; } const d = dist(p.x, p.y, o.x, o.y); if (c > bc || (c === bc && d < bd)) { bc = c; bd = d; best = a0; } }   /* o ângulo do jato que pega mais monstros */
   if (!p.flame) { flameMsg(p, { on: 1, a: best }); if (p.flame) p.flame.auto = 1; } else { p.flame.a = best; p.flame.last = now; p.dir = dirFromVecS(Math.cos(best), Math.sin(best)); }
 }
