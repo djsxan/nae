@@ -43,7 +43,8 @@ J.run(`(function () {
   if (bd) { const deita = (p, id) => { p.sit = null; p.x = bd.x; p.y = bd.y; p.fl = 0; hostOnClient(id, { t: 'sleep', on: 1, b: bi }); };
     const aoLado = () => { hostOnClient('P2', { t: 'sleep', on: 0 }); B.sleep = null; B.sit = null; B.fl = 0; B.x = bd.x + 0.8; B.y = bd.y; };
     for (const k of ['bHold', 'bKiss', 'bBelly', 'bLap', 'bLapK', 'bLapMe', 'bLapMeK', 'bTop', 'bTopMe']) { deita(A, 'HOST'); aoLado(); step(3); gesto(k); }
-    deita(A, 'HOST'); deita(B, 'P2'); step(3); gesto('bHold'); out[out.length - 1] = out[out.length - 1].replace('  bHold |', '  bHold com os dois já deitados |');
+    out.push('== os dois já deitados na mesma cama');
+    for (const k of ['bHold', 'bKiss', 'bBelly', 'bLap', 'bLapK', 'bLapMe', 'bLapMeK', 'bTop', 'bTopMe']) { deita(A, 'HOST'); deita(B, 'P2'); step(3); gesto(k); }
     for (const [p, id] of [[A, 'HOST'], [B, 'P2']]) { hostOnClient(id, { t: 'sleep', on: 0 }); p.sleep = null; } }
   /* com NPC: companhia da Casa de Veludo, à noite */
   out.push('== com NPC (companhia do Veludo)'); H = 22; step(100); for (let i = 0; i < 12 && vlClosed(); i++) { setT(getT() + ESTATE_DAY_MS); step(20); }

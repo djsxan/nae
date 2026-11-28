@@ -37,7 +37,7 @@ function affCanQ(p, q, c, npc) { const d = dist(p.x, p.y, q.x, q.y); if ((p.fl |
   if (npc) return ['stand', 'seat', 'bed', 'vtub'].includes(c) && d <= AFX.reach + (c === 'bed' ? 0.3 : 0);
   if (c === 'seat') return q.sit ? d <= AF2.seatR : (q.sleep == null && !affB(q) && d <= AFX.reach);
   if (c === 'water' || c === 'edge') return !!affB(q) && !!affB(p) && affB(q).bi === affB(p).bi && (affB(q).mode === 'edge') === (c === 'edge') && d <= 2.6;
-  if (c === 'bed') return q.sleep == null && !affB(q) && d <= AF2.bedR;
+  if (c === 'bed') return (q.sleep == null || q.sleep === p.sleep) && !affB(q) && d <= AF2.bedR;   /* de pé ao lado, ou já deitado na mesma cama */
   if (c === 'vtub') return !affB(q) && q.sleep == null && d <= AFX.reach;
   return !affB(q) && q.sleep == null && d <= AFX.reach; }
 /* lugar livre vizinho do assento de quem pede */
