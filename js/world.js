@@ -386,7 +386,7 @@ function interiorLayoutBase(b, fl = 0) {
     const tw = o.w || 1, th = o.h || 1;
     if (!o.force) for (let a = 0; a < tw; a++) for (let c = 0; c < th; c++) if (!can(i + a, j + c)) return false;
     for (let a = 0; a < tw; a++) for (let c = 0; c < th; c++) taken.add(key(i + a, j + c));
-    F.push({ t, i, j, w: tw, h: th, block: o.block !== false, seat: o.seat, v: o.v || 0, cab: o.cab, inner: o.inner, adj: o.adj, wp: o.wp, ox: o.ox || 0, c: o.c, seats: o.seats });
+    F.push({ t, i, j, w: tw, h: th, block: o.block !== false, seat: o.seat, v: o.v || 0, cab: o.cab, inner: o.inner, adj: o.adj, wp: o.wp, ox: o.ox || 0, c: o.c, seats: o.seats, solid: o.solid });
     return true;
   };
   let npc = null;
@@ -688,7 +688,7 @@ function interiorLayoutBase(b, fl = 0) {
     npcAt(w - 2, h - 1);
   } else if (k === 'bank' && w >= 8 && h >= 10) {   // salão de mármore: cofre redondo no fundo com o tesouro atrás das grades, balcões altos dos dois lados (banqueiros longe das paredes), sala de espera na entrada
     const R = w - 8;   /* cidade nova: 9 de largura e 11 de fundo */
-    put('vault', 2, 0, { w: 4 + R }); put('goldsacks', 0, 0); put('goldbars', 1, 0); put('goldbars', 6 + R, 0); put('goldsacks', 7 + R, 0); for (const i of [0, 1, 6 + R, 7 + R]) put('bars', i, 1, { v: 0 });
+    put('vault', 2, 0, { w: 4 + R }); put('goldsacks', 0, 0, { solid: 1 }); put('goldbars', 1, 0, { solid: 1 }); put('goldbars', 6 + R, 0, { solid: 1 }); put('goldsacks', 7 + R, 0, { solid: 1 });   /* ouro sólido: a passada anti-bolsão não tira a grade e o tesouro fica fechado */ for (const i of [0, 1, 6 + R, 7 + R]) put('bars', i, 1, { v: 0 });
     npc = { i: 1, j: 3 }; for (const [i, j] of [[6 + R, 3], [1, 6], [6 + R, 6], [1, 9], [6 + R, 9], [2, h - 1]]) taken.add(key(i, j));
     for (const j of [3, 6, 9]) { put('bankdesk', 2, j, { v: 1 }); put('bankdesk', 5 + R, j, { v: 2 }); }
     put('rug', 3, 2, { w: 2 + R, h: h - 3, block: false, v: 9 }); for (const j of [3, 6, 9]) put('chandelier', 3, j, { w: 2 + R, block: false });
@@ -803,7 +803,7 @@ function interiorLayout(b, fl = 0) {
   };
   const F = [];
   for (const f of L.F) {
-    if (f.block && !FURN_SOLID.has(f.t)) f.block = false;   /* menos colisão: só o que é estrutura continua sólido */
+    if (f.block && !FURN_SOLID.has(f.t) && !f.solid) f.block = false;   /* menos colisão: só o que é estrutura continua sólido */
     if (!f.block || f.t === 'blk') { F.push(f); if (f.block) blk[id(f.i, f.j)] = 1; continue; }
     const cells = []; for (let a = 0; a < f.w; a++) for (let c = 0; c < f.h; c++) cells.push(id(f.i + a, f.j + c));
     for (const n of cells) blk[n] = 1;
