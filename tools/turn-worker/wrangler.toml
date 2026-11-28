@@ -1,0 +1,4 @@
+# Worker que entrega credenciais TURN temporárias ao jogo. Publicar: veja LEIAME.md.
+name = "nae-turn"
+main = "worker.js"
+compatibility_date = "2026-11-01"

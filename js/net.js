@@ -16,6 +16,20 @@ const Net = {
     { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
     { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }] },
   opts(debug) { return { debug, config: this.ICE }; },
+  // TURN da Cloudflare: o Worker (tools/turn-worker) entrega credenciais temporárias. Vazio = usa a lista ICE acima.
+  TURN_URL: '',
+  iceExp: 0,   /* validade das credenciais em uso (ms) */
+  withIce(cb) {
+    if (!this.TURN_URL || typeof fetch !== 'function' || this.iceExp > Date.now()) { cb(); return; }
+    const use = (list, exp) => { this.ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }].concat(list) }; this.iceExp = exp; };
+    try { const c = JSON.parse(sessionStorage.getItem('nae-ice') || 'null'); if (c && c.exp > Date.now() && c.list && c.list.length) { use(c.list, c.exp); cb(); return; } } catch (e) { }
+    let fim = false; const done = () => { if (fim) return; fim = true; cb(); };
+    const falhou = msg => { console.warn('TURN: ' + msg + '; seguindo sem ele'); this.iceExp = Date.now() + 300000; done(); };   /* sem Worker: usa a lista atual e só tenta de novo daqui a 5 min */
+    const tmo = setTimeout(() => falhou('o Worker não respondeu a tempo'), 4000);
+    fetch(this.TURN_URL, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(j => {
+      if (j && j.iceServers && j.iceServers.length) { const exp = Date.now() + Math.max(60, (j.ttl || 3600) - 600) * 1000; use(j.iceServers, exp); try { sessionStorage.setItem('nae-ice', JSON.stringify({ list: j.iceServers, exp })); } catch (e) { } }
+      clearTimeout(tmo); done(); }).catch(e => { clearTimeout(tmo); falhou('sem credenciais do Worker (' + e.message + ')'); });
+  },
   // derruba a conexão atual (para tentar de novo ou virar anfitrião)
   reset() { try { if (this.peer) this.peer.destroy(); } catch (e) { } this.peer = null; this.rel = {}; this.fast = {}; this.hostRel = null; this.hostFast = null; this.isHost = false; },
   rel: {}, fast: {},          // (anfitrião) conexões por jogador
@@ -26,7 +40,8 @@ const Net = {
   onPeerLeave: null,    // (id)
   onDisconnected: null, // ()
 
-  host(room, cb) {
+  host(room, cb) { this.withIce(() => this.hostNow(room, cb)); },
+  hostNow(room, cb) {
     this.isHost = true; this.room = room;
     if (typeof Peer === 'undefined') { this.goOffline(); cb(null); return; }
     let opened = false;
@@ -52,7 +67,8 @@ const Net = {
   },
 
   // procura reinos abertos nas vagas fixas (sem servidor de lista)
-  scan(cb) {
+  scan(cb) { this.withIce(() => this.scanNow(cb)); },
+  scanNow(cb) {
     if (typeof Peer === 'undefined') { cb([]); return; }
     const found = [], peer = new Peer(this.opts(0)); let done = false, left = this.SLOTS;
     const finish = () => { if (done) return; done = true; try { peer.destroy(); } catch (e) { } cb(found.sort((a, b) => a.slot - b.slot)); };
@@ -70,7 +86,8 @@ const Net = {
 
   goOffline() { this.offline = true; this.isHost = true; this.myId = 'local'; },
 
-  join(room, cb) {
+  join(room, cb) { this.withIce(() => this.joinNow(room, cb)); },
+  joinNow(room, cb) {
     this.isHost = false; this.room = room;
     if (typeof Peer === 'undefined') { cb({ type: 'no-peerjs' }); return; }
     let done = false;

@@ -21,3 +21,4 @@ Esta pasta não é publicada no site (veja `_config.yml`).
   convidado vê os mesmos NPCs e se há erros nos dois consoles.
 
 Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta) e do Edge (`EDGE=caminho` troca).
+- `turn-worker/` — Worker da Cloudflare que entrega credenciais TURN temporárias (veja `turn-worker/LEIAME.md`); `turn-worker/teste.mjs` testa o Worker e `turn-teste.js` testa o carregamento no jogo.
