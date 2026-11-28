@@ -64,7 +64,7 @@ if (typeof buildHumanoid === 'function') {
       const fm = mat(L.fur, 'fur'); const col = mesh(torG(0.17 * S, 0.075 * S), fm, 0, 0.27 * S, -0.01 * S); col.rotation.x = Math.PI / 2; col.scale.set(1.25, 0.95, 1); ch.add(col);
       for (const s of [-1, 1]) { const sh = mesh(sphG(0.11 * S), fm, s * 0.17 * S, 0.24 * S, -0.03 * S); sh.scale.set(1.1, 0.6, 1.15); ch.add(sh); }
       const bk = mesh(capG(0.16 * S, 0.12 * S), fm, 0, 0.16 * S, -0.12 * S); bk.scale.set(1.3, 1, 0.45); ch.add(bk); }
-    if (L.scarf) {   /* cachecol listrado da casa da escola */
+    if (Array.isArray(L.scarf)) {   /* cachecol listrado da casa da escola (um par de cores; uma cor só é o lenço na cabeça do render3d) */
       const [a, b] = L.scarf.map(c => mat(c, 'cloth'));
       for (let q = 0; q < 6; q++) { const r = mesh(torG(0.095 * S, 0.03 * S), q % 2 ? b : a, 0, 0.29 * S - q * 0.004 * S, 0.01 * S); r.rotation.x = Math.PI / 2 + 0.15; r.scale.set(1.15 - q * 0.01, 1, 1); if (q === 0) ch.add(r); }
       const ring = mesh(torG(0.1 * S, 0.035 * S), a, 0, 0.29 * S, 0.01 * S); ring.rotation.x = Math.PI / 2 + 0.15; ch.add(ring);
