@@ -18,7 +18,7 @@ J.run(`(function () {
   [p.x, p.y] = L2W(3.6, 7.9);
   const staff = VEL_STAFF.filter(t => t.menu);
   const perto = T => { const n = S.npcs[T.id]; if (n) { p.x = n.x + 0.6; p.y = n.y; p.fl = n.fl || 0; p.fb = n.fb ?? -1; return n; } return { id: T.id, name: T.name, x: p.x, y: p.y, fl: 0, fb: -1 }; };
-  const acao = (m, idPerto) => { if (idPerto) perto({ id: idPerto }); sent.length = 0; try { hostOnClient('HOST', m); } catch (e) { out.push('  (ação ' + m.a + ' falhou: ' + e.message + ')'); } step(30); const r = sent.filter(q => q.text || q.t === 'say').map(q => (q.t || '') + ':' + String(q.text || q.say || '').slice(0, 90)); out.push('  ação ' + m.a + ' -> ' + (r.join(' / ') || '(sem resposta)')); };
+  const acao = (m, idPerto) => { if (idPerto) perto({ id: idPerto }); sent.length = 0; try { hostOnClient('HOST', m); } catch (e) { out.push('  (ação ' + m.a + ' falhou: ' + e.message + ')'); } step(30); const r = sent.filter(q => q.text || q.txt || q.t === 'say').map(q => (q.t || '') + ':' + String(q.text || q.txt || q.say || '').slice(0, 90)); out.push('  ação ' + m.a + ' -> ' + (r.join(' / ') || '(sem resposta)')); };
   const fotografar = rotulo => { step(50); out.push('== ' + rotulo + ' (H=' + H + ', ouro ' + p.gold + ')');
     for (const T of staff) { const n = perto(T); sent.length = 0; let erro = '';
       try { velMenu(p, T, n); } catch (e) { erro = ' ERRO ' + e.message; }
@@ -26,10 +26,10 @@ J.run(`(function () {
       out.push('  ' + T.id + ' [' + T.menu + ']' + erro + ' -> ' + (msgs.length ? msgs.join(' | ') : '(nada)')); } };
   for (const h of [10, 19, 22, 2]) { H = h; fotografar('cliente comum'); }
   H = 22; velRec().pass[estOwner(p)] = estDay(); fotografar('com passe do clube');
-  secGive(p, 'valcarne', 'plan', 'retrato'); secGive(p, 'draemor', 'gold', 'retrato'); fotografar('com dois segredos');
-  acao({ t: 'vel', a: 'room', k: 1 }, 'vl_mirela'); fotografar('com quarto alugado');
+  secGive(p, 'valcarne', 'plan', 'retrato'); secGive(p, 'draemor', 'gold', 'retrato'); secGive(p, 'moranthe', 'affair', 'retrato'); fotografar('com segredos e um pecado (caso)');
+  acao({ t: 'vel', a: 'room', k: vlRooms()[0].k }, 'vl_mirela'); fotografar('com quarto alugado');
   acao({ t: 'vel', a: 'suite' }, 'vl_mirela'); fotografar('com a suíte');
-  acao({ t: 'vel', a: 'booth', c: 0 }, 'vl_mirela'); fotografar('com reservado');
+  { const c = VL2.booths.findIndex((q, i) => vlBoothSt(i, p) === 'livre'); out.push('  (reservado livre: ' + c + ')'); acao({ t: 'vel', a: 'booth', c }, 'vl_mirela'); } fotografar('com reservado');
   acao({ t: 'vel', a: 'company', id: 'vl_lis' }, 'vl_lis'); fotografar('com companhia paga');
   acao({ t: 'vel', a: 'vl9buy' }, 'vl_ysolde'); fotografar('dono da Casa de Veludo, 22h');
   H = 10; fotografar('dono da Casa de Veludo, 10h');
