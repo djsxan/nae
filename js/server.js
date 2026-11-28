@@ -257,6 +257,7 @@ function hostOnClient(from, m) {
       if (!q) break;
       p.target = q.id; basicAttack(p, q, now); break;
     }
+    case 'dping': if (isFinite(m.t0)) Net.toOne(p.id, { t: 'dpong', t0: m.t0 }); break;   /* diagnóstico: o convidado mede a latência */
     case 'ping': Net.toOne(p.id, { t: 'pong' }); break;   /* o cliente quer saber se o anfitrião está vivo */
     case 'pcs': p.hs = Math.max(0, Math.min(500, +m.s || 0)); break;   // nota do computador (para escolher o próximo anfitrião)
     case 'chat': { const text = String(m.text || '').slice(0, 140).trim();

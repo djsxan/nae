@@ -178,6 +178,7 @@ function clientOnServer(m) {
       break;
     }
     case 'hp': Net.send({ t: 'hpr', t0: m.t0 }); break;   /* ping do anfitrião */
+    case 'dpong': if (typeof diagPong === 'function') diagPong(m); break;   /* latência medida pelo convidado (diag.js) */
     case 'clk': if (!Net.isHost) simSet(m.g, m.rate, m.paused); break;   /* relógio do jogo vindo do anfitrião */
     case 'obs': if (typeof obsData === 'function') obsData(m); break;
     case 'obsh': if (typeof obsHist === 'function') obsHist(m); break;

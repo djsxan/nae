@@ -49,7 +49,7 @@ function emBuild() {
   if ($('escmenu')) return; gmBuild();
   const d = document.createElement('div'); d.id = 'escmenu'; d.className = 'hidden';
   d.innerHTML = '<div class="em-veil"></div><div class="em-left"><div class="nae-logo">NAE<small>Pausa · o mundo continua</small></div><nav class="nae-nav nae-nav2">'
-    + [['resume', 'Continuar'], ['opts', 'Configurações'], ['guide', 'Guia do jogo'], ['road', 'Roadmap'], ['quit', 'Sair para o menu inicial']].map(([k, n]) => '<button data-em="' + k + '">' + n + '</button>').join('')
+    + [['resume', 'Continuar'], ['opts', 'Configurações'], ['guide', 'Guia do jogo'], ['road', 'Roadmap'], ['diag', 'Copiar diagnóstico'], ['quit', 'Sair para o menu inicial']].map(([k, n]) => '<button data-em="' + k + '">' + n + '</button>').join('')
     + '</nav><div class="em-keys">TAB · personagem, habilidades, jornada, mapa e negócios</div></div><section class="em-opts hidden"><div class="em-opts-head"><h2>Configurações</h2><button class="em-back" data-em="back">Voltar</button></div><div class="em-opts-body"></div></section>';
   document.body.appendChild(d);
   const op = gmPane('opts'), body = d.querySelector('.em-opts-body'); if (op) while (op.firstChild) body.appendChild(op.firstChild);   /* as configurações passam a morar aqui */
@@ -57,6 +57,7 @@ function emBuild() {
   d.addEventListener('click', ev => { const b = ev.target.closest('[data-em]'); if (!b) return; const k = b.dataset.em;
     if (k === 'resume') emClose(); else if (k === 'opts') emOpts(!EM.opts); else if (k === 'back') emOpts(false);
     else if (k === 'guide') window.open('guia.html', '_blank', 'noopener'); else if (k === 'road') window.open('roadmap.html', '_blank', 'noopener');
+    else if (k === 'diag') { if (typeof diagCopy === 'function') diagCopy(); }
     else if (k === 'quit') { quitToMenu(); } });
 }
 function emOpts(on) { EM.opts = !!on; const d = $('escmenu'); d.querySelector('.em-opts').classList.toggle('hidden', !EM.opts); d.querySelector('[data-em="opts"]').classList.toggle('on', EM.opts); if (EM.opts && typeof applySettings === 'function') applySettings(); }
