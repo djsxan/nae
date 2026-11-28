@@ -1,0 +1,3 @@
+#!/bin/bash
+# Gancho do git: bloqueia o commit se a sintaxe ou o detector de funções duplicadas falharem.
+exec bash "$(git rev-parse --show-toplevel)/tools/checar.sh"
