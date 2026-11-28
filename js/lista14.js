@@ -35,7 +35,7 @@ function l14Chat(n, r, q, now) { const L = r.stroll; if (now < (L.chatT || 0)) r
 if (typeof empNpcTick === 'function' && typeof S !== 'undefined') { const _enL14 = empNpcTick; empNpcTick = function (n, now, dt) { const r = S.estate && S.estate.emp && S.estate.emp[n.emp];
   if (r && r.stroll) { const q = S.players[r.stroll.by]; if (q) { try { if (l14Stroll(n, r, q, now, dt)) return; } catch (e) { console.warn('passeio', e); } } } else if (n.sitting && r && !r.stroll && n._l14sat) { n.sitting = false; }
   if (r && r.stroll && n.sitting) n._l14sat = 1; return _enL14.apply(this, arguments); }; }
-if (typeof affTick === 'function' && typeof S !== 'undefined') { const _atL14 = affTick; affTick = function (now) { _atL14(now); try { if (now - (S.l14T || 0) > 5000) { S.l14T = now; l14CorpseTick(now); } } catch (e) { console.warn('lista14', e); } }; }
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'corpos.apodrecer', function (next, now) { next(now); try { if (now - (S.l14T || 0) > 5000) { S.l14T = now; l14CorpseTick(now); } } catch (e) { console.warn('lista14', e); } }, 10400); }
 
 // ---------------- CLIENTE ----------------
 /* corpos que viraram desenho: ficam no chão só no seu jogo */

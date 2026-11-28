@@ -28,3 +28,5 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
 - `turn-latencia.js` — latência de ida e volta direta x forçada pelo TURN.
 - `ordem-ganchos.js` — imprime a ordem final de cada função com ganchos (`js/ganchos.js`), de fora para dentro.
 - `ganchos-check.js` — no `checar.sh`: funções migradas (lista `MIGRADAS`) não aceitam mais embrulho no estilo antigo.
+- `retrato-afeto.js` — retrato dos gestos de afeto entre dois jogadores (em pé, sentados, deitados), com NPC, recusa e mãos dadas andando. Base para mexer no `affTick`.
+- `afeto-dois.js` — afeto entre dois navegadores de verdade, pela rede (abraço, beijo no rosto e ficar abraçados), com foto de cada lado.

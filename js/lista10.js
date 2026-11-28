@@ -109,7 +109,7 @@ if (typeof csHint === 'function' && typeof G !== 'undefined') { const _chC10 = c
 if (typeof csF === 'function' && typeof G !== 'undefined') { const _cfC10 = csF; csF = function () { if (_cfC10()) return true; const e = l10CorpseNear(); if (!e) return false; Net.send({ t: 'emp', a: 'bury', id: e.id }); return true; }; }
 
 /* a bandeja anda a cada instante (antes era 1 vez por segundo, aos trancos) e pela grade de passos */
-if (typeof affTick === 'function' && typeof S !== 'undefined') { const _atL10 = affTick; affTick = function (now) { const R = S.vlTrayRun; S.vlTrayRun = null; try { return _atL10.apply(this, arguments); } finally { if (!S.vlTrayRun) S.vlTrayRun = R; } }; }
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'veludo.bandeja', function (next, now) { const R = S.vlTrayRun; S.vlTrayRun = null; try { return next(now); } finally { if (!S.vlTrayRun) S.vlTrayRun = R; } }, 9600); }
 if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtT10 = velTick; velTick = function (now) { _vtT10(now);
   try { const R = S.vlTrayRun, j = S.npcs && S.npcs.vl_jade; if (!R || !j) return; const p = S.players[R.who]; if (!p) { S.vlTrayRun = null; return; } const dt = Math.min(0.25, (now - (R.t8 || now)) / 1000); R.t8 = now;
     R.i = vl5Move(j, R.pts, R.i, dt, 1.5); j.walking = R.i < R.pts.length;

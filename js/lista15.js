@@ -11,8 +11,8 @@ if (typeof empSay === 'function' && typeof S !== 'undefined') { const _esL15 = e
       if (w && Math.hypot(w.x - n.x, w.y - n.y) < 4) near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'face', tx: w.x, ty: w.y, ms: 4000 }); } } catch (e) { }
   return _esL15.apply(this, arguments); }; }
 /* enquanto a Mirela atende a mesa, continua de frente para quem ela recebe (renova a cada 3 s) */
-if (typeof affTick === 'function' && typeof S !== 'undefined') { const _atL15 = affTick; affTick = function (now) { _atL15.apply(this, arguments);
-  try { const L = S.vl5 && S.vl5.vl_mirela, n = S.npcs.vl_mirela, w = L && L.who && S.players[L.who]; if (L && n && w && L.ph === 'do' && !n.walking && now - (L._l15 || 0) > 3000) { L._l15 = now; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'face', tx: w.x, ty: w.y, ms: 3600 }); } } catch (e) { } }; }
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'veludo.mirela-olha', function (next, now) { next(now);
+  try { const L = S.vl5 && S.vl5.vl_mirela, n = S.npcs.vl_mirela, w = L && L.who && S.players[L.who]; if (L && n && w && L.ph === 'do' && !n.walking && now - (L._l15 || 0) > 3000) { L._l15 = now; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'face', tx: w.x, ty: w.y, ms: 3600 }); } } catch (e) { } }, 10700); }
 
 // ---------------- CLIENTE ----------------
 /* a trava de "olhar para" vale já na chegada da mensagem (uma reverência logo depois apagava o 'face' antes de o quadro ver) */
@@ -50,8 +50,8 @@ if (typeof segBankTick === 'function' && typeof S !== 'undefined') { const _sbL1
   if (v <= 0) { empSay(n, 'Não havia saldo, patrão.'); r.mode = r.bankRet || 'follow'; r.bankRet = null; if (own) tell(own, r.n + ' voltou do banco sem nada: não havia saldo.'); segSend(key); return; }
   A.g -= v; bankSave(); r.carry = v; r.wdBack = 1; if (bk) near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'gather', tx: bk.x, ty: bk.y, ms: 900 }); empSay(n, 'Sacado. Levo ao patrão.'); l15Bag(n, 1); if (own) tell(own, r.n + ' sacou ' + v + ' de ouro e está voltando com ele. Se cair no caminho, a bolsa fica no chão.'); estateSave(); segSend(key); }; }
 /* quem chega perto depois também vê a sacolinha */
-if (typeof affTick === 'function' && typeof S !== 'undefined') { const _atL15b = affTick; affTick = function (now) { _atL15b.apply(this, arguments);
-  try { if (now - (S.l15bT || 0) > 3000) { S.l15bT = now; for (const id in S.npcs) { const n = S.npcs[id]; if (n.goldH && n.seg) { const r = segList(n.seg).find(x => segNid(x) === id); if (!r || (!r.carry && !r.wdBack) || n.dead) { n.goldH = 0; near(n.x, n.y, { t: 'sgbag', id, on: 0 }); } else near(n.x, n.y, { t: 'sgbag', id, on: 1 }); } } } } catch (e) { } }; }
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'segurancas.sacola-de-ouro', function (next, now) { next(now);
+  try { if (now - (S.l15bT || 0) > 3000) { S.l15bT = now; for (const id in S.npcs) { const n = S.npcs[id]; if (n.goldH && n.seg) { const r = segList(n.seg).find(x => segNid(x) === id); if (!r || (!r.carry && !r.wdBack) || n.dead) { n.goldH = 0; near(n.x, n.y, { t: 'sgbag', id, on: 0 }); } else near(n.x, n.y, { t: 'sgbag', id, on: 1 }); } } } } catch (e) { } }, 10710); }
 /* morreu levando o dinheiro: a bolsa cai (segKilled já larga r.carry) e o serviço acaba */
 if (typeof segKilled === 'function' && typeof S !== 'undefined') { const _skL15 = segKilled; segKilled = function (n, p) { try { const r = segList(n.seg).find(x => x.id === n.segId); if (r) { r.wdBack = 0; r.wd = 0; } n.goldH = 0; near(n.x, n.y, { t: 'sgbag', id: n.id, on: 0 }); } catch (e) { } return _skL15.apply(this, arguments); }; }
 
@@ -113,9 +113,9 @@ function l15LordsTick(now) { const h = empHour(), b = velB('velvet'); if (!b) re
 function l15Vip(p) { const O = typeof vl9Own === 'function' ? vl9Own() : null; if (!O) return false; if (O.k === estOwner(p)) return true; return (O.vip || []).includes(String(p.name || '').trim().toLowerCase()); }
 function l15CloseTick(now) { if (l15Phase(empHour()) !== 'closed') return;
   for (const p of Object.values(S.players)) { if (!vlInside(p) || p.dev || p.downed || l15Vip(p)) continue; if (p.aff && typeof affEnd === 'function') affEnd(p); vlEject(p, 'A casa fecha ao meio-dia, querido. Volte às 18h.'); } }
-if (typeof affTick === 'function' && typeof S !== 'undefined') { const _atL15c = affTick; affTick = function (now) { _atL15c.apply(this, arguments);
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'veludo.lordes-e-horario', function (next, now) { next(now);
   try { if (now - (S.l15vT || 0) > 1000) { S.l15vT = now; l15LordsTick(now); l15CloseTick(now);
-      if (l15Phase(empHour()) === 'morn') for (const id in S.npcs) { const n = S.npcs[id]; if (/^vl_w\d/.test(id) && !/^v_trav/.test(n.kind) && !(n.vw && n.vw.ph === 'out')) { n.drunkT = now + 150000; visGone(n); } } } } catch (e) { console.warn('lista15 veludo', e); } }; }   /* o público da noite vai embora às 6h, bêbado */
+      if (l15Phase(empHour()) === 'morn') for (const id in S.npcs) { const n = S.npcs[id]; if (/^vl_w\d/.test(id) && !/^v_trav/.test(n.kind) && !(n.vw && n.vw.ph === 'out')) { n.drunkT = now + 150000; visGone(n); } } } } catch (e) { console.warn('lista15 veludo', e); } }, 10720); }   /* o público da noite vai embora às 6h, bêbado */
 /* amigos VIP: o dono escreve os nomes */
 if (typeof vl9OwnInfo === 'function' && typeof S !== 'undefined') { const _voL15 = vl9OwnInfo; vl9OwnInfo = function (p) { const r = _voL15.apply(this, arguments); try { const O = vl9Own(); if (r.mine && O) r.vip = O.vip || []; } catch (e) { } return r; }; }
 if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmL15 = velMsg; velMsg = function (p, m) {

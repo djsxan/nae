@@ -1,7 +1,7 @@
 /* Funções já migradas para o registro de ganchos (js/ganchos.js) não podem mais ser embrulhadas no estilo antigo
    (const velha = alvo; alvo = function …). Roda no tools/checar.sh. Ao migrar uma função, acrescente-a em MIGRADAS. */
 const fs = require('fs'), path = require('path');
-const MIGRADAS = ['velMenu'];
+const MIGRADAS = ['velMenu', 'affTick'];
 const JS = path.resolve(__dirname, '../js');
 let erros = 0;
 for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js') && x !== 'ganchos.js')) {

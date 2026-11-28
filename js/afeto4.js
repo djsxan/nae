@@ -63,7 +63,7 @@ if (typeof velMsg === 'function') { const _vmA4 = velMsg; velMsg = function (p, 
   return _vmA4(p, m); }; }
 /* o reservado avisa o cliente (para mostrar o botão da bandeja) */
 function af4BoothTick() { for (const p of Object.values(S.players)) { const s = p.sit && typeof vl4BoothSeat === 'function' ? vl4BoothSeat(p) : null, on = !!(s && (typeof vlBoothMine === 'function' ? vlBoothMine(p, s.vb) : vlBooths().own[s.vb] === estOwner(p))); if (on !== !!p._af4Booth) { p._af4Booth = on; Net.toOne(p.id, { t: 'vlbooth', on: on ? 1 : 0, tray: AF4.tray }); } } }
-if (typeof affTick === 'function') { const _atA4 = affTick; affTick = function (now) { _atA4(now); if (now - (S.af4T || 0) < 1000) return; S.af4T = now; try { af4BedTick(now); af4VlTick(now); af4BoothTick(); } catch (e) { console.warn('afeto4', e); } }; }
+if (typeof affTick === 'function') { Nae.gancho('affTick', 'afeto.cama-e-mesas', function (next, now) { next(now); if (now - (S.af4T || 0) < 1000) return; S.af4T = now; try { af4BedTick(now); af4VlTick(now); af4BoothTick(); } catch (e) { console.warn('afeto4', e); } }, 8800); }
 
 // ---------------- CLIENTE ----------------
 /* colo em cada lugar: base de quem fica embaixo e quem senta */

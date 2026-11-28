@@ -43,7 +43,7 @@ function vl11Tick(now) { const P = S.vl11Pour, j = S.npcs.vl_jade; if (P) { cons
         else { S.vl11Pour = null; j.walking = false; j.walk = false; } } }
       else if (P.ph === 'pour' && now - P.t0 >= VL11.pourMs) { p.vl11Cup = VL11.sips; vl11CupSend(p, p.vl11Cup); Net.toOne(p.id, { t: 'vl11st', tray: 1, cup: p.vl11Cup }); tell(p, '🍷 A Jade serviu o seu copo. 🥂 Beber, na roda de emojis (três goles).'); empSay(j, 'Saúde, querido.'); P.ph = 'back'; P.pts = P.pts.slice().reverse().concat([P.home]); P.i = 0; } } }
   for (const p of Object.values(S.players)) { const s = vl11Seat(p), tr = !!(s && vl11Tray(p)); if (!tr && p.vl11Cup) { p.vl11Cup = 0; vl11CupSend(p, 0); } const k = (tr ? 1 : 0) + ':' + (p.vl11Cup || 0); if (k !== p._vl11k) { p._vl11k = k; Net.toOne(p.id, { t: 'vl11st', tray: tr ? 1 : 0, cup: p.vl11Cup || 0 }); } } }
-if (typeof affTick === 'function' && typeof S !== 'undefined') { const _atV11 = affTick; affTick = function (now) { _atV11(now); try { if (now - (S.vl11T || 0) > 200) { S.vl11T = now; vl11Tick(now); } } catch (e) { console.warn('veludo11', e); } }; }
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'veludo.jade-serve', function (next, now) { next(now); try { if (now - (S.vl11T || 0) > 200) { S.vl11T = now; vl11Tick(now); } } catch (e) { console.warn('veludo11', e); } }, 10300); }
 
 // ---------------- CLIENTE ----------------
 /* trava de direção: um "virar" longo vale até acabar */

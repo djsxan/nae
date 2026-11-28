@@ -103,7 +103,7 @@ function af3WitMsg(p, m) { const w = af3Wit().find(x => x.n === m.n && x.o === e
   if (m.opt === 'bribe') { const c = AF3.bribe + 50; if (!debit(estOwner(p), p, c)) { tell(p, 'O silêncio custa ' + c + ' de ouro.'); return; } sendStat(p); w.state = 'done'; empSay(n, 'Eu não vi nada.'); tell(p, 'Você pagou ' + c + ' de ouro. ' + w.nn.split(',')[0] + ' esqueceu o que viu.'); return; }
   if (m.opt === 'threat') { if (Math.random() < AF3.threat + Math.min(0.3, (p.lvl || 1) * 0.01)) { w.state = 'done'; empSay(n, 'T-tudo bem! Eu não vi nada!'); tell(p, w.nn.split(',')[0] + ' ficou com medo e vai calar a boca.'); } else { empSay(n, 'Ah, é assim? Pois todo mundo vai saber!'); af3Reveal(w, w.nn.split(',')[0] + ' contou, depois da ameaça'); } } }
 if (typeof affMsg === 'function') { const _amA3 = affMsg; affMsg = function (p, m) { if (m && m.a === 'wit') return af3WitMsg(p, m); return _amA3(p, m); }; }
-if (typeof affTick === 'function') { const _atA3 = affTick; affTick = function (now) { _atA3(now); if (now - (S.af3Tk || 0) < 2000) return; S.af3Tk = now; try { af3TrystTick(now); af3WitTick(now); if (now - (S.af3Ck || 0) >= AF3.every) { S.af3Ck = now; af3CoupleTick(now); af3SpouseTick(now); } } catch (e) { console.warn('afeto3', e); } }; }
+if (typeof affTick === 'function') { Nae.gancho('affTick', 'afeto.casais-npc', function (next, now) { next(now); if (now - (S.af3Tk || 0) < 2000) return; S.af3Tk = now; try { af3TrystTick(now); af3WitTick(now); if (now - (S.af3Ck || 0) >= AF3.every) { S.af3Ck = now; af3CoupleTick(now); af3SpouseTick(now); } } catch (e) { console.warn('afeto3', e); } }, 8600); }
 
 // ---------------- CLIENTE ----------------
 if (typeof progEvent === 'function') { const _peA3 = progEvent; progEvent = function (m, now) {

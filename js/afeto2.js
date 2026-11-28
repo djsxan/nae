@@ -90,7 +90,7 @@ affMsg = function (p, m) { const now = now_();
     if (!affFree(a) || !affFree(p) || !affCan(a, c) || !affCanQ(a, p, c, false)) { tell(p, 'Não deu: algo mudou.'); tell(a, 'Não deu: algo mudou.'); return; }
     affStart(a, p, r.k); return; }
   return _amA1(p, m); };
-affTick = function (now) { for (const p of Object.values(S.players)) { const A = p.aff; if (!A) continue; const n = affNpc(A.w), q = n || S.players[A.w];
+Nae.gancho('affTick', 'afeto.gestos', function (next, now) { for (const p of Object.values(S.players)) { const A = p.aff; if (!A) continue; const n = affNpc(A.w), q = n || S.players[A.w];
   if (!q || (!n && (!q.aff || q.aff.w !== p.id)) || (n && !n.aff)) { p.aff = null; affSend(p); continue; }
   if (!A.lead) continue;
   if (A.until && now > A.until) { affEnd(p); continue; }
@@ -100,7 +100,7 @@ affTick = function (now) { for (const p of Object.values(S.players)) { const A =
   if ((c === 'water' || c === 'edge') && (!affB(p) || !affB(q))) { affEnd(p); continue; }
   if (c === 'bed' && (p.sleep == null || (!n && q.sleep !== p.sleep))) { affEnd(p, (n ? '' : p.name + ' se levantou.') || null); continue; }
   if (A.k === 'hand' && (dist(p.x, p.y, q.x, q.y) > 2.2 || (p.fl || 0) !== (q.fl || 0))) { tell(p, 'Vocês soltaram as mãos.'); affEnd(p, 'Vocês soltaram as mãos.'); } }
-  affPin(); };
+  affPin(); }, 8300);   /* substitui a versão do afeto.js: não chama next (como antes) */
 /* a companhia paga fica no quarto (ou na suíte) a visita inteira, com quem pagou */
 if (typeof VL_ROOM !== 'undefined') VL_ROOM.girlAway = VL_ROOM.visit;
 if (typeof velMsg === 'function') { const _vmA2 = velMsg; velMsg = function (p, m) { const before = p.vlVisit ? p.vlVisit.until : 0; const r = _vmA2(p, m);
