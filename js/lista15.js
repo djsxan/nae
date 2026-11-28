@@ -91,8 +91,8 @@ if (typeof velVisiting === 'function' && typeof S !== 'undefined') { const _vvL1
   const h = empHour(); if (h >= 7 || typeof csDay !== 'function') return false; const d = estDay() - 1, D = csDay(hid, d); if (!D || !D.venues.includes('velvet')) return false;
   return h < l15LeaveH(hid, d); }; }
 /* de manhã só os viajantes; o resto da casa (reservados com clientes, mercadores) funciona das 18h às 6h */
-function l15Night(fn) { return function () { if (l15Phase(empHour()) !== 'morn') return fn.apply(this, arguments); const o = VL_OPEN.slice(); VL_OPEN[0] = 18; VL_OPEN[1] = 6; try { return fn.apply(this, arguments); } finally { VL_OPEN[0] = o[0]; VL_OPEN[1] = o[1]; } }; }
-if (typeof vlGuestsSpawn === 'function' && typeof S !== 'undefined') vlGuestsSpawn = l15Night(vlGuestsSpawn);
+function l15NightGate(fn) { return function () { if (l15Phase(empHour()) !== 'morn') return fn.apply(this, arguments); const o = VL_OPEN.slice(); VL_OPEN[0] = 18; VL_OPEN[1] = 6; try { return fn.apply(this, arguments); } finally { VL_OPEN[0] = o[0]; VL_OPEN[1] = o[1]; } }; }
+if (typeof vlGuestsSpawn === 'function' && typeof S !== 'undefined') vlGuestsSpawn = l15NightGate(vlGuestsSpawn);
 if (typeof vl9PassTick === 'function' && typeof S !== 'undefined') { const _vpL15 = vl9PassTick; vl9PassTick = function (now) { const h = empHour(), trav = h >= L15V.travFrom && h < 12, K = VL9_PASS_KINDS.slice();
   if (trav) { VL9_PASS_KINDS.length = 0; VL9_PASS_KINDS.push('v_trav1', 'v_trav2', 'v_trav3', 'v_trav2', 'v_trav1', 'v_trav3'); }   /* da madrugada em diante quem entra é viajante */
   try { return _vpL15.apply(this, arguments); } finally { VL9_PASS_KINDS.length = 0; VL9_PASS_KINDS.push(...K); } }; }
