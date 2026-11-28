@@ -48,7 +48,7 @@ if (MUR_ON && !TEST3D) (function murTiles() {
   { const g = gW; g.bar = 1; for (const ty of [g.y0 - 2, g.y + 1]) for (let y = ty; y <= ty + 1; y++) for (let x = x0; x <= x0 + 1; x++) part(x, y, 0);
     const cells = [], walls = []; for (let x = x0 - 2; x <= x0 - 1; x++) { for (let y = g.y0; y <= g.y; y++) cells.push([x, y, 1]); walls.push([x, g.y0 - 1, 4], [x, g.y + 1, 3]); } barb(cells, walls, [x0 - 2, g.y + 1], { n: g.y - g.y0 + 1, rot: -Math.PI / 2, od: 3 }); }
   { const g = gE; g.bar = 1; for (const ty of [g.y0 - 2, g.y + 1]) for (let y = ty; y <= ty + 1; y++) for (let x = X1 - 1; x <= X1; x++) part(x, y, 0);
-    const cells = [], walls = []; for (let x = X1 + 1; x <= X1 + 2; x++) { for (let y = g.y0; y <= g.y; y++) cells.push([x, y, 1]); walls.push([x, g.y0 - 1, 4], [x, g.y + 1, 3]); } barb(cells, walls, [X1 + 2, g.y + 1], { n: g.y - g.y0 + 1, rot: -Math.PI / 2, od: 3 }); }   /* preso no muro sul: o arco cresce para cima no quadro (não sai da borda) */
+    const cells = [], walls = []; for (let x = X1 + 1; x <= X1 + 2; x++) { for (let y = g.y0; y <= g.y; y++) cells.push([x, y, 1]); walls.push([x, g.y0 - 1, 4], [x, g.y + 1, 3]); } barb(cells, walls, [X1 + 2, g.y + 1], { n: g.y - g.y0 + 1, rot: -Math.PI / 2, od: 3, flip: 1 }); }   /* flip (revisão 28/11): o lado de fora do leste é o oposto do oeste; sem espelhar, a face com as pedras de fecho ficava virada para o portão */   /* preso no muro sul: o arco cresce para cima no quadro (não sai da borda) */
   /* 6. postigos: norte na ponte velha (x +21) e oeste (y +30), com ponte nova sobre a água */
   { const x = C + 21, i = idx(x, y0); W.obj[i] = O.GATE; W.fl1[i] = 0; W.ground[i] = T.FLOORSTONE; MUR.k[i] = 4; for (let y = y0 - 2; y <= y0 - 1; y++) { const j = idx(x, y); if (W.obj[j] === O.PART || W.obj[j] === O.TOWER) continue; W.obj[j] = O.NONE; W.ground[j] = T.COBBLE; W.rdir[j] = 2; } }
   { const y = C + 30, i = idx(x0, y); W.obj[i] = O.GATE; W.fl1[i] = 0; W.ground[i] = T.FLOORSTONE; MUR.k[i] = 5; for (let x = x0 - 3; x <= x0 - 1; x++) { const j = idx(x, y); W.obj[j] = O.NONE; W.ground[j] = W.ground[j] === T.WATER ? T.BRIDGE : T.COBBLE; W.rdir[j] = 1; } }
@@ -145,7 +145,7 @@ function murBar(gt, f, pc) {   /* bar de York: casa de porta retangular de 3 and
   o.add(mk(new THREE.PlaneGeometry(0.7, 0.42, 4, 1).translate(cx + 0.36, HB + 1.08, Z(ZB + 0.9)), smat('cloth', '#7a1a1c', { side: THREE.DoubleSide })));
   return o;
 }
-function murBarbArch(n, rot, od) {   /* arco de fora da barbacã, preso num dos muros dela: vai por cima da passagem de n casas (rot gira para o lado do portão) */
+function murBarbArch(n, rot, od, flip) {   /* arco de fora da barbacã, preso num dos muros dela: vai por cima da passagem de n casas (rot gira para o lado do portão) */
   const a = grp(), o = grp(), H = WALL_H, x0 = -(n + 0.5), x1 = -0.5, sp = 2.1, cx = (x0 + x1) / 2, rx = (x1 - x0) / 2, ry = 1.0;
   const st = smat('brick', '#a29c90', { bump: 1.4 }), capM = smat('stoneblock', '#b0a998', { bump: 1 });
   const sh = new THREE.Shape(); sh.moveTo(x0, sp); sh.lineTo(x0, H); sh.lineTo(x1, H); sh.lineTo(x1, sp);
@@ -154,6 +154,7 @@ function murBarbArch(n, rot, od) {   /* arco de fora da barbacã, preso num dos 
   for (let k = 0; k <= 10; k++) { const t = k / 10 * Math.PI, m = mk(new THREE.BoxGeometry(0.2, 0.3, 0.06), capM); m.position.set(cx + (rx + 0.1) * Math.cos(t), sp + (ry + 0.1) * Math.sin(t), 0.52); m.rotation.z = t - Math.PI / 2; o.add(m); }
   o.add(wbox(x1 - x0, 0.08, 0.76, cx, H + 0.04, 0.15, capM, 1));
   const mer = grp(); murMerlons(mer, x0, x1, -0.2, 0.5, H + 0.08, capM, 'f'); o.add(mer);
+  if (flip) o.scale.z = -1;   /* espelha a frente e o fundo do arco */
   o.rotation.y = rot || 0; a.add(o); a.add(mWall(1, false, false, od || 1, 0));
   return a;
 }
@@ -167,7 +168,7 @@ if (MUR_PROTO) {
   objSprite = function (o, x, y) {
     const i = y * MAP_W + x, k = MUR.k[i];
     if (k && o === O.WALL && typeof scen3 === 'function') { const od = WORLD.wdir[i], isT = j => WORLD.obj[j] === O.PART || WORLD.obj[j] === O.TOWER, ax = od === 3 || od === 4, e = (isT(ax ? i - 1 : i - MAP_W) ? 1 : 0) | (isT(ax ? i + 1 : i + MAP_W) ? 2 : 0);
-      const A = MUR.arch[i] || {}; const s = scen3('mur|' + k + '|' + od + '|' + e + '|' + (A.n || 0) + '|' + (A.rot || 0).toFixed(2), () => k === 1 ? murCovWall(od, e) : k === 3 ? murBarbArch(A.n || 4, A.rot || 0, A.od || od) : mWall(1, false, false, od, e)); if (s) return s; }
+      const A = MUR.arch[i] || {}; const s = scen3('mur|' + k + '|' + od + '|' + e + '|' + (A.n || 0) + '|' + (A.rot || 0).toFixed(2) + (A.flip ? 'f' : ''), () => k === 1 ? murCovWall(od, e) : k === 3 ? murBarbArch(A.n || 4, A.rot || 0, A.od || od, A.flip) : mWall(1, false, false, od, e)); if (s) return s; }
     if ((k === 4 || k === 5) && o === O.GATE) return gateSprite(k === 4);   /* postigo: arco pequeno na muralha */
     return objS0(o, x, y); };
 }
