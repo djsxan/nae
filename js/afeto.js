@@ -47,6 +47,8 @@ function affMsg(p, m) { const now = now_();
     if (!m.ok) { tell(a, m.off ? p.name + ' não está aceitando pedidos de afeto.' : p.name + ' recusou.'); return; }
     if (dist(p.x, p.y, a.x, a.y) > AFX.reach + 0.8 || (p.fl || 0) !== (a.fl || 0) || !affFree(a) || !affFree(p)) { tell(p, 'Não deu: vocês se afastaram.'); tell(a, 'Não deu: vocês se afastaram.'); return; }
     affStart(a, p, r.k); return; } }
+/* BASE MORTA: esta versão do affTick NUNCA RODA. O gancho afeto.gestos (8300, afeto2.js) substitui a função inteira e não chama next.
+   Fica aqui só porque o registro Nae.gancho precisa de uma base; sai na consolidação do afeto. */
 function affTick(now) { for (const p of Object.values(S.players)) { const A = p.aff; if (!A) continue; const q = S.players[A.w];
   if (!q || !q.aff || q.aff.w !== p.id) { p.aff = null; affSend(p); continue; }
   if (!A.lead) continue;
