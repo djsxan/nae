@@ -31,3 +31,9 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
 - `retrato-afeto.js` — retrato dos gestos de afeto entre dois jogadores (em pé, sentados, deitados), com NPC, recusa e mãos dadas andando. Base para mexer no `affTick`.
 - `afeto-dois.js` — afeto entre dois navegadores de verdade, pela rede (abraço, beijo no rosto e ficar abraçados), com foto de cada lado.
 - `diag-dois.js` — anfitrião e convidado reais ficam 1 min no reino; imprime o "Copiar diagnóstico" de cada um e clica no botão do menu.
+- `fotos-interiores.js` — fotos de todos os andares dos prédios replanejados (meio-dia, placa de vídeo, câmera afastada até caber o andar) e folhas de contato com 4 por folha em `.saida/fotos/`. `SO="5,20"` só esses prédios.
+- `foto-lugar.js` — foto de lugares do mapa (`PONTOS="x,y;x,y"` ou `ONDE="expressão"`), com `HORA` e `ZOOM`.
+- `medir-desempenho.js` — mundo novo, envelhecido (relógio a 60x por `DIAS` dias) e com `CONV` convidados na praça: tique do servidor, FPS do anfitrião, tarefas longas, banda por cliente, tamanho do salvamento, memória.
+- `retrato-economia.js` — simula `DIAS` dias do servidor inteiro na máquina virtual: negócios NPC por tipo (receita, custo, lucro, fechamentos), carteira dos moradores e tempo de processador por tique.
+- `retrato-luta.js` — cada vocação (níveis 1, 10, 25) contra goblin, esqueleto, bandido e orc: duração, resultado, vida perdida, fôlego.
+- `silencios.js` — lista os pedidos do jogador que o servidor recusa sem avisar (`node --expose-internals`).
