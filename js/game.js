@@ -129,6 +129,7 @@ function clientOnServer(m) {
       if (oldLvl && m.lvl > oldLvl) showBanner(`Nível ${m.lvl}`, 'Sua força cresce.');
       break;
     }
+    case 'reopen': netMsg('O anfitrião está atualizando o reino para a versão nova. Você volta sozinho em instantes…'); autoEnterMark(false); updateNow(m.ver || 'nova'); break;   /* o anfitrião apertou "Atualizar e reabrir o reino" */
     case 'tp': if (G.me && G.climbing && G.climbing.sent) { G.me.fl = m.fl | 0; G.me.fb = m.fb ?? -1; break; } if (G.me) { G.me.sleep = null; G.me.sleepB = null; G.me.sit = null; G.floorWait = 0; G.climbing = null; G.me.lift = 0; Object.assign(G.me, { x: m.x, y: m.y, rx: m.x, ry: m.y, z: +m.z || 0, fl: m.fl | 0, fb: m.fb ?? -1 }); G.path = null; G.pathGoal = null; if (m.climb) G.climbArm = m.climb - 1; } break;
     case 'hit':
       later(m.d, () => {
@@ -207,7 +208,7 @@ function clientOnServer(m) {
     case 'trade': tradeShow(m); break;
     case 'hotel': G.hotel = m; if (G.dialog && G.dialog.id === 'hotelkeeper') setDialogText(m.room >= 0 ? 'Sua cabine é a ' + (m.room + 1) + ', por mais ' + m.until + ' dia(s). O baú fica ao lado do catre.' : 'Você não tem cabine. Vagas agora: ' + m.free + ' de 6.'); if ($('hchest') && !$('hchest').classList.contains('hidden')) hotelChestShow(); break;
     case 'wt': WT.ph = m.ph ?? null; WT.rain = m.rain ?? null; break;
-    case 'denied': if (m.why === 'ver') { if (verNum(m.ver) > verNum(VERSION)) { netMsg('O reino está numa versão mais nova. Atualizando o jogo…'); saveUpdPos(); setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 1200); } else { netMsg('O anfitrião está numa versão antiga do jogo. Peça para ele sair e reabrir o reino; tentando de novo…'); Net.reset(); setTimeout(worldTry, 8000); } break; } askRoomPw(m.why === 'pwbad'); break;
+    case 'denied': if (m.why === 'ver') { if (verNum(m.ver) > verNum(VERSION)) { netMsg('O reino está numa versão mais nova. Atualizando o jogo…'); saveUpdPos(); setTimeout(() => location.replace(updUrl()), 1200); } else { netMsg('O anfitrião está numa versão antiga do jogo. Peça para ele sair e reabrir o reino; tentando de novo…'); Net.reset(); setTimeout(worldTry, 8000); } break; } askRoomPw(m.why === 'pwbad'); break;
     case 'wsp': { const W = G.wsp || (G.wsp = {}), A = W[m.id] || (W[m.id] = []); A[m.i] = m.d; if (A.filter(x => x != null).length === m.n) { delete W[m.id]; for (const k in W) if (+k < m.id) delete W[k]; try { clientOnServer(JSON.parse(A.join(''))); } catch (e) { console.warn('cópia do mundo', e); } } break; }   /* cópia do mundo em pedaços */
     case 'wsnap': if (!Net.isHost) { try { const wp = worldPre(m.wid || 'legacy'); RLM.name = m.wname; worldTouch(m.wid || 'legacy', m.wname || 'Nae', m.host || '', null); localStorage.setItem(wp + 'nae-world-estate-v1', JSON.stringify(m.est || {})); localStorage.setItem(wp + 'nae-world-bank-v1', JSON.stringify(m.bank || {})); } catch (e) { } WN.succ = m.succ || []; } break;   // guarda a cópia do mundo
     case 'roompw': G.roomLocked = m.on; pzRoomRefresh(); break;
@@ -1399,9 +1400,34 @@ function worldTry() {
 // versão publicada no site (lida do index.html): quem estiver com uma versão velha atualiza antes de virar anfitrião, e todos conferem a cada 3 min
 function liveVersion(cb) { if (location.protocol === 'file:') { cb(null); return; } fetch('index.html?nv=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => { const m = new RegExp('[?]v=([0-9]+[.][0-9]+[.][0-9]+)').exec(t); cb(m ? 'v' + m[1] : null); }).catch(() => cb(null)); }
 function saveUpdPos() { try { const me = G.me; if (G.started && me && !me.downed) sessionStorage.setItem('nae-upd-pos', JSON.stringify({ x: me.x, y: me.y, z: me.z || 0, fl: me.fl || 0, fb: me.fb ?? -1, n: $('name').value.trim(), t: Date.now() })); } catch (e) { } G.leaving = true; }
-function updateNow(v) { saveUpdPos(); netMsg('Nova versão do jogo (' + v + '). Atualizando…'); if (Net.isHost && typeof worldBroadcast === 'function') worldBroadcast(); try { if (typeof saveChar === 'function' && G.me) saveChar(); } catch (e) { } setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 1500); }
+function updUrl() { const q = new URLSearchParams(location.search); q.set('v', Date.now()); return location.pathname + '?' + q.toString(); }   /* recarrega na versão nova mantendo os outros parâmetros (ex.: ?mundo=) */
+function updateNow(v) { saveUpdPos(); netMsg('Nova versão do jogo (' + v + '). Atualizando…'); if (Net.isHost && typeof worldBroadcast === 'function') worldBroadcast(); try { if (typeof saveChar === 'function' && G.me) saveChar(); } catch (e) { } setTimeout(() => location.replace(updUrl()), 1500); }
 /* dentro do mundo ninguém é recarregado no meio da partida (isso derrubava o reino inteiro a cada versão publicada): só um aviso; a versão nova entra quando o jogador sair e voltar */
-setInterval(() => liveVersion(v => { if (!(v && verNum(v) > verNum(VERSION))) return; if (G.started && !G.leaving) { if (G.updSeen !== v) { G.updSeen = v; showToast('Nova versão do jogo (' + v + ') publicada. Ela entra quando você sair e voltar; ninguém é derrubado no meio da partida.'); } return; } updateNow(v); }), 180000);
+setInterval(() => liveVersion(v => { if (!(v && verNum(v) > verNum(VERSION))) return; if (G.started && !G.leaving) { if (Net.isHost && !Net.offline) { reopenBanner(v); return; } if (G.updSeen !== v) { G.updSeen = v; showToast('Nova versão do jogo (' + v + ') publicada. Ela entra quando o anfitrião reabrir o reino ou quando você sair e voltar.'); } return; } updateNow(v); }), 180000);
+/* "Atualizar e reabrir o reino": o anfitrião salva o mundo e avisa os convidados; todos recarregam na versão nova e
+   voltam sozinhos (o anfitrião entra primeiro e os convidados esperam por ele até 90 s antes de assumir o reino) */
+function autoEnterMark(host) { try { sessionStorage.setItem('nae-auto-enter', JSON.stringify({ n: $('name').value.trim(), host: !!host, code: RLM.code, wid: S.wid || '', wname: S.wname || '', pw: host ? (S.roomPw || '') : (G.roomPw || ''), t: Date.now() })); } catch (e) { } }
+function reopenBanner(v) {
+  if (!Net.isHost || Net.offline || G.leaving || document.getElementById('reopen')) return;
+  const d = document.createElement('div'); d.id = 'reopen';
+  d.style.cssText = 'position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:rgba(24,18,12,.94);color:#f0e2c0;border:1px solid #c9a24a;border-radius:10px;padding:10px 14px;font:15px Alegreya,Georgia,serif;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.5)';
+  const t = document.createElement('span'); t.textContent = 'Versão nova do jogo' + (v ? ' (' + v + ')' : '') + '. Você é o anfitrião: atualize quando for um bom momento; todos voltam sozinhos para onde estavam.';
+  const b = document.createElement('button'); b.textContent = 'Atualizar e reabrir o reino'; b.style.cssText = 'background:linear-gradient(#7a1e16,#4a0e0a);color:#f4e4b8;border:1px solid #a8402a;border-radius:7px;padding:7px 12px;font:700 14px Cinzel,Georgia,serif;cursor:pointer;white-space:nowrap';
+  b.onclick = () => { d.remove(); reopenAll(v); };
+  const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Depois'; x.style.cssText = 'background:none;border:0;color:#c8b896;font-size:16px;cursor:pointer'; x.onclick = () => d.remove();
+  d.append(t, b, x); document.body.appendChild(d);
+}
+function reopenAll(v) {
+  if (!Net.isHost || Net.offline) return;
+  try { Net.toAll({ t: 'reopen', ver: v || '' }); } catch (e) { }
+  try { if (typeof estateSave === 'function') estateSave(); if (typeof bankSave === 'function') bankSave(); } catch (e) { }
+  autoEnterMark(true); updateNow(v || 'nova');
+}
+addEventListener('load', () => { let a = null; try { a = JSON.parse(sessionStorage.getItem('nae-auto-enter') || 'null'); sessionStorage.removeItem('nae-auto-enter'); } catch (e) { }
+  if (!a || Date.now() - a.t > 180000) return;
+  setTimeout(() => { if (G.started || !a.code) return; const ch = Object.values(loadChars()).find(c => c.name === a.n); if (!ch) return; pickChar(ch);
+    if (a.host) { setStatus('Reabrindo o reino na versão nova…'); devGate(() => realmCreate({ wid: a.wid, name: a.wname, pw: a.pw, code: a.code })); }
+    else { RLM.waitHost = Date.now() + 90000; if (a.pw) G.roomPw = a.pw; setStatus('Voltando ao reino…'); devGate(() => realmJoin(a.code)); } }, a.host ? 300 : 4000); });
 // tarefas longas da página (mais de 200 ms): o desenho e o carregamento de regiões travam também o servidor e a rede
 const LONGT = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration >= 200) { LONGT.push([Date.now(), Math.round(e.duration)]); if (LONGT.length > 200) LONGT.shift(); } }).observe({ entryTypes: ['longtask'] }); } catch (e) { }
 function worldHost() {
@@ -1458,7 +1484,7 @@ function realmCreate(opt) {   /* opt: { name, pw, wid } — wid vazio = mundo no
   S.wid = wid; S.wname = (opt.name || '').trim().slice(0, 28) || 'Reino de ' + hero; HOSTSTORE.pre = worldPre(wid); RLM.name = S.wname;
   S.estate = null; S.bank = null; S.obsH = null; S.heat = null; S.roomPw = opt.pw ? String(opt.pw).trim().toUpperCase().slice(0, 24) : null;
   worldTouch(wid, S.wname, hero, true);
-  liveVersion(v => { if (v && verNum(v) > verNum(VERSION)) { updateNow(v); return; } createRoom('S1'); });
+  liveVersion(v => { if (v && verNum(v) > verNum(VERSION)) { updateNow(v); return; } createRoom(opt.code || 'S1'); });   /* opt.code: reabrir com o mesmo código (Atualizar e reabrir) */
 }
 function realmJoin(code) { RLM.code = String(code || '').trim().toUpperCase(); if (!RLM.code) { setStatus('Digite o código do reino.', true); return; } $('code').value = RLM.code; joinRoom(); }
 function realmLost() {
@@ -1504,6 +1530,7 @@ function joinRoom() {
       const msg = err.type === 'peer-unavailable' ? 'Sala não encontrada. Confira o código (quem criou precisa estar com o jogo aberto).'
         : err.type === 'timeout' ? 'Tempo esgotado. A rede pode estar bloqueando a conexão direta.'
         : err.type === 'no-peerjs' ? 'Não foi possível carregar a biblioteca de rede (sem internet?).' : 'Erro: ' + (err.type || err);
+      if (err.type === 'peer-unavailable' && RLM.waitHost && Date.now() < RLM.waitHost) { setStatus('Esperando o anfitrião reabrir o reino na versão nova…'); Net.reset(); setTimeout(joinRoom, 3000); return; }   /* depois de "Atualizar e reabrir" */
       setStatus(msg, true); lockLobby(false); return;
     }
     showRoom(code); Net.send(helloMsg());
