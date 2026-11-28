@@ -23,3 +23,6 @@ Esta pasta não é publicada no site (veja `_config.yml`).
 Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta) e do Edge (`EDGE=caminho` troca).
 - `turn-worker/` — Worker da Cloudflare que entrega credenciais TURN temporárias (veja `turn-worker/LEIAME.md`); `turn-worker/teste.mjs` testa o Worker e `turn-teste.js` testa o carregamento no jogo.
 - `turn-checar.js` — confere se os servidores TURN da lista do `js/net.js` entregam retransmissão (UDP e TCP). `RELAY=1 node dois-clientes.js` testa o jogo conectando só pelo TURN.
+- `carregar-jogo.js` — carrega o jogo inteiro num contexto `vm` determinístico (usado pelos dois retratos).
+- `retrato-menus.js` — retrato dos menus do Veludo e do Clube (`velMenu`): 12 situações × 10 funcionários, todas as mensagens enviadas. Base para migrar os embrulhos do `velMenu`.
+- `turn-latencia.js` — latência de ida e volta direta x forçada pelo TURN.
