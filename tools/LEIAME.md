@@ -6,3 +6,17 @@ Esta pasta não é publicada no site (veja `_config.yml`).
   pelo gancho `hooks/pre-commit` (ative uma vez com `git config core.hooksPath tools/hooks`).
 - `dupfn.js` — detector de funções globais declaradas mais de uma vez (`node --expose-internals tools/dupfn.js`).
   Substituições de propósito entre arquivos ficam na lista `ACEITAS`, com o motivo.
+- `rodar-testes.sh` — roda todos os testes de servidor de `testes/` (só testes ficam lá) e resume ok / FAIL / RUIM.
+  Saídas em `.saida/` (fora do git). `testes/interiors.json` é dado do `intest.js`.
+- `retrato.js` — retrato determinístico: carrega todos os arquivos do `index.html` na ordem real, num contexto `vm`
+  com tempo, sorteio e temporizadores fixos; imprime a impressão digital do mapa (`MAPA ...`) e o estado da Casa de
+  Veludo em várias horas e ações. Antes e depois de uma mudança que não deveria mudar nada, o `diff` tem de ser vazio.
+  `SWAP=a.js,b.js` troca dois arquivos de ordem (para medir se a ordem importa).
+- `mapa-embrulhos.js` — quem define e quem embrulha cada função global tocada pelo veludo, na ordem de carga.
+- `juntar-check.js a.js b.js ...` — confere se concatenar arquivos vizinhos muda o içamento de funções.
+- `console.js` — abre o jogo no Edge sem janela (com a placa de vídeo), entra no mundo e conta erros e avisos do
+  console. `EV="expressão"` imprime uma expressão no fim; `WAIT=ms` espera mais; `PO=n` muda a porta.
+- `dois-clientes.js` — anfitrião + convidado num reino de teste, os dois na Casa de Veludo à noite: confere se o
+  convidado vê os mesmos NPCs e se há erros nos dois consoles.
+
+Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta) e do Edge (`EDGE=caminho` troca).

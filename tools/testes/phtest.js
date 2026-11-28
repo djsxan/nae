@@ -1,0 +1,57 @@
+const fs = require('fs'), vm = require('vm');
+process.chdir(require('path').resolve(__dirname, '../..'));
+const sent = [], timers = []; let T = 1e12;
+const ctx = { sent, timers, getT: () => T, setT: v => T = v, window: { TEST3D: false }, localStorage: { getItem: () => null, setItem() { } }, console, Math, performance: { now: () => T }, setTimeout: (f, ms) => timers.push({ at: T + (ms || 0), f }), Net: { toOne: (id, m) => sent.push(Object.assign({ _to: id }, m)), toAll: m => sent.push(m), toOthers() { } }, dayInfo: () => ({ night: false }) };
+ctx.Date = { now: () => T };
+vm.createContext(ctx);
+let code = ['config','world','server','staff','ent','court','houses','influence','prazeres','tattoo','veludo','segredos','casaroes','campanhas','sucessao','tramas','cargos','cerco','fundar','rei','regras','linhagens','casamento','casamento2','lote','casa2','castelo','pecados','milicia','cobranca'].map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join(String.fromCharCode(10));
+code += `
+;(function(){
+  const step = (n, f) => { for (let k = 0; k < n; k++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; t.f(); } npcTick(getT(), 0.1); empTick(getT()); mageTick(getT()); if (f && f()) return k; } return n; };
+  const mk = (id, x, y) => S.players[id] = { id, name: id, cls: 'knight', x, y, z: 0, dir: 0, lvl: 10, xp: 0, hp: 300, maxHp: 300, mp: 50, maxMp: 50, gold: 0, buffs: {}, cds: {}, pots: { hp: 0, mp: 0, band: 0 }, body: Object.fromEntries(BODY_PARTS.map(k => [k, 100])), bleed: Object.fromEntries(BODY_PARTS.map(k => [k, 0])), cst: 200, lastCombat: 0, quests: {}, qdone: {}, inv: {}, food: 100, water: 100, lost: 0, nextAtk: 0, tree: {}, use: {}, sheathed: true, fl: 0, fb: -1 };
+  initNpcs(); const E = estateLoad(); Net.myId = 'HOST'; const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), last = n => sent.filter(m => m.t === 'err' || m.t === 'info' || m.t === 'sys').map(m => m.text).slice(-(n || 1)).join(' / '), lastOf = t => sent.filter(m => m.t === t).slice(-1)[0];
+  try { let HR = 14; empHour = () => HR; step(40); const H = hRec(), C = crownRec(), U = sucRec();
+  const bi = BUILDINGS.findIndex((b, i) => b.kind === 'manor' && !b.seat && PROPS_BY['m' + i]); const b = BUILDINGS[bi], [dx, dy] = doorTile(b);
+  const p = mk('Kael', dx + 0.5, dy + 3.5), k = estOwner(p); p.gold = 200;
+  sent.length = 0; phMsg(p, { a: 'menu' }); let M = lastOf('phmenu'); ok(M && !M.lorde && !M.manors.length && M.sup.length === 0, 'sem requisitos: nada marcado (' + JSON.stringify(M && { l: M.lorde, m: M.manors.length, g: M.gold, s: M.sup }) + ')');
+  phFound(p, { n: 'Corvo', motto: 'x', ch: 'raven' }); ok(!phRec().l.length, 'sem titulo nao funda | ' + last());
+  C.title[k] = 3; E.r['m' + bi] = { owner: k, ownerName: 'Kael', mode: 'own', paid: estDay(), auth: [] }; H.favor[k] = { valcarne: 35, moranthe: 30 }; bankLoad().acc[k] = { g: 5000, loan: 0, due: 0, wk: estDay() };
+  sent.length = 0; phMsg(p, { a: 'menu' }); M = lastOf('phmenu'); ok(M.lorde && M.manors.length === 1 && M.gold === 5200 && M.sup.length === 2, 'requisitos cumpridos: ' + (M.manors[0] || {}).n + ', ' + M.gold + ' de ouro, apoio de ' + M.sup.join(' e '));
+  phFound(p, { n: 'Corvo Negro', motto: 'A Noite Tem Asas', ch: 'raven', f1: '#18181c', f2: '#3a2458', m: '#d9dde2' }); const h = phRec().l[0];
+  ok(h && h.n === 'Casa Corvo Negro' && HOUSE_BY.p1 && HERALDS.p1.charge === 'p_raven' && BUILDINGS[bi].phouse === 'p1' && INF_HOUSES.includes('p1') && H.vow[k] === 'p1', 'fundou a ' + (h && h.n) + ' (brasao, Voz do Povo, juramento) | ' + last());
+  ok(bankLoad().acc[k].g + p.gold === 200, 'pagou 5.000 (sobrou ' + (bankLoad().acc[k].g + p.gold) + ')');
+  ok(sucLine().slice(-1)[0] === 'h:p1', 'a casa nova esta no fim da linha: ' + sucLine().map(sucName).join(' > '));
+  ok(sucLegit('h:p1') > 0, 'legitimidade da casa nova: ' + sucLegit('h:p1'));
+  step(20); ok(['ph_p1_0', 'ph_p1_1', 'ph_p1_2'].every(id => S.npcs[id] && S.npcs[id].court === 'phouse'), 'criado e dois guardas na porta: ' + ['ph_p1_0', 'ph_p1_1', 'ph_p1_2'].map(id => S.npcs[id] && S.npcs[id].kind).join(', '));
+  const sv = S.npcs.ph_p1_0, q = mk('Lia', sv.x + 1, sv.y); q.gold = 300; const kq = estOwner(q);
+  sent.length = 0; houseMsg(q, { a: 'open', id: 'ph_p1_0' }); ok(lastOf('phhouse') && !lastOf('phhouse').own, 'Lia fala com o criado | ' + last());
+  houseMsg(q, { a: 'vow', id: 'ph_p1_0' }); ok(H.vow[kq] === 'p1', 'Lia jurou lealdade a casa');
+  houseMsg(q, { a: 'donate', id: 'ph_p1_0', i: 1 }); ok(q.gold === 100 && (H.favor[kq] || {}).p1 >= 8, 'Lia doou 200');
+  p.x = sv.x + 1; p.y = sv.y; p.gold += 300; houseMsg(p, { a: 'men', id: 'ph_p1_0' }); const g0 = bankLoad().acc[k].g; ok(H.st.p1.power === 20, 'Kael contratou homens de armas: forca ' + H.st.p1.power + ' | ' + last());
+  const d0 = estDay(); while (estDay() === d0) setT(getT() + 5000); step(15); ok(bankLoad().acc[k].g > g0, 'renda diaria pelo prestigio: banco ' + g0 + ' -> ' + bankLoad().acc[k].g + ' | ' + last());
+  ok(!cpVoices().includes('l:p1') && !cpRec().line.includes('p1'), 'a casa de jogador nao entra nas campanhas');
+  /* o jogador rei */
+  U.alive.alaric = 0; U.alive.corwyn = 0; sucApplyKing('h:p1'); step(15);
+  ok(rkHouse() && rkHouse().id === 'p1' && !S.npcs.k_king && sucKingName() === 'Rei Kael', 'Kael e o rei: ' + sucKingName() + ', sem rei NPC');
+  ok(lastOf('rkme') && lastOf('rkme').on, 'o cliente do Kael sabe que e rei');
+  ok(presider() === S.npcs.k_hand, 'a Mao preside as audiencias dos jogadores');
+  const tr0 = rkRec().tr, d1 = estDay(); while (estDay() === d1) setT(getT() + 5000); step(15); const R = rkRec(); ok(!R.cases.length, 'depois do meio-dia ainda nao ha casos'); HR = 7; step(15);
+  ok(R.cases.length === 3 && R.tr !== tr0, '3 casos do dia; tesouro ' + tr0 + ' -> ' + R.tr + ' | casos: ' + R.cases.map(c => c.k).join(', '));
+  HR = 9; const ts = throneSeat(); p.x = ts.x; p.y = ts.y + 1.5; p.fl = 0; sent.length = 0; reiMsg(p, { a: 'panel' }); const PM = lastOf('reimenu'); ok(PM && PM.cases.length === 3 && PM.pl.some(x => x.n === 'Lia'), 'painel do trono (9h): ' + (PM && PM.cases.map(c => c.who).join(' / ')) + ' | ' + last());
+  HR = 14; sent.length = 0; reiMsg(p, { a: 'panel' }); ok(!lastOf('reimenu'), 'fora do horario, a Mao governa | ' + last());
+  HR = 9; const c0 = R.cases[0]; reiMsg(p, { a: 'case', i: 0, o: 0 }); ok(c0.done === 0 || /tesouro/.test(last()), 'decidiu o caso "' + c0.k + '": ' + c0.o[0][0] + ' | ' + last());
+  reiMsg(p, { a: 'tax', v: 25 }); ok(R.tax === 25, 'decreto: imposto 25% | ' + last());
+  const gp = p.gold; reiMsg(p, { a: 'draw' }); ok(p.gold === gp + 500, 'sacou 500 do tesouro');
+  reiMsg(p, { a: 'title', who: 'Lia', d: 1 }); ok(C.title[kq] === 1, 'deu a Lia o titulo de Escudeiro');
+  reiMsg(p, { a: 'office', r: 'coin', who: 'Lia' }); ok(cgRec().office.coin === kq, 'nomeou Lia Mestre da Moeda');
+  reiMsg(p, { a: 'just', k: 'wanted', who: 'Lia' }); ok(q.wanted > now_(), 'declarou Lia procurada'); reiMsg(p, { a: 'just', k: 'pardon', who: 'Lia' }); ok(!(q.wanted > now_()), 'e depois perdoou');
+  HR = 12; step(15); ok(!R.open && R.cases.every(c => c.done != null) && R.cases.some(c => c.hand), 'ao meio-dia a Mao decidiu o resto | ' + last(2));
+  HR = 9; p.x = ts.x; p.y = ts.y; p.sit = 'c'; step(30); ok(!p.kjail, 'o rei senta no trono sem ser preso'); p.sit = null;
+  p.x = ts.x; p.y = ts.y + 1.5; reiMsg(p, { a: 'heir', k: kq }); reiMsg(p, { a: 'abdicate' }); ok(rkHouse() && rkHouse().owner === kq && sucKingName() === 'Rei Lia', 'Kael abdicou; a herdeira reina: ' + sucKingName() + ' | ' + last());
+  trKill('king', 'veneno no jantar'); ok(rkHouse() && rkHouse().owner === k, 'Lia foi envenenada; a coroa volta ao vassalo de mais favor: ' + sucKingName() + ' | ' + last());
+  for (const kk in H.vow) if (H.vow[kk] === 'p1' && kk !== k) delete H.vow[kk]; trKill('king', 'punhal'); ok(!rkHouse() && sucRec().king !== 'h:p1', 'sem herdeiro, a coroa sai da casa: ' + sucKingName() + ' | ' + last());
+  ok(sucLine().includes('h:p1'), 'a casa volta para a linha de sangue');
+  } catch (e) { out.push('ERRO ' + e.message + ' ' + (e.stack || '').split(String.fromCharCode(10))[1]); }
+  console.log(out.join(String.fromCharCode(10)));
+})();`;
+vm.runInContext(code, ctx);

@@ -1,0 +1,37 @@
+const fs = require('fs'), vm = require('vm');
+process.chdir(require('path').resolve(__dirname, '../..'));
+const sent = [], timers = []; let T = 1e12;
+const ctx = { sent, timers, getT: () => T, setT: v => T = v, window: { TEST3D: false }, localStorage: { getItem: () => null, setItem() { } }, console, Math, performance: { now: () => T }, setTimeout: (f, ms) => timers.push({ at: T + (ms || 0), f }), Net: { toOne: (id, m) => sent.push(Object.assign({ _to: id }, m)), toAll: m => sent.push(m), toOthers() { } }, dayInfo: () => ({ night: false }) };
+ctx.Date = { now: () => T };
+vm.createContext(ctx);
+let code = ['config','world','server','staff','ent','court','houses','influence','prazeres','tattoo','veludo','veludo2','roupas','afeto','afeto2','termas2','segredos','casaroes','campanhas','sucessao','tramas','cargos','cerco','fundar','rei','regras','linhagens','casamento','casamento2','lote','casa2','castelo','pecados','milicia','cobranca'].map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join(String.fromCharCode(10));
+code += `
+;(function(){
+  const step = (n, f) => { for (let k = 0; k < n; k++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; t.f(); } npcTick(getT(), 0.1); empTick(getT()); mageTick(getT()); if (f && f()) return k; } return n; };
+  const mk = (id, x, y) => S.players[id] = { id, name: id, cls: 'knight', x, y, z: 0, dir: 0, lvl: 10, xp: 0, hp: 300, maxHp: 300, mp: 50, maxMp: 50, gold: 0, buffs: {}, cds: {}, pots: { hp: 0, mp: 0, band: 0 }, body: Object.fromEntries(BODY_PARTS.map(k => [k, 100])), bleed: Object.fromEntries(BODY_PARTS.map(k => [k, 0])), cst: 200, lastCombat: 0, quests: {}, qdone: {}, inv: {}, food: 100, water: 100, lost: 0, nextAtk: 0, tree: {}, use: {}, sheathed: true };
+  initNpcs(); const E = estateLoad(); Net.myId = 'HOST'; const msgs = () => sent.filter(m => m.t === 'err' || m.t === 'info').map(m => m.text).slice(-2).join(' / ');
+  const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t); let H = 12; empHour = () => H;
+  const last = id => (sent.filter(m => m._to === id && m.t === 'err').slice(-1)[0] || {}).text || '';
+  const TB = BUILDINGS[thermaeBi()], at = (pl, u, v) => { const [x, y] = localToWorld(TB, u, v); Object.assign(pl, { x, y, fl: 0, fb: -1 }); };
+  const a = mk('Kael', 0, 0), b = mk('Mira', 0, 0); b.cls = 'archer'; at(a, 5, 3.2); at(b, 5.8, 3.2);
+  hostOnClient('Kael', { t: 'praz', a: 'edge' }); ok(!a.thSit && /Lívia/.test(last('Kael')), 'sem entrada nao senta na beira');
+  pzRec().pass[estOwner(a)] = estDay(); pzRec().pass[estOwner(b)] = estDay(); at(a, 5, 1.5);
+  hostOnClient('Kael', { t: 'praz', a: 'edge' }); const [u, v] = worldToLocal(TB, a.x, a.y); ok(a.thSit && a.thSit.mode === 'edge' && Math.abs(v - 1.18) < 0.05 && sent.some(m => m.t === 'bath' && m.mode === 'edge'), 'senta na beira mais perto (v ' + v.toFixed(2) + ')');
+  hostOnClient('Kael', { t: 'praz', a: 'stand' }); ok(!a.thSit, 'levanta da beira');
+  at(a, 5, 3.2); hostOnClient('Kael', { t: 'praz', a: 'sit' }); ok(a.thSit && a.thSit.mode === 'seat', 'senta no banco da piscina');
+  sent.length = 0; hostOnClient('Kael', { t: 'emote', k: 'smoke' }); ok(sent.some(m => m.t === 'emote' && m.k === 'smoke'), 'cachimbo na piscina das Termas');
+  hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(/Nico/.test(last('Kael')), 'brinde sem vinho: pede ao Nico');
+  const f0 = a.food = 50; thWineGive(a, getT()); ok(a.thCup && a.thCup.left === 4 && sent.some(m => m.t === 'bdrink' && m.left === 4 && m.tray), 'vinho chega: garrafa e taca na beira (4 goles)');
+  hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(a.thCup.left === 4 && /Pegue a taça/.test(last('Kael')), 'sem a taca na mao nao bebe'); hostOnClient('Kael', { t: 'praz', a: 'cup' }); ok(a.thCup.hand && sent.some(m => m.t === 'bdrink' && m.hand === 1), 'pega a taca (aparece na mao)');
+  hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(a.thCup.left === 3 && a.food > f0 && a.buffs.tipsy > getT() && sent.some(m => m.t === 'bdrink' && m.sip), 'brinde bebe um gole');
+  step(310); ok(a.thCup && a.thCup.left === 2, 'bebe sozinho a cada 30 s');
+  step(700); ok(!a.thCup, 'a taca acaba e some');
+  thWineGive(a, getT()); hostOnClient('Kael', { t: 'praz', a: 'stand' }); step(2); ok(!a.thCup && sent.some(m => m.t === 'bdrink' && m.off), 'sair da agua leva a taca');
+  pzRec().pass[estOwner(a)] = estDay(); pzRec().pass[estOwner(b)] = estDay(); hostOnClient('Kael', { t: 'praz', a: 'sit' }); hostOnClient('Mira', { t: 'praz', a: 'sit' }); step(60);
+  hostOnClient('Kael', { t: 'aff', a: 'ask', id: 'Mira', k: 'wKiss' }); hostOnClient('Mira', { t: 'aff', a: 'ans', id: 'Kael', ok: 1 }); ok(a.aff && a.aff.ctx === 'water', 'beijo na piscina das Termas: ' + last('Kael'));
+  hostOnClient('Mira', { t: 'praz', a: 'stand' }); step(3); ok(!a.aff, 'sair da piscina desfaz');
+  step(60); pzRec().pass[estOwner(a)] = estDay(); pzRec().pass[estOwner(b)] = estDay(); at(a, 5, 1.5); at(b, 5.7, 1.5); hostOnClient('Kael', { t: 'praz', a: 'edge' }); hostOnClient('Mira', { t: 'praz', a: 'edge' });
+  hostOnClient('Kael', { t: 'aff', a: 'ask', id: 'Mira', k: 'wEdge' }); hostOnClient('Mira', { t: 'aff', a: 'ans', id: 'Kael', ok: 1 }); ok(a.aff && a.aff.k === 'wEdge', 'cabeca no ombro na beira das Termas');
+  console.log(out.join(String.fromCharCode(10)));
+})();`;
+vm.runInContext(code, ctx);

@@ -1,0 +1,15 @@
+{
+  "name": "nae-tools",
+  "private": true,
+  "description": "Ferramentas de desenvolvimento de Nae (não publicadas no site)",
+  "scripts": {
+    "checar": "bash checar.sh",
+    "testes": "bash rodar-testes.sh",
+    "retrato": "node retrato.js",
+    "console": "node console.js",
+    "dois-clientes": "node dois-clientes.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}
