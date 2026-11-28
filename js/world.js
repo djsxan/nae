@@ -468,8 +468,19 @@ function interiorLayoutBase(b, fl = 0) {
       if (h >= 8) { if (put('table', 1, 5)) { put('chair', 0, 5, { seat: 1 }); put('chair', 2, 5, { seat: 5 }); } put('table', 4, 6, { w: 2 }); put('pew', 4, 7, { w: 2, seat: 3 }); put('wheel', 3, 6, { block: false }); put('barrel', w - 1, 5); put('garlic', w - 1, h - 2, { block: false }); put('bottles', w - 1, 6); put('beamlamp', 5, 5, { block: false }); put('crate', 0, h - 3); }
       else { put('crate', 0, 3); put('barrel', 0, 4); } }
     else if (k === 'tavern') { for (const i of [1, 3, 5]) if (i < w - 1) { put('bed', i, 0, { h: 2 }); } put('chest', 2, 0); put('chest', 4, 0); if (put('table', 2, h - 2)) put('chair', 3, h - 2); put('barrel', w - 1, h - 1); put('rug', 2, 3, { w: 3, block: false }); }
-    else if (k === 'barracks') { for (const i of [1, 2, w - 2]) put('bunk', i, 0, { h: 2 }); put('rack', 3, 0); put('chest', 1, h - 1); put('chest', w - 2, h - 1); }
+    else if (k === 'barracks') { for (const i of [1, 2, w - 2]) put('bunk', i, 0, { h: 2 }); put('rack', 3, 0); put('chest', 1, h - 1); put('chest', w - 2, h - 1);
+      if (h >= 7) { if (put('table', 2, 3, { w: 2 })) { put('pew', 2, 2, { w: 2, seat: 3 }); put('pew', 2, 4, { w: 2, seat: 7 }); } put('bunk', 0, 3, { h: 2 }); put('bunk', w - 1, 3, { h: 2 }); put('rack', w - 1, h - 2); put('barrel', 0, h - 1); put('candles', 4, 3); } }   /* revisão 28/11: mesa do rancho e mais beliches */
+    else if (k === 'bank' && h >= 12) { for (let i = 0; i < Math.min(7, w); i++) put('cot', i, 0, { h: 2 }); put('chest', 7, 0); put('chest', 8, 0); put('shelf', w - 1, 0); put('shelf', w - 2, 0);   /* revisão 28/11: alojamento no fundo e os escritórios dos banqueiros dos dois lados do corredor */
+      for (let j = 4; j < h - 2; j += 4) { put('filing', 0, j); if (put('desk', 1, j, { w: 2 })) put('chair', 1, j + 1, { seat: 3 }); put('filing', w - 1, j); if (put('desk', w - 3, j, { w: 2 })) put('chair', w - 2, j + 1, { seat: 3 }); put('candles', 0, j + 2); put('shelf', w - 1, j + 2); }
+      put('rug', Math.floor(w / 2) - 1, 3, { w: 2, h: h - 5, block: false, v: 9 }); if (put('table', Math.floor(w / 2) - 1, h - 3, { w: 2 })) { put('chair', Math.floor(w / 2) - 2, h - 3, { seat: 1 }); put('chair', Math.floor(w / 2) + 1, h - 3, { seat: 5 }); } }
     else if (k === 'bank') { for (let i = 0; i < Math.min(7, w); i++) put('cot', i, 0, { h: 2 }); put('chest', 0, 3); put('chest', w - 1, 3); if (put('table', 2, h - 3, { w: 2 })) { put('chair', 1, h - 3); put('chair', 4, h - 3); } put('shelf', w - 1, h - 1); put('rug', 2, 3, { w: Math.max(1, w - 4), block: false }); }   /* dormitório dos funcionários do banco */
+    else if (k === 'manor' && fl === 1) {   /* revisão 28/11: casarão de aluguel, 1º andar: quarto do casal com lareira e penteadeira, e o escritório */
+      put('bed', 1, 0, { w: 2, h: 2, v: 1 }); put('drawers', 0, 0); put('chest', 3, 0); put('fireplace', w - 2, 0); put('armchair', w - 2, 2); put('mirror', 0, 3, { block: false }); put('rug', 1, 2, { w: 2, h: 2, block: false, v: 9 });
+      put('shelf', 0, h - 2); put('shelf', 0, h - 3); if (put('desk', 1, h - 2, { w: 2 })) put('chair', 2, h - 3, { seat: 3 }); put('plantpot', w - 1, h - 2, { block: false }); put('candles', w - 1, 4); if (put('table', w - 3, h - 3)) put('chair', w - 2, h - 3, { seat: 5 }); }
+    else if (k === 'manor') {   /* revisão 28/11: casarão de aluguel, andares mais altos: quartos de hóspedes e depósito */
+      put('bed', 0, 0, { h: 2 }); put('chest', 1, 0); put('bed', 3, 0, { h: 2 }); put('drawers', 4, 0); put('rug', 1, 3, { w: 2, block: false });
+      put('crate', w - 1, 0); put('barrel', w - 2, 0); put('crate', w - 1, 1); put('barrel', w - 1, h - 1); put('crate', 0, h - 1); put('shelf', 0, h - 3);
+      if (put('table', w - 3, h - 3)) { put('chair', w - 4, h - 3, { seat: 1 }); put('chair', w - 2, h - 3, { seat: 5 }); } put('candles', w - 1, 3); put('armchair', 1, h - 2); }
     else if (k === 'shop') { for (let i = 1; i < w - 1; i++) put(i % 2 ? 'crate' : 'barrel', i, 0); put('shelf', 0, h - 2); put('shelf', w - 1, h - 2); put('crate', 1, h - 1); put('barrel', w - 2, h - 1); }
     else if (fl === 1) { put('bed', 1, 0, { h: 2 }); put('chest', 2, 0); put('shelf', 0, h - 1); if (put('table', w - 2, h - 2)) put('chair', w - 3, h - 2); put('rug', 2, 2, { w: Math.max(1, w - 4), block: false }); }
     else { put('crate', 1, 0); put('barrel', 2, 0); put('bed', 0, h - 2, { h: 2 }); put('crate', w - 1, h - 1); put('rug', 2, 2, { w: Math.max(1, w - 4), block: false }); }
@@ -484,10 +495,17 @@ function interiorLayoutBase(b, fl = 0) {
     if (put('table', w - 3, 2, { w: 2 })) { put('chair', w - 4, 2, { seat: 1 }); put('chair', w - 1, 2, { seat: 5 }); }
     put('mirror', 0, 3, { block: false }); put('rug', 1, 2, { w: 2, h: 2, v: 9, block: false });
     for (const [i, j, fi, fj] of [[w - 1, 3, w - 2, 3], [w - 1, 4, w - 2, 4], [0, 4, 1, 4], [w - 1, 1, w - 2, 1], [4, 0, 4, 1]]) if (can(i, j) && can(fi, fj)) { put('stove', i, j); taken.add(key(fi, fj)); break; }   /* lista 8: o casarão também tem fogão */
+    if (w * h >= 45) {   /* revisão 28/11: térreo grande: poltrona junto à lareira, aparador, plantas e a mesa de jantar maior */
+      put('armchair', w - 3, 1); put('drawers', 0, h - 2); put('shelf', 0, h - 3); put('plantpot', 0, h - 1, { block: false }); put('plantpot', w - 1, h - 1, { block: false }); put('candles', w - 1, h - 3);
+      if (put('table', 2, h - 3, { w: 2 })) { put('chair', 2, h - 4, { seat: 3 }); put('chair', 3, h - 4, { seat: 3 }); put('chair', 1, h - 3, { seat: 1 }); put('chair', 4, h - 3, { seat: 5 }); } put('chandelier', 2, h - 3, { w: 2, block: false }); }
   } else if (k === 'fruithouse') {   // casa da fruteira: cestos e caixotes de fruta, mesa de separar, geleias, réstias penduradas, fogão com tacho de doce
     put('bed', 0, 0, { h: 2 }); put('stove', 2, 0); taken.add(key(2, 1)); put('jamshelf', 3, 0); put('fruitcrate', 4, 0, { v: 0 });
     put('baskets', 1, 0); put('sorttable', 3, 2, { w: 2 }); put('fruitcrate', 4, 3, { v: 1 }); put('baskets', 0, 3, { v: 1 });
     put('garlic', 1, 1, { block: false }); put('garlic', 4, 1, { block: false, v: 1 }); put('rug', 1, 2, { block: false });
+  } else if (k === 'workshop' && b.wk === 'bakery' && w >= 5 && h >= 7) {   /* revisão 28/11: padaria da praça (5x9): fornos e farinha no fundo, padeiro atrás do balcão, vitrines e cestos dos lados, mesa dos fregueses perto da porta */
+    npcAt(2, 1); put('stove', 0, 0); put('stove', 1, 0); put('shelf', 2, 0); put('crate', 3, 0); put('barrel', w - 1, 0); put('crate', w - 1, 1); put('counter', 1, 2, { w: 3 });
+    put('display', 0, 4, { v: 0 }); put('display', w - 1, 4, { v: 0 }); put('baskets', 0, 5); put('baskets', w - 1, 5, { v: 1 }); put('rug', 2, 4, { block: false });
+    if (put('table', 0, h - 3)) put('chair', 1, h - 3, { seat: 5 }); put('plantpot', w - 1, h - 2, { block: false }); put('candles', w - 1, 3);
   } else if (k === 'workshop' && b.wk === 'bakery' && w === 4) {   // padaria: dois fornos no fundo, padeiro atrás do balcão, vitrine de pães, sacos e cestos
     npcAt(2, 0); put('stove', 0, 0); put('stove', 1, 0); put('shelf', 3, 0); put('counter', 2, 1, { w: 2 }); put('display', 0, 3, { v: 0 }); put('barrel', 3, 3); put('crate', 0, 4); put('rug', 1, 2, { block: false });
   } else if (k === 'workshop') {   // oficina: o artesão no fundo, bancada, caixas e ferramentas do ofício
@@ -514,7 +532,11 @@ function interiorLayoutBase(b, fl = 0) {
   } else if (k === 'house' && b.office === 'tattoo') {   // estúdio de tatuagem: a cadeira, a mesa das tintas, o quadro de desenhos e o baú do velho marinheiro
     npcAt(1, 1); put('tatchair', 2, 1, { seat: 7 }); put('inktable', 3, 1); put('flashwall', 1, 0, { w: 2, block: false }); put('anchorprop', 0, 0, { block: false, force: true }); put('crate', w - 1, h - 1); put('barrel', 0, h - 1); put('rug', 1, 2, { w: 2, block: false, force: true });
   } else if (k === 'house' && b.office === 'agency') {   // agência de empregos: balcão com a agenciadora, quadro de candidatos com retratos e banco de espera junto à fachada
-    npcAt(1, 1); put('cairocounter', 1, 2, { h: 2 }); put('niches', 0, 0, { h: 2, block: false, wp: 'left' }); put('jobboard', 0, h - 1, { w: 2, block: false, v: 1, wp: 'front' }); put('kilim', 2, 2, { w: 2, h: 2, block: false }); put('cushion', 3, 2, { block: false }); put('cushion', 3, 3, { block: false });   /* a câmera vê a parede norte e a da porta: Mestre Farid e o balcão ao norte, o quadro ao lado da porta, os candidatos nas almofadas ao sul */
+    /* revisão 28/11: a porta passou para o sul (coluna 1) nos replanejamentos e a sala antiga (pensada para a porta a oeste) perdia o balcão, o quadro e as almofadas.
+       Agora: Mestre Farid atrás do balcão egípcio, o freguês do outro lado; candidatos sentados no banco do fundo e ajoelhados nas almofadas do canto; o quadro de candidatos na parede da porta */
+    npcAt(3, 1); put('cairocounter', 4, 1, { h: 2 }); put('chair', 5, 1, { seat: 5 }); put('niches', 0, 0, { h: 2, block: false, wp: 'left' }); put('jobboard', 2, h - 1, { w: 2, block: false, v: 1, wp: 'front' });
+    put('pew', 6, 0, { w: 2, seat: 3 }); put('kilim', 6, 3, { w: 2, block: false }); put('cushion', 6, 3, { block: false, force: true }); put('cushion', 7, 3, { block: false, force: true });
+    put('plantpot', 5, 0, { block: false }); put('plantpot', 0, h - 1, { block: false }); put('filing', 0, 2); put('candles', 5, h - 1); put('kilim', 2, 1, { h: 2, block: false });
   } else if (k === 'house' && b.office && w >= 5 && h >= 4) {   // escritório do corretor: escrivaninha com livros-razão, mapa emoldurado, quadro de chaves, arquivos, cadeira do cliente e a maquete da cidade
     put('keyboard', 0, 0); npcAt(1, 0); put('desk', 0, 1, { w: 2 }); put('chair', 1, 2, { seat: 3 }); put('filing', w - 1, 0); put('citymodel', w - 2, 2, { w: 2 }); put('filing', 0, h - 1, { v: 1 }); put('mapframe', w - 1, 1, { block: false });
   } else if (k === 'house' && b.office) {   // imobiliária: corretor atrás da mesa, estantes de pastas, mapa da cidade na parede
@@ -526,6 +548,9 @@ function interiorLayoutBase(b, fl = 0) {
     if (put('table', w - 2, h - 3)) { put('chair', w - 1, h - 3, { seat: 5 }); put('chair', w - 3, h - 3, { seat: 1 }); }
     put('shelf', 0, h - 2); if (h >= 5) put('crate', 0, h - 1);
     put('rug', dc, 1, { block: false });
+    if (w * h >= 60) {   /* revisão 28/11: casa grande: um segundo quarto, poltrona junto à lareira, aparador, barris da despensa e plantas */
+      put('bed', 4, 0, { h: 2 }); put('drawers', 5, 0); put('armchair', w - 3, 1); put('shelf', 6, 0); put('barrel', 1, h - 1); put('crate', 2, h - 1);
+      put('plantpot', w - 1, h - 1, { block: false }); put('candles', w - 1, 2); if (put('table', 6, h - 3, { w: 2 })) { put('pew', 6, h - 2, { w: 2, seat: 3 }); put('pew', 6, h - 4, { w: 2, seat: 7 }); } put('rug', 2, 2, { w: 2, h: 2, block: false, v: 9 }); }
   } else if (k === 'tower') {   /* Torre do Inventor: planta circular (8 x 8, porta E na coluna 3); o que fica fora do círculo é bloqueado; elevador redondo no centro (3..4 x 3..4), chega-se em (3,5) */
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (Math.hypot(i + 0.5 - w / 2, j + 0.5 - h / 2) > w / 2 - 0.15 && !taken.has(key(i, j))) { taken.add(key(i, j)); F.push({ t: 'blk', i, j, w: 1, h: 1, block: true }); }
     if (fl === 0) {   /* loja de invenções: prateleiras na parede curva do fundo, vitrines, balcão e o Sxan */
@@ -693,6 +718,11 @@ function interiorLayoutBase(b, fl = 0) {
     for (const j of [3, 6, 9]) { put('bankdesk', 2, j, { v: 1 }); put('bankdesk', 5 + R, j, { v: 2 }); }
     put('rug', 3, 2, { w: 2 + R, h: h - 3, block: false, v: 9 }); for (const j of [3, 6, 9]) put('chandelier', 3, j, { w: 2 + R, block: false });
     put('pillar', 0, h - 2); put('pillar', 7 + R, h - 2); put('pew', 6 + R, h - 1, { w: 2, seat: 3 }); put('clock', 0, 4, { block: false }); put('ratesboard', 7 + R, 4, { block: false });
+    if (h >= 16) {   /* revisão 28/11: o salão cresceu (13x25); a metade de baixo vira o saguão de espera, com colunas, bancos, mesas de escrever e plantas */
+      for (let j = 12; j < h - 3; j += 4) { put('pillar', 0, j); put('pillar', 7 + R, j); put('chandelier', 3, j + 1, { w: 2 + R, block: false }); }
+      for (let j = 13; j < h - 3; j += 4) { put('pew', 1, j, { w: 2, seat: 3 }); put('pew', 5 + R, j, { w: 2, seat: 3 }); }
+      for (let j = 14; j < h - 3; j += 4) { if (put('desk', 0, j + 1)) put('chair', 1, j + 1, { seat: 5 }); if (put('desk', 7 + R, j + 1)) put('chair', 6 + R, j + 1, { seat: 1 }); }
+      put('plantpot', 0, h - 1, { block: false }); put('plantpot', 1, h - 1, { block: false }); put('plantpot', 7 + R, h - 3, { block: false }); put('banner', 0, 11); put('banner', 7 + R, 11); }
   } else if (k === 'bank' && w >= 6 && h >= 10) {   // estilo Gringotes: corredor de mármore com balcões altos dos dois lados, banqueiros atrás, lustres, cofre redondo no fundo
     put('vault', 1, 0, { w: 4 }); put('rails', 0, 0); put('goldsacks', w - 1, 0);
     for (const j of [2, 3, 5, 6, 8, 9]) { put('bankdesk', 1, j, { v: 1 }); put('bankdesk', w - 2, j, { v: 2 }); }   // vãos em 4 e 7 para passar por trás
@@ -760,6 +790,10 @@ function interiorLayoutBase(b, fl = 0) {
     if (put('table', w - 3, 3)) { put('chair', w - 4, 3, { seat: 1 }); put('chair', w - 2, 3, { seat: 5 }); }
   } else if (k === 'stable') {
     put('hay', 0, 0); put('hay', w - 1, 0); put('trough', 1, 0, { w: w - 2 }); put('hay', 0, h - 2); put('crate', w - 1, h - 2);
+    if (w >= 6 && h >= 7) {   /* revisão 28/11: baias dos dois lados com divisórias, feno, baldes e arreios; o corredor do meio fica livre */
+      for (const j of [2, 5]) { put('hpart', 0, j, { v: 0 }); put('hpart', 1, j, { v: 0 }); put('hpart', w - 2, j, { v: 0 }); put('hpart', w - 1, j, { v: 0 }); }
+      put('hay', 0, 3); put('bucket', 1, 1, { block: false }); put('hay', w - 1, 3); put('bucket', w - 2, 1, { block: false }); put('bucket', 1, 4, { block: false }); put('bucket', w - 2, 4, { block: false });
+      put('rack', 0, 6); put('rack', w - 1, 6); put('barrel', w - 1, h - 1); put('baskets', 0, h - 1); put('trough', 1, 3, { block: false }); put('trough', w - 2, 3, { block: false }); }
   } else if (k === 'stairtower') {
     // escada interna: nenhuma mobília
   } else if (k === 'castle' && !CASTLE_INT) {   /* interior antigo, até os andares novos ficarem prontos */
@@ -1903,7 +1937,7 @@ const WORLD = TEST3D ? generateDistrict() : generateWorld();
 // o carrasco fica ao lado do cadafalso, perto da alavanca
 if (STAGE.x >= 0) { const ex = NPCS.find(n => n.id === 'executioner'); if (ex) { const c = [[0.1, 1.05], [0.1, -1.05], [1.1, 1.0]].find(([dx, dy]) => !BLOCKING.has(WORLD.obj[Math.round(STAGE.y + dy) * MAP_W + Math.round(STAGE.x + dx)])) || [0.1, 1.05]; ex.x = STAGE.x + c[0]; ex.y = STAGE.y + c[1]; } }
 // corretor de imóveis (a casa do escritório só existe depois de gerar o mundo)
-if (!TEST3D) { const ab = BUILDINGS.find(b => b.office === 'agency'); if (ab) { const [ax, ay] = bLocal(ab, 1, 1), [c1x, c1y] = bLocal(ab, 4, 1), [c2x, c2y] = bLocal(ab, 4, 2), [c3x, c3y] = bLocal(ab, 3, 2), [c4x, c4y] = bLocal(ab, 3, 3);   /* dois no banco de pedra lá fora (lado sul), dois nas almofadas */ NPCS.push({ id: 'agent', name: 'Mestre Farid, o agenciador', kind: 'agent', x: ax, y: ay }, { id: 'cand1', name: 'Rosa, candidata a doméstica', kind: 'v_candf', x: c1x, y: c1y, sitting: 1 }, { id: 'cand2', name: 'Tobias, candidato a doméstico', kind: 'v_maidm', x: c2x, y: c2y, sitting: 1 }, { id: 'cand3', name: 'Inês, candidata a doméstica', kind: 'v_maidf2', x: c3x, y: c3y, kneel: 1 }, { id: 'cand4', name: 'Nuno, candidato a segurança', kind: 'v_segm2', x: c4x, y: c4y, kneel: 1 }); } }
+if (!TEST3D) { const ab = BUILDINGS.find(b => b.office === 'agency'); if (ab) { const [ax, ay] = bLocal(ab, 3.5, 1.5), [c1x, c1y] = bLocal(ab, 6.5, 0.5), [c2x, c2y] = bLocal(ab, 7.5, 0.5), [c3x, c3y] = bLocal(ab, 6.5, 3.5), [c4x, c4y] = bLocal(ab, 7.5, 3.5);   /* revisão 28/11: Farid atrás do balcão; dois no banco do fundo, dois nas almofadas */ NPCS.push({ id: 'agent', name: 'Mestre Farid, o agenciador', kind: 'agent', x: ax, y: ay }, { id: 'cand1', name: 'Rosa, candidata a doméstica', kind: 'v_candf', x: c1x, y: c1y, sitting: 1 }, { id: 'cand2', name: 'Tobias, candidato a doméstico', kind: 'v_maidm', x: c2x, y: c2y, sitting: 1 }, { id: 'cand3', name: 'Inês, candidata a doméstica', kind: 'v_maidf2', x: c3x, y: c3y, kneel: 1 }, { id: 'cand4', name: 'Nuno, candidato a segurança', kind: 'v_segm2', x: c4x, y: c4y, kneel: 1 }); } }
 if (!TEST3D) { const tb = BUILDINGS.find(b => b.office === 'tattoo'); if (tb) NPCS.push({ id: 'tattooist', name: 'Velho Tibúrcio, o Tatuador', kind: 'tattooist', ...npcIn(tb, { x: tb.x + 1, y: tb.y + 1 }) }); }
 if (!TEST3D) { const ob = BUILDINGS.find(b => b.office === 'estate'); if (ob) NPCS.push({ id: 'broker', name: 'Mestre Anselmo, o Corretor', kind: 'broker', ...npcIn(ob, { x: ob.x + 1, y: ob.y + 1 }) }); }
 // ---------- gente dos negócios: artesãos das oficinas, balconistas das lojas vagas e mensageiros (os 12 primeiros moradores) ----------

@@ -71,7 +71,7 @@ code += `
   /* ETAPA 2: achados */
   { const rnd = Math.random; Math.random = () => 0.001; try { let mm = Object.values(S.monsters || {}).find(x => MON[x.type] && MON[x.type].gold && MON[x.type].gold[1] > 0); if (!mm) { const ty = Object.keys(MON).find(t => MON[t].gold && MON[t].gold[1] > 0); S.monsters = S.monsters || {}; mm = S.monsters.mtest = { id: 'mtest', type: ty, x: p.x + 1, y: p.y, z: 0, hp: 0, maxHp: MON[ty].hp, fl: 0 }; } if (mm) { const before = JSON.stringify(E.mob[estOwner(p)]); killMonster(mm, p, 0); ok(JSON.stringify(E.mob[estOwner(p)]) !== before && DECO_RARE.some(t => (E.mob[estOwner(p)] || {})[t]), 'achado raro ao matar um ' + MON[mm.type].name.toLowerCase()); } else ok(true, 'sem monstro para testar achado'); } finally { Math.random = rnd; } }
   /* perdeu a casa: volta ao original e a mobília comprada volta */
-  delete E.r[P.id]; decoTick(); ok(!E.deco[P.id] && (E.mob[estOwner(p)] || {}).armchair === 1 && !interiorLayout(b, 0).F.some(f => f.t === 'armchair'), 'sem a casa: arranjo desfeito, poltrona de volta na mobília');
+  delete E.r[P.id]; decoTick(); ok(!E.deco[P.id] && (E.mob[estOwner(p)] || {}).armchair === 1 && !interiorLayout(b, 0).F.some(f => f.t === 'armchair' && f.i === chairF[0] && f.j === chairF[1]), 'sem a casa: arranjo desfeito, poltrona de volta na mobília');   /* a planta original pode ter poltrona própria (casas grandes, revisão 28/11): confere a do jogador */
   if (bedF) ok(BEDS.filter(q => q.bi === bi && !q.off).length === beds0, 'a cama comprada sai da lista de camas');
   } catch (e) { out.push('ERRO ' + e.message + ' ' + (e.stack || '').split(String.fromCharCode(10)).slice(1, 3).join(' | ')); }
   console.log(out.join(String.fromCharCode(10)));
