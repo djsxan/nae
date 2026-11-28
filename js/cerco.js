@@ -91,7 +91,7 @@ if (typeof npcDamage === 'function') { const _ndG = npcDamage; npcDamage = funct
   if (S0.sides[k] === 'out' || S0.sides[k] === n.side) return; sgHitSoldier(n, dmg, p); }; }
 if (typeof hPost === 'function') { const _hpG = hPost; hPost = function (def, n) { const S0 = S.estate && sgRec(); if (S0 && S0.on && n.house === S0.troop && n.hrole === 'lord' && S0.rebel !== 'corwyn') return null; return _hpG(def, n); }; }
 /* subornar o comandante: a Guarda da cidade muda de lado no próximo cerco */
-function sgMsg(p, m) { if (!S.estate || p.downed) return; const S0 = sgRec(), n = S.npcs.k_cmd; if (m.a !== 'bribe' || !n || dist(n.x, n.y, p.x, p.y) > 3) return; if (S0.bribed) { empSay(n, 'Já estou comprado. Não abuse.'); return; }
+function sgMsg(p, m) { if (!S.estate || p.downed) return; const S0 = sgRec(), n = S.npcs.k_cmd; if (m.a !== 'bribe' || !n || naeLonge(p, dist(n.x, n.y, p.x, p.y) > 3, n)) return; if (S0.bribed) { empSay(n, 'Já estou comprado. Não abuse.'); return; }
   if (secAvail(estOwner(p), p) < SG.bribe) { empSay(n, 'Por menos de ' + SG.bribe + ' de ouro, eu sou leal.'); return; } debit(estOwner(p), p, SG.bribe); sendStat(p);
   if (Math.random() < SG.bribeTell) { secCrime(p, 'treason', 'traição à coroa', 360000); empSay(n, 'Guardas! Este aqui quer comprar a Guarda!'); tell(p, 'O comandante ficou com o ouro e te denunciou. Você é procurado por traição.'); return; }
   S0.bribed = 1; estateSave(); empSay(n, 'No dia em que as tropas chegarem, a Guarda vai estar olhando para o outro lado.'); }

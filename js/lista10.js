@@ -88,7 +88,7 @@ if (typeof visGone === 'function' && typeof S !== 'undefined' && typeof estateTi
 if (typeof stopDrag === 'function' && typeof S !== 'undefined') { const _sdC10 = stopDrag; stopDrag = function (p) { const d = p && p.drag, t = d && typeof dragTarget === 'function' ? dragTarget(d.k, d.id) : null; const r = _sdC10.apply(this, arguments); try { if (t && t.dead && d.k === 'n' && !l10InCity(d.x0 || 0, d.y0 || 0) && l10InCity(t.x, t.y)) t.movedToCity = 1; } catch (e) { } return r; }; }
 /* enterro pelo jogador: perto do corpo, F; cava a cova ao lado (6 s) */
 if (typeof empMsg === 'function' && typeof S !== 'undefined') { const _emB10 = empMsg; empMsg = function (p, m) { if (!m || m.a !== 'bury') return _emB10.apply(this, arguments);
-  const n = S.npcs[String(m.id || '')]; if (!n || !n.dead || p.downed || dist(p.x, p.y, n.x, n.y) > 2.2) return; if (p.burying) return; p.burying = n.id; p.walking = false;
+  const n = S.npcs[String(m.id || '')]; if (!n || !n.dead || p.downed || naeLonge(p, dist(p.x, p.y, n.x, n.y) > 2.2, n)) return; if (p.burying) return; p.burying = n.id; p.walking = false;
   near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'reap', ms: L10C.digMs }); tell(p, 'Você cava uma cova ao lado de ' + (n.corpseName || (n.name || 'alguém').split(',')[0]) + '...');
   setTimeout(() => { p.burying = null; if (!S.npcs[n.id] || !S.players[p.id] || dist(p.x, p.y, n.x, n.y) > 2.6) { tell(p, 'O enterro ficou pela metade.'); return; }
     for (const q of Object.values(S.npcs)) if (!q.dead && q !== n && Math.hypot(q.x - p.x, q.y - p.y) < 7) memAdd(q, p, 'bury');

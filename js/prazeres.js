@@ -96,11 +96,11 @@ function thAct(p, m) {   /* dentro d'água: sentar, boiar, levantar, pedir vinho
     p.gold -= TH_MASSAGE; const b1 = BUILDINGS[thermaeBi()], [tx, ty] = localToWorld(b1, 1.4, 8.5), [hx, hy] = localToWorld(b1, 0.4, 8.5); p.x = tx; p.y = ty; p.dir = dirFromVecS(hx - tx, hy - ty); p.sit = 'g'; p.walking = false; if (!p.sheathed && typeof sheatheToggle === 'function') sheatheToggle(p, true, true);
     Net.toOne(p.id, { t: 'tp', x: tx, y: ty, z: 0, fl: 0, fb: -1 }); p.thMass = { until: now + 8000 }; near(p.x, p.y, { t: 'pzfx', k: 'mass', id: p.id, on: 1, ms: 8000, dir: p.dir }); empSay(dario, 'Deite-se. O óleo de oliva e o estrígil fazem o resto.'); sendStat(p);
     { const [sx, sy] = localToWorld(b1, 1.5, 9.1); dario.x = sx; dario.y = sy; dario.dir = dirFromVecS(tx - sx, ty - sy); const go = () => { if (S.players[p.id] && p.thMass) near(dario.x, dario.y, { t: 'anim', w: 'n', id: dario.id, a: 'massage', ms: 4000, tx, ty }); }; go(); setTimeout(go, 4000); setTimeout(() => { if (S.npcs.pz_dario) thSend(S.npcs.pz_dario, TH_STAFF.mass.at[0], TH_STAFF.mass.at[1], null); }, 8600); } return; }
-  if (m.a === 'talk') { const who = m.who === 'mass' ? dario : nico; if (!who || dist(p.x, p.y, who.x, who.y) > 4) return; Net.toOne(p.id, { t: 'pzmenu', k: m.who === 'mass' ? 'mass' : 'wine', cost: m.who === 'mass' ? TH_MASSAGE : TH_WINE }); }
+  if (m.a === 'talk') { const who = m.who === 'mass' ? dario : nico; if (!who || naeLonge(p, dist(p.x, p.y, who.x, who.y) > 4, who)) return; Net.toOne(p.id, { t: 'pzmenu', k: m.who === 'mass' ? 'mass' : 'wine', cost: m.who === 'mass' ? TH_MASSAGE : TH_WINE }); }
 }
 function prazMsg(p, m) {
   if (m.a !== 'open' && m.a !== 'pay') { thAct(p, m); return; }
-  const n = S.npcs.pz_livia; if (!n || dist(p.x, p.y, n.x, n.y) > 4 || (p.fl || 0) !== 0) return;
+  const n = S.npcs.pz_livia; if (!n || naeLonge(p, dist(p.x, p.y, n.x, n.y) > 4, n) || (p.fl || 0) !== 0) return;
   if (m.a === 'pay') { if (thPass(p)) { tell(p, 'Você já tem a entrada de hoje.'); }
     else if ((p.gold || 0) < THERMAE_FEE) { empSay(n, 'A entrada custa ' + THERMAE_FEE + ' de ouro, meu bem. Volte quando tiver.'); }
     else { p.gold -= THERMAE_FEE; pzRec().pass[estOwner(p)] = estDay(); if (typeof estateSave === 'function') estateSave(); empSay(n, 'Seja bem-vindo às Termas de Aurora. A sala quente fica de um lado, a fria do outro, e o pátio em frente.'); sendStat(p); } }

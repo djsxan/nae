@@ -103,7 +103,7 @@ function phHeirNow(h) { const O = phHeirOptions(h); if (h.heirSel && O.some(o =>
 if (typeof phDaily === 'function') { const _pdL2 = phDaily; phDaily = function () { const R = phRec(), skip = R.l.filter(h => (h.seen || 0) < estDay() - 1), keep = R.l; R.l = R.l.filter(h => !skip.includes(h)); try { _pdL2(); } finally { R.l = keep; } }; }
 
 /* ---- mensagens no criado da casa (phNpcMsg) ---- */
-if (typeof phNpcMsg === 'function') { const _pnL2 = phNpcMsg; phNpcMsg = function (p, n, m) { const h = PH_BY[n.house]; if (!h || dist(n.x, n.y, p.x, p.y) > 3) return _pnL2(p, n, m); const own = h.owner === estOwner(p);
+if (typeof phNpcMsg === 'function') { const _pnL2 = phNpcMsg; phNpcMsg = function (p, n, m) { const h = PH_BY[n.house]; if (!h || naeLonge(p, dist(n.x, n.y, p.x, p.y) > 3, n)) return _pnL2(p, n, m); const own = h.owner === estOwner(p);
   if (m.a === 'vtnew' && own) { vtCreate(p, h, m); return phHouseSend(p, n); }
   if (m.a === 'vtdel' && own) { const L = vtList(h.id), i = L.findIndex(t => t.id === m.tid); if (i >= 0 && !L[i].taker) { const t = L.splice(i, 1)[0]; if (t.gold) { const A = bankLoad().acc[h.owner] || (bankLoad().acc[h.owner] = { g: 0, loan: 0, due: 0, wk: estDay() }); A.g += t.gold; bankSave(); } tell(p, 'Tarefa retirada' + (t.gold ? ' (o ouro voltou para o banco).' : '.')); estateSave(); } return phHouseSend(p, n); }
   if (m.a === 'vttake') { vtTake(p, h, m); return phHouseSend(p, n); }

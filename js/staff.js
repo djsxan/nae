@@ -63,7 +63,7 @@ function empMsg(p, m) {
   if (m.a === 'shopcat') { Net.toOne(p.id, { t: 'empshop', l: shopCatalog(p) }); return; }
   if (m.a === 'mealcat') { const key = estOwner(p), r = S.estate.emp && S.estate.emp[key]; if (!r) return; Net.toOne(p.id, { t: 'empmeal', l: mealOptions(S.estate.r[r.home]) }); return; }
   if (m.a === 'mealeat') { mealEat(p); return; }
-  if (m.a === 'purse') { const L = S.purses || [], u = L.find(x => x.id === m.id); if (!u || (u.fl || 0) !== (p.fl || 0) || dist(u.x, u.y, p.x, p.y) > 1.6) return; L.splice(L.indexOf(u), 1); p.gold = (p.gold || 0) + u.g; sendStat(p); tell(p, 'Você pegou uma bolsa com ' + u.g + ' de ouro.'); Net.toAll({ t: 'purses', l: L }); return; }
+  if (m.a === 'purse') { const L = S.purses || [], u = L.find(x => x.id === m.id); if (!u || (u.fl || 0) !== (p.fl || 0) || naeLonge(p, dist(u.x, u.y, p.x, p.y) > 1.6, u)) return; L.splice(L.indexOf(u), 1); p.gold = (p.gold || 0) + u.g; sendStat(p); tell(p, 'Você pegou uma bolsa com ' + u.g + ' de ouro.'); Net.toAll({ t: 'purses', l: L }); return; }
   const key = estOwner(p), M = empLoad(), r = M[key];
   if (m.a === 'cands') { const home = rentalOf(p); Net.toOne(p.id, { t: 'empc', list: empCands(), tr: EMP_TR, str: SEG_TR, home: home ? PROPS_BY[home].name : '', have: r ? r.n : '', segs: segList(key).length }); return; }
   if (m.a === 'sorder') { segOrder(p, key, m); return; }

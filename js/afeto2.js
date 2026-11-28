@@ -84,7 +84,7 @@ affMsg = function (p, m) { const now = now_();
     p._affAsk = p._affAsk || {}; if (now - (p._affAsk[q.id] || 0) < AFX.cd) { tell(p, 'Espere um pouco antes de pedir de novo.'); return; } p._affAsk[q.id] = now;
     if (n) { affNpcAsk(p, n, k); return; }
     q.affReq = { from: p.id, k, t: now }; Net.toOne(q.id, { t: 'affask', id: p.id, name: p.name, k }); tell(p, AFX.i[k] + ' Pedido enviado a ' + q.name + '.'); return; }
-  if (m.a === 'ans') { const r = p.affReq; if (!r || r.from !== m.id || now - r.t > AFX.askMs + 3000) return; const a = S.players[r.from]; if (!a) { p.affReq = null; return; } const c = affKCtx(r.k, a);
+  if (m.a === 'ans') { const r = p.affReq; if (!r || r.from !== m.id || now - r.t > AFX.askMs + 3000) { if (m.ok) tell(p, 'Esse pedido já expirou.'); return; }   /* clareza (28/11) */ const a = S.players[r.from]; if (!a) { p.affReq = null; return; } const c = affKCtx(r.k, a);
     if (c === 'stand' && !affB(a) && a.sleep == null) return _amA1(p, m);
     p.affReq = null; if (!m.ok) { tell(a, m.off ? p.name + ' não está aceitando pedidos de afeto.' : p.name + ' recusou.'); return; }
     if (!affFree(a) || !affFree(p) || !affCan(a, c) || !affCanQ(a, p, c, false)) { tell(p, 'Não deu: algo mudou.'); tell(a, 'Não deu: algo mudou.'); return; }

@@ -48,7 +48,7 @@ function tatTick(now) {
   }
 }
 function tatMsg(p, m) {
-  const n = S.npcs.tattooist; if (!n || (p.fl || 0) !== (n.fl || 0) || dist(p.x, p.y, n.x, n.y) > 4) return; const now = now_(), T = tatOf(p);
+  const n = S.npcs.tattooist; if (!n || (p.fl || 0) !== (n.fl || 0) || naeLonge(p, dist(p.x, p.y, n.x, n.y) > 4, n)) return; const now = now_(), T = tatOf(p);
   if (m.a === 'ink') { const slot = m.slot | 0, i = m.i | 0, D = TATS[i]; if (slot < 0 || slot > 4 || !D || p.tatInk) return; if (S.tatCl && S.tatCl.until && !S.tatCl.done) { empSay(n, 'Espere a sua vez. Estou com um freguês na cadeira.'); return; } if (T[slot] === i) { empSay(n, 'Essa você já tem aí.'); return; }
     if ((p.gold || 0) < D.p) { empSay(n, 'São ' + D.p + ' de ouro. Tinta boa não é de graça.'); return; }
     p.gold -= D.p; { const st = WORLD.seats.find(s => dist(s.x, s.y, n.x, n.y) < 1.6); if (st) { p.x = st.x; p.y = st.y; p.dir = st.dir; p.sit = 'c'; Net.toOne(p.id, { t: 'tp', x: st.x, y: st.y, z: 0, fl: p.fl || 0, fb: p.fb == null ? -1 : p.fb }); n.dir = dirFromVecS(st.x - n.x, st.y - n.y); } else p.sit = 'g'; } p.walking = false;   /* senta na cadeira do estúdio */ if (p.atk) p.atk = null; p.tatInk = { until: now + TAT_TIME, slot, i }; near(p.x, p.y, { t: 'tatfx', id: p.id, on: 1, ms: TAT_TIME });

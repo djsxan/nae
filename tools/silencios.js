@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const acorn = require('internal/deps/acorn/acorn/dist/acorn'), walk = require('internal/deps/acorn/acorn-walk/dist/walk');
 const ROOT = path.resolve(__dirname, '..'), order = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/src="js\/([^"?]+)/g)].map(m => m[1]);
-const AVISO = /\b(tell|toOne|toAll|empSay|say|showToast|err|info|npcSay|near|velSay|hSay|empMsg|sendStat|chat)\s*\(/;
+const AVISO = /\b(naeLonge|naeOcupado|stop|tell|toOne|toAll|empSay|say|showToast|err|info|npcSay|near|velSay|hSay|empMsg|sendStat|chat)\s*\(/;
 const out = []; let total = 0;
 for (const f of order) {
   const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'); let ast; try { ast = acorn.parse(src, { ecmaVersion: 'latest', locations: true }); } catch (e) { continue; }

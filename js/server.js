@@ -10,6 +10,10 @@ const HOSTSTORE = { mem: {}, onSet: null, pre: '',   /* pre: prefixo do mundo ab
   get(k) { k = this.pre + k; try { if (typeof localStorage !== 'undefined') return localStorage.getItem(k); } catch (e) { } return this.mem[k] ?? null; },
   set(k, v) { k = this.pre + k; try { if (typeof localStorage !== 'undefined') { localStorage.setItem(k, v); this.fail = 0; return; } } catch (e) { this.fail = Date.now(); } this.mem[k] = v; if (this.onSet) this.onSet(k, v); } };
 const hsGet = k => { try { return JSON.parse(HOSTSTORE.get(k) || 'null'); } catch (e) { return null; } }, hsSet = (k, o) => HOSTSTORE.set(k, JSON.stringify(o));
+/* clareza (28/11): um pedido recusado por distância avisa em vez de calar; no máximo um aviso a cada 1,5 s */
+function naeOcupado(p, ks) { const T = { bath: p.bath && 'Saia da água primeiro.', train: p.train && 'Pare de treinar primeiro.', duel: p.duel && 'Não durante um duelo.', sleep: p.sleep != null && 'Levante-se primeiro.', carrying: p.carrying && 'Largue quem você está carregando primeiro.', lifted: p.lifted && 'Largue quem você está segurando primeiro.', bound: p.bound && 'Com as mãos amarradas, não dá.' }; let why = null; for (const k of ks.split(' ')) if (T[k]) { why = T[k]; break; }   /* clareza (28/11): só os estados que a ação já recusava; muda o aviso, não a regra */
+  if (why && Date.now() - (p._ocT || 0) > 1500) { p._ocT = Date.now(); tell(p, why); } return !!why; }
+function naeLonge(p, longe, quem) { if (longe && p && Date.now() - (p._longeT || 0) > 1500) { p._longeT = Date.now(); tell(p, quem && quem.name ? 'Chegue mais perto de ' + String(quem.name).split(',')[0] + '.' : 'Chegue mais perto.'); } return longe; }
 function weatherS() {   /* chuva igual à que os jogadores veem (mesma fórmula), com o ajuste do Tecelão */
   const ov = (typeof WTs === 'function' ? WTs().rain : null); if (ov != null) return { rain: ov };
   const t = Date.now() / 1000; return { rain: Math.max(0, Math.min(1, (Math.sin(t / 260) + Math.sin(t / 97) * 0.4 - 0.75) * 2.2)) };
@@ -1159,7 +1163,7 @@ function emberBurn(p, q) {   /* o golpe com a mão em brasa deixa o alvo queiman
 function bathMsg(p, m) {
   const now = now_();
   if (!m.on) { if (p.bath) bathEnd(p); return; }
-  const b = BUILDINGS[p.fb], O2 = ofuroOf(b); if (!O2 || (p.fl || 0) !== O2.fl || p.downed || p.carrying || p.bath) return;
+  const b = BUILDINGS[p.fb], O2 = ofuroOf(b); if (!O2 || (p.fl || 0) !== O2.fl || p.downed || p.bath) return; if (naeOcupado(p, 'carrying')) return;
   if (dist(p.x, p.y, O2.x, O2.y) > 2.4) { tell(p, 'Chegue perto do ofurô.'); return; }
   { const lv = tubLv(tubRec(p.fb), Date.now()); if (lv < 0.5) { tell(p, lv < 0.02 ? 'O ofurô está vazio: baixe a alavanca na parede para encher.' : 'A água ainda está baixa: espere encher pelo menos até a metade.'); return; } }
   const others = Object.values(S.players).filter(q => q !== p && q.bath && q.bath.bi === p.fb);
@@ -1263,7 +1267,7 @@ function meditStop(p, why) { if (!p.medit) return; const M = p.medit; p.medit = 
 function meditMsg(p, m) {
   if (!m.on) { meditStop(p, 'Você encerra a meditação.'); return; }
   if (p.cls !== 'mage') return; const el = MEDIT_EL[m.el] ? m.el : 'fire';
-  if (p.downed || p.bath || p.carrying || p.lifted || p.bound || p.train || p.duel || p.sleep != null) return;
+  if (p.downed) return; if (naeOcupado(p, 'bath carrying lifted bound train duel sleep')) return;
   const dg = meditDanger(p); if (dg) { tell(p, 'Não dá para meditar com perigo por perto (' + ((MON[dg.type] || {}).name || 'inimigo') + ').'); return; }
   if (p.flame) flameStopSrv(p); if (p.autoAtk) { p.autoAtk = 0; Net.toOne(p.id, { t: 'autoatk', on: 0 }); } p.sit = null;
   const now = now_(), bo = meditBoost(p, el); p.medit = { el, t0: now, tick: now, x: p.x, y: p.y, gain: 0, bo };
@@ -1349,7 +1353,7 @@ function autoMage(p, now) {
 }
 function trainMsg(p, m) {
   if (m.a === 'stop') { if (p.train) trainEnd(p, 'Você parou de treinar.'); return; }
-  if (p.train || p.downed || p.carrying || p.bath) return;
+  if (p.downed) return; if (p.train) { tell(p, 'Você já está treinando.'); return; } if (naeOcupado(p, 'carrying bath')) return;
   let best = -1, bd = 1.9, free = false; DUMMIES.forEach((d, i) => { if ((d.fl || 0) !== (p.fl || 0)) return; const dd = dist(p.x, p.y, d.x, d.y); if (dd < bd) { bd = dd; best = i; } });
   if (p.cls === 'archer' && !p.sheathed && Number.isInteger(m.i) && DUMMIES[m.i]) { const d = DUMMIES[m.i], myB = (p.fl || 0) ? p.fb : WORLD.bld[tileAt(p.x, p.y)]; if ((d.fl || 0) === (p.fl || 0) && d.bi === myB && dist(p.x, p.y, d.x, d.y) <= 9.5) { best = m.i; free = true; } }   /* arqueiro: atira de onde está, no mesmo cômodo */
   if (best < 0) { tell(p, 'Chegue perto de um boneco de treino.'); return; }
@@ -1490,7 +1494,7 @@ function usePot(p, k) {
 // ---------------- NPCs ----------------
 function npcAction(p, m) {
   if (m.duel) { duelMsg(p, { a: 'invite', id: m.n, bet: m.duel }); return; }
-  if (m.n === 'st_dojo' && m.a === 'learn') { const M = SENSEI_MOVES[m.k], sen = S.npcs && S.npcs.st_dojo; if (!M || !sen || dist(p.x, p.y, sen.x, sen.y) > 3.5) return; p.feats = p.feats || {}; p.feats.mv = p.feats.mv || {};
+  if (m.n === 'st_dojo' && m.a === 'learn') { const M = SENSEI_MOVES[m.k], sen = S.npcs && S.npcs.st_dojo; if (!M || !sen || naeLonge(p, dist(p.x, p.y, sen.x, sen.y) > 3.5, sen)) return; p.feats = p.feats || {}; p.feats.mv = p.feats.mv || {};
     if (p.feats.mv[m.k]) { tell(p, 'Você já sabe ' + M.n + '.'); return; } if (useLvl(p, 'fist') < M.req) { tell(p, 'Mestre Tetsuo: "Seus punhos ainda não estão prontos. Treine no makiwara (Punhos ' + M.req + ')."'); return; } if (!canPay(p, M.p)) { tell(p, 'A aula custa ' + M.p + ' de ouro.'); return; }
     payCity(p, M.p); p.feats.mv[m.k] = 1; dojoEarn(M.p, p.name + ' aprendeu ' + M.n + ' (' + M.p + ').'); near(sen.x, sen.y, { t: 'anim', w: 'n', id: 'st_dojo', a: 'kata', ms: 2600 }); near(sen.x, sen.y, { t: 'anim', w: 'n', id: 'st_dojo', a: 'talk', txt: 'Observe... e repita mil vezes.', ms: 1 }); tell(p, 'Você aprendeu ' + M.n + ': ' + M.d); sendStat(p); return; }
   const n = NPCS.find(q => q.id === m.n);
@@ -2283,24 +2287,26 @@ const dragTarget = (k, id) => k === 'p' ? S.players[id] : k === 'c' ? (S.corpses
 const weightOf = (k, t) => k === 'c' || k === 'm' ? (WEIGHT[t.type] ?? 2) : 2;
 const GRIP_HUMANOID = new Set(['bandit', 'deserter', 'skeleton', 'orc']);
 function startGrab(p, m) {
-  if (p.downed || p.drag || p.carrying || p.lifted || p.carriedBy || p.gripBy || p.dragBy) return;
+  if (p.downed || p.carriedBy || p.gripBy || p.dragBy) return;
+  if (p.drag || p.carrying || p.lifted) { tell(p, 'Você já está segurando alguém: solte primeiro.'); return; }   /* clareza (28/11): diz por que não deu */
   const k = m.k, mode = m.mode, t = dragTarget(k, m.id);
-  if (!t || t === p || !['arms', 'foot', 'back', 'grip', 'tie', 'lead'].includes(mode) || dist(p.x, p.y, t.x, t.y) > 2.1) return;
+  if (!t || t === p || !['arms', 'foot', 'back', 'grip', 'tie', 'lead'].includes(mode) || naeLonge(p, dist(p.x, p.y, t.x, t.y) > 2.1, t)) return;
+  const nm = t.name ? String(t.name).split(',')[0] : (k === 'm' && MON[t.type] ? MON[t.type].name : 'Ele'), taken = t.dragBy || t.gripBy || t.carriedBy;
   const w = weightOf(k, t); if (w >= 3) { tell(p, 'Pesado demais para mover.'); return; }
   const now = now_();
   if (mode === 'lead') {
-    if (k !== 'p' || t === p || !t.bound || t.downed || t.dragBy) return;
+    if (k !== 'p' || t === p) return; if (!t.bound) { tell(p, nm + ' não está amarrado: amarre antes de levar.'); return; } if (t.downed) { tell(p, nm + ' está caído: carregue ou arraste em vez de conduzir.'); return; } if (t.dragBy) { tell(p, 'Alguém já está levando ' + nm + '.'); return; }
     p.drag = { k, id: t.id, mode: 'lead', w }; t.dragBy = p.id; t.dragMode = 'lead'; if (inSafe(p.x, p.y)) witnessCrime(p, p.x, p.y, 'grab');
     near(p.x, p.y, { t: 'drag', by: p.id, k, id: t.id, mode: 'lead' }); tell(t, p.name + ' te segura pelo braço e te conduz.'); return;
   }
   if (mode === 'tie') {
-    if (k !== 'p' || t === p || t.bound || !(t.downed || t.surrendered || t.gripBy === p.id)) return;
+    if (k !== 'p' || t === p) return; if (t.bound) { tell(p, nm + ' já está amarrado.'); return; } if (!(t.downed || t.surrendered || t.gripBy === p.id)) { tell(p, 'Só dá para amarrar quem está caído, rendido ou agarrado por você.'); return; }
     if (!(p.inv.rope > 0)) { tell(p, 'Você precisa de uma corda (Empório).'); return; }
     p.inv.rope--; if (!p.inv.rope) delete p.inv.rope; if (p.drag && p.drag.id === t.id) stopDrag(p); bindPlayer(t, 'rope'); if (inSafe(p.x, p.y)) witnessCrime(p, p.x, p.y, 'grab');
     tell(t, p.name + ' amarrou suas mãos com uma corda. Martele ESPAÇO para se soltar.'); tell(p, 'Você amarrou ' + t.name + '.'); sendStat(p); return;
   }
   if (mode === 'grip' && (k === 'm' || k === 'n')) {   // agarrar bicho pequeno, humanoide atordoado ou NPC em pé
-    if (t.gripBy || t.dragBy || t.dead || t.downed || t.carrying) return;
+    if (t.dead || t.downed) { tell(p, nm + ' está caído: carregue ou arraste.'); return; } if (t.gripBy || t.dragBy) { tell(p, 'Alguém já está segurando ' + nm + '.'); return; } if (t.carrying) { tell(p, nm + ' está carregando alguém.'); return; }
     if (k === 'm') { const small = (WEIGHT[t.type] ?? 2) <= 1, weak = now < (t.stunUntil || 0) || t.sleep; if (!(small && !t.atk) && !(GRIP_HUMANOID.has(t.type) && weak)) { tell(p, small ? 'Ele está atacando: espere a brecha.' : 'Só dá para agarrar esse inimigo atordoado.'); return; } }
     if ((p.cst ?? 0) < 30) { tell(p, 'Sem fôlego para agarrar.'); return; }
     p.cst -= 20; t.gripBy = p.id; t.dragBy = p.id; t.atk = null; t.escAt = now + (k === 'm' ? ((WEIGHT[t.type] ?? 2) <= 1 ? 2600 : 3600) : 5000);
@@ -2308,7 +2314,7 @@ function startGrab(p, m) {
     near(p.x, p.y, { t: 'drag', by: p.id, k, id: t.id, mode }); if (k === 'n') witnessCrime(p, p.x, p.y, 'grab'); sendStat(p); return;
   }
   if (mode === 'grip') {   // agarrão em quem está de pé: só pelas costas ou em quem está atordoado/sem fôlego
-    if (k !== 'p' || t.downed || t.dev || t.gripBy || t.carriedBy) return;
+    if (k !== 'p' || t.dev) return; if (t.downed) { tell(p, nm + ' está caído: carregue ou arraste.'); return; } if (t.gripBy || t.carriedBy) { tell(p, 'Alguém já está segurando ' + nm + '.'); return; }
     const [fx, fy] = dirVec(t.dir), behind = (fx * (p.x - t.x) + fy * (p.y - t.y)) / (dist(p.x, p.y, t.x, t.y) || 1) < -0.25;
     const weak = now < (t.stunUntil || 0) || now < (t.knockUntil || 0) || (t.cst ?? 99) < 25;
     if (!behind && !weak) { tell(p, 'Só dá para agarrar pelas costas (ou quem está atordoado ou exausto).'); return; }
@@ -2324,6 +2330,8 @@ function startGrab(p, m) {
       p.drag = { k, id: t.id, mode: other, w, helper: true }; t.dragBy2 = p.id; near(p.x, p.y, { t: 'drag', by: p.id, k, id: t.id, mode: other }); tell(p, 'Você pegou a outra ponta.'); return;
     }
   }
+  if ((k === 'p' || k === 'n') && !t.downed && !t.dead) { tell(p, 'Só dá para carregar ou arrastar quem está caído.'); return; }
+  if (taken || (k === 'p' && (t.execAt || t.tied))) { tell(p, t.execAt ? nm + ' está no cadafalso.' : t.tied ? nm + ' está preso no tronco.' : 'Alguém já está com ' + nm + '.'); return; }
   if (k === 'p' && (!t.downed || t.carriedBy || t.dragBy || t.execAt || t.tied)) return;
   if (k === 'n' && ((!t.downed && !t.dead) || t.dragBy)) return;
   if (k === 'c' && t.dragBy) return;
@@ -2744,9 +2752,9 @@ function escapeCell(q, by) {
 }
 function jailMsg(p, m) {
   const now = now_(), st = cellsState();
-  if (m.t === 'pickstart') { const c = jailOf(p); if (!c || dist(p.x, p.y, c.door[0], c.door[1]) > 1.6) return; p.pickT = now; return; }
+  if (m.t === 'pickstart') { const c = jailOf(p); if (!c) return; if (dist(p.x, p.y, c.door[0], c.door[1]) > 1.6) { tell(p, 'Chegue até a grade da cela para usar a gazua.'); return; } p.pickT = now; return; }
   if (m.t === 'pick') {
-    const c = jailOf(p); if (!c || !p.pickT || now - p.pickT < 3000) return; p.pickT = 0;
+    const c = jailOf(p); if (!c || !p.pickT) return; if (now - p.pickT < 3000) { tell(p, 'Cedo demais: a gazua precisa de uns 3 segundos na fechadura.'); return; } p.pickT = 0;   /* clareza (28/11) */
     if (m.ok) { tell(p, 'Clique! A fechadura cedeu.'); escapeCell(p); }
     else { p.jailUntil += 60000; tell(p, 'A gazua quebrou e o carcereiro ouviu: +1 minuto de pena.'); sendStat(p); }
     return;
@@ -3511,7 +3519,7 @@ function estateMsg(p, m) {
       sendStat(p); estateChanged(); return;
     }
     case 'offer': {   // oferecer um valor pelo negócio de outro jogador
-      const r = E.r[P && P.id]; if (!P || !r || P.kind === 'house' && !r.biz) { tell(p, 'Só dá para fazer oferta por negócios de outros jogadores.'); return; } if (r.owner === estOwner(p)) return;
+      const r = E.r[P && P.id]; if (!P || !r || P.kind === 'house' && !r.biz) { tell(p, 'Só dá para fazer oferta por negócios de outros jogadores.'); return; } if (r.owner === estOwner(p)) { tell(p, 'Esse negócio já é seu.'); return; }   /* clareza (28/11) */
       const v = Math.floor(+m.v || 0); if (v < 1) return; E.offers = E.offers || {}; const old = E.offers[P.id]; if (old && old.from === estOwner(p)) { tell(p, 'Você já tem uma oferta por ' + P.name + ' esperando resposta.'); return; }
       if (old) { tell(p, 'Já existe outra oferta por ' + P.name + ' esperando resposta. Tente mais tarde.'); return; }
       if (!payCity(p, v)) { tell(p, 'Você precisa de ' + v + ' de ouro (banco + bolsa) para oferecer.'); return; }
@@ -3623,7 +3631,7 @@ function bizMsg(p, m) {
     }
     case 'deposit': {
       if (!nearBanker(p)) { tell(p, 'Para depositar, vá ao Banco de Nae, ou peça a um segurança (F) que leve o dinheiro.'); return; }   /* dinheiro da bolsa só entra no banco em pessoa */
-      const g = clamp(m.q | 0, 1, 100000); if (p.gold < g) return; p.gold -= g; B.cofre += g; if (B.closed) { B.closed = false; bizLog(B, 'Conta abastecida: o negócio voltou a funcionar.'); } tell(p, 'Depositado no banco: ' + g + ' de ouro.'); sendStat(p); break;
+      const g = clamp(m.q | 0, 1, 100000); if (p.gold < g) { tell(p, 'Você só tem ' + Math.floor(p.gold || 0) + ' de ouro na bolsa.'); return; }   /* clareza (28/11) */ p.gold -= g; B.cofre += g; if (B.closed) { B.closed = false; bizLog(B, 'Conta abastecida: o negócio voltou a funcionar.'); } tell(p, 'Depositado no banco: ' + g + ' de ouro.'); sendStat(p); break;
     }
     default: return;
   }
@@ -4124,7 +4132,7 @@ const SHIFT_MS = BIZ_HOUR_MS * 2.5;   // turno: 2,5 horas do jogo (1 min e 15 s)
 function shiftMsg(p, m) {
   const now = now_();
   if (m.a === 'start') {
-    const bi = WORLD.bld[tileAt(p.x, p.y)], b = BUILDINGS[bi]; if (bi < 0 || !b || p.shift || p.downed || p.bound) return; sheatheToggle(p, true, true);
+    const bi = WORLD.bld[tileAt(p.x, p.y)], b = BUILDINGS[bi]; if (p.downed) return; if (bi < 0 || !b) { tell(p, 'Aqui não tem trabalho.'); return; } if (p.shift) { tell(p, 'Você já está num turno: fique por aqui até o fim.'); return; } if (p.bound) { tell(p, 'Com as mãos amarradas, não dá.'); return; } sheatheToggle(p, true, true);   /* clareza (28/11) */
     const st = Object.values(S.npcs).find(n => (n.bi === bi || WORLD.bld[tileAt(n.postX, n.postY)] === bi) && n.kind !== 'guard'); const P = PROPS.find(q => q.bi === bi);
     if (!st && !(P && S.estate && S.estate.r[P.id])) { tell(p, 'Aqui não tem trabalho.'); return; }
     const shop = ['shop', 'tavern', 'boutique', 'fruithouse'].includes(b.kind), prof = shop ? 'comerciante' : 'artesao';

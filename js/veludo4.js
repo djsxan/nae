@@ -99,7 +99,7 @@ if (typeof velMsg === 'function') { const _vmV4 = velMsg; velMsg = function (p, 
     if ((p.gold || 0) < VL4.drink) { empSay(n, 'Sem bebida, sem companhia, querido.'); if (O.renew) vl4EndTable(m.id); return; } p.gold -= VL4.drink; sendStat(p);
     if (O.renew && S.vlTable[m.id]) { const T0 = S.vlTable[m.id]; T0.until = now + VL4.drinkMs; T0.stage = Math.max(T0.stage || 0, 1) + 1; T0.talkN = 0; } else S.vlTable[m.id] = { who: p.id, seat: O.seat, until: now + VL4.drinkMs, next: now + 4000, gi: 0, stage: 0, talkN: 0 };
     empSay(n, vl4Pick(VL4_LINES.yes)); tell(p, n.name + ' senta com você. Fale com ela para subir ao quarto (' + VL_COMPANY + ' de ouro).'); return; }
-  if (m && m.a === 'company') { if (p.downed || p.vlRest) return; const T = VEL_STAFF.find(t => t.id === m.id && t.menu === 'comp'), n = T && S.npcs[T.id]; if (!n || dist(p.x, p.y, n.x, n.y) > 4 || (p.fl || 0) !== (n.fl || 0)) return;
+  if (m && m.a === 'company') { if (p.downed || p.vlRest) return; const T = VEL_STAFF.find(t => t.id === m.id && t.menu === 'comp'), n = T && S.npcs[T.id]; if (!n || naeLonge(p, dist(p.x, p.y, n.x, n.y) > 4, n) || (p.fl || 0) !== (n.fl || 0)) return;
     if (S.vlEsc && S.vlEsc[T.id]) { empSay(n, 'Agora não, querido, estou acompanhando alguém.'); return; }
     { const C = vlClosed(); if (C && !vlAllowed(p, C)) { empSay(n, 'Esta noite a casa é de ' + C.name + '.'); return; } }
     const suite = typeof vlSuiteOwn === 'function' && vlSuiteOwn(p); let k = 'suite';

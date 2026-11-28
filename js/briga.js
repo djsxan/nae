@@ -33,9 +33,11 @@ function brgHit(p, k, q, d, fall, now) { const a = Math.atan2(q.y - p.y, q.x - p
   if (k === 'p') { if (q.dev) return; q._hitBy = { k: 'p', id: p.id, t: now }; if (d > 0) Net.toOne(q.id, { t: 'push', a, d }); if (fall) knockPlayer(q, p, now); else near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 400 });
     tell(q, p.name + (fall ? ' derrubou você!' : ' empurrou você!')); if (fall && !(p.duel && p.duel === q.duel)) witnessCrime(p, p.x, p.y, 'brawl'); }
   else { if (d > 0) brgShoveNpc(q, a, d); if (fall) { brgKoNpc(q, p, now); witnessCrime(p, p.x, p.y, 'brawl'); } else near(q.x, q.y, { t: 'anim', w: 'n', id: q.id, a: 'hurt', ms: 400 }); q.faceT = null; brgReact(q, p, fall, now); } }
-function brgMsg(p, m) { const now = now_(), a0 = String(m.a || ''); if (!BRG.cd[a0] || (a0 === 'trip' && !p.sheathed) || p.downed || p.sit || p.sleep != null || p.aff || now < (p.knockUntil || 0) || p.carrying || p.carriedBy) return;
+function brgMsg(p, m) { const now = now_(), a0 = String(m.a || ''); if (!BRG.cd[a0]) return;
+  { const why = (a0 === 'trip' && !p.sheathed) ? 'A rasteira só sai com a arma guardada (G).' : p.downed ? null : (p.sit || p.sleep != null) ? 'Levante-se primeiro.' : p.aff ? 'Solte o gesto de afeto primeiro.' : now < (p.knockUntil || 0) ? null : p.carrying ? 'Largue quem você está carregando primeiro.' : p.carriedBy ? null : '';   /* clareza (28/11): diz por que não deu */
+    if (why !== '') { if (why && now - (p._brWhyT || 0) > 1500) { p._brWhyT = now; tell(p, why); } return; } }
   p._brCd = p._brCd || {}; if (now < (p._brCd[a0] || 0)) return; p._brCd[a0] = now + BRG.cd[a0];
-  const run = !!m.run && !!p.running; if (a0 === 'kick' && !run) { p._brCd[a0] = 0; return; }
+  const run = !!m.run && !!p.running; if (a0 === 'kick' && !run) { p._brCd[a0] = 0; tell(p, 'A voadora sai correndo: corra e aperte de novo.'); return; }
   const q = m.id != null ? brgEnt(m.k, m.id) : null, ok = q && q !== p && !q.dead && !q.downed && (q.fl || 0) === (p.fl || 0) && dist(p.x, p.y, q.x, q.y) <= BRG.reach[a0] + (run ? 0.5 : 0) && !(m.k === 'n' && (String(q.kind || '').startsWith('ent_') || q.sitting || q.sleeping || q.onBack || q.dz || /^vl_lift/.test(q.id)));
   const tx = q ? q.x : p.x + Math.cos(p.fa || 0), ty = q ? q.y : p.y + Math.sin(p.fa || 0);
   if (a0 === 'push') { near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'shove', tx, ty, ms: 650 }); if (ok) setTimeout(() => { try { brgHit(p, m.k, q, run ? BRG.d.run : BRG.d.push, run, now_()); if (run) sfx(q.x, q.y, 'Empurrão!', '#f0c060', 150); } catch (e) { } }, 200); return; }
