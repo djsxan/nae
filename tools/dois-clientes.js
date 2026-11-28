@@ -8,6 +8,7 @@ async function open(port, name) {
   const rec = t => { if (/Tracking|GPU stall|WebGL|PeerJS/.test(t)) return; const k = t.slice(0, 120); errs[k] = (errs[k] || 0) + 1; };
   p.on('pageerror', e => rec('PE ' + e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warn' || m.type() === 'warning') rec(m.type() + ' ' + m.text()); });
   await p.goto('file:///' + require('path').resolve(__dirname, '..').split(require('path').sep).join('/') + '/index.html' + '?mundo=' + ROOM, { timeout: 120000, waitUntil: 'domcontentloaded' }); await W(6000);
+  if (process.env.RELAY) await p.evaluate(() => { Net.ICE = Object.assign({}, Net.ICE, { iceTransportPolicy: 'relay' }); });   /* RELAY=1: só pelo TURN, como numa rede que bloqueia a conexão direta */
   await p.evaluate(n => { document.getElementById('name').value = n; bodyPick(0); devGate(() => enterWorld()); }, name);
   for (let k = 0; k < 400; k++) { const r = await p.evaluate(() => !!G.started && !document.getElementById('prebake')); if (r) break; await W(1000); }
   return { ed, b, p, errs };
@@ -16,7 +17,7 @@ async function open(port, name) {
   const A = await open(9791, 'Anfitriao'); await W(3000);
   const B = await open(9792, 'Convidado'); await W(8000);
   const con = { aHost: await A.p.evaluate(() => Net.isHost), bHost: await B.p.evaluate(() => Net.isHost), players: await A.p.evaluate(() => Object.keys(S.players).length) };
-  console.log('conexao', JSON.stringify(con));
+  con.via = await B.p.evaluate(async () => { const c = Net.hostRel || Object.values(Net.rel)[0]; const pc = c && (c.peerConnection || c._pc); if (!pc) return '?'; const st = await pc.getStats(); let pair = null; st.forEach(r => { if (r.type === 'candidate-pair' && (r.selected || r.nominated) && r.state === 'succeeded') pair = r; }); if (!pair) return 'sem par'; const loc = st.get(pair.localCandidateId); return loc ? loc.candidateType + '/' + (loc.protocol || '') : '?'; }); console.log('conexao', JSON.stringify(con));
   await A.p.evaluate(() => { const base = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; gameNow = () => base + ((21.5 - 12 + 24) % 24) / 24 * ESTATE_DAY_MS; });
   const [ex, ey] = await A.p.evaluate(() => { const b = velB('velvet'); return localToWorld(b, 3.6, 7.9); });
   for (const X of [A, B]) console.log('mover', await X.p.evaluate(([x, y]) => { const me = S.players[G.myId]; if (G.me) Object.assign(G.me, { x, y, rx: x, ry: y }); if (me) Object.assign(me, { x, y, lastMv: Date.now() }); return 'G.me=' + !!G.me + ' me=' + !!me + ' myId=' + G.myId + ' net=' + Net.myId + ' players=' + Object.keys(S.players).join('|'); }, [ex, ey]));

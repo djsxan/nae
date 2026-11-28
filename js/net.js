@@ -10,11 +10,11 @@ const Net = {
   PREFIX: 'nae-v1-',
   SLOTS: 20, infoFn: null,       // vagas fixas S1..S20: a tela inicial procura reinos abertos nelas
   peer: null, isHost: false, offline: false, myId: null, room: null,
-  // servidores de conexão: STUN do Google e TURN gratuito (Open Relay) para quando a rede bloqueia a conexão direta
+  // servidores de conexão: STUN do Google e TURN do ExpressTURN (plano grátis, 1000 GB/mês) para quando a rede bloqueia a
+  // conexão direta. Usuário e senha ficam visíveis para quem joga (o navegador precisa deles); se alguém abusar, troque no
+  // painel do ExpressTURN (Refresh Username, Password) e atualize aqui. O Open Relay antigo não responde mais.
   ICE: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }] },
+    { urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp'], username: '000000002111275428', credential: 'dhaEfmGmb32YwDLrF5+P1+FYLmA=' }] },
   opts(debug) { return { debug, config: this.ICE }; },
   // TURN da Cloudflare: o Worker (tools/turn-worker) entrega credenciais temporárias. Vazio = usa a lista ICE acima.
   TURN_URL: '',

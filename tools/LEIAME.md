@@ -22,3 +22,4 @@ Esta pasta não é publicada no site (veja `_config.yml`).
 
 Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta) e do Edge (`EDGE=caminho` troca).
 - `turn-worker/` — Worker da Cloudflare que entrega credenciais TURN temporárias (veja `turn-worker/LEIAME.md`); `turn-worker/teste.mjs` testa o Worker e `turn-teste.js` testa o carregamento no jogo.
+- `turn-checar.js` — confere se os servidores TURN da lista do `js/net.js` entregam retransmissão (UDP e TCP). `RELAY=1 node dois-clientes.js` testa o jogo conectando só pelo TURN.
