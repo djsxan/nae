@@ -22,7 +22,7 @@ process.chdir(require('path').resolve(__dirname, '../..'));
 const sent = [], timers = []; let T = 1e12;
 const ctx = { sent, timers, getT: () => T, setT: v => T = v, window: { TEST3D: false }, localStorage: { getItem: () => null, setItem() { } }, console, Math, performance: { now: () => T }, setTimeout: (f, ms) => timers.push({ at: T + (ms || 0), f }), Net: { toOne: (id, m) => sent.push(Object.assign({ _to: id }, m)), toAll: m => sent.push(m), toOthers() { } }, dayInfo: () => ({ night: false }) };
 ctx.Date = { now: () => T }; vm.createContext(ctx);
-let code = 'var INT_EDITS = ' + JSON.stringify(EDITS) + ';\n' + ['config', 'world', 'server', 'staff', 'dormir'].map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join('\n');
+let code = 'var INT_EDITS = ' + JSON.stringify(EDITS) + ';\n' + ['config', 'ganchos', 'world', 'server', 'staff', 'dormir'].map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join('\n');
 code += `
 ;(function(){ const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t);
   try {

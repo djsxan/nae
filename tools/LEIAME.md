@@ -26,3 +26,5 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
 - `carregar-jogo.js` — carrega o jogo inteiro num contexto `vm` determinístico (usado pelos dois retratos).
 - `retrato-menus.js` — retrato dos menus do Veludo e do Clube (`velMenu`): 12 situações × 10 funcionários, todas as mensagens enviadas. Base para migrar os embrulhos do `velMenu`.
 - `turn-latencia.js` — latência de ida e volta direta x forçada pelo TURN.
+- `ordem-ganchos.js` — imprime a ordem final de cada função com ganchos (`js/ganchos.js`), de fora para dentro.
+- `ganchos-check.js` — no `checar.sh`: funções migradas (lista `MIGRADAS`) não aceitam mais embrulho no estilo antigo.

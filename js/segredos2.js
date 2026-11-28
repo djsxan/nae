@@ -41,7 +41,7 @@ if (typeof secGive === 'function') { const _sgR = secGive; secGive = function (p
 /* o que cada uma das duas telas precisa saber dos segredos da coroa */
 function rsInfo(p, k) { const L = secList(p); Net.toOne(p.id, { t: 'rsinfo', k, heat: rsHeat(p), buy: RS_BUY, rumor: RS_RUMOR, can: !!rsKing(), king: (rsKing() || {}).name || '', gold: p.gold | 0,
   rows: L.map((s, i) => rsIs(s) ? { i, kn: RS_KN[s.k], w: s.w, stale: rsStale(s) ? 1 : 0, bm: s.bm ? 1 : 0, gold: s.w * RS_BM_GOLD, acc: BM_STEPS.map(f => Math.round(100 * Math.max(0.05, bmAccept(s.w, f) - 0.15))) } : null).filter(Boolean) }); }
-if (typeof velMenu === 'function') { const _vmR = velMenu; velMenu = function (p, T, n) { const r = _vmR.apply(this, arguments); try { if (T && T.menu === 'ysolde') rsInfo(p, 'ysolde'); } catch (e) { } return r; }; }
+if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'segredos.ysolde-info', function (next, p, T, n) { const r = next(p, T, n); try { if (T && T.menu === 'ysolde') rsInfo(p, 'ysolde'); } catch (e) { } return r; }, 6500); }
 if (typeof secCorvinMenu === 'function') { const _cmR = secCorvinMenu; secCorvinMenu = function (p, n, rt) { _cmR.apply(this, arguments); try { rsInfo(p, 'cv'); } catch (e) { } }; }
 /* troco: a coroa descobre quem foi */
 function rsCaught(p, why) { secCrime(p, 'traicao', 'traição à coroa', RS_TRAICAO_MS); rsHeat(p, 20); if (typeof hNews === 'function') hNews(p.name + ' é procurado por traição à coroa (' + why + ').'); tell(p, 'O Mestre Corvin descobriu: você é procurado por TRAIÇÃO À COROA (' + why + '). A guarda tem ordem de prender.'); }

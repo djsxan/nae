@@ -26,7 +26,7 @@ if (typeof vlPost === 'function') { const _vpV4 = vlPost; vlPost = function (T) 
   return _vpV4(T); }; }
 /* mesas antes das 21h: a Mirela aluga a qualquer hora em que estiver na entrada */
 function vl4Early(fn) { const o = [VL_HOURS[0], VL_HOURS[1]]; VL_HOURS[0] = 0; VL_HOURS[1] = 24; try { return fn(); } finally { VL_HOURS[0] = o[0]; VL_HOURS[1] = o[1]; } }
-if (typeof velMenu === 'function') { const _vmnV4 = velMenu; velMenu = function (p, T, n) { if (T && T.menu === 'host') return vl4Early(() => _vmnV4(p, T, n)); return _vmnV4(p, T, n); }; }
+if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'veludo.mesas-cedo', function (next, p, T, n) { if (T && T.menu === 'host') return vl4Early(() => next(p, T, n)); return next(p, T, n); }, 8400); }
 /* NPC com NPC (moça com cliente da casa): a lista vai para os clientes desenharem o par */
 function vl4NN() { const l = []; for (const g in S.vlTable || {}) { const T = S.vlTable[g]; if (T.npc && T.k && Date.now() < (T.kUntil || 0)) l.push([T.who, g, T.k, 'seat']); }
   for (const g in S.vlEsc || {}) { const E = S.vlEsc[g]; if (E.npc && E.hand) l.push([E.who, g, 'hand', 'stand']); } return l; }

@@ -6,5 +6,6 @@ cd "$(dirname "$0")/.." || exit 2
 falhou=0
 for f in js/*.js; do node --check "$f" || { echo "SINTAXE: $f"; falhou=1; }; done
 node --expose-internals tools/dupfn.js || falhou=1
+node tools/ganchos-check.js || falhou=1
 [ $falhou = 0 ] && echo "checagem ok" || echo "CHECAGEM FALHOU"
 exit $falhou

@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm');
 process.chdir(require('path').resolve(__dirname, '../..'));
 const STORE = new Map();
-const FILES = ['config', 'interiores', 'world', 'server', 'staff', 'ent', 'court', 'houses', 'influence', 'prazeres', 'tattoo', 'veludo', 'segredos', 'casaroes', 'campanhas', 'sucessao', 'tramas', 'cargos', 'cerco', 'fundar', 'rei', 'regras', 'linhagens', 'casamento', 'casamento2', 'lote', 'casa2', 'castelo', 'pecados', 'milicia', 'cobranca', 'dormir', 'equipe', 'passagem', 'vendaloot', 'rebeliao', 'coroa2', 'segredos2', 'portal', 'torre', 'decor', 'decor2'];
+const FILES = ['config', 'ganchos', 'interiores', 'world', 'server', 'staff', 'ent', 'court', 'houses', 'influence', 'prazeres', 'tattoo', 'veludo', 'segredos', 'casaroes', 'campanhas', 'sucessao', 'tramas', 'cargos', 'cerco', 'fundar', 'rei', 'regras', 'linhagens', 'casamento', 'casamento2', 'lote', 'casa2', 'castelo', 'pecados', 'milicia', 'cobranca', 'dormir', 'equipe', 'passagem', 'vendaloot', 'rebeliao', 'coroa2', 'segredos2', 'portal', 'torre', 'decor', 'decor2'];
 const SRC = FILES.map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join('\n');
 const all = [];
 function run(phase, body) {
