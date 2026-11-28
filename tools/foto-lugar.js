@@ -1,0 +1,28 @@
+/* Foto de lugares do mapa ao meio-dia (ou à HORA dada), com a placa de vídeo.
+   Uso: PONTOS="x,y;x,y" node tools/foto-lugar.js          -> tools/.saida/lugar-1.png, lugar-2.png...
+        ONDE="expressão JS que devolve [[x,y],...]" node tools/foto-lugar.js   (avaliada dentro do jogo)
+        HORA=22  ZOOM=2.2 (escala da câmera; maior = mais perto) */
+const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
+const OUT = path.join(__dirname, '.saida'); fs.mkdirSync(OUT, { recursive: true });
+const PORT = 9963;
+(async () => {
+  const ed = cp.spawn(process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-prof' + PORT + '-' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' });
+  await W(4000); const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 6000000 });
+  const p = await b.newPage(); await p.setViewport({ width: 1400, height: 1000 }); const errs = {};
+  p.on('pageerror', e => { const k = 'PE ' + e.message.slice(0, 120); errs[k] = (errs[k] || 0) + 1; });
+  await p.goto('file:///' + path.resolve(__dirname, '..').split(path.sep).join('/') + '/index.html?mundo=LUGAR' + Date.now().toString(36), { timeout: 120000, waitUntil: 'domcontentloaded' }); await W(6000);
+  await p.evaluate(() => { document.getElementById('name').value = 'Kael'; bodyPick(0); devGate(() => enterWorld()); });
+  for (let k = 0; k < 300; k++) { if (await p.evaluate(() => typeof G !== 'undefined' && !!G.started && !!G.me && !document.getElementById('prebake')).catch(() => false)) break; await W(1000); }
+  await W(12000);
+  const pts = process.env.ONDE ? await p.evaluate(e => eval(e), process.env.ONDE) : process.env.PONTOS.split(';').map(s => s.split(',').map(Number));
+  console.log('pontos: ' + JSON.stringify(pts));
+  /* acerta a hora antes da primeira foto: a luz leva uns segundos para acompanhar */
+  await p.evaluate(H => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true); } catch (e) { } }, +(process.env.HORA || 12)); await W(6000);
+  for (const [k, [x, y]] of pts.entries()) {
+    await p.evaluate((x, y, H, Z) => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true);   /* a fase 0 do dia é o meio-dia (resHour) */ } catch (e) { }
+      if (Z) { SCALE = Z; G.zoomUser = true; }
+      const me = S.players[G.myId]; Object.assign(me, { x, y, z: 0, fl: 0, fb: -1 }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl: 0, fb: -1 }); }, x, y, +(process.env.HORA || 12), +(process.env.ZOOM || 0));
+    await W(5000); await p.screenshot({ path: path.join(OUT, 'lugar-' + (k + 1) + '.png') });
+  }
+  console.log('erros:', JSON.stringify(errs) === '{}' ? 'nenhum' : JSON.stringify(errs));
+  await b.close(); ed.kill(); })();
