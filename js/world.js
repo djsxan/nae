@@ -95,7 +95,7 @@ function vnoise(x, y, s) {
   const c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
-function fbm(x, y, s) {
+function worldFbm(x, y, s) {   /* era fbm; o terrain.js declara outro fbm (5 argumentos) que substituía este depois de carregar */
   let total = 0, amp = 1, freq = 1, norm = 0;
   for (let i = 0; i < 4; i++) { total += vnoise(x * freq, y * freq, s + i * 17) * amp; norm += amp; amp *= 0.5; freq *= 2; }
   return total / norm;
@@ -956,10 +956,10 @@ function generateWorld() {
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const i = idx(x, y), dx = x - CENTER, dy = y - CENTER;
     const edge = Math.sqrt(dx * dx + dy * dy) / (MAP_W / 2);
-    const h = fbm(x / 26, y / 26, 7) + 0.32 - edge * edge * 0.45;
+    const h = worldFbm(x / 26, y / 26, 7) + 0.32 - edge * edge * 0.45;
     const z = zoneOf(x, y);
     zone[i] = z;
-    const n1 = fbm(x / 12, y / 12, 99), n2 = fbm(x / 8, y / 8, 31);
+    const n1 = worldFbm(x / 12, y / 12, 99), n2 = worldFbm(x / 8, y / 8, 31);
     let g;
     const sk = ARRON ? arrSeaK(x, y) : (h < 0.35 || x < 2 || y < 2 || x > MAP_W - 3 || y > MAP_H - 3) ? 0 : h < 0.385 ? 1 : 2;
     if (sk === 0) g = T.WATER;
