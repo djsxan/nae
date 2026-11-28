@@ -346,7 +346,6 @@ function woundOf(s, lv) { if (typeof bloodOn === 'function' && !bloodOn()) retur
   if (lv >= 2) { x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,0.9)'; for (let k = 0; k < lv * 2; k++) { const px = W * (0.38 + rnd() * 0.24), py = H * (0.45 + rnd() * 0.35); x.lineWidth = 1 + rnd(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rnd() - 0.5) * 6, py + 3 + rnd() * 6); x.stroke(); } }   // rasgos
   return (m[lv] = { ...s, c });
 }
-function objSprite(o) { return o === O.BARREL ? smallSprite('barrel') : o === O.CRATE ? smallSprite('crate') : o === O.ROCK ? rockSprite(0, 0) : null; }
 // progresso (0..1) de uma ação; golpes com preparação W ocupam os primeiros 40% da animação
 function actProg(an, now) { const ms = an.ms || ACT_MS[an.a] || 400, tt = now - an.t0; if (tt < 0 || tt >= ms) return -1; if (an.W) return tt < an.W ? 0.4 * tt / an.W : 0.4 + 0.6 * (tt - an.W) / Math.max(1, ms - an.W); return tt / ms; }
 function heroPoseFor(e, now) {
