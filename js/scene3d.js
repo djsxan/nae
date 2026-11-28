@@ -2176,7 +2176,7 @@ function mBuilding(b, night) {
       for (const ex of [-wd / 2 - 0.04, wd / 2 + 0.04]) gV.add(mk(new THREE.BoxGeometry(0.08, ht, 0.42).translate(ex, y0 + ht / 2, 0.16), trimM));
       gV.add(mk(new THREE.BoxGeometry(wd, ht, 0.02).translate(0, y0 + ht / 2, 0.36), smat(null, '#9ab8c8', { rough: 0.05, metal: 0.2, transparent: true, opacity: 0.32 }), false));
       gV.add(mk(new THREE.BoxGeometry(wd, ht, 0.02).translate(0, y0 + ht / 2, -0.02), smat(null, '#1a1410')));
-      const cols = [['#c8a050', '#8a5a2a', '#d8d0b0'], ['#3ad878', '#d84a6a', '#5aa8f0'], ['#6a3ad8', '#2a2a6a', '#e2b74e'], ['#c83a3a', '#3a5ac8', '#e8d8b0'], ['#e8dcb8', '#c8b080', '#8a6a3a']][b.v || 0];
+      const cols = [['#c8a050', '#8a5a2a', '#d8d0b0'], ['#3ad878', '#d84a6a', '#5aa8f0'], ['#6a3ad8', '#2a2a6a', '#e2b74e'], ['#c83a3a', '#3a5ac8', '#e8d8b0'], ['#e8dcb8', '#c8b080', '#8a6a3a']][b.v || 0] || ['#c8a050', '#8a5a2a', '#d8d0b0'];   /* variantes sem paleta própria (Armaria v21, Café v22) usam a primeira */
       for (let k = 0; k < 7; k++) { const it = k % 3, c = cols[k % 3], px = -wd / 2 + 0.15 + k * (wd - 0.3) / 6, py = y0 + 0.08 + (k % 2) * 0.42;
         const m = (b.v === 1) ? new THREE.CylinderGeometry(0.04, 0.05, 0.16, 8) : (b.v === 2) ? new THREE.BoxGeometry(0.08, 0.2, 0.14) : (b.v === 3) ? new THREE.CylinderGeometry(0.06, 0.06, 0.26, 10).rotateZ(Math.PI / 2) : (b.v === 4) ? new THREE.CylinderGeometry(0.035, 0.035, 0.26, 8).rotateZ(Math.PI / 2) : (it ? new THREE.SphereGeometry(0.07, 8, 6) : new THREE.BoxGeometry(0.14, 0.14, 0.14));
         gV.add(mk(m.translate(px, py + 0.08, 0.16), smat(null, c, { rough: b.v === 1 ? 0.1 : 0.6, emissive: b.v === 2 && it === 2 ? '#8a6a20' : undefined, ei: 0.5 }))); }
