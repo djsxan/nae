@@ -201,7 +201,7 @@ VL3.rail = (g, x0, z0, x1, z1) => { const red = VL3.red(), brass = VL3.brass(), 
   for (let q = 0; q < n; q++) for (let r = 0; r < 3; r++) { const t0 = (q + 0.5) / n, l = len / n - 0.1; g.add(wbox(hz ? 0.015 : l * (r === 1 ? 0.4 : 0.9), 0.015, hz ? l * (r === 1 ? 0.4 : 0.9) : 0.015, x0 + (x1 - x0) * t0, 0.24 + r * 0.12, z0 + (z1 - z0) * t0, red)); } };
 Object.assign(VFURN, {
   /* o vão visto de cima: poço escuro com o brilho do palco lá embaixo, beirada de madeira e balaustrada de treliça em volta */
-  vvoid(g, f) { const W = f.w, D = f.h; g.add(mk(new THREE.PlaneGeometry(W - 0.16, D - 0.16).rotateX(-Math.PI / 2).translate(0, 0.075, 0), VL3.pitMat(), false));
+  vvoid(g, f) { const W = f.w, D = f.h; if (typeof vlHoleRing !== 'function') g.add(mk(new THREE.PlaneGeometry(W - 0.16, D - 0.16).rotateX(-Math.PI / 2).translate(0, 0.075, 0), VL3.pitMat(), false));   /* com o vão aberto (scene3d), o térreo aparece lá embaixo no lugar do poço */
     for (const [x, z, ww, dd] of [[0, -D / 2 + 0.06, W, 0.12], [0, D / 2 - 0.06, W, 0.12], [-W / 2 + 0.06, 0, 0.12, D], [W / 2 - 0.06, 0, 0.12, D]]) g.add(wbox(ww, 0.1, dd, x, 0.07, z, VL3.red()));
     VL3.rail(g, -W / 2 + 0.06, -D / 2 + 0.06, W / 2 - 0.06, -D / 2 + 0.06); VL3.rail(g, -W / 2 + 0.06, D / 2 - 0.06, W / 2 - 0.06, D / 2 - 0.06); VL3.rail(g, -W / 2 + 0.06, -D / 2 + 0.06, -W / 2 + 0.06, D / 2 - 0.06); VL3.rail(g, W / 2 - 0.06, -D / 2 + 0.06, W / 2 - 0.06, D / 2 - 0.06);
     VL3.light(g, '#ff3aa0', 1.6, 4.5, 0, -0.4, 0); },
