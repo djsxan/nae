@@ -17,7 +17,7 @@ const PORT = 9938 + (+process.env.PO || 0);
   fase = 'mundo'; const tm = ((Date.now() - T0) / 1000).toFixed(1);
   await new Promise(r => setTimeout(r, +(process.env.WAIT || 25000)));
   if (process.env.EV) console.log("EV:", await p.evaluate(process.env.EV));
-  if (process.env.SHOT) { for (const [i, pos] of process.env.SHOT.split(";").entries()) { const [x, y] = pos.split(",").map(Number); await p.evaluate((x, y) => { const me = S.players[G.myId]; me.x = x; me.y = y; me.fl = 0; }, x, y); await new Promise(r => setTimeout(r, 6000)); await p.screenshot({ path: process.env.TEMP + "/shot" + i + ".png" }); } }
+  if (process.env.SHOT) { for (const [i, pos] of process.env.SHOT.split(";").entries()) { const [x, y] = pos.split(",").map(Number); await p.evaluate((x, y) => { const me = S.players[G.myId]; Object.assign(me, { x, y, fl: 0, fb: -1 }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl: 0, fb: -1 }); }, x, y); await new Promise(r => setTimeout(r, 6000)); await p.screenshot({ path: process.env.TEMP + "/shot" + i + ".png" }); } }
   console.log('mundo pronto em ' + tm + 's');
   for (const k in cnt) console.log('[' + cnt[k] + 'x, 1a em ' + first[k] + '] ' + full[k]);
   if (!Object.keys(cnt).length) console.log('sem erros');

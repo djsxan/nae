@@ -674,6 +674,15 @@ function interiorLayoutBase(b, fl = 0) {
     put('shelf', 6, 0); npcAt(7, 0); put('fireplace', 8, 0); put('counter', 6, 1, { w: 2 });   // balcão no fim do corredor, lareira atrás
     put('table', 0, 8, { w: 4 }); put('pew', 0, 9, { w: 4, seat: 3 }); put('table', 11, 8, { w: 4 }); put('pew', 11, 9, { w: 4, seat: 3 });   // sala comum
     put('barrel', 5, 9); put('barrel', 9, 9); put('rug', 6, 4, { w: 3, h: 4, block: false, v: 9 });
+  } else if (k === 'hotel' && w >= 12 && h === 8) {   // 13x8 (v1.197.2): 6 cabines com porta (4 no fundo, 2 nos cantos da frente), corredor de 2 no meio, entrada e balcão da Ilsa na frente
+    let ck = 0;
+    for (const a of [0, 3, 6, 9]) { const q = ck++, ww = a === 9 ? w - 9 : 2, inn = []; for (let i = a; i < a + ww; i++) for (let j = 0; j < 2; j++) inn.push([i, j]);
+      put('cot', a, 0, { h: 2, cab: q }); put('chest', a + 1, 0, { cab: q }); for (let i = a; i < a + ww; i++) if (i !== a + 1) put('hpart', i, 2, { v: 0, wp: 'nz' }); put('cabindoor', a + 1, 2, { v: 0, block: false, cab: q, adj: [a + 1, 3], inner: inn }); }
+    for (const c of [2, 5, 8]) { for (const j of [0, 1]) put('hpart', c, j, { v: 1, wp: 'px nx' }); put('hpart', c, 2, { v: 2 }); }
+    for (const a of [0, w - 2]) { const q = ck++, inn = [], dI = a === 0 ? 1 : w - 2, oI = a === 0 ? 0 : w - 1; for (let i = a; i < a + 2; i++) for (let j = 6; j < 8; j++) inn.push([i, j]);
+      put('hpart', oI, 5, { v: 0, wp: 'pz' }); put('cabindoor', dI, 5, { v: 0, block: false, cab: q, adj: [dI, 4], inner: inn }); put('cot', oI, 6, { h: 2, cab: q }); put('chest', dI, 7, { cab: q }); }
+    for (const c of [2, w - 3]) { for (const j of [6, 7]) put('hpart', c, j, { v: 1, wp: 'px nx' }); put('hpart', c, 5, { v: 2 }); }
+    npcAt(w - 5, 6); put('counter', w - 5, 7); put('table', 3, 6); put('pew', 3, 7, { seat: 3 }); put('rug', 2, 3, { w: w - 4, h: 2, block: false, v: 9 });
   } else if (k === 'hotel') {   // (pousada antiga, se o prédio for pequeno)
     for (let r = 0; r < Math.floor(w / 2); r++) { put('cot', r * 2, 0, { h: 2 }); put('chest', r * 2 + 1, 0); }
     npcAt(w - 2, h - 1);
