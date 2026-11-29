@@ -1806,8 +1806,8 @@ function playerStrike(p, k, a, now, c = 0) {
   if (p.atk) {
     if (!p.atk.done && now < p.atk.t0 + p.atk.W && p.atk.k !== k && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; }   // finta: troca de golpe no meio da preparação
     else return;
-  } else if (p.cst < B.st) { tell(p, 'Sem fôlego.'); return; }
-  else { p.cst -= B.st; useGain(p, 'breath', B.st / 10); }
+  } else if (p.cst < B.st * ((p.sheathed && p.cls !== 'mage') || p.duel ? FIST.st : 1)) { tell(p, 'Sem fôlego.'); return; }
+  else { const st = B.st * ((p.sheathed && p.cls !== 'mage') || p.duel ? FIST.st : 1); p.cst -= st; useGain(p, 'breath', st / 10); }
   if (now < (p.sheT || 0)) return;
   const fist = (p.sheathed && p.cls !== 'mage') || !!p.duel;
   const M = MELEE[p.cls] || MELEE.knight, rip = now < (p.ripUntil || 0);
@@ -4728,7 +4728,7 @@ function npcWalk(n, tx, ty, speed, dt) {
 // ============================================================
 //  GUARDAR A ARMA (G) — leva meio segundo (espada) ou um pouco mais (alabarda, arco, cajado); guardada: soco que não mata
 // ============================================================
-const FIST = { reach: 0.62, dmg: 0.22, spd: 0.8, arc: 0.7 };
+const FIST = { reach: 0.62, dmg: 0.22, spd: 0.8, arc: 0.7, st: +(globalThis.__FST || 0.5) };   /* trilha (29/11): o soco gasta metade do fôlego de um golpe de arma */
 const bizMax = p => 9999;   // sem limite de negócios
 function sheatheToggle(p, force, quiet) {
   const now = now_(); if (!p || p.downed || p.bound || p.dev || now < (p.sheT || 0)) return;
