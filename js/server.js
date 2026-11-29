@@ -909,6 +909,7 @@ function useSkill(p, i, msg) {
     if (dist(p.x, p.y, m.x, m.y) > sk.range + (MON[m.type].rad || 0)) { tell(p, 'Alvo fora de alcance.'); return; }
   }
   const offensive = !['heal', 'wall', 'agile', 'windstep', 'bloom', 'faith', 'spring'].includes(sk.id);
+  if (p.cls === 'archer' && offensive) { if ((p.cst ?? 0) < 35) { tell(p, 'Sem fôlego para puxar o arco.'); return; } p.cst -= 35; p.cstT = now; }   /* combate (29/11): os tiros especiais cansam como uma flecha (35) */
 
   p.mp -= sk.mp; p.cds[i] = now + sk.cd;
   if (sk.cast) {
@@ -945,7 +946,7 @@ function flameTick(now) {
         if (!(m._burnT > now) && S.monsters[m.id]) { m._burnT = now + 3000; emberBurn(p, m); }   /* fica ardendo */
         if (d0.beh === 'flee' || d0.beh === 'pred' || d0.beh === 'retal') { m.flee = { from: p.id, until: now + 2500 }; if (m.aggro === p.id) m.aggro = null; m.atk = null; } }   /* animais fogem do fogo */
       if (p.pplAuto) { const inJet = q => { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; return al > 0.2 && al < st.R + 0.3 && Math.abs(-dx * sa + dy * ca) < 0.55 + al * 0.18; };
-        for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel) || !inJet(q)) continue; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now }; damagePlayer(q, Math.max(1, Math.round(roll(p, 0.35).dmg * 0.6)), { x: p.x, y: p.y, name: p.name }, 0, null, null); if (!(q.burnUntil > now)) q.burnUntil = now + 2500; sendStat(q); }
+        for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel) || !inJet(q)) continue; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now }; damagePlayer(q, Math.max(1, Math.round(roll(p, 0.5 * PVP_FLAME_K).dmg))   /* combate (29/11): era 0,35 x 0,6; contra jogadores, 0,5 x PVP_FLAME_K */, { x: p.x, y: p.y, name: p.name }, 0, null, null); if (!(q.burnUntil > now)) q.burnUntil = now + 2500; sendStat(q); }
         for (const q of Object.values(S.npcs)) { if (q.dead || q.downed || q.entOf || (q.fl || 0) !== (p.fl || 0) || !inJet(q)) continue; npcDamage(q, Math.max(1, Math.round(roll(p, 0.35).dmg * 0.6)), p); near(q.x, q.y, { t: 'mburn', id: q.id, npc: 1, ms: 1500 }); } }
       for (const d of (S.doused || []).slice()) { const ddx = d.x - p.x, ddy = d.y - p.y, al = ddx * ca + ddy * sa; if (al > 0 && al < st.R && Math.abs(-ddx * sa + ddy * ca) < 0.7 && WORLD.obj[d.i] === O.NONE) { setObj(d.i, O.CAMPFIRE); (S.objBack = S.objBack || []).push({ i: d.i, o: O.NONE, at: now + 180000 }); S.doused.splice(S.doused.indexOf(d), 1); tell(p, 'As chamas acenderam a fogueira.'); } }
       if (Math.random() < 0.35) { const tx = p.x + ca * st.R * 0.9, ty = p.y + sa * st.R * 0.9, list = []; igniteTile(tx, ty, now, list, false); if (list.length) near(tx, ty, { t: 'fires', l: list }); }   /* o mato pode pegar fogo */
@@ -1339,7 +1340,8 @@ function autoMage(p, now) {
   if (p.autoSlots && p.autoSlots.length && now >= (p._autoCast || 0) && now >= (p.stunUntil || 0) && now >= (p.knockUntil || 0)) { if (autoMageKeys(p, now)) { p._autoCast = now + 900; return; } }
   const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5 && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id);
   const cast = (id, msg) => { if (p.flame) flameStopSrv(p); useSkill(p, idx(id), msg || {}); };
-  const close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
+  let close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
+  if (!close && p.pplAuto) { const T = pplTarget(p, now); if (T && dist(p.x, p.y, T.q.x, T.q.y) < 1.6) close = T.q; }   /* combate (29/11): o recuo com o vento também foge de quem o ataca de perto (antes só de monstros) */
   if (close && ready(idx('windstep')) && now > (p._autoWs || 0)) { p._autoWs = now + 3500; cast('windstep', { a: Math.atan2(p.y - close.y, p.x - close.x) }); return; }   /* um monstro encostou: recua com o vento */
   if (p.hp < p.maxHp * 0.55 && ready(idx('faith'))) { cast('faith'); return; }   /* vida baixa: cura */
   if (p.hp < p.maxHp * 0.8 && ready(idx('bloom')) && now > (p._autoBl || 0)) { p._autoBl = now + 20000; cast('bloom'); return; }   /* ferido: flores que curam */
@@ -1715,7 +1717,7 @@ function monsterThink(m, players, now, dt) {
       m.cdThrow = now + 6500 + Math.random() * 4000; m.nextAtk = now + 1200;
       const tx = tgt.x, ty = tgt.y, ms = 320 + dd * 75;
       anim('m', m, 'bite', tx, ty); near(m.x, m.y, { t: 'throwfx', o: O.ROCK, fx: m.x, fy: m.y, tx, ty, ms, big: d.big ? 1 : 0 });
-      setTimeout(() => { if (!S.monsters[m.id] || tgt.downed || dist(tgt.x, tgt.y, tx, ty) > 1.1) return; damagePlayer(tgt, Math.round(rint(d.dmg[0], d.dmg[1]) * 1.15), m, 0); }, ms);
+      setTimeout(() => { if (!S.monsters[m.id] || tgt.downed || dist(tgt.x, tgt.y, tx, ty) > 1.1) return; damagePlayer(tgt, Math.round(rint(d.dmg[0], d.dmg[1]) * 1.15 * MON_DMG_K), m, 0); }, ms);
     } else if (pred && tgt.downed && dd <= reach + 0.5) {
       if (now >= m.nextAtk) { m.nextAtk = now + 1600; anim('m', m, 'bite', tgt.x, tgt.y); damagePlayer(tgt, 0, m, 0); }
     } else if (dd <= reach + 0.25) {
@@ -1784,7 +1786,7 @@ function resolveMonStrike(m, A, now) {
     }
     const partial = BK && BK.shield ? 0.75 : 1;   // escudo na direção errada ainda amortece um pouco
     const crit = MON_MELEE[m.type] && A.k !== 'stab' && A.k !== 'bite' && Math.random() < (d.big ? 0.12 : 0.07);
-    damagePlayer(p, Math.round(rint(d.dmg[0], d.dmg[1]) * STRIKES[A.k].mult * ((m.lost || 0) & 6 ? 0.4 : 1) * (crit ? 1.6 : 1) * partial), m, 0, STRIKES[A.k].zone);
+    damagePlayer(p, Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * STRIKES[A.k].mult * ((m.lost || 0) & 6 ? 0.4 : 1) * (crit ? 1.6 : 1) * partial), m, 0, STRIKES[A.k].zone);
     const svp = crit && !p.downed ? severPart(A.k, p.lost || 0) : null;
     if (svp && svp !== 'head' && (p.body[svp] ?? 100) <= 30 && Math.random() < 0.5) severPlayer(p, svp, m);
     else if (d.big && !p.downed && Math.random() < 0.35 * Math.max(0, 1 - treeEff(p, 'knockRes'))) knockPlayer(p, m, now);
@@ -1842,12 +1844,12 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
     sendStat(q); return;
   }
   const partial = BK && BK.shield ? 0.75 : (BK && BK.okZ ? 0.5 : 1);
-  const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1));
+  const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * PVP_MELEE_K);   /* combate (29/11): peso do golpe entre jogadores */
   const crit = roll(p, 1).crit;
   if (A.wpn === 'fist') { const d = Math.min(Math.round(dmg), Math.max(0, Math.floor(q.hp) - 1)); if (d > 0) damagePlayer(q, d, { x: p.x, y: p.y, name: p.name }, 0, B.zone); if (q.hp <= 1.5 || A.c >= HEAVY) { q.stunUntil = Math.max(q.stunUntil || 0, now + 1400); knockPlayer(q, { x: p.x, y: p.y }, now); } sendStat(q); return; }
   if (lethalHit(p, q, A, 'p')) return;
   damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1) * partial), { x: p.x, y: p.y, name: p.name }, 0, B.zone);
-  if (crit && A.k !== 'stab' && !q.downed) severPlayer(q, severPart(A.k, q.lost || 0), { x: p.x, y: p.y, name: p.name });
+  if (crit && A.k !== 'stab' && !q.downed) { const part = severPart(A.k, q.lost || 0); if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
   if (B.trip && !q.downed && Math.random() < B.trip) knockPlayer(q, { x: p.x, y: p.y }, now);   // golpe de baixo pode derrubar
   if (q.atk && !q.atk.done) { q.atk = null; near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt' }); }
 }
@@ -2200,7 +2202,7 @@ function bowLoose(p, m) {
   (S.arrows = S.arrows || []).push(A);
   anim('p', p, 'loose', p.x + Math.cos(a), p.y + Math.sin(a));
   near(p.x, p.y, { t: 'arrow', id: A.id, x: A.x, y: A.y, h: A.h, vx: A.vx, vy: A.vy, vz: A.vz, g }, VIEW_RADIUS + 10);
-  p.nockReady = now + BOW.loose + BOW.nock; p.lastCombat = now; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - 20); p.cstT = now;   /* combate (29/11): cada flecha cansa um pouco o braço */
+  p.nockReady = now + BOW.loose + BOW.nock; p.lastCombat = now; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - 35); p.cstT = now;   /* combate (29/11): cada flecha cansa um pouco o braço */
   setTimeout(() => { if (S.players[p.id] && !p.downed) anim('p', p, 'nock', p.x + Math.cos(a), p.y + Math.sin(a)); }, BOW.loose);
 }
 // parte do corpo pela altura relativa e pelo lado em que a flecha passou
@@ -2244,15 +2246,15 @@ function arrowTick(now, dt) {
   }
 }
 function arrowHit(A, p, q, k, part, h, dx, dy, fa) {
-  const now = now_(), pow = A.pow, mult = 0.585 * (0.6 + 1.9 * Math.pow(pow, 1.5))   /* combate (29/11): era 3 x; uma flecha fica perto de um golpe de cavaleiro do mesmo nível */ * (part === 'head' ? 2 : part.startsWith('leg') ? 0.75 : part.startsWith('arm') ? 0.85 : 1);
+  const now = now_(), pow = A.pow, mult = 0.3 * (0.6 + 1.9 * Math.pow(pow, 1.5))   /* combate (29/11): era 3 x; uma flecha fica perto de um golpe de cavaleiro do mesmo nível */ * (part === 'head' ? 2 : part.startsWith('leg') ? 0.75 : part.startsWith('arm') ? 0.85 : 1);
   const src = p || { id: A.by, x: A.x, y: A.y, cls: 'archer', lvl: 1, buffs: {}, body: null };
   const stick = { k, id: q.id, part, h, lx: dx, ly: dy, a: fa };
   if (k === 'n') { const r = p ? roll(p, mult) : { dmg: Math.round(12 * mult) }; npcDamage(q, r.dmg, p); }
   else if (k === 'p') { if (p) q._hitBy = { k: 'p', id: p.id, t: now };
     if (now < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; }
-    if (hasShield(q) && q.parry && q.parry.z !== 'low' && Math.abs(angDiff(q.parry.a, fa + Math.PI)) <= PARRY_ARC) { shieldWear(q, 3); near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(fa + Math.PI) * 0.4, y: q.y + Math.sin(fa + Math.PI) * 0.4 }); sendStat(q); return; }   // flecha cravada no escudo
+    if (hasShield(q) && q.parry && q.parry.z !== 'low' && Math.abs(angDiff(q.parry.a, fa + Math.PI)) <= PARRY_ARC) { shieldWear(q, 3); near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(fa + Math.PI) * 0.4, y: q.y + Math.sin(fa + Math.PI) * 0.4 }); sendStat(q); q._shieldK = 0.35; }   // flecha cravada no escudo; combate (29/11): o escudo segura 65% do dano (antes, tudo)
     if (p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y);
-    const r = p ? roll(p, mult) : { dmg: Math.round(12 * mult), crit: false };
+    const shK = q._shieldK || 1; q._shieldK = 0; const r = p ? roll(p, mult * PVP_ARROW_K * shK) : { dmg: Math.round(12 * mult * shK), crit: false };   /* combate (29/11): contra jogadores a flecha pesa mais (meta: nenhuma vocação vence mais de 60% contra outra) */
     damagePlayer(q, Math.round(r.dmg * (part === 'head' ? 1 : 1)), { x: A.x - Math.cos(fa), y: A.y - Math.sin(fa), name: p ? p.name : '' }, 0, null, part);
     if (S.players[q.id]) { (q.arrows = q.arrows || []).push({ part, t: now }); if (q.arrows.length > 14) q.arrows.shift(); if (q.bleed && part !== 'head') q.bleed[part] = Math.max(q.bleed[part] || 0, 0.6); sendStat(q); }
   } else {

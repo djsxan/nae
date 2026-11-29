@@ -59,14 +59,14 @@ const CLASSES = {
   archer: {
     name: 'Atirador', role: 'Dano à distância',
     desc: 'Caçador paciente das fronteiras. Abate os alvos de longe com precisão letal.',
-    hp: [105, 15], mp: [50, 6], armor: 0.1, range: 6, atkMs: 950, crit: 0.2,
+    hp: [130, 18], mp: [50, 6], armor: 0.2, range: 6,   /* combate (29/11): era vida 105+15/nível e armadura 0,1 */ atkMs: 950, crit: 0.2,
     dmg: [[4, 1.4], [8, 2.2]], stats: { vida: 3, mana: 2, dano: 4, alcance: 5 },
     passive: { name: 'Olho de Águia', desc: '20% de chance de acerto crítico (dano x1.8).' },
   },
   mage: {
     name: 'Mago', role: 'Magia / Cura',
     desc: 'Estudioso dos cinco elementos: fogo, ar, terra, luz e água. Começa com uma magia de cada e luta de perto com o cajado.',
-    hp: [90, 11], mp: [100, 13], armor: 0, range: 5.5, atkMs: 1250, crit: 0.05,
+    hp: [125, 15], mp: [100, 13], armor: 0.15, range: 5.5,   /* combate (29/11): era vida 90+11/nível e armadura 0 (perdia 30 a 45% numa luta do mesmo nível) */ atkMs: 1250, crit: 0.05,
     dmg: [[3, 1.0], [6, 1.6]], stats: { vida: 2, mana: 5, dano: 5, alcance: 4 },
     passive: { name: 'Mente Arcana', desc: 'Regenera mana duas vezes mais rápido.' },
   },
@@ -321,6 +321,7 @@ const UNIFORMS = {
 const HEAVY = 0.7;   // carga a partir da qual o golpe é "forte" (letal em parte vital)
 const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, archer: { wpn: 'adaga', reach: 0.8, dmg: 0.7, spd: 0.82 }, mage: { wpn: 'cajado', reach: 1.15, dmg: 0.6, spd: 1.1 } };
 // golpes: W preparação, R impacto, C recuperação (ms); alcance (tiles); arco (meio-ângulo, rad); dano; parte do corpo; fôlego
+const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 3.0), PVP_FLAME_K = +(globalThis.__PF || 1.4), PVP_MELEE_K = +(globalThis.__PM || 1.1);   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
 const STRIKES = {   /* combate (29/11): fôlego dos golpes 6 x (quem só ataca cansa) */
   over:   { n: 'de cima',   W: 480, R: 150, C: 450, reach: 1.6,  arc: 0.45, mult: 1.4,  zone: 'head',  st: 70, bz: 'top' },   // lento e forte; fácil de prever
   under:  { n: 'de baixo',  W: 320, R: 140, C: 360, reach: 1.5,  arc: 0.55, mult: 0.75, zone: 'legs',  st: 40, bz: 'low', trip: 0.25 },   // rápido, pouco dano, pode derrubar

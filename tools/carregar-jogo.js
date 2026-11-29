@@ -19,6 +19,7 @@ const ctx = { sent, timers, getT: () => T, setT: v => T = v, TEST3D: false, cons
   THREE: any, Peer: any, Image: any, Audio: any, AudioContext: any, OffscreenCanvas: any, Worker: any, fetch: () => ({ then: () => ({ catch() { } }) }), matchMedia: () => ({ matches: false, addEventListener() { } }),
   addEventListener() { }, removeEventListener() { }, innerWidth: 1400, innerHeight: 900, devicePixelRatio: 1, screen: { width: 1400, height: 900 }, getComputedStyle: () => any,
   ImageData: class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray((w || 1) * (h || 1) * 4); } }, Path2D: class { }, URLSearchParams, Map, Set, WeakMap, Promise, JSON, Uint8Array, Uint16Array, Int16Array, Int32Array, Uint32Array, Float32Array, Float64Array, Uint8ClampedArray, ArrayBuffer, DataView, TextEncoder, TextDecoder, structuredClone, queueMicrotask: () => { } };
+  if (process.env.JOGO_GLOBAIS) Object.assign(ctx, JSON.parse(process.env.JOGO_GLOBAIS));   /* valores de teste (ex.: pesos de combate) antes do jogo carregar */
 ctx.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } };
 vm.createContext(ctx); ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
 const loadErr = [];
