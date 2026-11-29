@@ -990,9 +990,9 @@ if (typeof VISUAL_NOVO !== 'undefined' && VISUAL_NOVO) { FACE.style = 'C'; FACE.
     L.sort((a, b) => a[0] - b[0]); for (const [, id] of L.slice(0, MAXN)) near.add(String(id)); return near; }
   let hdNow = 0;
   const _c3 = cache3;
-  cache3 = function (key, make, who) { if (!hdNow) return _c3(key, make, who); const p = hdNow, k2 = 'H' + p + '|' + key;
+  cache3 = function (key, make, who, rigKey) { if (!hdNow) return _c3(key, make, who, rigKey);   /* rigKey: o limite de esqueletos por quadro (render3d) */ const p = hdNow, k2 = 'H' + p + '|' + key;
     return _c3(k2, () => { const W0 = R3.W, H0 = R3.H, W = Math.round(FRAME_W * p), H = Math.round(FRAME_H * p); R3.renderer.setSize(W, H, false); R3.W = W; R3.H = H;
-      try { const s = make(); HQ.push(k2); while (HQ.length > MAXF) { const old = HQ.shift(); if (typeof SPR3 !== 'undefined') SPR3.delete(old); } return s; } finally { R3.renderer.setSize(W0, H0, false); R3.W = W0; R3.H = H0; } }, who); };
+      try { const s = make(); HQ.push(k2); while (HQ.length > MAXF) { const old = HQ.shift(); if (typeof SPR3 !== 'undefined') SPR3.delete(old); } return s; } finally { R3.renderer.setSize(W0, H0, false); R3.W = W0; R3.H = H0; } }, who, rigKey); };
   const _ns = npcSprite3D;
   npcSprite3D = function (kind, P) { const id = P && P.nid != null ? String(P.nid) : ''; if (!id || !nearSet().has(id)) return _ns.apply(this, arguments);
     hdNow = px; try { return _ns.apply(this, arguments); } finally { hdNow = 0; } };

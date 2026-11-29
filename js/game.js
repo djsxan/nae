@@ -1200,7 +1200,7 @@ const lobbyCam = { x: CENTER, y: CENTER, z: 0 };
 function frame() {
   const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; qAutoTick(now);
   if (G.timers.length) { const due = G.timers.filter(t => t.at <= now); G.timers = G.timers.filter(t => t.at > now); for (const t of due) t.fn(); }
-  R3.budget = G.started ? 3 : 2;
+  R3.budget = G.started ? 3 : 2; R3.rigB = 2;
   S3.budget = G.started ? 2 : 5; S3.frameMs = 0;
   let cam = lobbyCam;
   if (G.started) {
@@ -2053,6 +2053,7 @@ function prebakeCity(done) {
     else if (o !== O.NONE && o !== O.PART && !FLAT.has(o)) jobs.push(() => { const sp = objSprite(o, x, y); if (sp && sp.h > 60) { maskOf(sp); silhouette(sp); } });
   }
   WORLD.gates.forEach((gt, gi) => { for (let q = 0; q <= 4; q++) jobs.push(() => scen3('gh|' + gi + '|' + q, () => mGateHouse(gt, q / 4))); });
+  { const vb = BUILDINGS.find(b => b.deco === 'velvet'); if (vb && typeof interiorSprite === 'function') for (const fl of [0, 1]) jobs.push(() => interiorSprite(vb, fl)); }   /* memória (29/11): as fotos do interior da Casa de Veludo levam ~2,5 s cada; feitas aqui, não travam a entrada na casa */
   const ov = document.createElement('div'); ov.id = 'prebake';
   ov.innerHTML = '<div class="pb-box"><div class="pb-title">Preparando Nae</div><div class="pb-bar"><div id="pb-fill"></div></div><div class="pb-txt" id="pb-txt">0%</div></div>';
   document.body.appendChild(ov);

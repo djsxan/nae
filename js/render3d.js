@@ -600,10 +600,11 @@ function shoot3D(R, dir, extraRotX, groundSit) {
 const SPR3 = new Map();
 R3.budget = 99; R3.last = lruMap(new Map(), 400);
 // limite de imagens 3D novas por quadro: sem engasgos; enquanto isso usa a última imagem pronta
-function cache3(key, make, who) {
+function cache3(key, make, who, rigKey) {
   let s = SPR3.get(key);
   if (s) { SPR3.delete(key); SPR3.set(key, s); if (who) R3.last.set(who, s); return s; }
   if (R3.budget <= 0 && who && R3.last.has(who)) return R3.last.get(who);
+  if (rigKey && !_rigs.has(rigKey)) { if ((R3.rigB ?? 2) <= 0) { if (who && R3.last.has(who)) return R3.last.get(who); if (R3.canWait) return null; } R3.rigB = (R3.rigB ?? 2) - 1; }   /* memória (28/11): no máximo 2 esqueletos montados por quadro (~75 ms cada); os outros esperam com a última imagem ou aparecem no quadro seguinte */
   R3.budget--;
   s = make(); SPR3.set(key, s); if (who) R3.last.set(who, s);
   if (SPR3.size > 900) SPR3.delete(SPR3.keys().next().value);
@@ -668,7 +669,7 @@ function heroSprite3D(cls, skin, color, P) {
     applyLost(R, P.lost || 0, P.pro || 0);
     applyPose(R, Q, P, P.walk >= 0 ? P.walk / 12 * Math.PI * 2 : 0);
     return shoot3D(R, P.dir | 0, P.down ? (P.prone ? Math.PI / 2 : -Math.PI / 2) : P.med && P.medEl === 'wind' ? -Math.PI / 2 * 0.9 : 0, P.sit === 'g' && !(P.med && P.medEl !== 'earth' && P.medEl !== 'fire'));   /* Ar: deitado no ar */
-  }, 'h|' + lk + (P.down ? 'd' + (P.prone ? 'p' : '') : '') + (P.drag ? 'D' + P.drag : '') + (P.tied ? 'T' + P.tied : '') + (P.surr ? 'U' : '') + (P.led ? 'L' : '') + (P.held ? 'H' + P.held + (P.held === 2 ? Math.floor(Date.now() / 90) % 4 : '') : '') + (P.dir | 0));
+  }, 'h|' + lk + (P.down ? 'd' + (P.prone ? 'p' : '') : '') + (P.drag ? 'D' + P.drag : '') + (P.tied ? 'T' + P.tied : '') + (P.surr ? 'U' : '') + (P.led ? 'L' : '') + (P.held ? 'H' + P.held + (P.held === 2 ? Math.floor(Date.now() / 90) % 4 : '') : '') + (P.dir | 0), lk);
 }
 function npcSprite3D(kind, P) {
   if (kind && kind.startsWith('ent_') && typeof entSprite3D === 'function') return entSprite3D({ id: Object.keys(G.ents || {}).find(id => G.npcs[id] && G.npcs[id].kind === kind) || '_cut', kind }, P);   /* guardiã do mago */
@@ -681,7 +682,7 @@ function npcSprite3D(kind, P) {
     const Q = buildPose(NPC_CLS[kind] || 'knight', P);
     applyPose(R, Q, P, 0);
     return shoot3D(R, P.dir | 0, P.down ? -Math.PI / 2 : 0);
-  }, 'n|' + vk + (P.dir | 0));
+  }, 'n|' + vk + (P.dir | 0), 'npc:' + vk);
 }
 
 // ---------- monstros ----------

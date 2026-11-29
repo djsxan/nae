@@ -189,7 +189,7 @@ if (typeof npcSprite3D === 'function' && typeof G !== 'undefined') {
       const Q = danceStyleF(st, f, nF, { mir: d.mir, k: d.k }); affPose(R, { isNpc: true, kind, id: nid }, { dir }); rigReset(R); danceApply(R, Q, null);
       const sheer = st.sty === 'strip' ? R.spine.children.filter(o => o.material && o.material.transparent && o.material.opacity < 0.5) : [], vis = st.strip === 'on' || (st.strip === 'throw' ? bF < 2 : st.strip !== 'off'); for (const o of sheer) o.visible = vis;
       const chG = st.cprop && typeof dzChairAdd === 'function' ? dzChairAdd(R, Q) : null;   /* chair dance: a cadeira dela entra no quadro */
-      const s = shoot3D(R, (dir + (Q.rot ? 4 : 0)) % 8, 0); if (chG) R.root.remove(chG); for (const o of sheer) o.visible = true; return s; }, 'n|' + vk + dir); };
+      const s = shoot3D(R, (dir + (Q.rot ? 4 : 0)) % 8, 0); if (chG) R.root.remove(chG); for (const o of sheer) o.visible = true; return s; }, 'n|' + vk + dir, 'npc:' + vk); };   /* rigKey: limite de esqueletos por quadro */
 }
 
 /* ---------- LAP DANCE PAGA: sentado no seu reservado com uma moça à mesa (ou no sofá na festa da suíte), 💃 Lap dance ---------- */
