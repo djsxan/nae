@@ -941,7 +941,7 @@ function flameTick(now) {
     if (now - F.hit >= 450) { F.hit = now; if (typeof entFlameHit === 'function') entFlameHit(p, F, st, now);
       spellNpcs(p, n => { const dx = n.x - p.x, dy = n.y - p.y, along = dx * ca + dy * sa; return along >= 0.2 && along <= st.R && Math.abs(-dx * sa + dy * ca) <= 0.35 + along * 0.18; }, 0.12 * st.F * (1 + treeEff(p, 'fire')), 'fire');   /* moradores no cone também queimam */
       for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const d0 = MON[m.type] || {}, dx = m.x - p.x, dy = m.y - p.y, along = dx * ca + dy * sa; if (along < 0.2 || along > st.R + (d0.rad || 0)) continue; if (Math.abs(-dx * sa + dy * ca) > 0.35 + along * 0.18 + (d0.rad || 0) * 0.5) continue;
-        p._el = 'fire'; hitMonster(p, m, 0.12 * st.F * (1 + treeEff(p, 'fire')), 0); p._el = null; useGain(p, 'el_fire', 0.25);
+        p._el = 'fire'; hitMonster(p, m, 0.5 * (1 + treeEff(p, 'fire')), 0);   /* combate (29/11): era 0,12 x F (fraco no começo, forte demais no fim); o alcance continua crescendo com F */ p._el = null; useGain(p, 'el_fire', 0.25);
         if (!(m._burnT > now) && S.monsters[m.id]) { m._burnT = now + 3000; emberBurn(p, m); }   /* fica ardendo */
         if (d0.beh === 'flee' || d0.beh === 'pred' || d0.beh === 'retal') { m.flee = { from: p.id, until: now + 2500 }; if (m.aggro === p.id) m.aggro = null; m.atk = null; } }   /* animais fogem do fogo */
       if (p.pplAuto) { const inJet = q => { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; return al > 0.2 && al < st.R + 0.3 && Math.abs(-dx * sa + dy * ca) < 0.55 + al * 0.18; };
@@ -1873,7 +1873,7 @@ function resolvePlayerStrike0(p, A, now) {
     if (!S.monsters[q.id]) continue;
     if (sev && sev.startsWith('arm')) q.flee = { from: p.id, until: now + 7000 };
     if (crit && A.k === 'over' && !sev && !MON[q.type].big) knockMon(q, p, now);
-    if (q.atk && !q.atk.done && A.k !== 'stab') { q.atk = null; q.nextAtk = now + 600; }   // golpe pesado interrompe o inimigo
+    if (q.atk && !q.atk.done && A.k !== 'stab' && now >= (q.poiseUntil || 0)) { q.atk = null; q.nextAtk = now + 600; q.poiseUntil = now + 1800; }   // golpe pesado interrompe o inimigo; combate (29/11): depois disso, 1,8 s em que ele não é interrompido de novo (quem só bate apanha)
     if (A.k === 'over' && Math.random() < 0.18) q.stunUntil = Math.max(q.stunUntil, now + 650);
     if (A.k === 'under') { q.slowUntil = Math.max(q.slowUntil, now + 2500); if (!MON[q.type].big && Math.random() < (STRIKES.under.trip || 0)) knockMon(q, p, now); }
   }
@@ -2200,7 +2200,7 @@ function bowLoose(p, m) {
   (S.arrows = S.arrows || []).push(A);
   anim('p', p, 'loose', p.x + Math.cos(a), p.y + Math.sin(a));
   near(p.x, p.y, { t: 'arrow', id: A.id, x: A.x, y: A.y, h: A.h, vx: A.vx, vy: A.vy, vz: A.vz, g }, VIEW_RADIUS + 10);
-  p.nockReady = now + BOW.loose + BOW.nock; p.lastCombat = now;
+  p.nockReady = now + BOW.loose + BOW.nock; p.lastCombat = now; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - 20); p.cstT = now;   /* combate (29/11): cada flecha cansa um pouco o braço */
   setTimeout(() => { if (S.players[p.id] && !p.downed) anim('p', p, 'nock', p.x + Math.cos(a), p.y + Math.sin(a)); }, BOW.loose);
 }
 // parte do corpo pela altura relativa e pelo lado em que a flecha passou
@@ -2244,7 +2244,7 @@ function arrowTick(now, dt) {
   }
 }
 function arrowHit(A, p, q, k, part, h, dx, dy, fa) {
-  const now = now_(), pow = A.pow, mult = 3 * (0.6 + 1.9 * Math.pow(pow, 1.5)) * (part === 'head' ? 2 : part.startsWith('leg') ? 0.75 : part.startsWith('arm') ? 0.85 : 1);
+  const now = now_(), pow = A.pow, mult = 0.585 * (0.6 + 1.9 * Math.pow(pow, 1.5))   /* combate (29/11): era 3 x; uma flecha fica perto de um golpe de cavaleiro do mesmo nível */ * (part === 'head' ? 2 : part.startsWith('leg') ? 0.75 : part.startsWith('arm') ? 0.85 : 1);
   const src = p || { id: A.by, x: A.x, y: A.y, cls: 'archer', lvl: 1, buffs: {}, body: null };
   const stick = { k, id: q.id, part, h, lx: dx, ly: dy, a: fa };
   if (k === 'n') { const r = p ? roll(p, mult) : { dmg: Math.round(12 * mult) }; npcDamage(q, r.dmg, p); }

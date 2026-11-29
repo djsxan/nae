@@ -1,46 +1,57 @@
-/* Retrato das lutas (fase de melhorias, 28/11): para cada vocação e nível, um personagem criado como um jogador de
-   verdade (mensagem hello) liga o ataque automático do servidor e enfrenta um monstro sozinho, fora da cidade.
-   Mede: quanto tempo a luta dura, quem vence, quanta vida o jogador perde e o fôlego (mínimo e gasto).
-   Só mede; não muda nenhum número. Determinístico (tools/carregar-jogo.js).
-   Uso: node tools/retrato-luta.js     (NIVEIS=1,10,25  MONS=goblin,skeleton,bandit,orc) */
+/* Retrato das lutas (fase de melhorias): cada vocação contra monstros comuns DO MESMO NÍVEL (o nível do monstro sai da
+   vida dele: o nível em que 4 golpes médios de cavaleiro o derrubam), fora da cidade, um contra um; e uma luta longa
+   (dois goblins) para ver o fôlego de quem só ataca. Personagens criados como jogadores de verdade (hello).
+   Cavaleiro: anda até o monstro e dá golpe lateral sempre que alcança e tem fôlego, sem defender (quem só ataca).
+   Arqueiro e mago: ataque automático do servidor. Sem poções.
+   Mede: golpes que acertaram até matar, duração, resultado, vida perdida (%) e fôlego (menor valor, em % do máximo).
+   Só mede. Determinístico (tools/carregar-jogo.js).
+   Uso: node tools/retrato-luta.js */
 const { carregarJogo } = require('./carregar-jogo');
 const J = carregarJogo();
 if (J.loadErr.length) console.log('falhas ao carregar: ' + J.loadErr.join(' | '));
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
-J.ctx.__NIV = (process.env.NIVEIS || '1,10,25').split(',').map(Number); J.ctx.__MONS = (process.env.MONS || 'goblin,skeleton,bandit,orc').split(',');
 J.run(`(function () {
   const out = [], r1 = v => Math.round(v * 10) / 10;
   Net.toOne = () => { }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
   initNpcs(); estateLoad();
   const passo = () => { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { } } try { hostTick(); } catch (e) { } };
   for (let k = 0; k < 50; k++) passo();
-  /* um lugar aberto fora da muralha leste, longe dos guardas */
-  let X = 0, Y = 0; for (let r = 6; r < 40 && !X; r++) for (let a = 0; a < 16 && !X; a++) { const x = Math.round(CENTER + 95 + Math.cos(a / 16 * 6.283) * r), y = Math.round(CENTER + Math.sin(a / 16 * 6.283) * r); if (REACH[y * MAP_W + x] && monStand(x, y, null) && monStand(x + 2, y, null)) { X = x + 0.5; Y = y + 0.5; } }
-  out.push('lugar da luta: ' + X + ',' + Y + ' (zona ' + (ZONES[zoneAt(X | 0, Y | 0)] || {}).name + ')');
-  out.push('cavaleiro: golpe lateral sempre que alcança e tem fôlego, sem defender · arqueiro e mago: ataque automático do servidor');
-  out.push('vocação  nível monstro      | duração   resultado   vida perdida   fôlego mín/máx   golpes');
+  let X = 0, Y = 0; for (let r = 6; r < 40 && !X; r++) for (let a = 0; a < 16 && !X; a++) { const x = Math.round(CENTER + 95 + Math.cos(a / 16 * 6.283) * r), y = Math.round(CENTER + Math.sin(a / 16 * 6.283) * r); if (REACH[y * MAP_W + x] && monStand(x, y, null) && monStand(x + 2, y, null) && monStand(x + 2, y + 1, null)) { X = x + 0.5; Y = y + 0.5; } }
+  const nivel = t => Math.max(1, Math.round((MON[t].hp / 4 - 7.5) / 2));
+  const LUTAS = [['slime'], ['wolf'], ['goblin'], ['bandit'], ['skeleton'], ['deserter'], ['goblin', 'goblin']];
+  out.push('monstro e nível: ' + ['slime', 'wolf', 'goblin', 'bandit', 'skeleton', 'deserter'].map(t => MON[t].name + ' ' + nivel(t) + ' (vida ' + MON[t].hp + ')').join(' · '));
+  out.push('vocação   nível  contra              | golpes  duração   resultado    vida perdida   fôlego mínimo');
   let n = 0;
-  for (const cls of ['knight', 'archer', 'mage']) for (const lvl of __NIV) for (const mt of __MONS) {
-    const id = 'L' + (++n); try { hostOnClient(id, { t: 'hello', name: 'Teste' + n, cls, lvl, skin: '', ver: VERSION }); } catch (e) { out.push('hello erro ' + e.message); continue; }
-    const p = S.players[id]; if (!p) { out.push('sem jogador ' + cls); continue; }
+  for (const cls of ['knight', 'archer', 'mage']) for (const L of LUTAS) {
+    const lvl = nivel(L[0]), id = 'L' + (++n); try { hostOnClient(id, { t: 'hello', name: 'Teste' + n, cls, lvl, skin: '', ver: VERSION }); } catch (e) { out.push('hello erro ' + e.message); continue; }
+    const p = S.players[id]; if (!p) continue;
     for (const mid in S.monsters) delete S.monsters[mid];
     Object.assign(p, { x: X, y: Y, z: 0, fl: 0, fb: -1, sheathed: false, lastCombat: 0 }); p.hp = p.maxHp; p.cst = cstMaxOf(p); p.pots = { hp: 0, mp: 0, band: 0 };
     try { hostOnClient(id, { t: 'auto', on: 1 }); } catch (e) { }
-    const mid = S.nextMid++; S.monsters[mid] = { id: mid, type: mt, zone: zoneAt(X | 0, Y | 0), x: X + 2.2, y: Y, homeX: X + 2.2, homeY: Y, hp: MON[mt].hp, nextAtk: 0, stunUntil: 0, slowUntil: 0, taunt: null, aggro: id, returning: false, face: -1, path: null, pathT: 0, wander: null, waitUntil: 0 };
-    const t0 = getT(), hp0 = p.hp, cmax = p.cst; let cmin = p.cst, golpes = 0, res = 'tempo esgotado', lastHp = MON[mt].hp;
-    for (let k = 0; k < 1800; k++) { { const m = S.monsters[mid]; if (cls === 'knight' && m) { const d = dist(p.x, p.y, m.x, m.y); if (d > 1.3 && !p.atk) { p.x += (m.x - p.x) / d * 0.25; p.y += (m.y - p.y) / d * 0.25; p.walking = true; } else p.walking = false; }   /* anda até o monstro (2,5 casas/s) */
-      if (cls === 'knight' && m && !p.atk && dist(p.x, p.y, m.x, m.y) <= 1.5 && (p.cst ?? 0) >= STRIKES.slashL.st) { p.dir = dirFromVecS(m.x - p.x, m.y - p.y); try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(m.y - p.y, m.x - p.x), getT()); } catch (e) { } } }   /* cavaleiro: golpe lateral sempre que dá (sem defesa), como um jogador mediano */
-      passo(); const m = S.monsters[mid]; cmin = Math.min(cmin, p.cst ?? cmin);
-      if (m && m.hp < lastHp) { golpes++; lastHp = m.hp; }
-      if (!m || m.hp <= 0) { res = 'venceu'; break; } if (p.downed || p.hp <= 0) { res = 'CAIU'; break; }
-      if (dist(p.x, p.y, m.x, m.y) > 14) { res = 'monstro fugiu'; break; } }
-    const dur = (getT() - t0) / 1000;
-    out.push((cls.padEnd(8) + String(lvl).padStart(3) + '   ' + mt.padEnd(10)) + ' | ' + (r1(dur) + ' s').padStart(7) + '   ' + res.padEnd(11) + ' ' + (Math.round(hp0 - Math.max(0, p.hp)) + '/' + p.maxHp).padStart(9) + '      ' + (Math.round(cmin) + '/' + Math.round(cmax)).padStart(9) + '        ' + golpes);
+    const ids = L.map((mt, j) => { const mid = S.nextMid++; S.monsters[mid] = { id: mid, type: mt, zone: zoneAt(X | 0, Y | 0), x: X + 2.2, y: Y + j * 0.9, homeX: X + 2.2, homeY: Y + j * 0.9, hp: MON[mt].hp, nextAtk: 0, stunUntil: 0, slowUntil: 0, taunt: null, aggro: id, returning: false, face: -1, path: null, pathT: 0, wander: null, waitUntil: 0 }; return mid; });
+    const t0 = getT(), hp0 = p.maxHp, cmax = cstMaxOf(p); let cmin = p.cst, golpes = 0, res = 'tempo esgotado', last = {}; for (const m of ids) last[m] = S.monsters[m].hp;
+    for (let k = 0; k < 2400; k++) {
+      const alvo = ids.map(m => S.monsters[m]).filter(m => m && m.hp > 0).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y))[0];
+      if (cls === 'knight' && alvo) { const d = dist(p.x, p.y, alvo.x, alvo.y); if (d > 1.3 && !p.atk) { p.x += (alvo.x - p.x) / d * 0.25; p.y += (alvo.y - p.y) / d * 0.25; p.walking = true; } else p.walking = false;
+        if (!p.atk && d <= 1.5 && (p.cst ?? 0) >= STRIKES.slashL.st) { p.dir = dirFromVecS(alvo.x - p.x, alvo.y - p.y); try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(alvo.y - p.y, alvo.x - p.x), getT()); } catch (e) { } } }
+      passo(); cmin = Math.min(cmin, p.cst ?? cmin);
+      for (const m of ids) { const q = S.monsters[m]; const hp = q ? q.hp : 0; if (hp < last[m]) { golpes++; last[m] = hp; } }
+      if (ids.every(m => !S.monsters[m] || S.monsters[m].hp <= 0)) { res = 'venceu'; break; } if (p.downed || p.hp <= 0) { res = 'CAIU'; break; }
+      if (alvo && dist(p.x, p.y, alvo.x, alvo.y) > 14) { res = 'monstro fugiu'; break; } }
+    const dur = (getT() - t0) / 1000, perdeu = Math.round(100 * (hp0 - Math.max(0, p.hp)) / hp0);
+    out.push((cls.padEnd(8) + String(lvl).padStart(4) + '   ' + L.map(t => MON[t].name.split(' ')[0]).join(' + ').padEnd(18)) + ' | ' + String(golpes).padStart(5) + '  ' + (r1(dur) + ' s').padStart(7) + '   ' + res.padEnd(12) + ' ' + (Math.max(0, perdeu) + '%').padStart(8) + '        ' + (Math.round(100 * cmin / cmax) + '% (' + Math.round(cmin) + '/' + Math.round(cmax) + ')'));
     try { hostOnLeave(id, true); } catch (e) { delete S.players[id]; }
   }
-  /* fôlego: custos e recuperação (constantes do jogo) */
+  /* duelo de igual para igual: dois cavaleiros nível 10 que só batem */
+  { const A = 'DA', B = 'DB'; for (const id of [A, B]) hostOnClient(id, { t: 'hello', name: id, cls: 'knight', lvl: 10, skin: '', ver: VERSION }); const a = S.players[A], b = S.players[B]; for (const mid in S.monsters) delete S.monsters[mid];
+    Object.assign(a, { x: X, y: Y, sheathed: false }); Object.assign(b, { x: X + 1.1, y: Y, sheathed: false }); for (const p of [a, b]) { p.hp = p.maxHp; p.cst = cstMaxOf(p); p.pots = { hp: 0, mp: 0, band: 0 }; }
+    const t0 = getT(); let semA = null, semB = null, fim = 'tempo esgotado (60 s)', cminA = a.cst, cminB = b.cst;
+    for (let k = 0; k < 600; k++) { for (const [p, q] of [[a, b], [b, a]]) if (!p.atk && !p.downed && (p.cst ?? 0) >= STRIKES.slashL.st) { try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(q.y - p.y, q.x - p.x), getT()); } catch (e) { } }
+      passo(); cminA = Math.min(cminA, a.cst); cminB = Math.min(cminB, b.cst); if (semA == null && a.cst < STRIKES.slashL.st) semA = r1((getT() - t0) / 1000); if (semB == null && b.cst < STRIKES.slashL.st) semB = r1((getT() - t0) / 1000);
+      if (a.downed || b.downed || a.hp <= 0 || b.hp <= 0) { fim = (a.downed || a.hp <= 0 ? 'DB' : 'DA') + ' venceu em ' + r1((getT() - t0) / 1000) + ' s'; break; } }
+    out.push(''); out.push('duelo de igual para igual (2 cavaleiros nível 10, os dois só batem): ' + fim + ' · vida no fim ' + Math.round(100 * Math.max(0, a.hp) / a.maxHp) + '% x ' + Math.round(100 * Math.max(0, b.hp) / b.maxHp) + '% · ficaram sem fôlego aos ' + (semA ?? 'nunca') + ' s e ' + (semB ?? 'nunca') + ' s');
+    for (const id of [A, B]) try { hostOnLeave(id, true); } catch (e) { } }
   out.push('');
-  out.push('fôlego: máximo ' + CST_MAX + ' + 5 por nível · recupera ' + CST_REGEN + '/s parado (depois de ' + STAM_DELAY + ' ms) · correr gasta ' + STAM_DRAIN + '/s (desarmado 50%)');
-  out.push('golpes: ' + Object.entries(STRIKES).filter(([k]) => k !== 'bite').map(([k, s]) => s.n + ' ' + s.st).join(' · ') + ' · finta ' + FEINT_COST + ' · esquiva ' + (typeof DODGE !== 'undefined' ? DODGE.cost : '?') + ' · chute ' + (typeof KICK !== 'undefined' ? KICK.cost : '?') + ' · deslizar ' + (typeof SLIDE_COST !== 'undefined' ? SLIDE_COST : '?'));
+  out.push('fôlego: máximo ' + CST_MAX + ' + 5 por nível · recupera ' + CST_REGEN + '/s depois de ' + STAM_DELAY + ' ms sem gastar · golpes: ' + Object.entries(STRIKES).filter(([k]) => k !== 'bite').map(([k, s]) => s.n + ' ' + s.st).join(' · '));
   console.log(out.join(String.fromCharCode(10)));
 })();`);
