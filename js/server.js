@@ -937,6 +937,9 @@ function flameTick(now) {
     if (p.downed || p.cls !== 'mage' || now - (F.last || 0) > 700) { flameStopSrv(p); continue; }
     const dt = (now - F.tick) / 1000; if (dt < 0.1) continue; F.tick = now;
     p.mp -= 6 * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStopSrv(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
+    for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || dist(p.x, p.y, q.x, q.y) > 1.5 || now < (q._gustT || 0)) continue;   /* combate (29/11): lufada do Ar — quem cola no mago com o jato aceso é empurrado (4 s de recarga por alvo) */
+      q._gustT = now + 4000; const ga = Math.atan2(q.y - p.y, q.x - p.x), gx = q.x + Math.cos(ga) * 1.8, gy = q.y + Math.sin(ga) * 1.8; if (canStandZ(gx, gy, q.z || 0, 0.18, q.fl || 0, q.fb ?? -1)) { q.x = gx; q.y = gy; }
+      q.atk = null; q.parry = null; q.stunUntil = Math.max(q.stunUntil || 0, now + 400); Net.toOne(q.id, { t: 'push', a: ga, d: 1.8 }); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 400 }); tell(q, 'Uma lufada de ar do mago te empurrou para trás.'); }
     const st = flameStats(p), ca = Math.cos(F.a), sa = Math.sin(F.a);
     if (now - F.fx > 260) { F.fx = now; near(p.x, p.y, { t: 'flamefx', id: p.id, on: 1, a: +F.a.toFixed(3), r: +st.R.toFixed(2), fs: Math.round(elemStrength(p, 'fire')) }); }   /* força do Fogo: a cor passa do azul ao verde e ao roxo */
     if (now - F.hit >= 450) { F.hit = now; if (typeof entFlameHit === 'function') entFlameHit(p, F, st, now);
@@ -1343,8 +1346,9 @@ function autoMage(p, now) {
   let close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
   if (!close && p.pplAuto) { const T = pplTarget(p, now); if (T && dist(p.x, p.y, T.q.x, T.q.y) < 1.6) close = T.q; }   /* combate (29/11): o recuo com o vento também foge de quem o ataca de perto (antes só de monstros) */
   if (close && ready(idx('windstep')) && now > (p._autoWs || 0)) { p._autoWs = now + 3500; cast('windstep', { a: Math.atan2(p.y - close.y, p.x - close.x) }); return; }   /* um monstro encostou: recua com o vento */
-  if (p.hp < p.maxHp * 0.55 && ready(idx('faith'))) { cast('faith'); return; }   /* vida baixa: cura */
-  if (p.hp < p.maxHp * 0.8 && ready(idx('bloom')) && now > (p._autoBl || 0)) { p._autoBl = now + 20000; cast('bloom'); return; }   /* ferido: flores que curam */
+  const pvpNow = p.pplAuto && pplTarget(p, now), kF = pvpNow ? 0.35 : 0.55, kB = pvpNow ? 0.5 : 0.8;   /* combate (29/11): contra jogadores a cura automática espera mais (Fé abaixo de 35%, Florescer abaixo de 50%) */
+  if (p.hp < p.maxHp * kF && ready(idx('faith'))) { cast('faith'); return; }   /* vida baixa: cura */
+  if (p.hp < p.maxHp * kB && ready(idx('bloom')) && now > (p._autoBl || 0)) { p._autoBl = now + 20000; cast('bloom'); return; }   /* ferido: flores que curam */
   if ((p.burnUntil || 0) > now && ready(idx('spring'))) { cast('spring'); return; }   /* pegando fogo: a fonte apaga */
   if (p.pplAuto) { const T = pplTarget(p, now), st0 = flameStats(p); if (T && dist(p.x, p.y, T.q.x, T.q.y) <= st0.R + 0.3 && (p.mp || 0) >= 2) { const a = Math.atan2(T.q.y - p.y, T.q.x - p.x); if (!p.flame) { flameMsg(p, { on: 1, a }); if (p.flame) p.flame.auto = 1; } else { p.flame.a = a; p.flame.last = now; p.dir = dirFromVecS(Math.cos(a), Math.sin(a)); } return; } }
   const st = flameStats(p), mons = Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= st.R + ((MON[o.type] || {}).rad || 0) + 0.3);
