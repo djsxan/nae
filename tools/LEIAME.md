@@ -43,3 +43,4 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
   - `guia/mapa-guia.js` lê a cidade do jogo e grava `guia/citymap.json` (o mapa do capítulo 6). Rodar depois de mexer na cidade.
   - `guia/mkguia.js` gera o `guia.html`: `VER=1.xx.0 node tools/guia/mkguia.js`. Os lugares do mapa são achados pelo nome.
   - `guia/ver-guia.js` fotografa cada figura do guia gerado (`.saida/guia/ver-*.png`) e conta imagens quebradas e erros.
+- `retrato-mensagens.js` — retrato das mensagens do `velMsg` (Veludo e Clube): ~40 ações da base e dos embrulhos, como cliente, como dono e de manhã; todas as mensagens enviadas, o ouro e um resumo do estado. Base para migrar o `velMsg` (e confere o `velTick`, que roda a cada passo).

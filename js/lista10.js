@@ -110,9 +110,9 @@ if (typeof csF === 'function' && typeof G !== 'undefined') { const _cfC10 = csF;
 
 /* a bandeja anda a cada instante (antes era 1 vez por segundo, aos trancos) e pela grade de passos */
 if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'veludo.bandeja', function (next, now) { const R = S.vlTrayRun; S.vlTrayRun = null; try { return next(now); } finally { if (!S.vlTrayRun) S.vlTrayRun = R; } }, 9600); }
-if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtT10 = velTick; velTick = function (now) { _vtT10(now);
+if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'veludo.bandeja', function (next, now) { next(now);
   try { const R = S.vlTrayRun, j = S.npcs && S.npcs.vl_jade; if (!R || !j) return; const p = S.players[R.who]; if (!p) { S.vlTrayRun = null; return; } const dt = Math.min(0.25, (now - (R.t8 || now)) / 1000); R.t8 = now;
     R.i = vl5Move(j, R.pts, R.i, dt, 1.5); j.walking = R.i < R.pts.length;
     if (R.i >= R.pts.length) { if (!R.back) { S.vlTray = S.vlTray || {}; S.vlTray[p.id] = { until: now + AF4.trayMs, at: [j.x, j.y] }; near(j.x, j.y, { t: 'pzfx', k: 'tray', x: R.at[0], y: R.at[1], ms: AF4.trayMs }); near(j.x, j.y, { t: 'skt', id: 'vl_jade', on: 0 }); empSay(j, 'Uma bandeja para a mesa! Bebam devagar, meninas.'); tell(p, '🍾 A bandeja chegou: 15 minutos de bebida na mesa. As moças ficam, bebem e atraem mais companhia.');
         const T0 = VEL_STAFF.find(t => t.id === 'vl_jade'), back = T0 ? vl5Path(j, T0.at[0], T0.at[1], 0) : null; R.back = 1; R.pts = back && back.length ? back : R.pts.slice().reverse(); R.i = 0; }
-      else { S.vlTrayRun = null; j.walking = false; } } } catch (e) { console.warn('bandeja', e); } }; }
+      else { S.vlTrayRun = null; j.walking = false; } } } catch (e) { console.warn('bandeja', e); } }, 9700); }

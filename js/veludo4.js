@@ -89,7 +89,7 @@ function vl4Tick(now) { if (!S.vlTable) S.vlTable = {}; if (!S.vlOffer) S.vlOffe
     if (!vlOpen()) continue; for (const c of Object.values(S.npcs)) { if (!/^vl_g/.test(c.id) || c.vlUp || (c.fl || 0)) continue; if (Object.values(S.vlTable).some(X => X.who === c.id) || now < (c.vlDecl || 0)) continue; const s = vl4BoothSeat(c); if (!s) continue; const fs = vl4FreeSeat(c, s.vb); if (fs < 0) continue;
       if (Math.random() < 0.7) S.vlTable[T.id] = { who: c.id, npc: 1, seat: fs, until: now + VL4.drinkMs, next: now + 20000, gi: 0, stage: 0 }; else c.vlDecl = now + VL4.declMs; break; } }
   vl4SendNN(false); }
-if (typeof velTick === 'function') { const _vtV4 = velTick; velTick = function (now) { const run = S.estate && now - (S.vl4T || 0) >= 1000; _vtV4(now); if (!run) return; S.vl4T = now; try { vl4Tick(now); } catch (e) { console.warn('veludo4', e); } }; }
+if (typeof velTick === 'function') { Nae.gancho('velTick', 'veludo.companhia-nas-mesas', function (next, now) { const run = S.estate && now - (S.vl4T || 0) >= 1000; next(now); if (!run) return; S.vl4T = now; try { vl4Tick(now); } catch (e) { console.warn('veludo4', e); } }, 8600); }
 if (typeof affTick === 'function') { Nae.gancho('affTick', 'veludo.escolta', function (next, now) { next(now); try { const dt = Math.min(0.5, (now - (S.vl4E || now)) / 1000); S.vl4E = now; if (dt > 0) vl4EscTick(now, dt); } catch (e) { console.warn('veludo4 esc', e); } }, 8500); }
 /* respostas do cliente: bebida e companhia (agora sem tela escura) */
 if (typeof velMsg === 'function') { const _vmV4 = velMsg; velMsg = function (p, m) { const now = Date.now();

@@ -94,7 +94,7 @@ function secTick(now) {
     if (!made) { e.at = now + 15000; continue; } tell(p, e.kill ? made + ' capangas da ' + h.n + ' vieram te matar.' : made + ' capangas da ' + h.n + ' vieram cobrar o seu atrevimento.'); P.splice(i, 1); }
   if (typeof estateSave === 'function') estateSave(); }
 if (typeof velMsg === 'function') { const _vmS = velMsg; velMsg = function (p, m) { if (secMsg(p, m)) return; return _vmS(p, m); }; }
-if (typeof velTick === 'function') { const _vtS = velTick; velTick = function (now) { _vtS(now); secTick(now); }; }
+if (typeof velTick === 'function') { Nae.gancho('velTick', 'segredos.tique', function (next, now) { next(now); secTick(now); }, 3700); }
 
 // ---------------- CLIENTE ----------------
 function secBmPanel(m) {   /* 1ª tela: os segredos que você tem desta casa */

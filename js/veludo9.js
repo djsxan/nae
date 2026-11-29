@@ -43,9 +43,9 @@ if (typeof vl8Call === 'function' && typeof S !== 'undefined') { const _vc9 = vl
   const L0 = S.vl5 && S.vl5.vl_jade; if (S.vlTrayRun || (L0 && L0.a === 'order8')) { tell(p, 'A Jade está ocupada com outro pedido; já, já ela vem. Levante a mão de novo daqui a pouco.'); return; }
   const b = velB('velvet'), [u, v] = worldToLocal(b, st.x, st.y); let pts = null; for (const [du, dv] of [[0, -0.65], [0, 0.65], [0.65, 0], [-0.65, 0]]) { pts = vl5Path(J, u + du, v + dv); if (pts) break; } if (!pts) return;
   S.vl5.vl_jade = { id: 'vl_jade', a: 'order8', pid: p.id, c: -1, stool: 1, asked: 1, ph: 'go', t: now, pts, i: 0, dur: 25000, home: TJ.at }; empSay(J, 'Já vou aí!'); }; }
-if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtS9 = velTick; velTick = function (now) { const r = _vtS9.apply(this, arguments);
+if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'veludo.banquinho', function (next, now) { const r = next(now);
   try { const L = S.vl5 && S.vl5.vl_jade; if (L && L.stool && L.a === 'order8' && L.ph === 'do' && !L.stoolAsk) { L.stoolAsk = 1; const J = S.npcs.vl_jade, p = S.players[L.pid]; if (J && p) { vl5Face(J, p.x, p.y); empSay(J, 'O que vai ser?'); vl5Anim(J, 'bow', 1200); Net.toOne(p.id, { t: 'vl8order', l: VL8_MENU.filter(x => x[0] === 'wine' || x[0] === 'tea').map(x => [x[0], x[1], x[2]]) }); } } } catch (e) { }
-  return r; }; }
+  return r; }, 9900); }
 
 /* 4–6. clientes, artistas e passantes andando de casa até a casa de Veludo e de volta */
 function vl9Homes() { if (S._vl9H) return S._vl9H; const L = [], D = doorTiles(); for (const P of (typeof PROPS !== 'undefined' ? PROPS : [])) { if (P.kind !== 'house' || P.apt) continue; const d = D[P.bi]; if (d) L.push([d.ox, d.oy]); } const [ex, ey] = vl9Entry(); L.sort((a, c) => Math.hypot(a[0] - ex, a[1] - ey) - Math.hypot(c[0] - ex, c[1] - ey)); return (S._vl9H = L.length ? L.filter((h, i) => i < 4 || Math.hypot(h[0] - ex, h[1] - ey) < 80).slice(0, 9) : [[CENTER, CENTER + 6]]); }   /* as casas mais perto (nada do outro lado do rio) */
@@ -107,9 +107,9 @@ function vl9WalkTick(now, dt) { const b = velB('velvet');
       S.dzT0 = S.dzT0 || now; dzSet(n, { step: VL9_STEPS[Math.floor(Math.random() * VL9_STEPS.length)], t0: S.dzT0, mir: Math.random() < 0.5 ? 1 : 0, ph: 0, k: Math.round((0.8 + Math.random() * 0.3) * 100) / 100, j: 1 }); continue; }
     /* chegou ao lugar dele (reservado, banquinho, balcão ou palco) */
     const H = W.goal; n.x = H.x; n.y = H.y; if (H.dir != null) n.dir = H.dir; n.sitting = H.sit ? 1 : 0; W.ph = 'sat'; W.satT = now; } }
-if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtW9 = velTick; velTick = function (now) { _vtW9(now);
+if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'veludo.casa-cheia', function (next, now) { next(now);
   try { if (!S.estate) return; const dt = Math.min(0.5, Math.max(0, (now - (S.vl9Last || now)) / 1000)); S.vl9Last = now; vl9WalkTick(now, dt);
-    if (now - (S.vl9T || 0) > 3000) { S.vl9T = now; vl9Mark(); vl9PassTick(now); vl9FloorTick(now); vl9BoothTick(now); vl9OwnTick(now); } } catch (e) { console.warn('veludo9', e); } }; }
+    if (now - (S.vl9T || 0) > 3000) { S.vl9T = now; vl9Mark(); vl9PassTick(now); vl9FloorTick(now); vl9BoothTick(now); vl9OwnTick(now); } } catch (e) { console.warn('veludo9', e); } }, 9910); }
 
 /* 7. comprar a casa: a Dama Ysolde passa a trabalhar para você */
 function vl9Own() { return velRec().own || null; }

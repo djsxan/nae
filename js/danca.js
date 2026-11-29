@@ -174,7 +174,7 @@ function dzTick(now) {
     dzSet(n, null); }
   /* quem chega agora também vê (repete a cada 4 s) */
   if (now - (S.dzRe || 0) > 4000) { S.dzRe = now; for (const n of Object.values(S.npcs)) if (n.dz) near(n.x, n.y, { t: 'ndance', id: n.id, d: n.dz }); } }
-if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtDz = velTick; velTick = function (now) { _vtDz(now); try { if (S.estate && now - (S.dzT || 0) > 500) { S.dzT = now; dzTick(now); } } catch (e) { console.warn('danças', e); } }; }
+if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'danca.passos', function (next, now) { next(now); try { if (S.estate && now - (S.dzT || 0) > 500) { S.dzT = now; dzTick(now); } } catch (e) { console.warn('danças', e); } }, 9600); }
 /* a animação antiga de dança das dançarinas não briga com a coreografia */
 if (typeof near === 'function' && typeof S !== 'undefined') { const _nrDz = near; near = function (x, y, m) { if (m && m.t === 'anim' && m.a === 'dance' && m.w === 'n' && S.npcs && S.npcs[m.id] && S.npcs[m.id].dz) return; return _nrDz.apply(this, arguments); }; }
 /* ---------------- CLIENTE ---------------- */
@@ -206,7 +206,7 @@ function dzlStart(p) { const now = Date.now(); if (!p.sit) { tell(p, 'Sente-se p
 function dzlTick(now) { for (const p of Object.values(S.players)) { const L = p.dzl; if (!L) continue; const n = S.npcs[L.g];
   if (now > L.until || !p.sit || !n) { p.dzl = null; near(p.x, p.y, { t: 'vllap', pid: p.id, on: 0 }); if (n && now > L.until) { empSay(n, ['Gostou?', 'Quando quiser outra, é só pedir.', 'Fiquei com calor...'][Math.floor(Math.random() * 3)]); } continue; }
   if (now - (L.re || 0) > 4000) { L.re = now; near(p.x, p.y, { t: 'vllap', pid: p.id, g: L.g, t0: L.t0, until: L.until, on: 1 }); } } }
-if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtL = velTick; velTick = function (now) { _vtL(now); try { if (S.estate) dzlTick(now); } catch (e) { console.warn('lap dance', e); } }; }
+if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'danca.lap-dance', function (next, now) { next(now); try { if (S.estate) dzlTick(now); } catch (e) { console.warn('lap dance', e); } }, 9610); }
 if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmL = velMsg; velMsg = function (p, m) { if (m && m.a === 'lap8') { dzlStart(p); return; } return _vmL.apply(this, arguments); }; }
 /* cliente: o par (ele sentado + ela dançando) num quadro só, desenhado no lugar dele; a moça some do lugar dela enquanto dança */
 const DZL_SPR = new Map();

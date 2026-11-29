@@ -32,7 +32,7 @@ function bjTick(now) {
 if (typeof hostOnClient === 'function' && typeof S !== 'undefined') { const _hoBj = hostOnClient; hostOnClient = function (from, m) { const p = S.players && S.players[from]; const r = _hoBj.apply(this, arguments);
   try { if (p && m && m.t === 'emote') { if (m.k === 'dance') { if (!p.dz) bjStart(p); } else if (p.dz) bjStop(p); } } catch (e) { console.warn('baile', e); } return r; }; }
 if (typeof hostOnLeave === 'function' && typeof S !== 'undefined') { const _hlBj = hostOnLeave; hostOnLeave = function (id) { try { const p = S.players && S.players[id]; if (p && p.dz) bjStop(p); } catch (e) { } return _hlBj.apply(this, arguments); }; }
-if (typeof velTick === 'function' && typeof S !== 'undefined') { const _vtBj = velTick; velTick = function (now) { _vtBj(now); try { if (now - (S.bjT || 0) > 500) { S.bjT = now; bjTick(now); } } catch (e) { console.warn('baile', e); } }; }
+if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'baile.par', function (next, now) { next(now); try { if (now - (S.bjT || 0) > 500) { S.bjT = now; bjTick(now); } } catch (e) { console.warn('baile', e); } }, 9800); }
 /* quem chega depois vê quem já está dançando */
 if (typeof empWelcome === 'function' && typeof S !== 'undefined') { const _ewBj = empWelcome; empWelcome = function (to) { const r = _ewBj.apply(this, arguments); try { for (const p of Object.values(S.players)) if (p.dz) Net.toOne(to, { t: 'pdance', id: p.id, d: bjPublic(p) }); } catch (e) { } return r; }; }
 

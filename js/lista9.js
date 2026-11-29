@@ -114,10 +114,9 @@ if (typeof vl5OfferFor === 'function' && typeof S !== 'undefined') {
 }
 /* a querida vem receber você na entrada e fica feliz de te ver */
 if (typeof velTick === 'function' && typeof S !== 'undefined') {
-  const _vtL9 = velTick;
-  velTick = function (now) { _vtL9(now); try { if (!S.estate || now - (S.l9vT || 0) < 1500) return; S.l9vT = now;
+  Nae.gancho('velTick', 'veludo.favorita-recebe', function (next, now) { next(now); try { if (!S.estate || now - (S.l9vT || 0) < 1500) return; S.l9vT = now;
     for (const p of Object.values(S.players)) { const inside = !(p.fl || 0) && vlInside(p); if (!inside) { p.l9VIn = 0; continue; } if (p.l9VIn) continue; p.l9VIn = now;
       const fav = l9VFav(p), F = fav && S.npcs[fav], T = fav && VEL_STAFF.find(t => t.id === fav); if (!F || !T || F.dead || (F.fl || 0) || l9VSulk(p, fav) || !vl5Free(fav, now)) continue;
       const pts = vl5Path(F, ...worldToLocal(velB('velvet'), p.x, p.y)); if (!pts) continue; if (S.vl5[fav]) vl5Drop(fav, true); S.vl5[fav] = { id: fav, a: 'greet9', pid: p.id, ph: 'go', t: now, pts, i: 0, dur: 4500, home: T.at }; p.vl8Want = { g: fav, until: now + 180000 }; }
-    for (const g in S.vl5 || {}) { const L = S.vl5[g]; if (L.a !== 'greet9' || L.ph !== 'do' || L.said) continue; L.said = 1; const n = S.npcs[g], p = S.players[L.pid]; if (!n || !p) continue; vl5Face(n, p.x, p.y); empSay(n, ['Você voltou! Senti sua falta.', 'Achei que não vinha hoje!', 'Oi, querido! Vem, eu te levo até a sua mesa.'][Math.floor(Math.random() * 3)]); vl5Anim(n, 'adore', 2600); } } catch (e) { } };
+    for (const g in S.vl5 || {}) { const L = S.vl5[g]; if (L.a !== 'greet9' || L.ph !== 'do' || L.said) continue; L.said = 1; const n = S.npcs[g], p = S.players[L.pid]; if (!n || !p) continue; vl5Face(n, p.x, p.y); empSay(n, ['Você voltou! Senti sua falta.', 'Achei que não vinha hoje!', 'Oi, querido! Vem, eu te levo até a sua mesa.'][Math.floor(Math.random() * 3)]); vl5Anim(n, 'adore', 2600); } } catch (e) { } }, 9400);
 }

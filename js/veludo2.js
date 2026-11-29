@@ -359,7 +359,7 @@ function vlGuard(now) { const b = velB('velvet'); if (!b) return; const R = velR
 function vlBoothTick(now) { const bi = vlBi(), B = vlBooths(); for (const p of Object.values(S.players)) { if (!p.sit || (p.fl || 0) || !vlInside(p)) continue; const s = WORLD.seats.find(q => q.bi === bi && q.vb != null && Math.abs(q.x - p.x) < 0.05 && Math.abs(q.y - p.y) < 0.05); if (!s) continue;
     if ((typeof vlBoothMine === 'function' ? vlBoothMine(p, s.vb) : vlBooths().own[s.vb] === estOwner(p))) { if (now - (p.vlBT || 0) > 2000) { p.vlBT = now; p.cst = Math.min(cstMaxOf(p), (p.cst || 0) + 6); } continue; }
     if (now - (p.vlSitW || 0) < 6000) continue; p.vlSitW = now; const m = S.npcs.vl_mirela; if (m) empSay(m, 'Esse reservado é pago, querido. Fale comigo na entrada.'); tell(p, 'Mirela: “Os reservados são pagos. Fale comigo na entrada.”'); p.sit = null; Net.toOne(p.id, { t: 'velfx', k: 'stand' }); } }
-if (typeof velTick === 'function') { const _vtV = velTick; velTick = function (now) { const run = S.estate && now - (S.velT || 0) >= 500; _vtV(now); if (!run) return; try { vlGuard(now); vlBoothTick(now); } catch (e) { console.warn('veludo2', e); } }; }
+if (typeof velTick === 'function') { Nae.gancho('velTick', 'veludo.seguranca-e-reservado', function (next, now) { const run = S.estate && now - (S.velT || 0) >= 500; next(now); if (!run) return; try { vlGuard(now); vlBoothTick(now); } catch (e) { console.warn('veludo2', e); } }, 7500); }
 if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'veludo.anfitria-capanga', function (next, p, T, n) {
   if (T.menu === 'host') { const R = velRec(), k = estOwner(p), C = vlClosed(), B = VL2.booths.map((q, c) => ({ c, n: q.n, p: q.p, st: vlBoothSt(c, p) }));
     Net.toOne(p.id, { t: 'velmenu', k: 'host2', show: VL_SHOW, on: empHour() >= VL_SHOW[0] && empHour() < VL_SHOW[1], open: vlOpen(), hours: VL_HOURS, wine: VL_WINE, comp: VL_COMPANY, seen: R.show[k] === estDay(), booths: B, full: B.every(x => x.st !== 'livre' && x.st !== 'seu'), mine: vlMine(p), closed: C ? { by: C.by, name: C.name, mine: C.by === 'p' && C.key === k, guests: C.by === 'p' && C.key === k ? C.guests : undefined } : null, canClose: velFree(p) && !C, closeCost: VL2.close, gold: p.gold | 0, ys: vlYsUp(), ysH: VL2.ysUp }); return; }
@@ -451,7 +451,7 @@ function vlInside2(p) { const b = velB('velvet'); return !!b && (p.fl || 0) > 0 
 { const _viV2 = vlInside; vlInside = function (p) { return _viV2(p) || vlInside2(p); }; }
 /* a moça volta ao salão depois de um tempo */
 function vlAwayTick(now) { if (!S.vlAway) return; for (const id in S.vlAway) if (now >= S.vlAway[id].until) delete S.vlAway[id]; }
-{ const _vtV2 = velTick; velTick = function (now) { _vtV2(now); try { vlAwayTick(now); } catch (e) { } }; }
+{ Nae.gancho('velTick', 'veludo.mocas-voltam', function (next, now) { next(now); try { vlAwayTick(now); } catch (e) { } }, 7510); }
 { Nae.gancho('velMenu', 'veludo.quartos', function (next, p, T, n) { if (T.menu !== 'host') return next(p, T, n); next(p, T, n);
   const mine = vlRoomOf(p); Net.toOne(p.id, { t: 'velrooms', price: VL_ROOM.price, mine, rooms: vlRooms().map(r => ({ k: r.k, fl: r.fl, st: r.k === mine ? 'seu' : vlRoomFree(r.k) ? 'livre' : 'ocupado' })) }); }, 7310); }
 { const _vmsV2 = velMsg; velMsg = function (p, m) { const now = Date.now(); if (p.downed || p.vlRest) return;
@@ -541,7 +541,7 @@ function vlCrierLine() { const h = empHour(), C = vlClosed(), B = [0, 1, 2, 3, 4
   else { if (h < VL_SHOW[0]) o.push('Às ' + VL_SHOW[0] + 'h as dançarinas sobem ao palco!'); else o.push('As dançarinas já estão no palco! Venha ver!'); o.push('À meia-noite, a Dança da Serpente! Uma vez por noite, e ninguém esquece!'); o.push(B ? 'Ainda temos ' + B + (B > 1 ? ' reservados livres' : ' reservado livre') + ', com garrafa da casa!' : 'Casa cheia esta noite! Mas sempre cabe mais um no balcão!'); o.push(L ? 'A suíte esta noite é d' + (/^(Lady|Dama)/.test(L.lord) ? 'a ' : 'o ') + L.lord + '!' : su ? 'A suíte já tem hóspede esta noite. Quem será?' : 'A suíte com varanda está livre! Para quem pode!'); }
   return o[Math.floor(Math.random() * o.length)]; }
 function vlCrierTick(now) { const n = S.npcs.vl_crier; if (!n || now - (S.vlCrierT || 0) < 14000) return; S.vlCrierT = now; empSay(n, vlCrierLine()); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt: '', ms: 1 }); }
-{ const _vtV3 = velTick; velTick = function (now) { const run = S.estate && now - (S.velT || 0) >= 500; _vtV3(now); if (!run) return; try { vlSerpTick(now); vlCrierTick(now); } catch (e) { console.warn('veludo3', e); } }; }
+{ Nae.gancho('velTick', 'veludo.serpente-e-pregoeiro', function (next, now) { const run = S.estate && now - (S.velT || 0) >= 500; next(now); if (!run) return; try { vlSerpTick(now); vlCrierTick(now); } catch (e) { console.warn('veludo3', e); } }, 7520); }
 /* menu da Mirela: a suíte junto dos quartos */
 { Nae.gancho('velMenu', 'veludo.suite', function (next, p, T, n) { next(p, T, n); if (T.menu !== 'host') return; const S0 = vlSuiteRec(), L = vlSuiteLord(), mine = vlSuiteOwn(p);
   Net.toOne(p.id, { t: 'velsuite', price: VL_SUITE.price, st: mine ? 'seu' : L ? 'lorde' : S0.own ? 'ocupado' : 'livre', lord: L ? L.lord : null, guests: mine ? S0.g : undefined, max: VL_SUITE.guests }); }, 7320); }
