@@ -1210,6 +1210,11 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (inside.b.deco === 'thermae' && typeof drawThermaeFx === 'function') try { drawThermaeFx(ctx, inside.b, now); } catch (e) { }   /* água correndo, espuma e vapor das Termas */
     if (typeof drawVlTrays === 'function') try { drawVlTrays(ctx, inside.b, now); } catch (e) { }   /* bandeja em cima da mesa da Casa de Veludo */
     if (typeof drawOfuroFx === 'function') try { drawOfuroFx(ctx, (x, y, z) => { const q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy - (z || 0) * FLOOR_PX]; }, now); } catch (e) { }   /* bolhas e vapor do ofurô, por cima da água */
+    if (inside.b.deco === 'velvet' && myFl > 0) try {   /* Casa de Veludo: quem está no térreo aparece pelo vão dos andares de cima, recortado pela borda do buraco (29/11) */
+      const vb = inside.b, V = interiorLayout(vb, myFl).F.find(f => f.t === 'vvoid');
+      if (V) { const x0 = vb.x + V.i - 0.4, y0 = vb.y + V.j - 0.4, x1 = vb.x + V.i + V.w - 0.6, y1 = vb.y + V.j + V.h - 0.6, up = flRaise(vb, myFl), low = items.filter(it => !it.inside && it.e && (it.k === 2 || it.k === 3) && !(it.e.fl || 0) && (it.e.z || 0) < 0.5 && it.tx > x0 && it.tx < x1 && it.ty > y0 && it.ty < y1);
+        if (low.length) { ctx.save(); ctx.beginPath(); [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], k) => { const q = iso(x, y), X = q.sx + G.view.ox, Y = q.sy + G.view.oy - up; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.clip(); try { ctx.filter = 'brightness(0.82)'; } catch (e) { } for (const it of low) drawItem(it); ctx.restore(); } }
+    } catch (e) { }
     for (const it of items) if (it.inside) drawItem(it);
     if (typeof drawRailOver === 'function') try { drawRailOver(ctx, (x, y, z) => { const q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy - (z || 0) * FLOOR_PX]; }, now); } catch (e) { }   /* guarda-corpo das varandas por cima de quem está atrás dele */
     if (G.cellarDark) { cutL.length = 0; front.length = 0; }   // no porão não se vê os prédios da frente

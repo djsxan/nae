@@ -1,7 +1,7 @@
 /* Foto de lugares do mapa ao meio-dia (ou à HORA dada), com a placa de vídeo.
    Uso: PONTOS="x,y;x,y" node tools/foto-lugar.js          -> tools/.saida/lugar-1.png, lugar-2.png...
         ONDE="expressão JS que devolve [[x,y],...]" node tools/foto-lugar.js   (avaliada dentro do jogo)
-        HORA=22  ZOOM=2.2 (escala da câmera; maior = mais perto) */
+        HORA=22  ZOOM=2.2 (escala da câmera; maior = mais perto)  ANDAR=1 (andar do prédio em que o ponto está) */
 const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
 const OUT = path.join(__dirname, '.saida'); fs.mkdirSync(OUT, { recursive: true });
 const PORT = 9963;
@@ -19,9 +19,9 @@ const PORT = 9963;
   /* acerta a hora antes da primeira foto: a luz leva uns segundos para acompanhar */
   await p.evaluate(H => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true); } catch (e) { } }, +(process.env.HORA || 12)); await W(6000);
   for (const [k, [x, y]] of pts.entries()) {
-    await p.evaluate((x, y, H, Z) => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true);   /* a fase 0 do dia é o meio-dia (resHour) */ } catch (e) { }
+    await p.evaluate((x, y, H, Z, A) => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true);   /* a fase 0 do dia é o meio-dia (resHour) */ } catch (e) { }
       if (Z) { SCALE = Z; G.zoomUser = true; }
-      const me = S.players[G.myId]; Object.assign(me, { x, y, z: 0, fl: 0, fb: -1 }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl: 0, fb: -1 }); }, x, y, +(process.env.HORA || 12), +(process.env.ZOOM || 0));
+      const me = S.players[G.myId]; const fl = A | 0, fb = fl ? bldAt(x, y) : -1; Object.assign(me, { x, y, z: 0, fl, fb }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl, fb }); }, x, y, +(process.env.HORA || 12), +(process.env.ZOOM || 0), +(process.env.ANDAR || 0));
     await W(5000); await p.screenshot({ path: path.join(OUT, 'lugar-' + (k + 1) + '.png') });
   }
   console.log('erros:', JSON.stringify(errs) === '{}' ? 'nenhum' : JSON.stringify(errs));
