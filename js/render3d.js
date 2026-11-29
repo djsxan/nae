@@ -52,7 +52,12 @@ const FRAME_W = 66, FRAME_H = 84, FOOT_Y = 71;  // quadro em unidades de arte (p
 })();
 
 // ---------- materiais ----------
-const MATS = new Map();
+/* memória (28/11): mapa com teto, o usado há mais tempo sai primeiro; sem isso cada morador novo deixava esqueleto, rosto e imagem para sempre (vazamento medido: +525 MB em 8 min passeando) */
+function lruMap(M, cap, onEvict) { const G0 = Map.prototype.get, S0 = Map.prototype.set, D0 = Map.prototype.delete;
+  M.get = function (k) { const v = G0.call(this, k); if (v !== undefined) { D0.call(this, k); S0.call(this, k, v); } return v; };
+  M.set = function (k, v) { D0.call(this, k); S0.call(this, k, v); while (this.size > cap) { const k0 = this.keys().next().value, v0 = G0.call(this, k0); D0.call(this, k0); if (onEvict && v0 !== v) try { onEvict(v0, k0); } catch (e) { } } return this; };
+  return M; }
+const MATS = lruMap(new Map(), 600);
 function mat(hex, kind = 'cloth', extra = {}) {
   const key = hex + kind + JSON.stringify(extra);
   let m = MATS.get(key);
@@ -554,7 +559,7 @@ function sakeTraySprite(yaw, st) {   /* bandeja na borda do ofurô, fotografada 
 }
 
 // ---------- foto do modelo ----------
-const _rigs = new Map();
+const _rigs = lruMap(new Map(), 70, R => { const o = R && (R.root || R.group); if (o && o.traverse) o.traverse(m => { if (m.geometry && m.geometry.dispose) m.geometry.dispose(); }); });   /* o Three.js só solta a geometria desenhada depois do dispose (reenvia sozinho se ela voltar a ser usada) */   /* esqueletos 3D por aparência: refeitos quando voltam a ser precisos */
 const tmpV = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
 const _hq = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null, _hq2 = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
 function hangWorld(o, R, tiltX) {   /* deixa o objeto de pé no mundo (só o giro do corpo), com uma inclinação para a frente */
@@ -593,7 +598,7 @@ function shoot3D(R, dir, extraRotX, groundSit) {
   return out;
 }
 const SPR3 = new Map();
-R3.budget = 99; R3.last = new Map();
+R3.budget = 99; R3.last = lruMap(new Map(), 400);
 // limite de imagens 3D novas por quadro: sem engasgos; enquanto isso usa a última imagem pronta
 function cache3(key, make, who) {
   let s = SPR3.get(key);

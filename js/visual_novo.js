@@ -3,7 +3,7 @@
    O rosto é pintado numa textura (olhos, sobrancelhas, nariz, boca, sombras) sobre uma "máscara" que acompanha a frente da cabeça. */
 window.FACE = { style: 'old', expr: 'n' };
 (function () {
-  const hx = h => { if (h == null) return '#888888'; if (typeof h === 'string') return h; if (typeof h === 'number') return '#' + (h & 0xffffff).toString(16).padStart(6, '0'); if (h.getHexString) return '#' + h.getHexString(); if (h.hex != null) return hx(h.hex); return '#888888'; }, TEX = new Map();
+  const hx = h => { if (h == null) return '#888888'; if (typeof h === 'string') return h; if (typeof h === 'number') return '#' + (h & 0xffffff).toString(16).padStart(6, '0'); if (h.getHexString) return '#' + h.getHexString(); if (h.hex != null) return hx(h.hex); return '#888888'; }, TEX = (typeof lruMap === 'function' ? lruMap(new Map(), 40, t => t && t.dispose && t.dispose()) : new Map())   /* memória (28/11): teto nas texturas pintadas (rosto 1024x1024 ~9 MB entre canvas e placa); editado à mão, o gerador antigo não é mais usado */;
   const shade = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); };
   /* textura do rosto: 512x512, fundo transparente; u (x) da direita do personagem para a esquerda dele, v (y) da testa ao queixo */
   function faceTex(L, st, ex) { const key = st + ex + '|' + hx(L.skin) + hx(L.hair) + hx(L.eyes) + (L.fem ? 'f' : 'm') + (L.beard ? 'b' : ''); if (TEX.has(key)) return TEX.get(key);
@@ -113,7 +113,7 @@ window.FACE = { style: 'old', expr: 'n' };
   }
 
   /* ---------- rosto pintado (1024x1024; u = da direita do personagem para a esquerda, v = testa → queixo) ---------- */
-  const TEX = new Map();
+  const TEX = (typeof lruMap === 'function' ? lruMap(new Map(), 40, t => t && t.dispose && t.dispose()) : new Map())   /* memória (28/11): teto nas texturas pintadas (rosto 1024x1024 ~9 MB entre canvas e placa); editado à mão, o gerador antigo não é mais usado */;
   function faceTex(L, ex) {
     const fem = !!L.fem, key = 'C' + ex + hx(L.skin) + hx(L.hair) + hx(L.eyes) + (fem ? 'f' : 'm') + (L.beard ? 'b' : '') + hx(L.lips || '');
     if (TEX.has(key)) return TEX.get(key);
@@ -249,7 +249,7 @@ window.FACE = { style: 'old', expr: 'n' };
   const lerpKeys = (K, d) => { for (let i = 1; i < K.length; i++) if (d <= K[i][0]) { const [d0, v0] = K[i - 1], [d1, v1] = K[i]; return v0 + (v1 - v0) * sm(0, 1, (d - d0) / (d1 - d0)); } return K[K.length - 1][1]; };
 
   /* ---------- textura pintada (raiz no alto da imagem, pontas embaixo) ---------- */
-  const TEX = new Map();
+  const TEX = (typeof lruMap === 'function' ? lruMap(new Map(), 40, t => t && t.dispose && t.dispose()) : new Map())   /* memória (28/11): teto nas texturas pintadas (rosto 1024x1024 ~9 MB entre canvas e placa); editado à mão, o gerador antigo não é mais usado */;
   function hairTex(hex) {
     if (TEX.has(hex)) return TEX.get(hex);
     const W = 512, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
@@ -549,7 +549,7 @@ window.FACE = { style: 'old', expr: 'n' };
     for (let j = 0; j < M; j++) { const a = 1 + N * M + j, b = 1 + N * M + (j + 1) % M; tri(a, b, last); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (o.shade || o.base) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
-  const GC = new Map(), G = (k, f) => GC.get(k) || (GC.set(k, f()), GC.get(k));
+  const GC = typeof lruMap === 'function' ? lruMap(new Map(), 500, g => { if (g && g.dispose) g.dispose(); }) : new Map(), G = (k, f) => { let g = GC.get(k); if (!g) { g = f(); GC.set(k, g); } return g; };   /* memória (28/11): geometrias do corpo por medida e cor de pele; com teto e dispose ao sair */
   const VCM = new Map(); const vcMat = (m, white) => { if (!m) return m; const k = m.uuid + (white ? 'w' : ''); let c = VCM.get(k); if (!c) { c = m.clone(); c.vertexColors = true; if (white) c.color.setRGB(1, 1, 1); VCM.set(k, c); } return c; };
 
   /* ---------- semente e medidas de cada personagem ---------- */
