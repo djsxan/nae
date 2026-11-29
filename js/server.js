@@ -215,7 +215,7 @@ function hostOnClient(from, m) {
     Net.toOthers({ t: 'pinfo', p: pinfo(np) }, from);
     setTimeout(() => { if (S.players[from] && S.npcs) Net.toOne(from, { t: 'vlist', list: Object.values(S.npcs).filter(n => n.transient).map(visPublic) }); if (S.players[from] && S.estate && typeof tatNpcAll === 'function') Net.toOne(from, tatNpcAll()); if (S.players[from] && S.seatL) Net.toOne(from, { t: 'seatL', L: S.seatL }); if (S.npSent) delete S.npSent[from];   /* agora que ele conhece todos os NPCs, as linhas vão todas de novo */ }, 600);
     sendStat(np);
-    sys(`${np.name}, ${CLASSES[cls].name}, chegou à Cidadela de Nae.`);
+    sys(`${np.name}, ${!m.lvl || m.voc === 0 ? 'plebeu' : CLASSES[cls].name}, chegou à Cidadela de Nae.`);
     if (S.coins && Object.keys(S.coins).length) setTimeout(() => Net.toOne(from, { t: 'coins', add: Object.values(S.coins).map(c => ({ ...c, d: 0 })) }), 1200);
     return;
   }

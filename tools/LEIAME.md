@@ -37,3 +37,9 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
 - `retrato-economia.js` — simula `DIAS` dias do servidor inteiro na máquina virtual: negócios NPC por tipo (receita, custo, lucro, fechamentos), carteira dos moradores e tempo de processador por tique.
 - `retrato-luta.js` — cada vocação (níveis 1, 10, 25) contra goblin, esqueleto, bandido e orc: duração, resultado, vida perdida, fôlego.
 - `silencios.js` — lista os pedidos do jogador que o servidor recusa sem avisar (`node --expose-internals`).
+- `retrato-briga.js` — briga de punho entre dois jogadores fora da cidade (os dois socando sem parar, e um que respira): quem cai, em quanto tempo, socos, vezes sem fôlego. `LVL`, `TENT`, `FST` (custo do soco, como `FIST.st`).
+- `guia/` — tudo o que faz o Guia do Viajante (`guia.html`), sem nada no Temp:
+  - `guia/fotos-guia.js` (+ `guia/fotos-cenas.js`) tira as fotos do jogo para `img/guia/*.jpg` e grava as posições das marcações numeradas em `guia/marcas.json`. `VER=1` grava PNG em `.saida/guia/` para conferir; `SO=tela,luta` só essas.
+  - `guia/mapa-guia.js` lê a cidade do jogo e grava `guia/citymap.json` (o mapa do capítulo 6). Rodar depois de mexer na cidade.
+  - `guia/mkguia.js` gera o `guia.html`: `VER=1.xx.0 node tools/guia/mkguia.js`. Os lugares do mapa são achados pelo nome.
+  - `guia/ver-guia.js` fotografa cada figura do guia gerado (`.saida/guia/ver-*.png`) e conta imagens quebradas e erros.

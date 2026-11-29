@@ -641,7 +641,7 @@ function updateHud() {
   if (G.me) document.body.classList.toggle('unarmed', !!(G.me.shea || G.training || G.me.bathing || G.me.downed || G.me.medit));   /* botões de ataque só com a arma sacada */
   const me = G.me; if (!me) return;
   $('hud-name').textContent = me.name;
-  $('hud-class').textContent = CLASSES[me.cls].name; $('hud-lvl').textContent = me.lvl;
+  $('hud-class').textContent = me.voc === 0 ? 'Plebeu' : CLASSES[me.cls].name; $('hud-lvl').textContent = me.lvl;
   bar('hp', me.hp, me.maxHp, `${me.hp} / ${me.maxHp}`);
   bar('mp', me.mp, me.maxMp, `${me.mp} / ${me.maxMp}`);
   if (typeof survLungUpdate === 'function') survLungUpdate(performance.now());

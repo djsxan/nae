@@ -60,11 +60,14 @@ function trCheck(p) { const T = p.feats.tr, F = p.feats;
     case 5: if (p.voc === 1 || trHave(p) >= trNeed(p)) trNext(p); break;
     case 6: if (p.voc === 1) trNext(p); break;
   } }
-/* avisos de fome e frio (para todos): uma vez por estado, com o que fazer */
-function trAvisos(p) { if (p.dev || p.downed) return; const A = p._sv || (p._sv = {}), f = p.food ?? 100, c = p.cold || 0;
+/* avisos de fome, sede e frio (para todos): uma vez por estado, com o que fazer. O cantil bebe sozinho abaixo de 25 fora da luta,
+   então a sede só aperta numa luta longa: o aviso é abaixo de 15. */
+function trAvisos(p) { if (p.dev || p.downed) return; const A = p._sv || (p._sv = {}), f = p.food ?? 100, c = p.cold || 0, w = p.water ?? 100;
   const av = (k, on, txt) => { if (on && !A[k]) { A[k] = 1; tell(p, txt); } else if (!on) A[k] = 0; };
   av('f30', f < 30 && f > 0, '🍞 Você está com fome: o fôlego volta mais devagar. Coma algo (Padaria da Praça, taverna, fruteira).');
   av('f0', f <= 0, '🍞 Você está faminto e perdendo vida. Coma alguma coisa agora.');
+  av('w15', w < 15 && w > 0, '💧 Você está com sede: no meio da luta o cantil não bebe sozinho. Afaste-se um pouco ou beba agora (tecla 0).');
+  av('w0', w <= 0, '💧 Você está desidratado e perdendo vida. Beba do cantil (tecla 0) ou numa fonte.');
   av('c50', c > 50 && c < 100, '❄ Você está com frio: o fôlego volta mais devagar. Procure uma fogueira, uma casa ou volte para a cidade.');
   av('c100', c >= 100, '❄ Você está congelando e perdendo vida. Entre numa casa, chegue perto do fogo ou volte para a cidade.'); }
 if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'trilha.passos', function (next, now) { next(now);
