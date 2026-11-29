@@ -365,7 +365,7 @@ if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'veludo.anfitria-capa
     Net.toOne(p.id, { t: 'velmenu', k: 'host2', show: VL_SHOW, on: empHour() >= VL_SHOW[0] && empHour() < VL_SHOW[1], open: vlOpen(), hours: VL_HOURS, wine: VL_WINE, comp: VL_COMPANY, seen: R.show[k] === estDay(), booths: B, full: B.every(x => x.st !== 'livre' && x.st !== 'seu'), mine: vlMine(p), closed: C ? { by: C.by, name: C.name, mine: C.by === 'p' && C.key === k, guests: C.by === 'p' && C.key === k ? C.guests : undefined } : null, canClose: velFree(p) && !C, closeCost: VL2.close, gold: p.gold | 0, ys: vlYsUp(), ysH: VL2.ysUp }); return; }
   if (T.menu === 'cap') { Net.toOne(p.id, { t: 'velmenu', k: 'cap', name: T.name, up: vlYsUp(), ok: Date.now() < (p.vlDown || 0), ysH: VL2.ysUp }); return; }
   return next(p, T, n); }, 7300); }
-if (typeof velMsg === 'function') { const _vmsV = velMsg; velMsg = function (p, m) { const now = Date.now(), R = velRec(), k = estOwner(p); if (p.downed || p.vlRest) return;
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'veludo.reservado-e-seguranca', function (next, p, m) { const now = Date.now(), R = velRec(), k = estOwner(p); if (p.downed || p.vlRest) return;
   if (m.a === 'booth') { const n = velStaffNear(p, 'vl_mirela'), c = m.c | 0, Q = VL2.booths[c]; if (!n || !Q) return; if (!vlOpen()) { empSay(n, 'Os reservados abrem às ' + VL_OPEN[0] + 'h, querido.'); return; }
     { const C = vlClosed(); if (C && !vlAllowed(p, C)) { empSay(n, C.by === 'l' ? 'Esta noite a casa é de ' + C.name + ', querido. Só para convidados.' : 'Esta noite a casa está fechada para os convidados de ' + C.name + '.'); return; } }
     if (vlMine(p) != null) { empSay(n, 'O reservado ' + VL2.booths[vlMine(p)].n + ' já é seu esta noite.'); return; } if (vlBoothSt(c, p) !== 'livre') { empSay(n, 'Esse já está tomado esta noite.'); return; }
@@ -383,7 +383,7 @@ if (typeof velMsg === 'function') { const _vmsV = velMsg; velMsg = function (p, 
     p.vlDown = now + 600000; empSay(n, 'Vou avisar a Dama. Pode descer, e não se perca pelo caminho.'); tell(p, 'O capanga deixa você descer ao escritório da Dama Ysolde (pela escada do canto sudoeste) pelos próximos 10 minutos. Só o escritório.'); return; }
   if ((m.a === 'company' || m.a === 'talk') && /^vl_(lis|dalia)$/.test(m.id || '')) { const L = (p.vlGirl || []).filter(t => now - t < 60000); L.push(now); p.vlGirl = L;
     if (m.a === 'company' && (p.gold || 0) < VL_COMPANY) L.push(now); if (L.length >= 9) { vlEject(p, 'A moça já disse o que tinha para dizer. Fora.'); p.vlGirl = []; return; } if (L.length >= 6) vlSay(p, VL_LINES.girls[L.length >= 7 ? 1 : 0]); }
-  return _vmsV(p, m); }; }
+  return next(p, m); }, 7500); }
 
 // ---------------- CLIENTE ----------------
 if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
@@ -454,15 +454,15 @@ function vlAwayTick(now) { if (!S.vlAway) return; for (const id in S.vlAway) if 
 { Nae.gancho('velTick', 'veludo.mocas-voltam', function (next, now) { next(now); try { vlAwayTick(now); } catch (e) { } }, 7510); }
 { Nae.gancho('velMenu', 'veludo.quartos', function (next, p, T, n) { if (T.menu !== 'host') return next(p, T, n); next(p, T, n);
   const mine = vlRoomOf(p); Net.toOne(p.id, { t: 'velrooms', price: VL_ROOM.price, mine, rooms: vlRooms().map(r => ({ k: r.k, fl: r.fl, st: r.k === mine ? 'seu' : vlRoomFree(r.k) ? 'livre' : 'ocupado' })) }); }, 7310); }
-{ const _vmsV2 = velMsg; velMsg = function (p, m) { const now = Date.now(); if (p.downed || p.vlRest) return;
+{ Nae.gancho('velMsg', 'veludo.quartos', function (next, p, m) { const now = Date.now(); if (p.downed || p.vlRest) return;
   if (m.a === 'room') { const n = velStaffNear(p, 'vl_mirela'); if (!n) return; { const C = vlClosed(); if (C && !vlAllowed(p, C)) { empSay(n, 'Esta noite a casa é de ' + C.name + '. Só para convidados.'); return; } }
     if (vlRoomOf(p)) { empSay(n, 'O quarto ' + vlRoomOf(p) + ' já é seu até o meio-dia.'); return; } const r = vlRooms().find(q => (m.k ? q.k === m.k : true) && vlRoomFree(q.k)); if (!r) { empSay(n, 'Os quartos estão todos ocupados esta noite.'); return; }
     if ((p.gold || 0) < VL_ROOM.price) { empSay(n, 'O quarto custa ' + VL_ROOM.price + ' de ouro por noite.'); return; }
     p.gold -= VL_ROOM.price; vlRoomRec().own[r.k] = estOwner(p); if (typeof estateSave === 'function') estateSave(); empSay(n, 'O quarto ' + r.k + ' é seu até o meio-dia. A Lan leva você no elevador; peça chá ou vinho na mesinha do quarto.');
     tell(p, 'Quarto ' + r.k + ' (' + r.fl + 'º andar) alugado por ' + VL_ROOM.price + ' de ouro, até o meio-dia. Suba pelo elevador de latão, na parede leste. Dormir na cama dá Bem descansado, como na pousada.'); sendStat(p); velMenu(p, VEL_STAFF.find(t => t.id === 'vl_mirela'), n); return; }
   if (m.a === 'company') { const T = VEL_STAFF.find(t => t.id === m.id && t.menu === 'comp'), n = T && velStaffNear(p, T.id); if (!n) return;
-    const L = (p.vlGirl || []).filter(t => now - t < 60000); if (L.length >= 9) return _vmsV2(p, m);
-    if ((p.gold || 0) < VL_COMPANY) return _vmsV2(p, m);
+    const L = (p.vlGirl || []).filter(t => now - t < 60000); if (L.length >= 9) return next(p, m);
+    if ((p.gold || 0) < VL_COMPANY) return next(p, m);
     const own = vlRoomOf(p), r = own ? vlRooms().find(q => q.k === own) : vlRooms().find(q => vlRoomFree(q.k)); if (!r) { empSay(n, 'Os quartos estão todos ocupados. Espere um pouco comigo, querido.'); return; }
     p.gold -= VL_COMPANY; S.vlUse = S.vlUse || {}; S.vlUse[r.k] = now + 90000; p.vlVisit = { k: r.k, until: now + VL_ROOM.visit };
     const b = velB('velvet'), S0 = VL_RSPOT[r.n]; S.vlAway = S.vlAway || {}; S.vlAway[T.id] = { at: S0.g, fl: r.fl, sit: 0, dir: 7, until: now + VL_ROOM.girlAway };
@@ -476,7 +476,7 @@ function vlAwayTick(now) { if (!S.vlAway) return; for (const id in S.vlAway) if 
     setTimeout(() => { const n = S.npcs[id]; if (n) empSay(n, w === 'tea' ? 'Chá de jasmim, bem quente. Com licença.' : 'Vinho de arroz da adega da Dama. Com licença.'); if (S.players[p.id]) { if (w === 'tea') { p.cst = Math.min(cstMaxOf(p), (p.cst || 0) + 60); p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.1)); p.buffs.warm = Math.max(p.buffs.warm || 0, Date.now() + 180000); tell(p, 'A criada serve o chá de jasmim: fôlego e um pouco de vida de volta, e o corpo aquecido.'); }
       else { p.water = Math.min(100, (p.water ?? 100) + 20); p.cst = Math.min(cstMaxOf(p), (p.cst || 0) + 40); p.buffs.tipsy = Math.max(p.buffs.tipsy || 0, Date.now()) + 30000; p.buffs.warm = Math.max(p.buffs.warm || 0, Date.now() + 180000); tell(p, 'A criada serve o vinho de arroz: mata a sede, devolve fôlego e sobe um pouco à cabeça.'); } sendStat(p); } }, 2500);
     setTimeout(() => { const n = S.npcs[id]; if (n) visGone(n); }, 9000); tell(p, 'Você toca a sineta. A criada já sobe com a bandeja (' + cost + ' de ouro).'); sendStat(p); return; }
-  return _vmsV2(p, m); }; }
+  return next(p, m); }, 7510); }
 
 // ---------------- CLIENTE ----------------
 if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
@@ -545,7 +545,7 @@ function vlCrierTick(now) { const n = S.npcs.vl_crier; if (!n || now - (S.vlCrie
 /* menu da Mirela: a suíte junto dos quartos */
 { Nae.gancho('velMenu', 'veludo.suite', function (next, p, T, n) { next(p, T, n); if (T.menu !== 'host') return; const S0 = vlSuiteRec(), L = vlSuiteLord(), mine = vlSuiteOwn(p);
   Net.toOne(p.id, { t: 'velsuite', price: VL_SUITE.price, st: mine ? 'seu' : L ? 'lorde' : S0.own ? 'ocupado' : 'livre', lord: L ? L.lord : null, guests: mine ? S0.g : undefined, max: VL_SUITE.guests }); }, 7320); }
-{ const _vmsV3 = velMsg; velMsg = function (p, m) { const now = Date.now(); if (p.downed || p.vlRest) return;
+{ Nae.gancho('velMsg', 'veludo.suite', function (next, p, m) { const now = Date.now(); if (p.downed || p.vlRest) return;
   if (m.a === 'suite') { const n = velStaffNear(p, 'vl_mirela'); if (!n) return; { const C = vlClosed(); if (C && !vlAllowed(p, C)) { empSay(n, 'Esta noite a casa é de ' + C.name + '. Só para convidados.'); return; } }
     const S0 = vlSuiteRec(), L = vlSuiteLord(); if (L) { empSay(n, 'Esta noite a suíte é d' + (/^(Lady|Dama)/.test(L.lord) ? 'a ' : 'o ') + L.lord + '.'); return; } if (S0.own) { empSay(n, S0.own === estOwner(p) ? 'A suíte já é sua, querido.' : 'A suíte já tem hóspede esta noite.'); return; }
     if ((p.gold || 0) < VL_SUITE.price) { empSay(n, 'A suíte custa ' + VL_SUITE.price + ' de ouro por noite. Com companhia, varanda e o melhor da casa.'); return; }
@@ -566,7 +566,7 @@ function vlCrierTick(now) { const n = S.npcs.vl_crier; if (!n || now - (S.vlCrie
     if (!S.npcs[id]) { const v = { id, kind: 'vl_maid', name: 'Xiu, a criada', transient: true, court: 'praz', x: mx, y: my, z: 0, fl: 3, fb: vlBi(), hp: 100, maxHp: 100, downed: null, dead: false, dir: 5 }; S.npcs[id] = v; Net.toAll({ t: 'vspawn', v: visPublic(v) }); }
     setTimeout(() => { const n = S.npcs[id]; if (n) empSay(n, 'Para a suíte, o melhor da adega. Com licença.'); if (S.players[p.id]) { if (w === 'tea') { p.cst = Math.min(cstMaxOf(p), (p.cst || 0) + 60); p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.1)); } else { p.water = Math.min(100, (p.water ?? 100) + 20); p.cst = Math.min(cstMaxOf(p), (p.cst || 0) + 40); p.buffs.tipsy = Math.max(p.buffs.tipsy || 0, Date.now()) + 30000; } p.buffs.warm = Math.max(p.buffs.warm || 0, Date.now() + 180000); tell(p, w === 'tea' ? 'A criada serve o chá de jasmim na sala da suíte.' : 'A criada serve o vinho de arroz na sala da suíte.'); sendStat(p); } }, 2500);
     setTimeout(() => { const n = S.npcs[id]; if (n) visGone(n); }, 9000); tell(p, 'Você toca a sineta. A criada já sobe com a bandeja (' + cost + ' de ouro).'); sendStat(p); return; }
-  return _vmsV3(p, m); }; }
+  return next(p, m); }, 7520); }
 
 // ---------------- CLIENTE ----------------
 if (typeof BUFF_NAMES !== 'undefined') BUFF_NAMES.hypno = 'Hipnotizado (+12% de experiência, mais sorte)';

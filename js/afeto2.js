@@ -103,8 +103,8 @@ Nae.gancho('affTick', 'afeto.gestos', function (next, now) { for (const p of Obj
   affPin(); }, 8300);   /* substitui a versão do afeto.js: não chama next (como antes) */
 /* a companhia paga fica no quarto (ou na suíte) a visita inteira, com quem pagou */
 if (typeof VL_ROOM !== 'undefined') VL_ROOM.girlAway = VL_ROOM.visit;
-if (typeof velMsg === 'function') { const _vmA2 = velMsg; velMsg = function (p, m) { const before = p.vlVisit ? p.vlVisit.until : 0; const r = _vmA2(p, m);
-  try { if (m && m.a === 'company' && p.vlVisit && p.vlVisit.until !== before && S.vlAway) { const T = S.vlAway[m.id]; if (T) { T.who = p.id; T.until = p.vlVisit.until; } } } catch (e) { } return r; }; }
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'afeto.companhia', function (next, p, m) { const before = p.vlVisit ? p.vlVisit.until : 0; const r = next(p, m);
+  try { if (m && m.a === 'company' && p.vlVisit && p.vlVisit.until !== before && S.vlAway) { const T = S.vlAway[m.id]; if (T) { T.who = p.id; T.until = p.vlVisit.until; } } } catch (e) { } return r; }, 8400); }
 
 // ---------------- CLIENTE ----------------
 /* contexto de quem está na tela */

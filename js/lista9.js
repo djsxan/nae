@@ -90,11 +90,10 @@ function l9VAdd(p, g, v) { if (!S.estate || !S.npcs[g]) return; const R = l9VRec
   estateSave(); }
 function l9VSulk(p, g) { const R = l9VRec(p); return (R.sulk[g] || 0) > estDay(); }
 if (typeof velMsg === 'function' && typeof S !== 'undefined') {
-  const _vmL9 = velMsg;
-  velMsg = function (p, m) {
+  Nae.gancho('velMsg', 'veludo.afinidade', function (next, p, m) {
     const had = m && m.id && S.vlTable && S.vlTable[m.id] && S.vlTable[m.id].who === p.id;
     if (m && m.a === 'drink' && m.ok && l9VSulk(p, m.id)) { const n = S.npcs[m.id]; if (n) empSay(n, 'Hoje não. Vai lá com a sua nova favorita.'); if (S.vlOffer) delete S.vlOffer[m.id]; p.vlOffer = null; return; }
-    const r = _vmL9.apply(this, arguments);
+    const r = next(p, m);
     try { if (!S.estate || !m) return r; const R = l9VRec(p);
       if (m.a === 'drink' && m.ok && S.vlTable && S.vlTable[m.id] && S.vlTable[m.id].who === p.id) { l9VAdd(p, m.id, had ? L9V.drink : L9V.girl); R.j[m.id] = 0;
         const fav = l9VFav(p), F = fav && S.npcs[fav]; if (fav && fav !== m.id && F && !F.dead && !(F.fl || 0) && vlInside(F) && dist(F.x, F.y, p.x, p.y) < 12) { const d = estDay(); if (R.jd !== d) { R.jd = d; R.j[fav] = (R.j[fav] || 0) + 1; }
@@ -102,7 +101,7 @@ if (typeof velMsg === 'function' && typeof S !== 'undefined') {
           else if (Math.random() < 0.5) empSay(F, ['Hm. Bom proveito.', 'Ela? Sério?', 'Não esqueça de mim, hein.'][Math.floor(Math.random() * 3)]); }
         if ((R.a[m.id] || 0) >= L9V.fav && R.sec[m.id] !== estDay() && typeof secRandom === 'function' && typeof secGive === 'function') { const s = secRandom(p, null); if (s) { R.sec[m.id] = estDay(); const n = S.npcs[m.id]; setTimeout(() => { if (S.players[p.id] && n) { empSay(n, 'Vem cá, deixa eu te contar uma coisa...'); secGive(p, s[0], s[1], n.name + ' contou, só para você'); } }, 8000); } } }
       if (m.a === 'company' && S.npcs[m.id]) l9VAdd(p, m.id, L9V.company); } catch (e) { console.warn('afinidade', e); }
-    return r; };
+    return r; }, 9400);
 }
 if (typeof vl8Party === 'function' && typeof S !== 'undefined') { const _vpL9 = vl8Party; vl8Party = function (p, girls) { const ok = _vpL9.apply(this, arguments); if (ok) for (const g of girls.slice(0, 3)) l9VAdd(p, g, 3); return ok; }; }
 /* prioridade: a querida vem primeiro (as outras dão a vez); emburrada, ela não vem */

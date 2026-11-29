@@ -27,14 +27,14 @@ function vl11Seat(p) { const s = p && p.sit && typeof vl4BoothSeat === 'function
 function vl11CupAt(s) { const b = velB('velvet'), T = VL10.tab[s.vb]; if (!b || !T) return [s.x, s.y]; const [tx, ty] = localToWorld(b, T[0], T[1]); return [s.x + (tx - s.x) * 0.55, s.y + (ty - s.y) * 0.55]; }
 function vl11Tray(p) { return S.vlTray && S.vlTray[p.id] && now_() < S.vlTray[p.id].until; }
 function vl11CupSend(p, n) { const s = vl11Seat(p), at = s ? vl11CupAt(s) : [p.x, p.y]; near(p.x, p.y, { t: 'vl11cup', pid: p.id, n, cx: at[0], cy: at[1] }); }
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmV11 = velMsg; velMsg = function (p, m) {
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'veludo.copinhos', function (next, p, m) {
   if (m && m.a === 'cup11') { const s = vl11Seat(p), j = S.npcs.vl_jade; if (!s || !vl11Tray(p)) { tell(p, 'O copinho vem da bandeja: peça uma bandeja sentado no seu reservado.'); return; } if ((p.vl11Cup || 0) > 0) { tell(p, 'Seu copo ainda tem vinho: 🥂 Beber, na roda de emojis.'); return; }
     if (!j) { tell(p, 'A Jade não está no salão agora.'); return; } if (S.vl11Pour || S.vlTrayRun || (S.vl5 && S.vl5.vl_jade && S.vl5.vl_jade.a === 'order8')) { tell(p, 'A Jade está atendendo. Já, já ela vem servir.'); return; }
     const pt = typeof vl10Beside === 'function' ? vl10Beside(s, s.vb) : null, b = velB('velvet'); if (S.vl5) delete S.vl5.vl_jade; S.vl5JadeT = now_() + 60000; const pts0 = pt && vl5Path(j, pt[0], pt[1]), pts = pts0 ? pts0.concat([localToWorld(b, pt[0], pt[1])]) : [[p.x + 0.6, p.y + 0.3]];
     S.vl11Pour = { pid: p.id, ph: 'go', pts, i: 0, t: now_(), home: [j.x, j.y], cup: vl11CupAt(s) }; empSay(j, ['Um copinho saindo!', 'Deixa que eu sirvo, querido.', 'Vinho da casa, para você.'][Math.floor(Math.random() * 3)]); return; }
   if (m && m.a === 'sip11') { if (!p.sit || !((p.vl11Cup || 0) > 0)) return; if (now_() - (p._vl11S || 0) < VL11.sipMs) return; p._vl11S = now_(); p.vl11Cup--; near(p.x, p.y, { t: 'vl11sip', pid: p.id, ms: VL11.sipMs }); vl11CupSend(p, p.vl11Cup);
     if (!p.vl11Cup) tell(p, '🍷 O copo acabou. Peça outro à Jade pela roda de emojis.'); Net.toOne(p.id, { t: 'vl11st', tray: vl11Tray(p) ? 1 : 0, cup: p.vl11Cup }); return; }
-  return _vmV11.apply(this, arguments); }; }
+  return next(p, m); }, 10400); }
 /* a Jade não é puxada de volta para o balcão enquanto serve */
 if (typeof vlPost === 'function' && typeof S !== 'undefined') { const _vpV11 = vlPost; vlPost = function (T) { if (T && T.id === 'vl_jade' && S.vl11Pour && S.npcs && S.npcs.vl_jade) { const n = S.npcs.vl_jade; return { at: vl4Loc(n.x, n.y), fl: 0, sit: 0, dir: n.dir || 0 }; } return _vpV11(T); }; }
 function vl11Tick(now) { const P = S.vl11Pour, j = S.npcs.vl_jade; if (P) { const p = S.players[P.pid]; if (!p || !j || !vl11Seat(p)) { S.vl11Pour = null; if (j) j.walking = false; }

@@ -93,7 +93,7 @@ function secTick(now) {
     let made = 0; for (let k = 0; k < (e.n || 2); k++) { const sp = secThugSpot(p); if (!sp) continue; const id = S.nextMid++; S.monsters[id] = { id, type: 'bandit', zone: zoneAt(sp[0], sp[1]), x: sp[0], y: sp[1], homeX: sp[0], homeY: sp[1], hp: MON.bandit.hp, nextAtk: 0, stunUntil: 0, slowUntil: 0, taunt: null, aggro: p.id, returning: false, face: 1, path: null, pathT: 0, wander: null, waitUntil: 0, hired: e.h }   /* já vêm atrás do jogador: só assim um bandido entra na cidade */; made++; }
     if (!made) { e.at = now + 15000; continue; } tell(p, e.kill ? made + ' capangas da ' + h.n + ' vieram te matar.' : made + ' capangas da ' + h.n + ' vieram cobrar o seu atrevimento.'); P.splice(i, 1); }
   if (typeof estateSave === 'function') estateSave(); }
-if (typeof velMsg === 'function') { const _vmS = velMsg; velMsg = function (p, m) { if (secMsg(p, m)) return; return _vmS(p, m); }; }
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'segredos.ysolde-segredos', function (next, p, m) { if (secMsg(p, m)) return; return next(p, m); }, 3700); }
 if (typeof velTick === 'function') { Nae.gancho('velTick', 'segredos.tique', function (next, now) { next(now); secTick(now); }, 3700); }
 
 // ---------------- CLIENTE ----------------

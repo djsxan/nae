@@ -17,7 +17,7 @@ Esta pasta não é publicada no site (veja `_config.yml`).
 - `console.js` — abre o jogo no Edge sem janela (com a placa de vídeo), entra no mundo e conta erros e avisos do
   console. `EV="expressão"` imprime uma expressão no fim; `WAIT=ms` espera mais; `PO=n` muda a porta.
 - `reabrir.js` — teste de ponta a ponta do botão "Atualizar e reabrir o reino" (dois navegadores).
-- `dois-clientes.js` — anfitrião + convidado num reino de teste, os dois na Casa de Veludo à noite: confere se o
+- `dois-clientes.js` — anfitrião + convidado num reino de teste, os dois na Casa de Veludo à noite (`VEL=1`: o convidado pede menu, vinho e companhia pela rede): confere se o
   convidado vê os mesmos NPCs e se há erros nos dois consoles.
 
 Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta) e do Edge (`EDGE=caminho` troca).

@@ -25,6 +25,14 @@ async function open(port, name) {
   const look = p => p.evaluate(() => { const src = Net.isHost ? S.npcs : (G.npcs || {}); const ids = Object.keys(src).filter(id => /^vl/.test(id)).sort(); return { n: ids.length, ids: ids.join(',') }; });
   const a = await look(A.p), bb = await look(B.p);
   console.log('anfitriao ve ' + a.n + ' do veludo; convidado ve ' + bb.n + (a.ids === bb.ids ? ' (mesmos ids)' : '\n  A: ' + a.ids + '\n  B: ' + bb.ids));
+  if (process.env.VEL) {   /* VEL=1: o convidado manda ações do velMsg pela rede (menu da Mirela, bebida, companhia) e confere o que volta */
+    await B.p.evaluate(() => { window.__rx = []; const o = clientOnServer; clientOnServer = function (m) { try { if (m && /^vel|^vl|^npc$|^anim$|^pstat$/.test(m.t)) __rx.push(m.t + (m.t === 'anim' && m.txt ? ':' + m.txt.slice(0, 40) : '')); } catch (e) { } return o.apply(this, arguments); }; });
+    const ir = id => A.p.evaluate((id, bid) => { const n = S.npcs[id], q = S.players[bid]; if (!n || !q) return 'sem ' + id; Object.assign(q, { x: n.x + 0.6, y: n.y, fl: n.fl || 0, fb: n.fb ?? -1, gold: 2000, lastMv: Date.now() }); sendStat(q); return 'ok'; }, id, B.id);
+    B.id = await B.p.evaluate(() => G.myId);
+    for (const [id, m] of [['vl_mirela', { t: 'vel', a: 'talk', id: 'vl_mirela' }], ['vl_jade', { t: 'vel', a: 'wine' }], ['vl_lis', { t: 'vel', a: 'company', id: 'vl_lis' }]]) {
+      const r = await ir(id); await W(1500); await B.p.evaluate(m => { __rx.length = 0; Net.send(m); }, m); await W(2500);
+      const rx = await B.p.evaluate(() => __rx.slice()), ouro = await A.p.evaluate(bid => S.players[bid] && S.players[bid].gold, B.id);
+      console.log('vel ' + m.a + ' (' + r + ') -> convidado recebeu: ' + ([...new Set(rx)].join(', ') || 'nada') + ' · ouro no servidor ' + ouro); } }
   await B.p.screenshot({ path: process.env.TEMP + '/t2c_conv.png' });
   console.log('erros anfitriao: ' + (JSON.stringify(A.errs) === '{}' ? 'nenhum' : JSON.stringify(A.errs)));
   console.log('erros convidado: ' + (JSON.stringify(B.errs) === '{}' ? 'nenhum' : JSON.stringify(B.errs)));

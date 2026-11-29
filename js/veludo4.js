@@ -92,8 +92,8 @@ function vl4Tick(now) { if (!S.vlTable) S.vlTable = {}; if (!S.vlOffer) S.vlOffe
 if (typeof velTick === 'function') { Nae.gancho('velTick', 'veludo.companhia-nas-mesas', function (next, now) { const run = S.estate && now - (S.vl4T || 0) >= 1000; next(now); if (!run) return; S.vl4T = now; try { vl4Tick(now); } catch (e) { console.warn('veludo4', e); } }, 8600); }
 if (typeof affTick === 'function') { Nae.gancho('affTick', 'veludo.escolta', function (next, now) { next(now); try { const dt = Math.min(0.5, (now - (S.vl4E || now)) / 1000); S.vl4E = now; if (dt > 0) vl4EscTick(now, dt); } catch (e) { console.warn('veludo4 esc', e); } }, 8500); }
 /* respostas do cliente: bebida e companhia (agora sem tela escura) */
-if (typeof velMsg === 'function') { const _vmV4 = velMsg; velMsg = function (p, m) { const now = Date.now();
-  if (m && m.a === 'booth') return vl4Early(() => _vmV4(p, m));
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'veludo.mesas-e-bebida', function (next, p, m) { const now = Date.now();
+  if (m && m.a === 'booth') return vl4Early(() => next(p, m));
   if (m && m.a === 'drink') { const O = S.vlOffer && S.vlOffer[m.id], n = S.npcs[m.id]; if (!O || O.who !== p.id || !n) return; delete S.vlOffer[m.id]; p.vlOffer = null;
     if (!m.ok) { p.vlDecl = p.vlDecl || {}; p.vlDecl[m.id] = now + VL4.declMs; if (O.renew) vl4EndTable(m.id, vl4Pick(VL4_LINES.no)); else empSay(n, vl4Pick(VL4_LINES.no)); return; }
     if ((p.gold || 0) < VL4.drink) { empSay(n, 'Sem bebida, sem companhia, querido.'); if (O.renew) vl4EndTable(m.id); return; } p.gold -= VL4.drink; sendStat(p);
@@ -107,7 +107,7 @@ if (typeof velMsg === 'function') { const _vmV4 = velMsg; velMsg = function (p, 
       if ((p.gold || 0) < VL_COMPANY) { empSay(n, 'São ' + VL_COMPANY + ' de ouro, querido.'); return; } p.gold -= VL_COMPANY; S.vlUse = S.vlUse || {}; S.vlUse[r.k] = now + VL_ROOM.visit; k = r.k; }
     p.vlVisit = { k, until: now + VL_ROOM.visit }; vl4Escort(p, n, k); empSay(n, suite ? 'A suíte? Que honra. Venha, querido, eu levo você.' : 'Venha. O quarto ' + k + ' está livre; eu levo você.');
     tell(p, n.name + ' pega você pela mão e leva até o elevador. Andar por conta própria solta a mão (ela espera no elevador).' + (suite ? ' A companhia está incluída na suíte.' : '')); sendStat(p); return; }
-  return _vmV4(p, m); }; }
+  return next(p, m); }, 8600); }
 
 // ---------------- CLIENTE ----------------
 if (typeof progEvent === 'function') { const _peV4 = progEvent; progEvent = function (m, now) {

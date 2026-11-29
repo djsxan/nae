@@ -90,12 +90,12 @@ if (typeof vl6Msg === 'function' && typeof S !== 'undefined') { const _v6M8 = vl
 /* fumar na varanda: as moças por perto fumam junto */
 function vl8Smoke(p) { const P = S.vlParty && S.vlParty[p.id]; if (!P || !p.vl8Balc) return; for (const g of P.girls) { const n = S.npcs[g]; if (n && dist(n.x, n.y, p.x, p.y) < 3 && typeof empSmoke === 'function') setTimeout(() => { if (S.npcs[g]) empSmoke(n, 9000); }, 400 + Math.random() * 1500); } }
 /* pedir companhia com a suíte alugada: vão todas as da sua mesa (e a que você chamou) */
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmV8 = velMsg; velMsg = function (p, m) { const now = Date.now();
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'veludo.chamar-mocas', function (next, p, m) { const now = Date.now();
   if (m && m.a === 'company' && typeof vlSuiteOwn === 'function' && vlSuiteOwn(p) && !(S.vlParty && S.vlParty[p.id])) { const T = VEL_STAFF.find(t => t.id === m.id && t.menu === 'comp'), n = T && velStaffNear(p, T.id); if (n) { const L = [m.id].concat(vl6Girls(p)); if (vl8Party(p, L)) return; return; } }
   if (m && m.a === 'call8g') { vl8CallGirl(p, String(m.id || ''), now); return; }
   if (m && m.a === 'call8') { vl8Call(p, now); return; }
   if (m && m.a === 'order8') { vl8Order(p, String(m.k || ''), now); return; }
-  return _vmV8.apply(this, arguments); }; }
+  return next(p, m); }, 9300); }
 /* chamar à mesa: falando com a moça (ela vai até o seu reservado) ou com ✋ sentado (a mais perto vem, e a Jade vem anotar o pedido) */
 function vl8MyBooth(p) { const B = vlBooths(); for (const c in B.own) if (typeof vl5MyTable === 'function' ? vl5MyTable(p, +c) : B.own[c] === estOwner(p)) return +c; return -1; }
 function vl8CallGirl(p, g, now) { const n = S.npcs[g], T = VEL_STAFF.find(t => t.id === g && t.menu === 'comp'); if (!n || !T) return; if (vl8MyBooth(p) < 0) { empSay(n, 'Você não tem mesa, querido. Fale com a Mirela para reservar uma.'); return; }

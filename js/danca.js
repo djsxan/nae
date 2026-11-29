@@ -207,7 +207,7 @@ function dzlTick(now) { for (const p of Object.values(S.players)) { const L = p.
   if (now > L.until || !p.sit || !n) { p.dzl = null; near(p.x, p.y, { t: 'vllap', pid: p.id, on: 0 }); if (n && now > L.until) { empSay(n, ['Gostou?', 'Quando quiser outra, é só pedir.', 'Fiquei com calor...'][Math.floor(Math.random() * 3)]); } continue; }
   if (now - (L.re || 0) > 4000) { L.re = now; near(p.x, p.y, { t: 'vllap', pid: p.id, g: L.g, t0: L.t0, until: L.until, on: 1 }); } } }
 if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('velTick', 'danca.lap-dance', function (next, now) { next(now); try { if (S.estate) dzlTick(now); } catch (e) { console.warn('lap dance', e); } }, 9610); }
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmL = velMsg; velMsg = function (p, m) { if (m && m.a === 'lap8') { dzlStart(p); return; } return _vmL.apply(this, arguments); }; }
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'danca.lap-dance', function (next, p, m) { if (m && m.a === 'lap8') { dzlStart(p); return; } return next(p, m); }, 9600); }
 /* cliente: o par (ele sentado + ela dançando) num quadro só, desenhado no lugar dele; a moça some do lugar dela enquanto dança */
 const DZL_SPR = new Map();
 function dzlRig(e, slot) { const k = 'dzl|' + slot + '|' + (e.isNpc ? e.kind + '#' + e.id : e.cls + ':' + e.skin + ':' + e.color); let R = DZL_SPR.get(k); if (!R) { const L = Object.assign({}, affLook(e, 'hug', false), { weapon: null, shield: null, quiver: false, cape: false }); R = buildHumanoid(L); DZL_SPR.set(k, R); } return R; }   /* com a roupa de cada um (no reservado não é banho) */

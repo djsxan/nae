@@ -75,7 +75,7 @@ function rsMsg(p, m) {
       else rsCaught(p, 'chantagem contra o rei'); }
     if (typeof estateSave === 'function') estateSave(); sendStat(p); secCorvinMenu(p, n); return true; }
   return false; }
-if (typeof velMsg === 'function') { const _vmR2 = velMsg; velMsg = function (p, m) { try { if (S.estate && !p.downed && rsMsg(p, m)) return; } catch (e) { console.warn('rsMsg', e); } return _vmR2(p, m); }; }
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'segredos.corvin', function (next, p, m) { try { if (S.estate && !p.downed && rsMsg(p, m)) return; } catch (e) { console.warn('rsMsg', e); } return next(p, m); }, 6700); }
 
 // ---------------- CLIENTE ----------------
 function rsPatch(m) { const d = document.getElementById('tequip'); if (!d) return; const rows = d.querySelectorAll('.vel-sec'), R = {}; for (const r of m.rows) R[r.i] = r;

@@ -118,9 +118,9 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('aff
       if (l15Phase(empHour()) === 'morn') for (const id in S.npcs) { const n = S.npcs[id]; if (/^vl_w\d/.test(id) && !/^v_trav/.test(n.kind) && !(n.vw && n.vw.ph === 'out')) { n.drunkT = now + 150000; visGone(n); } } } } catch (e) { console.warn('lista15 veludo', e); } }, 10720); }   /* o público da noite vai embora às 6h, bêbado */
 /* amigos VIP: o dono escreve os nomes */
 if (typeof vl9OwnInfo === 'function' && typeof S !== 'undefined') { const _voL15 = vl9OwnInfo; vl9OwnInfo = function (p) { const r = _voL15.apply(this, arguments); try { const O = vl9Own(); if (r.mine && O) r.vip = O.vip || []; } catch (e) { } return r; }; }
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmL15 = velMsg; velMsg = function (p, m) {
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'veludo.area-vip', function (next, p, m) {
   if (m && m.a === 'vl15vip') { if (!vl9IsOwner(p)) return; const O = vl9Own(); O.vip = String(m.names || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 20); if (typeof estateSave === 'function') estateSave(); tell(p, O.vip.length ? '🏮 Amigos VIP: ' + O.vip.join(', ') + '. Eles podem ficar na casa mesmo fechada.' : '🏮 Nenhum amigo VIP.'); Net.toOne(p.id, vl9OwnInfo(p)); return; }
-  return _vmL15.apply(this, arguments); }; }
+  return next(p, m); }, 10800); }
 
 // ---------------- CLIENTE ----------------
 /* o guarda com o lorde desmaiado nos ombros */

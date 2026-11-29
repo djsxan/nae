@@ -34,7 +34,7 @@ function vl9BoothTick(now) { const B = vlBooths(); S.vl9Seen = S.vl9Seen || {};
   for (const c in B.own) { const k = B.own[c], p = Object.values(S.players).find(q => estOwner(q) === k); const key = c + '|' + k;
     if (p && vl9InBld(p)) { S.vl9Seen[key] = now; continue; } if (!S.vl9Seen[key]) { S.vl9Seen[key] = now; continue; }
     if (now - S.vl9Seen[key] > VL9.grace) { delete B.own[c]; delete S.vl9Seen[key]; if (typeof estateSave === 'function') estateSave(); if (p) tell(p, 'Você saiu da Casa de Veludo: o reservado ' + ((VL2.booths[c] || {}).n || '') + ' foi liberado.'); } } }
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmB9 = velMsg; velMsg = function (p, m) { const had = m && m.a === 'booth' ? vlMine(p) : null; const r = _vmB9.apply(this, arguments); if (m && m.a === 'booth' && had == null && vlMine(p) != null) tell(p, 'O reservado é seu até você sair da casa.'); return r; }; }
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'veludo.reservado-convite', function (next, p, m) { const had = m && m.a === 'booth' ? vlMine(p) : null; const r = next(p, m); if (m && m.a === 'booth' && had == null && vlMine(p) != null) tell(p, 'O reservado é seu até você sair da casa.'); return r; }, 9900); }
 
 /* 3. banquinhos perto do palco: ✋ chama a Jade para anotar (vinho ou chá) */
 function vl9Stool(p) { if (!p.sit || (p.fl || 0) || !vlInside(p)) return null; const bi = vlBi(); return WORLD.seats.find(s => s.bi === bi && s.vb == null && !(s.fl || 0) && Math.abs(s.x - p.x) < 0.3 && Math.abs(s.y - p.y) < 0.3) || null; }
@@ -126,7 +126,7 @@ function vl9OwnTick(now) { const O = vl9Own();
 if (typeof velMenu === 'function' && typeof S !== 'undefined') { Nae.gancho('velMenu', 'veludo.dona-da-casa', function (next, p, T, n) { const r = next(p, T, n);
   try { if (T && T.menu === 'ysolde') { Net.toOne(p.id, vl9OwnInfo(p)); const Y = S.npcs.vl_ysolde; if (Y && vl9IsOwner(p)) empSay(Y, ['Às suas ordens. A casa vai bem.', 'Bem-vindo de volta. A casa é sua, as moças sabem.', 'O cofre está em dia, como sempre.'][Math.floor(Math.random() * 3)]); } } catch (e) { }
   return r; }, 9700); }
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmO9 = velMsg; velMsg = function (p, m) {
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'veludo.comprar-a-casa', function (next, p, m) {
   if (m && m.a === 'vl9buy') { const n = velStaffNear(p, 'vl_ysolde'); if (!n) return; const O = vl9Own(); if (O) { empSay(n, O.k === estOwner(p) ? 'A casa já é sua.' : 'A casa já tem dono, querido.'); return; }
     if ((p.gold || 0) < VL9.price) { empSay(n, 'A Casa de Veludo vale ' + VL9.price + ' de ouro. Nem uma moeda a menos.'); return; }
     p.gold -= VL9.price; p._vlG = p.gold; velRec().own = { k: estOwner(p), name: p.name, since: estDay(), bal: 0, tot: 0, day: { d: estDay(), v: 0 } }; sendStat(p); if (typeof estateSave === 'function') estateSave();
@@ -134,7 +134,7 @@ if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmO9 = ve
     if (typeof sys === 'function') sys('🏮 ' + p.name + ' comprou a Casa de Veludo.'); Net.toOne(p.id, vl9OwnInfo(p)); return; }
   if (m && m.a === 'vl9take') { const n = velStaffNear(p, 'vl_ysolde'); if (!n || !vl9IsOwner(p)) return; const O = vl9Own(), v = Math.floor(O.bal || 0); if (v < 1) { empSay(n, 'Ainda não entrou nada desde a última vez.'); return; }
     O.bal -= v; p.gold = (p.gold || 0) + v; p._vlG = p.gold; sendStat(p); if (typeof estateSave === 'function') estateSave(); empSay(n, 'Aqui está a sua parte: ' + v + ' de ouro. Conte, se quiser.'); Net.toOne(p.id, vl9OwnInfo(p)); return; }
-  return _vmO9.apply(this, arguments); }; }
+  return next(p, m); }, 9910); }
 /* a casa é do dono mesmo nas noites fechadas por uma família */
 if (typeof vlAllowed === 'function' && typeof S !== 'undefined') { const _va9 = vlAllowed; vlAllowed = function (p, C) { if (vl9IsOwner(p)) return true; return _va9.apply(this, arguments); }; }
 

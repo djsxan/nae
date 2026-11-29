@@ -10,9 +10,9 @@ const VL10 = { tab: [[1, 4], [1, 6], [12, 6], [12, 8], [3, 10], [10, 10]], trayH
 
 // ---------------- SERVIDOR ----------------
 /* bandeja: no centro da mesa do reservado */
-if (typeof velMsg === 'function' && typeof S !== 'undefined') { const _vmV10 = velMsg; velMsg = function (p, m) { const r = _vmV10.apply(this, arguments);
+if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velMsg', 'veludo.bandeja-na-mesa', function (next, p, m) { const r = next(p, m);
   try { if (m && m.a === 'tray' && S.vlTrayRun && S.vlTrayRun.who === p.id && !S.vlTrayRun._v10) { const s = vl4BoothSeat(p), b = velB('velvet'), T = s && VL10.tab[s.vb]; if (T && b) { S.vlTrayRun.at = localToWorld(b, T[0], T[1]); S.vlTrayRun._v10 = 1; S.vlTrayRun.c = s.vb; } } } catch (e) { }
-  return r; }; }
+  return r; }, 10100); }
 /* boas-vindas: a Mirela para ao lado de quem está sentado no reservado */
 function vl10Beside(seat, c) { const b = velB('velvet'), F = VL5_BFRONT[c], T = VL10.tab[c]; if (!b || !F || !T) return null; const [su, sv] = worldToLocal(b, seat.x, seat.y), fu = F[0] - T[0], fv = F[1] - T[1], fl = Math.hypot(fu, fv) || 1, nu = fu / fl, nv = fv / fl;
   const fd = { 1: [1, 0], 3: [0, -1], 5: [-1, 0], 7: [0, 1] }[seat.dir] || [nu, nv], back = fd[0] * nu + fd[1] * nv > 0.7;   /* sofá do fundo (virado para a frente do reservado) ou sofá lateral */

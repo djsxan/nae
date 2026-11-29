@@ -27,12 +27,11 @@ if (typeof l9VFav === 'function' && typeof S !== 'undefined') {
 if (typeof vl8Call === 'function' && typeof S !== 'undefined') { const _vcL10 = vl8Call; vl8Call = function (p, now) { const run = S.vlTrayRun; if (run) { const J = S.vl5 && S.vl5.vl_jade; const r = _vcL10.apply(this, arguments); if (S.vl5 && S.vl5.vl_jade && S.vl5.vl_jade.a === 'order8' && S.vl5.vl_jade !== J) delete S.vl5.vl_jade; return r; } return _vcL10.apply(this, arguments); }; }
 /* a bandeja: a Jade vai pela grade de passos (desvia das mesas e do palco), não mais em linha reta */
 if (typeof velMsg === 'function' && typeof S !== 'undefined') {
-  const _vmL10 = velMsg;
-  velMsg = function (p, m) {
+  Nae.gancho('velMsg', 'veludo.dispensar-e-bandeja', function (next, p, m) {
     if (m && m.a === 'dismiss8') { const g = String(m.id || ''), T = S.vlTable && S.vlTable[g]; if (T && T.who === p.id) { vl4EndTable(g, ['Até mais, querido.', 'Me chama quando quiser.', 'Vou circular um pouco.'][Math.floor(Math.random() * 3)]); } return; }
-    const had = !!S.vlTrayRun, r = _vmL10.apply(this, arguments);
+    const had = !!S.vlTrayRun, r = next(p, m);
     try { if (m && m.a === 'tray' && !had && S.vlTrayRun && typeof vl5Path === 'function') { const R = S.vlTrayRun, j = S.npcs.vl_jade, b = velB('velvet'); if (j && b) { const [au, av] = worldToLocal(b, R.at[0], R.at[1]), pts = vl5Path(j, au, av, 0); if (pts && pts.length) R.pts = pts.concat([R.at]); } } } catch (e) { console.warn('bandeja', e); }
-    return r; };
+    return r; }, 9700);
 }
 /* ---------- 8. levantar da mesa não manda a moça embora: ela espera no reservado enquanto você está na casa; dispensar pelo menu dela ---------- */
 if (typeof vl4Tick === 'function' && typeof S !== 'undefined') {

@@ -124,7 +124,7 @@ if (typeof velTick === 'function') { Nae.gancho('velTick', 'veludo.casa-viva', f
 /* com a suíte alugada, o capanga dela desce e fica de guarda junto ao elevador no térreo */
 if (typeof vlPost === 'function') { const _vpV5 = vlPost; vlPost = function (T) { if (T.id === 'vl_c9' && typeof vlSuiteRec === 'function' && typeof S !== 'undefined' && S.estate && (vlSuiteRec().own || (typeof vlSuiteLord === 'function' && vlSuiteLord()))) return { at: [10.3, 4.7], fl: 0, sit: 0, dir: 3 }; return _vpV5(T); }; }
 /* recusar a bebida: a próxima moça só vem de 3 a 5 minutos depois */
-if (typeof velMsg === 'function') { const _vmV5 = velMsg; velMsg = function (p, m) { if (m && m.a === 'drink' && !m.ok) { p._vl5Next = Date.now() + vl5R(VL5.offerCd); } return _vmV5(p, m); }; }
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'veludo.oferta-de-bebida', function (next, p, m) { if (m && m.a === 'drink' && !m.ok) { p._vl5Next = Date.now() + vl5R(VL5.offerCd); } return next(p, m); }, 9000); }
 
 // ---------------- CLIENTE ----------------
 if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
@@ -219,7 +219,7 @@ if (typeof velTick === 'function') { Nae.gancho('velTick', 'veludo.gestos-das-mo
 /* o laço das moças não mexe em quem está na festa */
 if (typeof vl5Free === 'function') { const _vfV6 = vl5Free; vl5Free = function (id, now) { if (S.vlParty && Object.values(S.vlParty).some(P => P.girls.includes(id))) return false; return _vfV6(id, now); }; }
 if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'veludo.companhia-suite', function (next, p, T, n) { next(p, T, n); if (T && T.menu === 'comp') { const C = vl6Can(p); if (C) Net.toOne(p.id, { t: 'vl6can', n: C.n, cost: C.cost, suite: C.suite ? 1 : 0, price: VL_SUITE.price }); } }, 8800); }
-if (typeof velMsg === 'function') { const _vmsV6 = velMsg; velMsg = function (p, m) { if (m && m.a === 'party') { vl6Start(p); return; } if (m && m.a === 'p6') { vl6Msg(p, String(m.k || '')); return; } return _vmsV6(p, m); }; }
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'veludo.festa', function (next, p, m) { if (m && m.a === 'party') { vl6Start(p); return; } if (m && m.a === 'p6') { vl6Msg(p, String(m.k || '')); return; } return next(p, m); }, 9010); }
 
 // ---------------- CLIENTE ----------------
 if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peV6 = progEvent; progEvent = function (m, now) {
@@ -318,7 +318,7 @@ function vl7PartyGuests(now) { for (const pid in S.vlParty || {}) { const P = S.
     if (!P.gAsk) { P.gAsk = 1; const B = vlBooths(); let c = null; for (const k in B.own) if (B.own[k] === estOwner(o)) c = +k; if (c == null) continue; for (const gk of vl7Guests(c)) { const q = Object.values(S.players).find(x => estOwner(x) === gk); if (q && q.id !== o.id && vlInside(q)) vl7Ask(q, o, c, 'party'); } }
     if (P.stage === 'up' && !P.gTp) { P.gTp = 1; const b = velB('velvet'), bi = vlBi(), [ex, ey] = localToWorld(b, 10, 3); for (const qid of P.guests || []) { const q = S.players[qid]; if (!q || (q.fl || 0) !== 0 || dist(q.x, q.y, ex, ey) > 3.2) continue; const [x, y] = localToWorld(b, 10.6, 3.4); q.fl = 3; q.fb = bi; q.x = x; q.y = y; q.sit = null; Net.toOne(q.id, { t: 'tp', x, y, z: 0, fl: 3, fb: bi }); tell(q, 'Você sobe com eles para a suíte.'); } } } }
 if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'veludo.mesas-de-outros', function (next, p, T, n) { next(p, T, n); if (T && T.menu === 'host') { const B = vlBooths(), L = []; for (const c in B.own) { const o = vl7OwnerP(+c); if (o && o.id !== p.id && !vlBoothMine(p, +c)) L.push({ c: +c, n: VL2.booths[c].n, who: o.name }); } if (L.length) Net.toOne(p.id, { t: 'vl7booths', l: L }); } }, 8810); }
-if (typeof velMsg === 'function') { const _vmsV7 = velMsg; velMsg = function (p, m) { const now = Date.now();
+if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'veludo.mesa-dividida', function (next, p, m) { const now = Date.now();
   if (m && m.a === 'vl7c') { if (p.sit && vl4BoothSeat(p) && vlBoothMine(p, vl4BoothSeat(p).vb)) Net.toOne(p.id, Object.assign({ t: 'vl7cands' }, vl7Cands(p))); return; }
   if (m && m.a === 'vl7p') { const q = S.players[m.id], s = p.sit ? vl4BoothSeat(p) : null; if (!q || !s || vlBooths().own[s.vb] !== estOwner(p) || !vlInside(q)) { tell(p, 'Só o dono do reservado convida jogadores.'); return; } vl7Ask(q, p, s.vb, 'inv'); return; }
   if (m && m.a === 'vl7n') { vl7InviteNpc(p, String(m.id || '')); return; }
@@ -326,8 +326,8 @@ if (typeof velMsg === 'function') { const _vmsV7 = velMsg; velMsg = function (p,
   if (m && m.a === 'vl7ans') { vl7Answer(p, !!m.ok); return; }
   if (m && m.a === 'vl7req') { const n = velStaffNear(p, 'vl_mirela'), o = vl7OwnerP(m.c | 0); if (!n || !o) return; empSay(n, 'Vou perguntar, querido. Um momento.'); vl7Ask(o, p, m.c | 0, 'req'); return; }
   /* bandeja pedida pelo convidado: vale como se a mesa fosse dele */
-  if (m && m.a === 'tray') { const s = p.sit && vl4BoothSeat(p); if (s && vlBoothMine(p, s.vb) && vlBooths().own[s.vb] !== estOwner(p)) { const B = vlBooths(), o = B.own[s.vb]; B.own[s.vb] = estOwner(p); try { return _vmsV7(p, m); } finally { B.own[s.vb] = o; } } }
-  return _vmsV7(p, m); }; }
+  if (m && m.a === 'tray') { const s = p.sit && vl4BoothSeat(p); if (s && vlBoothMine(p, s.vb) && vlBooths().own[s.vb] !== estOwner(p)) { const B = vlBooths(), o = B.own[s.vb]; B.own[s.vb] = estOwner(p); try { return next(p, m); } finally { B.own[s.vb] = o; } } }
+  return next(p, m); }, 9020); }
 
 // ---------------- CLIENTE ----------------
 if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
