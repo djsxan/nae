@@ -23,6 +23,7 @@ const PORT = 9963;
       if (Z) { SCALE = Z; G.zoomUser = true; }
       const me = S.players[G.myId]; const fl = A | 0, fb = fl ? bldAt(x, y) : -1; Object.assign(me, { x, y, z: 0, fl, fb }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl, fb }); }, x, y, +(process.env.HORA || 12), +(process.env.ZOOM || 0), +(process.env.ANDAR || 0));
     await W(5000); await p.screenshot({ path: path.join(OUT, 'lugar-' + (k + 1) + '.png') });
+    if (process.env.DEPOIS) console.log('depois: ' + JSON.stringify(await p.evaluate(e => eval(e), process.env.DEPOIS).catch(e => 'erro ' + e.message)));   /* DEPOIS="expressão": avaliada no jogo depois de cada foto (para conferir o estado) */
   }
   console.log('erros:', JSON.stringify(errs) === '{}' ? 'nenhum' : JSON.stringify(errs));
   await b.close(); ed.kill(); })();

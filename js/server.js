@@ -937,7 +937,7 @@ function flameTick(now) {
     if (p.downed || p.cls !== 'mage' || now - (F.last || 0) > 700) { flameStopSrv(p); continue; }
     const dt = (now - F.tick) / 1000; if (dt < 0.1) continue; F.tick = now;
     p.mp -= 6 * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStopSrv(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
-    for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || dist(p.x, p.y, q.x, q.y) > 1.5 || now < (q._gustT || 0)) continue;   /* combate (29/11): lufada do Ar — quem cola no mago com o jato aceso é empurrado (4 s de recarga por alvo) */
+    for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || dist(p.x, p.y, q.x, q.y) > 1.5 || now < (q._gustT || 0) || (q.cls === 'archer' && !q.atk)) continue;   /* só contra quem está golpeando colado: arqueiro atirando não é empurrado */   /* combate (29/11): lufada do Ar — quem cola no mago com o jato aceso é empurrado (4 s de recarga por alvo) */
       q._gustT = now + 4000; const ga = Math.atan2(q.y - p.y, q.x - p.x), gx = q.x + Math.cos(ga) * 1.8, gy = q.y + Math.sin(ga) * 1.8; if (canStandZ(gx, gy, q.z || 0, 0.18, q.fl || 0, q.fb ?? -1)) { q.x = gx; q.y = gy; }
       q.atk = null; q.parry = null; q.stunUntil = Math.max(q.stunUntil || 0, now + 400); Net.toOne(q.id, { t: 'push', a: ga, d: 1.8 }); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 400 }); tell(q, 'Uma lufada de ar do mago te empurrou para trás.'); }
     const st = flameStats(p), ca = Math.cos(F.a), sa = Math.sin(F.a);
@@ -3042,10 +3042,12 @@ function npcbHour() {
 function npcbDayEnd() {
   try { aptNpcDay(); } catch (e) { console.warn('aptos', e); }
   const N = npcbAll();
+  S.coroaFlux = { in: 0, out: 0 };
   try { npcDayEnd(); } catch (e) { console.warn('moradores', e); }
   try { npcVida(); } catch (e) { console.warn('vida dos moradores', e); }
   for (const pid in N) { const B = N[pid], P = PROPS_BY[pid], td = B.today;
     if (!B.closed) { const wage = SALARY[P.kind] || 6, up = Math.max(2, Math.round((P.rent || 10) * 0.25)); B.cofre -= wage + up; td.cost += wage + up; td.wage = wage; td.up = up;
+      { const imp = Math.floor(Math.max(0, td.rev - td.cost) * COROA.imposto) + Math.floor(Math.max(0, B.cofre - COROA.caixa) * COROA.parado); if (imp > 0) { B.cofre -= imp; td.cost += imp; td.imp = imp; coroaIn(imp); } }   /* imposto do negócio: parte do lucro do dia e do caixa parado acima do limite */
       { const gs = Object.keys(B.store).filter(g => B.store[g] >= 3); if (gs.length && Math.random() < THEFT[0]) { const g = gs[Math.floor(Math.random() * gs.length)], lost = Math.max(1, Math.floor(B.store[g] * 0.2)); B.store[g] -= lost; npcbLog(B, 'Ladrões levaram ' + lost + ' ' + GOODS[g].n + ' durante a noite.'); } }
       if (B.debt > 0 && B.cofre > NPCB_START) { const pay = Math.min(B.debt, Math.floor(B.cofre - NPCB_START)); B.cofre -= pay; B.debt -= pay; td.cost += pay; npcbLog(B, 'Pagou ' + pay + ' do empréstimo.'); } }
     for (const w of Object.values(S.npcs || {})) if (!w.transient && !w.dead && w.bi === P.bi && w.home !== P.bi) { w._sal = B.closed ? NPC_VIDA.salFixo : (td.wage || SALARY[P.kind] || 6); if (!B.closed) { w.gold = (w.gold || 0) + (td.wage || SALARY[P.kind] || 6); moodAdd(w, 2); } else moodAdd(w, -8); }   /* quem trabalha aqui recebe o salário (fechado: sem salário) */
@@ -3054,6 +3056,7 @@ function npcbDayEnd() {
     if (B.closed) { if (--B.closed <= 0) { B.closed = 0; B.loss = 0; B.cofre += NPCB_LOAN; B.debt += NPCB_LOAN; npcbLog(B, 'Reabriu com um empréstimo de ' + NPCB_LOAN + ' do banco.'); sys('🔓 ' + P.name + ' reabriu as portas com um empréstimo do banco.'); } }
     else { B.loss = B.cofre < 0 ? (B.loss || 0) + 1 : 0; if (B.loss >= 3) { B.closed = 2; npcbLog(B, 'Fechou: 3 dias seguidos no vermelho.'); sys('🔒 ' + P.name + ' fechou as portas por dívidas (3 dias no vermelho).'); } }
     B.today = npcbDay(); }
+  if (typeof rkRec === 'function' && S.estate) { const R = rkRec(); if (R.tr > COROA.teto) { coroaFx().obras = Math.round(R.tr - COROA.teto); R.tr = COROA.teto; } }   /* o que passa do teto vai para as obras do reino (sai do mundo) */
 }
 // ============================================================
 //  HUMOR E CARTEIRA DOS MORADORES — o dinheiro circula: salário sai do caixa do negócio e volta quando o morador gasta
@@ -3082,17 +3085,23 @@ function npcMoodHour() {   /* uma vez por hora do jogo */
     if ((n.gold || 0) < 10) d -= 0.6; if (rain > 0.5 && WORLD.bld[tileAt(n.x, n.y)] < 0) d -= 0.5; if (n.downed) d -= 3;
     n.mood = Math.max(0, Math.min(100, n.mood + d)); M[n.id] = [Math.round(n.mood), Math.round(n.gold || 0)]; }
 }
+/* Tesouro da Coroa (29/11): tudo o que a Coroa paga sai daqui, e ele é abastecido por aluguéis, impostos, multas e fianças. É o mesmo tesouro do jogador rei (rei.js). */
+function coroaTr() { return S.estate && typeof rkRec === 'function' ? rkRec().tr : 0; }
+function coroaFx() { return S.coroaFlux || (S.coroaFlux = { in: 0, out: 0 }); }
+function coroaIn(v) { if (!S.estate || !(v > 0) || typeof rkRec !== 'function') return; rkRec().tr += v; coroaFx().in += v; }
+function coroaPay(v) { if (!S.estate || !(v > 0) || typeof rkRec !== 'function') return 0; const R = rkRec(), q = Math.min(v, Math.max(0, Math.floor(R.tr))); R.tr -= q; coroaFx().out += q; return q; }   /* paga o que houver: tesouro vazio, salário menor */
 function npcVida() {   /* economia (29/11): o dinheiro dos moradores circula — salário, comida e aluguel, uma vez por dia */
   const N = npcbAll(), bank = Object.keys(N).find(id => PROPS_BY[id].kind === 'bank'), F = S.npcFlux = { ganho: 0, gasto: 0 };
   for (const n of Object.values(S.npcs || {})) { if (n.transient || n.dead || /^(guard|captain)/.test(n.kind || '') || n.bizWorker || n.collector || n.court || /^vl_|^h_|^praz|^cand/.test(n.id)) continue; if (n.mood == null) npcMoodInit(n);
     const falta = NPC_VIDA.salFixo - (n._sal || 0); n._sal = 0;   /* a Coroa completa até o salário mínimo quem não recebeu de um negócio no dia (postos fixos, donos que moram na própria loja, mestres de guilda, inventor, fornecedor) ou recebeu menos que a comida e o aluguel (atendentes de loja a 6); negócio fechado não é completado */
-    if (falta > 0) { n.gold = (n.gold || 0) + falta; F.ganho += falta; }
+    if (falta > 0) { const pg = coroaPay(falta); n.gold = (n.gold || 0) + pg; F.ganho += pg; }
+    { const ex = Math.floor(((n.gold || 0) - COROA.isento) * COROA.rico); if (ex > 0) { n.gold -= ex; F.gasto += ex; coroaIn(ex); } }   /* imposto dos moradores: uma parte do que passa da faixa isenta */
     if (!npcSpend(n, 'bakery', NPC_VIDA.comida) && !npcSpend(n, 'cafe', NPC_VIDA.comida)) moodAdd(n, -4); else F.gasto += NPC_VIDA.comida;
-    if (n.home != null) { const v = Math.min(NPC_VIDA.aluguel, Math.floor(n.gold || 0)); if (v > 0) { n.gold -= v; F.gasto += v; if (bank && N[bank]) { N[bank].cofre += v; N[bank].today.rev += v; } } if (v < NPC_VIDA.aluguel) moodAdd(n, -3); } } }
+    if (n.home != null) { const v = Math.min(NPC_VIDA.aluguel, Math.floor(n.gold || 0)); if (v > 0) { n.gold -= v; F.gasto += v; coroaIn(v); }   /* o aluguel dos moradores vai para o tesouro (antes ia para o cofre do Banco) */ if (v < NPC_VIDA.aluguel) moodAdd(n, -3); } } }
 function npcDayEnd() {   /* fim do dia: decisão de faltar amanhã, compras nas lojas, salário dos mensageiros */
   const today = estDay() + 0, shops = Object.keys(npcbAll()).filter(id => PROPS_BY[id].kind === 'shop');
   for (const n of Object.values(S.npcs || {})) { if (n.transient || n.dead || !n.role || n.home == null) continue; if (n.mood == null) npcMoodInit(n);
-    if (n.role === 'courier') { n._sal = NPC_VIDA.mensageiro; n.gold = (n.gold || 0) + NPC_VIDA.mensageiro; moodAdd(n, 1); }   /* economia (29/11): era 6 (não pagava comida e aluguel); valor no config */
+    if (n.role === 'courier') { n._sal = NPC_VIDA.mensageiro; n.gold = (n.gold || 0) + coroaPay(NPC_VIDA.mensageiro); moodAdd(n, 1); }   /* economia (29/11): era 6 (não pagava comida e aluguel); valor no config */
     n.skipDay = n.mood < 25 && Math.random() < 0.35 ? today : -1;
     const want = n.mood > 75 ? 0.8 : n.mood < 30 ? 0.2 : 0.5; if ((n.gold || 0) > 40 && shops.length && Math.random() < want) { const id = shops[Math.floor(Math.random() * shops.length)], B = npcbAll()[id], GS = (SHOP_GOODS[PROPS_BY[id].shopType] || []).filter(g => (B.store[g] || 0) >= 1);
       if (GS.length && !B.closed) { const g = GS[Math.floor(Math.random() * GS.length)], v = Math.round(GOODS[g].p * NPCB_SHOP_K); if (n.gold >= v) { n.gold -= v; B.store[g]--; B.cofre += v; B.today.rev += v; B.today.sold++; B.today.res = (B.today.res || 0) + v; moodAdd(n, 2); } } } }
@@ -3493,7 +3502,7 @@ function npcBiz(n) { if (!n || !S.estate) return null; const bi = n.bi != null ?
 const SELL_K = 0.85;
 function recipeGain(rk) { const W = Object.values(WORKS).find(w => w.recipes && w.recipes[rk]); if (!W) return 0; const rec = W.recipes[rk]; let c = 0; for (const g in rec) c += GOODS[g].p * 1.2 * rec[g]; return (rk === 'serve' ? 5 : GOODS[rk].p * SELL_K) - c; }
 const canPay = (p, amt) => Math.floor((bankLoad().acc[estOwner(p)] || { g: 0 }).g) + Math.floor(p.gold || 0) >= amt;
-const payCity = (p, amt) => !!debit(estOwner(p), p, amt);
+const payCity = (p, amt) => { const ok = !!debit(estOwner(p), p, amt); if (ok) coroaIn(amt); return ok; };   /* multas, fianças e taxas pagas à cidade entram no tesouro */
 // preço de compra de um imóvel: negócio de NPC custa 50% a mais (o NPC continua trabalhando); Honrado paga 10% menos
 const buyPrice = (P, p) => Math.round(P.buy * (P.npc ? 1.5 : 1) * (p && repOf(p) >= 75 ? 0.9 : 1));
 // quanto já foi gasto em melhorias neste negócio (soma dos níveis comprados)
@@ -3516,7 +3525,7 @@ function estateMsg(p, m) {
   switch (m.a) {
     case 'open': p.estOpen = true; estateSend(p); return;
     case 'payrent': { const r = E.r[m.pid]; if (!r || r.owner !== estOwner(p) || !P) return; const due = (r.mode === 'own' ? 1 : P.rent) * RENT_DAYS; let paid = 0; while (estDay() - r.paid >= RENT_DAYS) { if (!debit(r.owner, p, due, r.biz)) break; r.paid += RENT_DAYS; paid++; }
-      if (paid) { r.warned = 0; sendStat(p); tell(p, 'Pago: ' + (due * paid) + ' de ouro de ' + (r.mode === 'own' ? 'imposto' : 'aluguel') + ' de ' + P.name + '.'); estateSave(); } else tell(p, estDay() - r.paid >= RENT_DAYS ? 'Faltam ' + due + ' de ouro no banco ou na bolsa.' : 'Está tudo em dia.'); estateSend(p); return; }
+      if (paid) { coroaIn(due * paid); r.warned = 0; sendStat(p); tell(p, 'Pago: ' + (due * paid) + ' de ouro de ' + (r.mode === 'own' ? 'imposto' : 'aluguel') + ' de ' + P.name + '.'); estateSave(); } else tell(p, estDay() - r.paid >= RENT_DAYS ? 'Faltam ' + due + ' de ouro no banco ou na bolsa.' : 'Está tudo em dia.'); estateSend(p); return; }
     case 'close': p.estOpen = false; return;
     case 'rent': case 'buy': {
       if (!P) return; if (P.apt === '201') { tell(p, 'O Apto 201 é do Mestre Tetsuo, o sensei: ele mora lá e não vende nem aluga.'); return; }   /* apartamento do mestre do dojô */ const mine = E.r[P.id] && E.r[P.id].owner === estOwner(p);
@@ -3843,7 +3852,7 @@ function estateTick(now) {
       if (r.mode !== 'own' && day - r.paid > ESTATE_ABANDON_DAYS) estateEnd(pid, ''); continue; }
 
     let paid = 0; const sum = { bank: 0, cofre: 0, gold: 0 }; while (day - r.paid >= RENT_DAYS) { const d = debit(r.owner, q, due, r.biz); if (!d) break; for (const k in sum) sum[k] += d[k]; r.paid += RENT_DAYS; paid++; if (P.apt && r.mode !== 'own') aptPayOwner(due, r.ownerName + ' pagou o aluguel do ' + P.name.split(' ·')[0] + ' (' + due + ').'); }
-    if (paid) { featAdd(q, 'rent', paid); sendStat(q); tell(q, (r.mode === 'own' ? 'Imposto' : 'Aluguel') + ' semanal de ' + P.name + ': -' + (due * paid) + ' de ouro' + (paid > 1 ? ' (' + paid + ' semanas)' : '') + ' — ' + debitTxt(sum) + '.'); estateSave(); if (q.estOpen) estateSend(q); }
+    if (paid) { if (!(P.apt && r.mode !== 'own')) coroaIn(due * paid);   /* aluguel e imposto semanais dos jogadores (o dos apartamentos vai para o dono do dojô) */ featAdd(q, 'rent', paid); sendStat(q); tell(q, (r.mode === 'own' ? 'Imposto' : 'Aluguel') + ' semanal de ' + P.name + ': -' + (due * paid) + ' de ouro' + (paid > 1 ? ' (' + paid + ' semanas)' : '') + ' — ' + debitTxt(sum) + '.'); estateSave(); if (q.estOpen) estateSend(q); }
     const still = Math.floor((day - r.paid) / RENT_DAYS);
     if (still >= 2 && r.mode !== 'own') estateEnd(pid, 'Sem ouro para o aluguel, você perdeu ' + P.name + '. A caução cobriu a dívida' + (r.biz ? ' e o cofre veio para a sua bolsa.' : ' e o baú voltou para a sua mochila.'));
     else if (still >= 1 && !r.warned && r.mode !== 'own') { r.warned = day; tell(q, 'Aluguel atrasado em ' + P.name + ': deixe ' + due + ' de ouro no banco (ou na bolsa) antes da próxima semana ou perde o imóvel.'); }

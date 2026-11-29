@@ -997,7 +997,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     const p = iso(e.rx, e.ry), sx = p.sx + ox, sy = p.sy + oy - (e.z || 0) * FLOOR_PX;
     if (sx < -100 || sx > vw + 100 || sy < -40 || sy > vh + 200 + (e.fl ? e.fl * 90 : 0)) return;   /* andar alto: a altura do andar só entra depois */
     const efl = e.fl || 0, ebi = (e.z || 0) < 0.5 ? (e === G.me && G.climbing ? G.climbing.bi : efl !== 0 ? (e.fb ?? bldAt(e.rx, e.ry)) : bldAt(e.rx, e.ry)) : -1;   // subindo a escada (até a externa, do lado de fora): altura do prédio da escada
-    if (efl !== 0 && !(ebi === inB0 && efl === myFl) && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'machiya' && WORLD.bld[Math.round(e.ry) * MAP_W + Math.round(e.rx)] !== ebi)) return;       // quem está em outro andar não aparece (quem está numa varanda aparece, na altura do andar)
+    if (efl !== 0 && !(ebi === inB0 && efl === myFl) && !(ebi === inB0 && efl > 0 && efl < myFl && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'velvet')   /* Veludo: andares de baixo aparecem pelo vão */ && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'machiya' && WORLD.bld[Math.round(e.ry) * MAP_W + Math.round(e.rx)] !== ebi)) return;       // quem está em outro andar não aparece (quem está numa varanda aparece, na altura do andar)
     const stH = typeof stageLift === 'function' ? stageLift(e.rx, e.ry) : 0;
     const it = { d: e.exec && e.exec.T ? STAGE.x + STAGE.y - 0.4 : stH ? Math.max(e.rx + e.ry, STAGE.x + STAGE.y + 0.6) : e.rx + e.ry + ((e.sit || (e.custP && e.custP.sit)) ? 0.15 : 0), k: kind, e, sx, sy: sy - stH - (ebi >= 0 ? flRaise(BUILDINGS[ebi], efl) + (e.lift ? e.lift * flRaise(BUILDINGS[ebi], 1) : 0) : 0), tx: e.rx, ty: e.ry };
     if ((e.z || 0) < 0.5 && inB0 >= 0 && ebi === inB0 && efl === myFl) { it.inside = true; e._inC = now; }
@@ -1210,10 +1210,13 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (inside.b.deco === 'thermae' && typeof drawThermaeFx === 'function') try { drawThermaeFx(ctx, inside.b, now); } catch (e) { }   /* água correndo, espuma e vapor das Termas */
     if (typeof drawVlTrays === 'function') try { drawVlTrays(ctx, inside.b, now); } catch (e) { }   /* bandeja em cima da mesa da Casa de Veludo */
     if (typeof drawOfuroFx === 'function') try { drawOfuroFx(ctx, (x, y, z) => { const q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy - (z || 0) * FLOOR_PX]; }, now); } catch (e) { }   /* bolhas e vapor do ofurô, por cima da água */
-    if (inside.b.deco === 'velvet' && myFl > 0) try {   /* Casa de Veludo: quem está no térreo aparece pelo vão dos andares de cima, recortado pela borda do buraco (29/11) */
+    if (inside.b.deco === 'velvet' && myFl > 0) try {   /* Casa de Veludo: quem está nos andares de baixo aparece pelo vão, recortado pela borda de cada buraco no caminho (29/11). Do 1º andar vê-se o térreo sob o vão; do 2º, o 1º andar (a projeção não alcança o térreo) */
       const vb = inside.b, V = interiorLayout(vb, myFl).F.find(f => f.t === 'vvoid');
-      if (V) { const x0 = vb.x + V.i - 0.4, y0 = vb.y + V.j - 0.4, x1 = vb.x + V.i + V.w - 0.6, y1 = vb.y + V.j + V.h - 0.6, up = flRaise(vb, myFl), low = items.filter(it => !it.inside && it.e && (it.k === 2 || it.k === 3) && !(it.e.fl || 0) && (it.e.z || 0) < 0.5 && it.tx > x0 && it.tx < x1 && it.ty > y0 && it.ty < y1);
-        if (low.length) { ctx.save(); ctx.beginPath(); [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], k) => { const q = iso(x, y), X = q.sx + G.view.ox, Y = q.sy + G.view.oy - up; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.clip(); try { ctx.filter = 'brightness(0.82)'; } catch (e) { } for (const it of low) drawItem(it); ctx.restore(); } }
+      if (V) { const x0 = vb.x + V.i - 0.4, y0 = vb.y + V.j - 0.4, x1 = vb.x + V.i + V.w - 0.6, y1 = vb.y + V.j + V.h - 0.6, rail = flRaise(vb, 1) * 0.36;
+        const quad = up => { ctx.beginPath(); [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(([x, y], k) => { const q = iso(x, y), X = q.sx + G.view.ox, Y = q.sy + G.view.oy - up; k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.clip(); };
+        for (let f = 0; f < myFl; f++) { const low = items.filter(it => !it.inside && it.e && (it.k === 2 || it.k === 3) && (it.e.fl || 0) === f && (it.e.z || 0) < 0.5 && (f ? it.e.fb === inB0 : it.tx > x0 && it.tx < x1 && it.ty > y0 && it.ty < y1)); if (!low.length) continue;
+          ctx.save(); for (let L = f + 1; L <= myFl; L++) quad(flRaise(vb, L)); quad(flRaise(vb, myFl) + rail);   /* a faixa do guarda-corpo da frente esconde os pés de quem está logo atrás dele */
+          try { ctx.filter = 'brightness(0.82)'; } catch (e) { } for (const it of low) drawItem(it); ctx.restore(); } }
     } catch (e) { }
     for (const it of items) if (it.inside) drawItem(it);
     if (typeof drawRailOver === 'function') try { drawRailOver(ctx, (x, y, z) => { const q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy - (z || 0) * FLOOR_PX]; }, now); } catch (e) { }   /* guarda-corpo das varandas por cima de quem está atrás dele */
