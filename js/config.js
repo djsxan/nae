@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.200.0';
-const VERSION_NAME = 'Nae · Combate Equilibrado';
+const VERSION = 'v1.201.0';
+const VERSION_NAME = 'Nae · Ouro que Circula';
 
 const PLAYER_SPEED = 2.7;          // tiles por segundo (1 tile ≈ 2 m)
 // configurações do jogador (menu de pausa)
@@ -323,10 +323,11 @@ const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, arche
 // golpes: W preparação, R impacto, C recuperação (ms); alcance (tiles); arco (meio-ângulo, rad); dano; parte do corpo; fôlego
 const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 3.0), PVP_FLAME_K = +(globalThis.__PF || 1.4), PVP_MELEE_K = +(globalThis.__PM || 1.1);   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
 const COLETA = { ms: 2500, rende: { axe: 0.39, sickle: 0.39, pickaxe: 0.22 }, cst: 15, fome: 0.3, usos: 60 };   /* economia (29/11): coleta = espera entre golpes, chance de render, fôlego e fome por golpe, usos até a ferramenta quebrar (meta: 1,3 a 1,5 vez o turno) */
-const NPC_VIDA = { salFixo: 8, comida: 4, aluguel: 3 };   /* economia (29/11): por dia, salário dos estabelecimentos fixos (paga a Coroa), comida (Padaria/Café) e aluguel (para o Banco) */
+const NPC_VIDA = { salFixo: 8, comida: 4, aluguel: 3, mensageiro: +(globalThis.__MSG || 15) };   /* economia (29/11): por dia, salário dos estabelecimentos fixos (paga a Coroa), comida (Padaria/Café) e aluguel (para o Banco) */
 const DOJO_AULA = 8;   /* economia (29/11): ouro das aulas do dojô por hora aberta */
 /* economia (29/11): ritmo dos negócios de jogador (produção, vendas, fregueses, aulas), calculado do retrato para cada um se pagar em ~7 dias do jogo */
 const BIZ_RITMO = { mine: 0.17, farm: 0.45, wheat: 0.46, tavern: 0.64, saw: 0.7, forge: 1.19, alch: 1.26, carp: 1.53, witch: 1.83, arcane: 3.3, apoth: 3.2, cafe: 5.7, scroll: 5.8, hotel: 4.5, bakery: 3.7, general: 8.4, boutique: 9.4, tailor: 15.7, arms: 0.15, mill: 1.66, dojo: 1 };
+const BIZ_ESTOQUE = { general: 3, boutique: 3, tailor: 3 };   /* economia (29/11): prateleiras maiores (x o limite de 120) nas lojas de mercadoria barata, para se pagarem em ~12 dias */
 const STRIKES = {   /* combate (29/11): fôlego dos golpes 6 x (quem só ataca cansa) */
   over:   { n: 'de cima',   W: 480, R: 150, C: 450, reach: 1.6,  arc: 0.45, mult: 1.4,  zone: 'head',  st: 70, bz: 'top' },   // lento e forte; fácil de prever
   under:  { n: 'de baixo',  W: 320, R: 140, C: 360, reach: 1.5,  arc: 0.55, mult: 0.75, zone: 'legs',  st: 40, bz: 'low', trip: 0.25 },   // rápido, pouco dano, pode derrubar

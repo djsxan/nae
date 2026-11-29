@@ -39,6 +39,7 @@ J.run(`(function () {
   const porOf = {}; for (const n of R) { const k = n.kind || '?'; (porOf[k] = porOf[k] || []).push(((n.gold || 0) - g0[n.id]) / DD); }
   P('== moradores: ' + R.length + ' · variação da carteira por dia: mediana ' + r1(dg[dg.length >> 1] || 0) + ' · 10% mais pobres ' + r1(dg[Math.floor(dg.length * 0.1)] || 0) + ' · 10% mais ricos ' + r1(dg[Math.floor(dg.length * 0.9)] || 0));
   P('  por ofício (média de ouro ganho por dia, já descontado o que gastam): ' + Object.entries(porOf).filter(([, a]) => a.length >= 2).map(([k, a]) => k + ' ' + r1(a.reduce((s, x) => s + x, 0) / a.length) + ' (' + a.length + ')').sort().join(' · '));
+  { const zer = {}; for (const n of R) { const k = n.kind || '?'; zer[k] = zer[k] || [0, 0, 1e9]; zer[k][1]++; if ((n.gold || 0) <= 0) zer[k][0]++; zer[k][2] = Math.min(zer[k][2], Math.round(n.gold || 0)); } P('  carteira no fim por ofício (zerados/total, menor carteira): ' + Object.entries(zer).sort().map(([k, z]) => k + ' ' + z[0] + '/' + z[1] + ' min ' + z[2]).join(' · ')); }
   P('== mortos durante a simulação: ' + Object.values(S.npcs).filter(n => n.dead).length + ' · NPCs no começo ' + n0ids + ', no fim ' + Object.keys(S.npcs).length + ' (inclui visitantes de passagem)');
   if (Object.keys(erros).length) P('== erros no tique: ' + JSON.stringify(erros));
   console.log(out.join(String.fromCharCode(10)));

@@ -3048,7 +3048,7 @@ function npcbDayEnd() {
     if (!B.closed) { const wage = SALARY[P.kind] || 6, up = Math.max(2, Math.round((P.rent || 10) * 0.25)); B.cofre -= wage + up; td.cost += wage + up; td.wage = wage; td.up = up;
       { const gs = Object.keys(B.store).filter(g => B.store[g] >= 3); if (gs.length && Math.random() < THEFT[0]) { const g = gs[Math.floor(Math.random() * gs.length)], lost = Math.max(1, Math.floor(B.store[g] * 0.2)); B.store[g] -= lost; npcbLog(B, 'Ladrões levaram ' + lost + ' ' + GOODS[g].n + ' durante a noite.'); } }
       if (B.debt > 0 && B.cofre > NPCB_START) { const pay = Math.min(B.debt, Math.floor(B.cofre - NPCB_START)); B.cofre -= pay; B.debt -= pay; td.cost += pay; npcbLog(B, 'Pagou ' + pay + ' do empréstimo.'); } }
-    for (const w of Object.values(S.npcs || {})) if (!w.transient && !w.dead && w.bi === P.bi && w.home !== P.bi) { if (!B.closed) { w.gold = (w.gold || 0) + (td.wage || SALARY[P.kind] || 6); moodAdd(w, 2); } else moodAdd(w, -8); }   /* quem trabalha aqui recebe o salário (fechado: sem salário) */
+    for (const w of Object.values(S.npcs || {})) if (!w.transient && !w.dead && w.bi === P.bi && w.home !== P.bi) { w._sal = B.closed ? NPC_VIDA.salFixo : (td.wage || SALARY[P.kind] || 6); if (!B.closed) { w.gold = (w.gold || 0) + (td.wage || SALARY[P.kind] || 6); moodAdd(w, 2); } else moodAdd(w, -8); }   /* quem trabalha aqui recebe o salário (fechado: sem salário) */
     B.short = (B.shortH || 0) >= 3 ? (B.short || 0) + 1 : 0; B.shortH = 0;
     if (B.hist.length >= 14) B.hist.splice(0, B.hist.length - 13); B.hist.push({ d: estDay() - 1, rev: Math.round(td.rev), cost: Math.round(td.cost), sold: td.sold, buy: Math.round(td.buy), wage: td.wage, up: td.up, sup: td.sup, pl: Math.round(td.pl), mk: td.mk, cofre: Math.round(B.cofre) }); if (B.hist.length > 60) B.hist.shift();
     if (B.closed) { if (--B.closed <= 0) { B.closed = 0; B.loss = 0; B.cofre += NPCB_LOAN; B.debt += NPCB_LOAN; npcbLog(B, 'Reabriu com um empréstimo de ' + NPCB_LOAN + ' do banco.'); sys('🔓 ' + P.name + ' reabriu as portas com um empréstimo do banco.'); } }
@@ -3085,14 +3085,14 @@ function npcMoodHour() {   /* uma vez por hora do jogo */
 function npcVida() {   /* economia (29/11): o dinheiro dos moradores circula — salário, comida e aluguel, uma vez por dia */
   const N = npcbAll(), bank = Object.keys(N).find(id => PROPS_BY[id].kind === 'bank'), F = S.npcFlux = { ganho: 0, gasto: 0 };
   for (const n of Object.values(S.npcs || {})) { if (n.transient || n.dead || /^(guard|captain)/.test(n.kind || '') || n.bizWorker || n.collector || n.court || /^vl_|^h_|^praz|^cand/.test(n.id)) continue; if (n.mood == null) npcMoodInit(n);
-    const fixo = n.bi == null && !n.role && n.home == null;   /* estabelecimentos fixos (padre, carcereiro, banqueiros, agenciador, Vila dos Viajantes): a Coroa paga */
-    if (fixo) { n.gold = (n.gold || 0) + NPC_VIDA.salFixo; F.ganho += NPC_VIDA.salFixo; }
+    const falta = NPC_VIDA.salFixo - (n._sal || 0); n._sal = 0;   /* a Coroa completa até o salário mínimo quem não recebeu de um negócio no dia (postos fixos, donos que moram na própria loja, mestres de guilda, inventor, fornecedor) ou recebeu menos que a comida e o aluguel (atendentes de loja a 6); negócio fechado não é completado */
+    if (falta > 0) { n.gold = (n.gold || 0) + falta; F.ganho += falta; }
     if (!npcSpend(n, 'bakery', NPC_VIDA.comida) && !npcSpend(n, 'cafe', NPC_VIDA.comida)) moodAdd(n, -4); else F.gasto += NPC_VIDA.comida;
     if (n.home != null) { const v = Math.min(NPC_VIDA.aluguel, Math.floor(n.gold || 0)); if (v > 0) { n.gold -= v; F.gasto += v; if (bank && N[bank]) { N[bank].cofre += v; N[bank].today.rev += v; } } if (v < NPC_VIDA.aluguel) moodAdd(n, -3); } } }
 function npcDayEnd() {   /* fim do dia: decisão de faltar amanhã, compras nas lojas, salário dos mensageiros */
   const today = estDay() + 0, shops = Object.keys(npcbAll()).filter(id => PROPS_BY[id].kind === 'shop');
   for (const n of Object.values(S.npcs || {})) { if (n.transient || n.dead || !n.role || n.home == null) continue; if (n.mood == null) npcMoodInit(n);
-    if (n.role === 'courier') { n.gold = (n.gold || 0) + 9; moodAdd(n, 1); }   /* economia (29/11): era 6 (não pagava comida e aluguel) */
+    if (n.role === 'courier') { n._sal = NPC_VIDA.mensageiro; n.gold = (n.gold || 0) + NPC_VIDA.mensageiro; moodAdd(n, 1); }   /* economia (29/11): era 6 (não pagava comida e aluguel); valor no config */
     n.skipDay = n.mood < 25 && Math.random() < 0.35 ? today : -1;
     const want = n.mood > 75 ? 0.8 : n.mood < 30 ? 0.2 : 0.5; if ((n.gold || 0) > 40 && shops.length && Math.random() < want) { const id = shops[Math.floor(Math.random() * shops.length)], B = npcbAll()[id], GS = (SHOP_GOODS[PROPS_BY[id].shopType] || []).filter(g => (B.store[g] || 0) >= 1);
       if (GS.length && !B.closed) { const g = GS[Math.floor(Math.random() * GS.length)], v = Math.round(GOODS[g].p * NPCB_SHOP_K); if (n.gold >= v) { n.gold -= v; B.store[g]--; B.cofre += v; B.today.rev += v; B.today.sold++; B.today.res = (B.today.res || 0) + v; moodAdd(n, 2); } } } }
@@ -3336,7 +3336,7 @@ const estTen = () => { const E = estateLoad(); return { gone: E.gone || {}, evic
 function recsOf(p) { const E = estateLoad(), k = estOwner(p); return Object.keys(E.r).filter(pid => E.r[pid].owner === k); }
 function rentalOf(p) { return recsOf(p).find(pid => PROPS_BY[pid].kind === 'house' && !tenantsOf(PROPS_BY[pid]).length) || null; }
 function bizOf(p) { return recsOf(p).filter(pid => PROPS_BY[pid].kind !== 'house' || tenantsOf(PROPS_BY[pid]).length); }
-function bizSummary(r, P) { if (!r.biz) return null; const B = r.biz, st = P.kind === 'shop' ? B.stock : B.store, n = Object.values(st).reduce((a, b) => a + b, 0); return { closed: !!B.closed, n: Math.floor(n), cap: P.kind === 'shop' ? shopCap(B) : WS_CAP, rev: Math.round(B.today.rev), week: B.hist.reduce((a, d) => a + d.rev + (d.xfer || 0) - d.cost, 0) + Math.round(B.today.rev + (B.today.xfer || 0) - B.today.cost), orders: (B.orders || []).reduce((a, o) => a + (o.raw ? 0 : o.q), 0) }; }
+function bizSummary(r, P) { if (!r.biz) return null; const B = r.biz, st = P.kind === 'shop' ? B.stock : B.store, n = Object.values(st).reduce((a, b) => a + b, 0); return { closed: !!B.closed, n: Math.floor(n), cap: P.kind === 'shop' ? shopCap(B, P) : WS_CAP, rev: Math.round(B.today.rev), week: B.hist.reduce((a, d) => a + d.rev + (d.xfer || 0) - d.cost, 0) + Math.round(B.today.rev + (B.today.xfer || 0) - B.today.cost), orders: (B.orders || []).reduce((a, o) => a + (o.raw ? 0 : o.q), 0) }; }
 function recInfo(pid) { const r = S.estate.r[pid], P = PROPS_BY[pid]; return { pid, sum: bizSummary(r, P), ten: tenantsOf(P), ev: ((S.estate.evict || {})[pid] || {}).day || 0, mode: r.mode || 'rent', paid: r.paid, day: estDay(), next: (r.paid + RENT_DAYS) * ESTATE_DAY_MS - gameNow()   /* o relógio do reino (não o do computador) */, due: (r.mode === 'own' ? 1 : P.rent) * RENT_DAYS, box: r.box || 0, evict: r.evict || 0, auth: r.auth, dep: r.dep, chest: P.kind === 'house' ? r.chest : undefined, cofre: r.biz ? Math.floor(r.biz.cofre) : undefined, sellv: r.biz ? bizSellValue(r, P) : undefined, upv: r.biz ? upInvest(r.biz) : undefined }; }
 function estateMine(p) { const h = rentalOf(p); return h ? recInfo(h) : null; }
 function estateSend(p) { Net.toOne(p.id, { t: 'estate', rs: Object.fromEntries(Object.entries(estateLoad().resale || {}).map(([k, v]) => [k, v.extra || 0])), st: estatePublic(), L: S.estateL || {}, ten: estTen(), mine: estateMine(p), biz: bizOf(p).map(recInfo), cour: courierJobs(estOwner(p)), bank: Math.floor(bankAcc(p).g) }); }
@@ -3587,7 +3587,7 @@ function estateMsg(p, m) {
   }
 }
 // ---------- gestão de um negócio (menu) ----------
-const shopCap = B => SHOP_CAP + 80 * (B.up.shelf || 0) + 40 * (B.staff || []).filter(q => q.ro === 'stock').length, safeCap = B => SAFE_CAP * (1 + (B.up.safe || 0)), stockSum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const shopCap = (B, P) => Math.round(SHOP_CAP * ((P && BIZ_ESTOQUE[P.shopType]) || 1)) + 80 * (B.up.shelf || 0) + 40 * (B.staff || []).filter(q => q.ro === 'stock').length, safeCap = B => SAFE_CAP * (1 + (B.up.safe || 0)), stockSum = o => Object.values(o).reduce((a, b) => a + b, 0);
 function atBiz(p, P) { if (WORLD.bld[tileAt(p.x, p.y)] === P.bi) return true; const st = S.npcs && Object.values(S.npcs).find(n => n.bi === P.bi && n.role); return !!st && dist(p.x, p.y, st.x, st.y) < 4; }
 function bizSend(p) { const pid = p.bizOpen, r = pid && S.estate && S.estate.r[pid]; if (!r || r.owner !== estOwner(p) || !r.biz) { Net.toOne(p.id, { t: 'biz', pid, none: 1 }); return; } Net.toOne(p.id, { t: 'biz', pid, b: { ...r.biz, cofre: Math.floor(r.biz.cofre) }, staffTr: STAFF_TR, mode: r.mode || 'rent', at: atBiz(p, PROPS_BY[pid]), info: recInfo(pid), cour: courierJobs(r.owner) }); }
 function bizMsg(p, m) {
@@ -3599,7 +3599,7 @@ function bizMsg(p, m) {
   switch (m.a) {
     case 'order': {   // comprar mercadoria do fornecedor (chega numa carroça em 1 hora do jogo)
       const g = String(m.g), q = clamp(m.q | 0, 1, 100); if (P.kind !== 'shop' || !(SHOP_GOODS[P.shopType] || []).includes(g)) return;
-      const room = shopCap(B) - stockSum(B.stock) - B.orders.reduce((a, o) => a + (o.raw ? 0 : o.q), 0), n = Math.min(q, room); if (n <= 0) { tell(p, 'Não cabe mais nada nas prateleiras.'); return; }
+      const room = shopCap(B, P) - stockSum(B.stock) - B.orders.reduce((a, o) => a + (o.raw ? 0 : o.q), 0), n = Math.min(q, room); if (n <= 0) { tell(p, 'Não cabe mais nada nas prateleiras.'); return; }
       const cost = Math.ceil(GOODS[g].p * n); if (!debit(r.owner, p, cost)) { tell(p, 'Você precisa de ' + cost + ' de ouro (banco + bolsa).'); return; }
       B.orders.push({ g, q: n, at: Date.now() + BIZ_HOUR_MS }); B.today.cost += cost; bizLog(B, 'Encomenda: ' + n + ' ' + GOODS[g].n + ' (' + cost + ' ouro). A carroça chega em 1 hora.'); sendStat(p); break;
     }
@@ -3608,7 +3608,7 @@ function bizMsg(p, m) {
       const k = String(m.k), IG = ITEM_GOOD[k]; if (!IG || !(p.inv[k] > 0)) return; const [g, per] = IG; let n = clamp(m.n | 0, 1, p.inv[k]), put = 0;
       if (P.kind === 'shop') {
         if (g === 'wood' && P.shopType === 'arcane') { B.raw = B.raw || {}; n = Math.min(n, Math.floor((BENCH_CAP - (B.raw.wood || 0)) / per)); if (n <= 0) { tell(p, 'A bancada está cheia de madeira.'); return; } B.raw.wood = (B.raw.wood || 0) + n * per; put = n; bizLog(B, p.name + ' deixou ' + (n * per) + ' de madeira na bancada.'); }
-        else if ((SHOP_GOODS[P.shopType] || []).includes(g)) { n = Math.min(n, Math.floor((shopCap(B) - stockSum(B.stock)) / per)); if (n <= 0) { tell(p, 'Não cabe mais nada nas prateleiras.'); return; } B.stock[g] = (B.stock[g] || 0) + n * per; put = n; bizLog(B, p.name + ' pôs ' + (n * per) + ' ' + GOODS[g].n + ' nas prateleiras.'); }
+        else if ((SHOP_GOODS[P.shopType] || []).includes(g)) { n = Math.min(n, Math.floor((shopCap(B, P) - stockSum(B.stock)) / per)); if (n <= 0) { tell(p, 'Não cabe mais nada nas prateleiras.'); return; } B.stock[g] = (B.stock[g] || 0) + n * per; put = n; bizLog(B, p.name + ' pôs ' + (n * per) + ' ' + GOODS[g].n + ' nas prateleiras.'); }
       } else if (P.kind === 'workshop') {
         const W = WORKS[P.wk] || {}, ok = (W.make && g in W.make) || (W.recipes && Object.values(W.recipes).some(r => g in r)) || (W.recipes && g in W.recipes);
         if (ok) { n = Math.min(n, Math.floor((WS_CAP - stockSum(B.store)) / per)); if (n <= 0) { tell(p, 'O depósito está cheio.'); return; } B.store[g] = (B.store[g] || 0) + n * per; put = n; bizLog(B, p.name + ' guardou ' + (n * per) + ' ' + GOODS[g].n + ' no depósito.'); }
@@ -3690,7 +3690,7 @@ const GOOD_TAKE = { wood: 'log', ore: 'ore', crystal: 'gem', herb: 'herb', flax:
 function bizNeeds(owner) {   // o que cada negócio do dono precisa receber
   const E = S.estate, out = [];
   for (const pid in E.r) { const r = E.r[pid]; if (r.owner !== owner || !r.biz) continue; const P = PROPS_BY[pid], B = r.biz;
-    if (P.kind === 'shop') { const room = shopCap(B) - stockSum(B.stock); for (const g of SHOP_GOODS[P.shopType] || []) if (room > 0) out.push({ pid, g, room });
+    if (P.kind === 'shop') { const room = shopCap(B, P) - stockSum(B.stock); for (const g of SHOP_GOODS[P.shopType] || []) if (room > 0) out.push({ pid, g, room });
       if (P.shopType === 'arcane') { const rr = BENCH_CAP - Math.floor((B.raw || {}).wood || 0); if (rr >= 4) out.push({ pid, g: 'wood', room: rr, raw: 1 }); } }   // madeira para a bancada de entalhe
     else { const W = WORKS[P.wk]; if (W && W.recipes) { const want = new Set(); for (const r0 in W.recipes) for (const g in W.recipes[r0]) want.add(g);   // ingredientes de todas as receitas (a padaria também recebe frutas)
       for (const g of want) { const room = WS_CAP - stockSum(B.store), mine = Math.floor(B.store[g] || 0); if (room > 0 && mine < WS_CAP / 3) out.push({ pid, g, room: Math.min(room, WS_CAP / 3 - mine, 40) }); } } } }
@@ -3778,15 +3778,15 @@ function bizHour(now) {
       if (!B.closed) { const H = hotelData(), d0 = estDay(), occ = Object.values(H.rooms || {}).filter(x => x && ((x.who && x.until > d0) || (x.npc && S.npcs && S.npcs[x.npc]))).length; if (occ) { const v = Math.round(occ * bizRitmo(P)); B.cofre += v; B.today.rev += v; } }
     }
     else if (P.kind === 'shop') {
-      if (B.rsOn) { const GS = SHOP_GOODS[P.shopType] || [], ord = g => B.orders.filter(o => o.g === g).reduce((a, o) => a + o.q, 0), share = Math.floor(shopCap(B) / Math.max(1, GS.length)); for (const g of GS) { const have = (B.stock[g] || 0) + ord(g); if (have >= share) continue;
-          const room = shopCap(B) - stockSum(B.stock) - B.orders.reduce((a, o) => a + (o.raw ? 0 : o.q), 0), q = Math.min(share - have, room); if (q < 3) continue; const cost = Math.ceil(GOODS[g].p * q);
+      if (B.rsOn) { const GS = SHOP_GOODS[P.shopType] || [], ord = g => B.orders.filter(o => o.g === g).reduce((a, o) => a + o.q, 0), share = Math.floor(shopCap(B, P) / Math.max(1, GS.length)); for (const g of GS) { const have = (B.stock[g] || 0) + ord(g); if (have >= share) continue;
+          const room = shopCap(B, P) - stockSum(B.stock) - B.orders.reduce((a, o) => a + (o.raw ? 0 : o.q), 0), q = Math.min(share - have, room); if (q < 3) continue; const cost = Math.ceil(GOODS[g].p * q);
           if (debit(r.owner, null, cost, B)) { B.orders.push({ g, q, at: Date.now() + BIZ_HOUR_MS / 2 });   /* a encomenda sai do fornecedor em meia hora do jogo */ B.today.cost += cost; bizLog(B, 'Reposição automática: ' + q + ' ' + GOODS[g].n + ' (' + cost + ' ouro do banco).'); } else { bizLog(B, 'Reposição automática: sem ouro no banco para ' + GOODS[g].n + '.'); break; } } }
       if (P.shopType === 'arcane' && B.rsOn && !ownMaker(r.owner, 'wood')) {   // bancada de entalhe: com a reposição ligada (e sem serraria própria), compra madeira quando passa da metade
         B.raw = B.raw || {}; const pend = B.orders.filter(o => o.raw).reduce((a, o) => a + o.q, 0), have = Math.floor(B.raw.wood || 0) + pend;
         if (have < BENCH_CAP / 2) { const q = BENCH_CAP - have, cost = Math.ceil(GOODS.wood.p * q); if (debit(r.owner, null, cost, B)) { B.orders.push({ g: 'wood', q, raw: 1, at: Date.now() + BIZ_HOUR_MS }); B.today.cost += cost; bizLog(B, 'Reposição automática: ' + q + ' Madeira para a bancada (' + cost + ' ouro do banco).'); } else bizLog(B, 'Reposição automática: sem ouro no banco para a madeira da bancada.'); }
       }
       if (P.shopType === 'arcane' && !B.closed && B.raw && B.raw.wood >= 2) { B.frac2 = (B.frac2 || 0) + (workerAt(P.bi) ? 1.5 : 1); let nb = Math.floor(B.frac2); B.frac2 -= nb; let made = 0;
-        while (nb-- > 0 && B.raw.wood >= 2 && stockSum(B.stock) < shopCap(B)) { B.raw.wood -= 2; B.stock.woodgoods = (B.stock.woodgoods || 0) + 1; made++; } if (made) bizLog(B, 'O atendente entalhou ' + made + ' varinha' + (made > 1 ? 's' : '') + ' na bancada.'); }
+        while (nb-- > 0 && B.raw.wood >= 2 && stockSum(B.stock) < shopCap(B, P)) { B.raw.wood -= 2; B.stock.woodgoods = (B.stock.woodgoods || 0) + 1; made++; } if (made) bizLog(B, 'O atendente entalhou ' + made + ' varinha' + (made > 1 ? 's' : '') + ' na bancada.'); }
       for (const o of B.orders) if (Date.now() >= o.at - 0.3 * BIZ_HOUR_MS * (B.staff || []).filter(q => q.ro === 'stock').length && !o.queued) { o.queued = 1; (S.supplyQ = S.supplyQ || []).push({ pid, o }); }
       if (!B.closed) {
         B.frac += bizRitmo(P) * 0.4 * (1 + 0.6 * (B.up.vitrine || 0)) * (0.7 + Math.random() * 0.6) * (workerAt(P.bi) ? 1.5 : 1) * ownerWorkMul(r, P) / (ownerWorkMul(r, P) > 1 ? 1.5 : 1) * staffMul(B, ['sell']); let n = Math.floor(B.frac); B.frac -= n;
