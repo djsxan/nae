@@ -322,7 +322,7 @@ const HEAVY = 0.7;   // carga a partir da qual o golpe é "forte" (letal em part
 const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, archer: { wpn: 'adaga', reach: 0.8, dmg: 0.7, spd: 0.82 }, mage: { wpn: 'cajado', reach: 1.15, dmg: 0.6, spd: 1.1 } };
 // golpes: W preparação, R impacto, C recuperação (ms); alcance (tiles); arco (meio-ângulo, rad); dano; parte do corpo; fôlego
 const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 3.0), PVP_FLAME_K = +(globalThis.__PF || 1.4), PVP_MELEE_K = +(globalThis.__PM || 1.1);   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
-const COLETA = { ms: 2500, rende: { axe: 0.39, sickle: 0.44, pickaxe: 0.3 }, cst: 15, fome: 0.3, usos: 60 };   /* economia (29/11): coleta = espera entre golpes, chance de render, fôlego e fome por golpe, usos até a ferramenta quebrar (meta: 1,3 a 1,5 vez o turno) */
+const COLETA = { ms: 2500, rende: { axe: 0.39, sickle: 0.39, pickaxe: 0.22 }, cst: 15, fome: 0.3, usos: 60 };   /* economia (29/11): coleta = espera entre golpes, chance de render, fôlego e fome por golpe, usos até a ferramenta quebrar (meta: 1,3 a 1,5 vez o turno) */
 const NPC_VIDA = { salFixo: 8, comida: 4, aluguel: 3 };   /* economia (29/11): por dia, salário dos estabelecimentos fixos (paga a Coroa), comida (Padaria/Café) e aluguel (para o Banco) */
 const DOJO_AULA = 8;   /* economia (29/11): ouro das aulas do dojô por hora aberta */
 /* economia (29/11): ritmo dos negócios de jogador (produção, vendas, fregueses, aulas), calculado do retrato para cada um se pagar em ~7 dias do jogo */

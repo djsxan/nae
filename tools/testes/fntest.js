@@ -40,7 +40,7 @@ code += `
   ok(!Object.values(S.npcs).some(n => n.collector && ['bakery', 'forge', 'tavern', 'carp', 'alch', 'mill'].includes((PROPS_BY[n.collector] || {}).wk)), '3.1 nenhuma oficina que transforma manda coletor');
   const w0 = BC.store.wheat || 0; step(1500, () => (BC.store.wheat || 0) > w0); ok((BC.store.wheat || 0) > w0, '3.1 o trigo chegou ao depósito da fazenda: ' + (BC.store.wheat || 0));
   /* horta: quem fabrica rende +25% no que chega */
-  const B3m = B3; B3m.staff.push({ ...staffCands()[0], id: 'mkf', ro: 'make' }); const nf = { id: 'tst', name: 'Teste, colhedor', collector: Fa.id, cmode: 'farm', cst: 'back', load: { herb: 8 }, carry: 8, x: bizDoorOut(Fa)[0], y: bizDoorOut(Fa)[1] }; const h0 = B3m.store.herb || 0; collectorTick(nf, now_(), 0.1); ok((B3m.store.herb || 0) - h0 === 10, '3.1 horta com 1 fabricando: 8 ervas viram ' + ((B3m.store.herb || 0) - h0));
+  const B3m = B3; B3m.staff.push({ ...staffCands()[0], id: 'mkf', ro: 'make' }); const nf = { id: 'tst', name: 'Teste, colhedor', collector: Fa.id, cmode: 'farm', cst: 'back', load: { herb: 8 }, carry: 8, x: bizDoorOut(Fa)[0], y: bizDoorOut(Fa)[1] }; const h0 = B3m.store.herb || 0; collectorTick(nf, now_(), 0.1); ok((B3m.store.herb || 0) - h0 === Math.round(10 * bizRitmo(Fa)),   /* 8 x 1,25 = 10, vezes o ritmo da horta de jogador (economia 29/11) */ '3.1 horta com 1 fabricando: 8 ervas viram ' + ((B3m.store.herb || 0) - h0));
   /* vendedor de oficina: excedente a 110% */
   ok(/1\\.1 : SELL_K/.test(String(bizHour)), '3.1 vendedor vende o excedente a 110% (em vez de 85%)');
   } catch (e) { out.push('ERRO ' + e.message + ' ' + (e.stack || '').split(String.fromCharCode(10))[1]); }
