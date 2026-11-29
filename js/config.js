@@ -322,6 +322,11 @@ const HEAVY = 0.7;   // carga a partir da qual o golpe é "forte" (letal em part
 const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, archer: { wpn: 'adaga', reach: 0.8, dmg: 0.7, spd: 0.82 }, mage: { wpn: 'cajado', reach: 1.15, dmg: 0.6, spd: 1.1 } };
 // golpes: W preparação, R impacto, C recuperação (ms); alcance (tiles); arco (meio-ângulo, rad); dano; parte do corpo; fôlego
 const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 3.0), PVP_FLAME_K = +(globalThis.__PF || 1.4), PVP_MELEE_K = +(globalThis.__PM || 1.1);   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
+const COLETA = { ms: 2500, rende: { axe: 0.39, sickle: 0.44, pickaxe: 0.3 }, cst: 15, fome: 0.3, usos: 60 };   /* economia (29/11): coleta = espera entre golpes, chance de render, fôlego e fome por golpe, usos até a ferramenta quebrar (meta: 1,3 a 1,5 vez o turno) */
+const NPC_VIDA = { salFixo: 8, comida: 4, aluguel: 3 };   /* economia (29/11): por dia, salário dos estabelecimentos fixos (paga a Coroa), comida (Padaria/Café) e aluguel (para o Banco) */
+const DOJO_AULA = 8;   /* economia (29/11): ouro das aulas do dojô por hora aberta */
+/* economia (29/11): ritmo dos negócios de jogador (produção, vendas, fregueses, aulas), calculado do retrato para cada um se pagar em ~7 dias do jogo */
+const BIZ_RITMO = { mine: 0.17, farm: 0.45, wheat: 0.46, tavern: 0.64, saw: 0.7, forge: 1.19, alch: 1.26, carp: 1.53, witch: 1.83, arcane: 3.3, apoth: 3.2, cafe: 5.7, scroll: 5.8, hotel: 4.5, bakery: 3.7, general: 8.4, boutique: 9.4, tailor: 15.7, arms: 0.15, mill: 1.66, dojo: 1 };
 const STRIKES = {   /* combate (29/11): fôlego dos golpes 6 x (quem só ataca cansa) */
   over:   { n: 'de cima',   W: 480, R: 150, C: 450, reach: 1.6,  arc: 0.45, mult: 1.4,  zone: 'head',  st: 70, bz: 'top' },   // lento e forte; fácil de prever
   under:  { n: 'de baixo',  W: 320, R: 140, C: 360, reach: 1.5,  arc: 0.55, mult: 0.75, zone: 'legs',  st: 40, bz: 'low', trip: 0.25 },   // rápido, pouco dano, pode derrubar
