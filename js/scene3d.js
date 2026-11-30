@@ -824,7 +824,20 @@ function mNoticeBoard() {
   const paper = ['#efe6cf', '#e8dcb8', '#f4ecd8', '#e0d4b0']; for (let k = 0; k < 5; k++) { const p = mk(new THREE.BoxGeometry(0.2 + (k % 2) * 0.06, 0.22, 0.01).translate(-0.33 + k * 0.165, 1.02 + (k % 3 - 1) * 0.12, 0.06), smat(null, paper[k % 4], { rough: 1 })); p.rotation.z = (k % 2 ? 0.08 : -0.06); o.add(p); }
   return o;
 }
-const NATURE = { gondola: [mGondola, 1.0], olive: [mOlive, 1.7], lighthouse: [mLighthouse, 1.0], board: [mNoticeBoard, 1.0], wheel: [mWaterWheel, 1.0], guilp: [mGuilPlank, 1.0], guil: [mGuillotineG, 1.0], stool: [mStool, 1.0], fcrate: [mFruitCrate, 1.0], oak: [mOak, 2.15], birch: [mBirch, 2.0], willow: [mWillow, 2.05], fern: [mFern, 1.15], roots: [mRoots, 1.0], shrooms: [mShrooms, 0.95], berry: [mBerry, 1.05], herb: [mHerb, 1.0], boulder: [mBoulder, 1.15] };
+/* casa de fazenda dos campos (30/11): paredes caiadas ou de pedra, telhado de telha ou de palha, porta, janelas com postigos, chaminé e alpendre */
+function mFarmhouse(v) { v = v | 0; const g = grp(), wall = v === 1 ? smat('stoneblock', '#a89a82', { bump: 1.4 }) : smat('plaster', v === 2 ? '#e2d4b4' : '#efe8da', { bump: 0.6 }), roof = v === 1 ? smat('thatch', '#b89a5a', { bump: 1.6 }) : smat('shingle', '#b0563a', { bump: 1 }), wood = smat('wood', '#5a3a22', { bump: 1 }), sh = smat('wood', v === 2 ? '#3a6a5a' : '#2f4f6a', { bump: 0.6 }), st = smat('stoneblock', '#8a8274', { bump: 1.2 }), gwall = v === 1 ? smat('stoneblock', '#a89a82', { bump: 1.4, side: THREE.DoubleSide }) : smat('plaster', v === 2 ? '#e2d4b4' : '#efe8da', { bump: 0.6, side: THREE.DoubleSide });
+  const W = 2.3, D = 1.7, H = 1.05; g.add(mk(new THREE.BoxGeometry(W + 0.12, 0.16, D + 0.12).translate(0, 0.08, 0), st)); g.add(mk(new THREE.BoxGeometry(W, H, D).translate(0, 0.16 + H / 2, 0), wall));
+  const rh = 0.75, sl = Math.hypot(D / 2 + 0.2, rh), ang = Math.atan2(rh, D / 2 + 0.2);
+  for (const s of [-1, 1]) { const p = mk(new THREE.BoxGeometry(W + 0.36, 0.08, sl), roof); p.rotation.x = s * ang; p.position.set(0, 0.16 + H + rh / 2, s * (D / 2 + 0.2) / 2); g.add(p); }
+  const gab = new THREE.Shape(); gab.moveTo(-D / 2, 0); gab.lineTo(D / 2, 0); gab.lineTo(0, rh); gab.lineTo(-D / 2, 0); for (const s of [-1, 1]) { const m = mk(new THREE.ShapeGeometry(gab), gwall); m.rotation.y = Math.PI / 2; m.position.set(s * W / 2, 0.16 + H, 0); g.add(m); }
+  g.add(mk(new THREE.BoxGeometry(0.42, 0.72, 0.05).translate(-0.35, 0.16 + 0.36, D / 2 + 0.02), wood));
+  for (const x of [0.45, 0.9]) { g.add(mk(new THREE.BoxGeometry(0.3, 0.3, 0.04).translate(x, 0.16 + 0.62, D / 2 + 0.02), smat(null, '#2a2420', { rough: 0.5 }))); for (const s of [-1, 1]) g.add(mk(new THREE.BoxGeometry(0.14, 0.34, 0.03).translate(x + s * 0.23, 0.16 + 0.62, D / 2 + 0.04), sh)); }
+  g.add(mk(new THREE.BoxGeometry(0.26, 0.7, 0.26).translate(W / 2 - 0.4, 0.16 + H + 0.45, -0.25), st));
+  for (const x of [-0.95, 0.2]) g.add(mk(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 6).translate(x, 0.16 + 0.42, D / 2 + 0.55), wood));
+  const al = mk(new THREE.BoxGeometry(1.45, 0.05, 0.62), roof); al.rotation.x = 0.3; al.position.set(-0.38, 0.16 + 0.9, D / 2 + 0.3); g.add(al);
+  g.add(mk(new THREE.BoxGeometry(0.5, 0.06, 0.22).translate(-1.0, 0.16 + 0.25, D / 2 + 0.25), wood));
+  return g; }
+const NATURE = { farmhouse: [mFarmhouse, 1.0], gondola: [mGondola, 1.0], olive: [mOlive, 1.7], lighthouse: [mLighthouse, 1.0], board: [mNoticeBoard, 1.0], wheel: [mWaterWheel, 1.0], guilp: [mGuilPlank, 1.0], guil: [mGuillotineG, 1.0], stool: [mStool, 1.0], fcrate: [mFruitCrate, 1.0], oak: [mOak, 2.15], birch: [mBirch, 2.0], willow: [mWillow, 2.05], fern: [mFern, 1.15], roots: [mRoots, 1.0], shrooms: [mShrooms, 0.95], berry: [mBerry, 1.05], herb: [mHerb, 1.0], boulder: [mBoulder, 1.15] };
 function natureSprite(kind, v) { const N = NATURE[kind]; if (!N || !S3.ok) return null; return scen3('nt|' + kind + '|' + v, () => { const g = N[0](v); g.scale.setScalar(N[1]); return g; }); }
 function rockGeo(seed, r, sx, sy, sz) {
   const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, R = rng(seed), off = [R() * 9, R() * 9, R() * 9];

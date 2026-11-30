@@ -48,7 +48,7 @@ const VV_TALK = {
   vv_vasilisa: ['Uma boa pele vale mais que uma fogueira quando a noite esfria.', 'No meu país o inverno dura meio ano. Aqui é primavera o tempo todo!'],
   vv_amadou: ['O ouro do Sahel atravessou o deserto em caravanas de camelos.', 'Filigrana é paciência: fio de ouro mais fino que um cabelo.'],
   vv_fatou: ['O celeiro guarda os grãos da vila para o tempo das vacas magras.', 'As paredes de barro são refeitas todo ano, numa grande festa.'] };
-if (typeof NPCS !== 'undefined' && typeof WORLD !== 'undefined' && typeof MAP_W !== 'undefined' && MAP_W === 384) for (const d of VV_NPCS) { if (NPCS.some(q => q.id === d.id)) continue;
+if (typeof NPCS !== 'undefined' && typeof WORLD !== 'undefined' && typeof MAP_W !== 'undefined' && MAP_W >= 384) for (const d of VV_NPCS) { if (NPCS.some(q => q.id === d.id)) continue;
   const p0 = d.at || d.route[0], def = Object.assign({ id: d.id, name: d.name, kind: d.kind, x: CENTER + p0[0], y: CENTER + p0[1] }, d.route ? { route: d.route.map(([x, y]) => [CENTER + x, CENTER + y]) } : {}); NPCS.push(def);
   if (typeof G !== 'undefined' && G.npcs && typeof mkEnt === 'function' && !G.npcs[d.id]) G.npcs[d.id] = mkEnt({ ...def, isNpc: true, visible: true, dir: 0 }); }   /* o jogo monta G.npcs antes deste arquivo */
 /* ---- servidor: comprar, conversar, bênção do padre e sino do monge ---- */
@@ -114,7 +114,7 @@ const VV_Q = {
   vv_wen: { need: { wispdust: 3 }, gold: 100, item: ['mooncake', 2], txt: 'Pó fantasma para o incenso do pagode (3)' },
   vv_rafael: { need: { gem: 2 }, gold: 150, txt: 'Gemas brutas para o esmalte dos azulejos (2)' } };
 /* os guardiões dos marcos ficam dentro, no lugar da planta */
-if (typeof NPCS !== 'undefined' && typeof BUILDINGS !== 'undefined' && typeof MAP_W !== 'undefined' && MAP_W === 384) for (const id in VV_IN) { const b = BUILDINGS.find(q => q.vk === VV_IN[id]), d = NPCS.find(q => q.id === id); if (!b || !d) continue; const L = interiorLayout(b, 0).npc; if (!L) continue; const [x, y] = bLocal(b, L.i, L.j); d.x = x; d.y = y; delete d.route;
+if (typeof NPCS !== 'undefined' && typeof BUILDINGS !== 'undefined' && typeof MAP_W !== 'undefined' && MAP_W >= 384) for (const id in VV_IN) { const b = BUILDINGS.find(q => q.vk === VV_IN[id]), d = NPCS.find(q => q.id === id); if (!b || !d) continue; const L = interiorLayout(b, 0).npc; if (!L) continue; const [x, y] = bLocal(b, L.i, L.j); d.x = x; d.y = y; delete d.route;
   if (typeof G !== 'undefined' && G.npcs && G.npcs[id]) Object.assign(G.npcs[id], { x, y, rx: x, ry: y }); }
 if (typeof npcAction === 'function' && typeof S !== 'undefined') { const _naVV3 = npcAction; npcAction = function (p, m) { const d = m && VV_NPCS.find(q => q.id === m.n), sn = d && S.npcs && S.npcs[d.id];
   if (!d || !sn || !['vvbath', 'vvwheat', 'vvserve', 'vvquest'].includes(m.a)) return _naVV3.apply(this, arguments); if (dist(p.x, p.y, sn.x, sn.y) > 3.5) { tell(p, 'Chegue mais perto para conversar.'); return; }

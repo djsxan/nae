@@ -3,7 +3,7 @@
 //  mesma semente). Tem 2 andares: 0 = chão, 1 = muralhas/torres.
 // ============================================================
 const TEST3D = typeof window !== 'undefined' && !!window.TEST3D;   // bairro de teste em 3D
-const MAP_W = TEST3D ? 80 : 384, MAP_H = TEST3D ? 80 : 384, CENTER = TEST3D ? 40 : 192, SAFE_R = 38;
+const MAP_W = TEST3D ? 80 : 768, MAP_H = TEST3D ? 80 : 768, CENTER = TEST3D ? 40 : 384, SAFE_R = 38;
 const C = CENTER;
 
 const T = { WATER: 0, SAND: 1, GRASS: 2, FOREST: 3, STONE: 4, DIRT: 5, BRIDGE: 6, COBBLE: 7, SWAMP: 8, DEAD: 9, SHALLOW: 10, CLIFF: 11, FLOORSTONE: 12 };
@@ -15,8 +15,8 @@ const O = {
   STATUE: 37, BRAZIER: 38, DUMMY: 39, WATERFALL: 40, LOWWALL: 41, IVY: 42, ANVIL: 43, WEAPONRACK: 44, CART: 45, TABLE: 46, CAVE: 47, HOARD: 48, ARMORPILE: 49, RUINTOWER: 50, OAK: 51, BIRCH: 52, WILLOW: 53, FERN: 54, ROOTS: 55, SHROOMS: 56, BERRY: 57, HERB: 58, WHEAT: 67, WHEATSPROUT: 68, BOULDER: 59, GUILLOTINE: 60, STOOL: 61, STAGEFLOOR: 62, VITRINE: 63, FRUITCRATE: 64, WATERWHEEL: 65, NOTICEBOARD: 66,
 };
 O.SCAFFOLD = 69;   /* andaime das obras do lote */
-O.OLIVE = 70; O.LIGHTHOUSE = 71; O.GONDOLA = 72; O.ARCHTARGET = 73;   /* Arredores: oliveira e o Farol do Cabo */
-const BLOCKING = new Set([O.OLIVE, O.LIGHTHOUSE, O.SCAFFOLD, O.TREE, O.PINE, O.ROCK, O.FOUNTAIN, O.STUMP, O.DEADTREE, O.GRAVE, O.TENT,
+O.OLIVE = 70; O.LIGHTHOUSE = 71; O.GONDOLA = 72; O.ARCHTARGET = 73; O.FARMHOUSE = 74;   /* 30/11: casa de fazenda dos campos */   /* Arredores: oliveira e o Farol do Cabo */
+const BLOCKING = new Set([O.OLIVE, O.LIGHTHOUSE, O.FARMHOUSE, O.SCAFFOLD, O.TREE, O.PINE, O.ROCK, O.FOUNTAIN, O.STUMP, O.DEADTREE, O.GRAVE, O.TENT,
   O.CAMPFIRE, O.FENCE, O.BARREL, O.CRATE, O.HAY, O.WELL, O.STALL, O.LOG, O.SPIKES,
   O.WALL, O.TOWER, O.PART, O.RUBBLEBIG, O.CAVE, O.HOARD, O.RUINTOWER, O.OAK, O.BIRCH, O.WILLOW, O.BOULDER, O.GUILLOTINE, O.STOOL, O.VITRINE, O.FRUITCRATE, O.WATERWHEEL, O.NOTICEBOARD, O.STATUE, O.BRAZIER, O.DUMMY, O.WATERFALL, O.LOWWALL, O.ANVIL, O.WEAPONRACK, O.CART, O.TABLE]);
 // objetos soltos que dá para pegar e arremessar (dano base)
@@ -895,44 +895,48 @@ if (TEST3D) {
   );
 }
 const TEMPLE_SPAWN = TEST3D ? { x: 40, y: 44 } : (() => { const b = BUILDINGS[0], [dx, dy] = doorTile(b), v = DOOR_V[b.door || 'S']; return { x: dx + v[0] * 2.2, y: dy + v[1] * 2.2 }; })();
-const MOUNTAIN = TEST3D ? { x: -100, y: -100, r: 1 } : { x: 336, y: 104, r: 7 };   /* a rocha da Garganta do Troll, na Mata Antiga */
+const MOUNTAIN = TEST3D ? { x: -100, y: -100, r: 1 } : { x: 644, y: 212, r: 7 };   /* a rocha da Garganta do Troll, na Mata Antiga */
 // ---------- bastiões: lugares onde os inimigos se concentram (o resto do mundo é da fauna) ----------
 const bpos = (a, d) => { const r = d * Math.SQRT2; return { x: Math.round(CENTER + r * (Math.cos(a) + Math.sin(a)) / 2), y: Math.round(CENTER + r * (Math.sin(a) - Math.cos(a)) / 2) }; };
 const CAVE_POS = (() => { const dx = CENTER - MOUNTAIN.x, dy = CENTER - MOUNTAIN.y, l = Math.hypot(dx, dy); return { x: Math.round(MOUNTAIN.x + dx / l * (MOUNTAIN.r + 1)), y: Math.round(MOUNTAIN.y + dy / l * (MOUNTAIN.r + 1)), ux: dx / l, uy: dy / l }; })();
 const BASTIONS = TEST3D ? [] : [
-  { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 38, y: 216, r: 9, mons: { orc: 5, goblin: 6 }, boss: 'orcchief', patrol: ['goblin', 'goblin', 'orc'] },
-  { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 40, y: 110, r: 9, mons: { skeleton: 9 }, boss: 'cryptlord', patrol: ['skeleton', 'skeleton'] },
-  { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 312, y: 176, r: 9, mons: { bandit: 6, deserter: 4 }, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
-  { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 92, y: 322, r: 9, mons: { slime: 7 }, boss: 'elderslime', night: { wisp: 4 } },
+  { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 5, goblin: 6 }, boss: 'orcchief', patrol: ['goblin', 'goblin', 'orc'] },
+  { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 52, y: 224, r: 9, mons: { skeleton: 9 }, boss: 'cryptlord', patrol: ['skeleton', 'skeleton'] },
+  { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 4 }, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
+  { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { slime: 7 }, boss: 'elderslime', night: { wisp: 4 } },
   // TEMPORÁRIO (testes do combate): acampamento de bandidos logo depois do portão sul, repovoa rápido
-  { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 240, y: 54, r: 8, mons: { spider: 9 }, boss: 'spiderqueen', patrol: ['spider', 'spider'] },
-  { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 334, y: 282, r: 8, mons: { bandit: 6, deserter: 3 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },
-  { id: 'dragon', name: 'Covil do Dragão', kind: 'dragon', x: 338, y: 58, r: 9, mons: {}, boss: 'dragon', respawn: 1800000 },
+  { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 452, y: 112, r: 8, mons: { spider: 9 }, boss: 'spiderqueen', patrol: ['spider', 'spider'] },
+  { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 6, deserter: 3 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },
+  { id: 'dragon', name: 'Covil do Dragão', kind: 'dragon', x: 648, y: 120, r: 9, mons: {}, boss: 'dragon', respawn: 1800000 },
   { id: 'cave', name: 'Garganta do Troll', kind: 'cave', x: CAVE_POS.x + Math.round(CAVE_POS.ux * 6), y: CAVE_POS.y + Math.round(CAVE_POS.uy * 6), r: 6, mons: {}, boss: 'troll' },
 ];
-const RIVER_PTS = [[328, 114], [322, 146], [332, 176], [352, 198]];   /* Ribeiro do Véu: sai do poço da cachoeira da Garganta e vai ao mar do leste */
+const RIVER_PTS = [[628,232],[616,296],[636,356],[676,400],[698,404]];   /* Ribeiro do Véu: sai do poço da cachoeira da Garganta e vai ao mar do leste */
 // ---- ARREDORES DE NAE (mapa 384×384, Prancheta 27/11): regiões, mar, serra, rios, cachoeiras e lago em coordenadas do mapa novo ----
-const ARRON = !TEST3D && MAP_W === 384, VILA_GONDOLAS = [];
+const ARRON = !TEST3D && MAP_W >= 384, VILA_GONDOLAS = [];
 const ARR = {
-  regions: [   /* a ordem é a prioridade (a primeira que contém o ponto) */
-    { id: 'serra', poly: [[0,0],[384,0],[384,40],[330,46],[290,30],[250,38],[210,26],[170,34],[130,24],[90,40],[50,52],[20,70],[0,80]] },
-    { id: 'vulcao', circ: [338, 58, 24] },
-    { id: 'mata', poly: [[296,70],[342,84],[366,122],[352,170],[322,160],[302,122]] },
-    { id: 'colinas', poly: [[16,90],[70,86],[82,142],[52,172],[14,162]] },
-    { id: 'pinhal', poly: [[60,62],[130,44],[210,36],[270,46],[296,72],[286,108],[240,116],[214,122],[176,120],[132,104],[86,96]] },
-    { id: 'sobreiros', poly: [[286,150],[322,166],[346,200],[338,250],[312,276],[288,258],[282,204]] },
-    { id: 'salinas', poly: [[60,302],[120,292],[152,322],[130,350],[80,346],[40,336]] },
-    { id: 'oeste', poly: [[10,172],[62,172],[100,206],[106,282],[62,300],[10,290]] },
-    { id: 'olival', poly: [[140,250],[272,250],[300,290],[252,324],[182,334],[140,310]] } ],
-  sea: [[0,384],[0,352],[40,354],[90,344],[130,356],[170,346],[210,334],[250,330],[290,320],[320,302],[340,272],[352,232],[350,192],[360,152],[372,112],[384,92],[384,384]],
+  regions: [   /* a ordem é a prioridade (a primeira que contém o ponto); mapa de 768 (Prancheta 30/11): ermos ao dobro da distância, campos em volta da cidade */
+    { id: 'serra', poly: [[0,4],[740,4],[740,84],[632,96],[552,64],[472,80],[392,56],[312,72],[232,52],[152,84],[72,108],[12,144],[0,164]] },
+    { id: 'vulcao', circ: [648,120,48] },
+    { id: 'mata', poly: [[564,144],[656,172],[704,248],[676,344],[616,324],[576,248]] },
+    { id: 'colinas', poly: [[4,184],[112,176],[136,288],[76,348],[0,328]] },
+    { id: 'pinhal', poly: [[92,128],[232,92],[392,76],[512,96],[564,148],[544,220],[452,236],[400,248],[324,244],[236,212],[144,196]] },
+    { id: 'sobreiros', poly: [[572,304],[632,336],[672,404],[664,484],[624,504],[584,464],[572,384]] },
+    { id: 'salinas', poly: [[92,608],[212,588],[276,648],[232,704],[132,696],[52,676]] },
+    { id: 'oeste', poly: [[0,348],[72,348],[100,416],[104,568],[52,604],[0,604]] },
+    { id: 'olival', poly: [[262,440],[346,440],[520,470],[540,560],[470,640],[300,650],[230,560]] },
+    { id: 'trigais', poly: [[250,222],[580,222],[560,300],[480,320],[346,320],[270,300]] },
+    { id: 'pastos', poly: [[150,240],[262,232],[262,520],[150,540],[120,400]] },
+    { id: 'hortas', poly: [[490,300],[600,240],[650,330],[620,420],[490,420]] } ],
+  sea: [[0,768],[0,704],[80,708],[180,688],[260,712],[340,692],[420,668],[500,660],[560,640],[600,604],[640,588],[680,560],[700,520],[690,500],[640,494],[600,486],[562,474],[548,458],[566,446],[620,440],[676,430],[704,384],[700,304],[720,224],[744,144],[768,104],[768,768]],
   rivers: [
-    { name: 'Rio Claro', w: 1.9, pts: [[212,37],[208,60],[218,86],[206,110],[214,141]] },
-    { name: 'Canal do Fosso', w: 1.6, pts: [[278,238],[298,262],[318,298],[328,308]] },
-    { name: 'Rio Velho', w: 2.4, pts: [[96,118],[118,126],[134,138],[140,164],[136,192],[144,236],[176,262],[216,278],[256,298],[300,322]] },
-    { name: 'Braço das Salinas', w: 1.5, pts: [[144,236],[126,272],[104,304],[94,326]] } ],
-  falls: [{ x: 212, y: 37, kind: 'serra' }, { x: 108, y: 125, kind: 'ledge' }],
-  lake: { x: 88, y: 116, rx: 15, ry: 10 },
-  roads: [ [[213,141],[212,96],[236,62]], [[330,193],[332,226],[336,270]], [[110,186],[96,140],[90,126],[46,114]] ] };
+    { name: 'Rio Claro', w: 1.9, pts: [[396,76],[392,163],[409,246],[398,302],[406,332]] },
+    { name: 'Rio Velho', w: 2.6, pts: [[177,248],[253,283],[302,316],[328,355],[323,384],[325,435],[364,460],[440,560],[500,604],[566,642]] },
+    { name: 'Braço das Salinas', w: 1.5, pts: [[325,435],[256,519],[180,612],[164,648],[176,690]] },
+    { name: 'Canal do Porto', w: 1.8, pts: [[482,431],[506,446],[530,456],[556,462]] } ],
+  falls: [{ x: 396, y: 70, kind: 'serra' }, { x: 222, y: 273, kind: 'ledge' }],
+  lake: { x: 148, y: 236, rx: 30, ry: 18 },
+  roads: [[[385,300],[404,250],[420,160],[452,118]],[[560,385],[610,388],[652,392]],[[386,520],[440,560],[500,604],[560,640],[598,662]],[[480,420],[520,450],[540,462]],[[318,386],[280,300],[240,250],[180,210],[60,226]],[[318,386],[230,420],[110,436],[52,436]]],
+  farms: [[330,252],[470,262],[580,330],[190,300],[170,470],[320,560],[430,600],[556,580]] };
 function arrPoly(P, x, y) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
 function arrJit(x, y, a) { return [x + (vnoise(x / 9, y / 9, 71) - 0.5) * a, y + (vnoise(x / 9, y / 9, 72) - 0.5) * a]; }
 function arrRegion(x, y) { const [jx, jy] = arrJit(x, y, 12); for (const R of ARR.regions) { if (R.circ ? Math.hypot(jx - R.circ[0], jy - R.circ[1]) < R.circ[2] : arrPoly(R.poly, jx, jy)) return R.id; } return null; }
@@ -941,8 +945,8 @@ function arrSeaAt(x, y) { const [jx, jy] = arrJit(x, y, 9); return arrPoly(ARR.s
 function arrSeaK(x, y) { if (x < 2 || y < 2 || x > MAP_W - 3 || y > MAP_H - 3) return arrSeaAt(x, y) ? 0 : 2; if (arrSeaAt(x, y)) return 0; for (const [dx, dy] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (arrSeaAt(x + dx, y + dy)) return 1; return 2; }
 function arrWallDist(x, y) { return Math.hypot(Math.max(CASTLE.x0 - x, 0, x - CITY_X1), Math.max(CASTLE.y0 - y, 0, y - CASTLE.y1)); }
 function arrZone(x, y) { const dw = arrWallDist(x, y) + (vnoise(x / 12, y / 12, 55) - 0.5) * 8; if (dw < 20) return Z.OUTSKIRTS;
-  switch (arrRegion(x, y)) { case 'olival': return Z.OLIVE; case 'oeste': return x < 66 ? Z.ORCS : Z.FIELDS; case 'pinhal': return Z.FOREST; case 'sobreiros': return Z.CORK; case 'salinas': return Z.SWAMP; case 'colinas': return Z.BONES; case 'serra': return Z.MOUNT; case 'mata': return Z.OLD; case 'vulcao': return Z.WILD; }
-  return dw < 70 ? Z.FIELDS : Z.WILD; }
+  switch (arrRegion(x, y)) { case 'olival': return Z.OLIVE; case 'oeste': return x < 104 ? Z.ORCS : Z.FIELDS; case 'trigais': case 'pastos': case 'hortas': return dw < 118 ? Z.FIELDS : Z.WILD; case 'pinhal': return Z.FOREST; case 'sobreiros': return Z.CORK; case 'salinas': return Z.SWAMP; case 'colinas': return Z.BONES; case 'serra': return Z.MOUNT; case 'mata': return Z.OLD; case 'vulcao': return Z.WILD; }
+  return dw < 110 ? Z.FIELDS : Z.WILD; }
 const arrZv = z => z === Z.OLIVE ? Z.FIELDS : z === Z.CORK ? Z.FOREST : z === Z.MOUNT ? Z.WILD : z === Z.OLD ? Z.FOREST : z;   /* vegetação: as zonas novas usam as regras das parecidas */
 function arrCurve(P) { const out = []; for (let k = 0; k < P.length - 1; k++) { const p0 = P[Math.max(0, k - 1)], p1 = P[k], p2 = P[k + 1], p3 = P[Math.min(P.length - 1, k + 2)]; for (let t = 0; t < 1; t += 0.04) out.push([catmull(p0[0], p1[0], p2[0], p3[0], t), catmull(p0[1], p1[1], p2[1], p3[1], t)]); } out.push(P[P.length - 1]); return out; }
 /* serra (penhascos), lago, rios e cachoeiras do mapa novo */
@@ -960,8 +964,31 @@ function arrPort(W) { const { ground, obj, idx, inb, C } = W; let y = W.y1 + 1; 
   for (let k = 0; k < 9; k++) for (let w = -1; w <= 1; w++) { const i = idx(C + w, y0 + k); if (inb(C + w, y0 + k) && ground[i] === T.WATER) { ground[i] = T.BRIDGE; obj[i] = O.NONE; W.rdir[i] = 2; } }
   for (let w = -4; w <= 4; w++) for (let k = 9; k <= 10; k++) { const i = idx(C + w, y0 + k); if (inb(C + w, y0 + k) && ground[i] === T.WATER) { ground[i] = T.BRIDGE; obj[i] = O.NONE; W.rdir[i] = 1; } }
   for (const [dx, dy, o] of [[-3, -1, O.CRATE], [-4, -1, O.CRATE], [3, -1, O.BARREL], [4, -2, O.BARREL], [-2, -3, O.LAMP], [2, -3, O.LAMP], [-4, 10, O.LAMP], [4, 10, O.LAMP], [5, -2, O.CART]]) { const i = idx(C + dx, y0 + dy); if (inb(C + dx, y0 + dy) && ground[i] !== T.WATER) obj[i] = o; else if (ground[i] === T.BRIDGE && o === O.LAMP) obj[i] = o; }
-  let best = null, bd = 1e9; for (let yy = 286; yy < 330; yy++) for (let xx = 306; xx < 350; xx++) { if (!inb(xx, yy)) continue; const i = idx(xx, yy); if (ground[i] === T.WATER || ground[i] === T.CLIFF || ground[i] === T.BRIDGE) continue; let sea = 0; for (const [ax, ay] of DIRS8) if (ground[idx(xx + ax * 2, yy + ay * 2)] === T.WATER) sea++; if (sea < 3) continue; const d = Math.hypot(xx - 330, yy - 312); if (d < bd) { bd = d; best = [xx, yy]; } }
+  let best = null, bd = 1e9; for (let yy = 412; yy < 470; yy++) for (let xx = 640; xx < 712; xx++) { if (!inb(xx, yy)) continue; const i = idx(xx, yy); if (ground[i] === T.WATER || ground[i] === T.CLIFF || ground[i] === T.BRIDGE) continue; let sea = 0; for (const [ax, ay] of DIRS8) if (ground[idx(xx + ax * 2, yy + ay * 2)] === T.WATER) sea++; if (sea < 3) continue; const d = Math.hypot(xx - 330, yy - 312); if (d < bd) { bd = d; best = [xx, yy]; } }
   if (best) { const [lx, ly] = best; for (let yy = ly - 2; yy <= ly + 2; yy++) for (let xx = lx - 2; xx <= lx + 2; xx++) { const i = idx(xx, yy); if (inb(xx, yy) && ground[i] !== T.WATER) { obj[i] = O.NONE; if (Math.hypot(xx - lx, yy - ly) < 2.2) ground[i] = T.STONE; } } obj[idx(lx, ly)] = O.LIGHTHOUSE; } }
+/* campos de Nae (mapa 768, 30/11): parcelas de trigo, broto, pasto, pomar e horta, com sebes falhadas nas divisas */
+function arrFields(W) { const { ground, obj, zone, river, idx } = W, GOOD = new Set([T.GRASS, T.FOREST, T.DEAD, T.DIRT]);
+  for (let y = 2; y < MAP_H - 2; y++) for (let x = 2; x < MAP_W - 2; x++) { const i = idx(x, y); if (zone[i] !== Z.FIELDS || river[i] || !GOOD.has(ground[i]) || !ARR_NAT.has(obj[i])) continue;
+    const dw = arrWallDist(x, y); if (dw < 22 || dw > 118) continue;
+    const jx = x + Math.round((vnoise(x / 23, y / 23, 991) - 0.5) * 6), jy = y + Math.round((vnoise(x / 23, y / 23, 992) - 0.5) * 4), px = Math.floor((jx + 1300) / 13), py = Math.floor((jy + 1300) / 9), ex = (jx + 1300) % 13, ey = (jy + 1300) % 9, rg = arrRegion(x, y);
+    const h = hash2(px, py, 993), r = hash2(x, y, 994);
+    if (ex === 0 || ey === 0) { ground[i] = T.GRASS; obj[i] = hash2(px + ex, py + ey, 995) < 0.25 ? O.NONE : r < 0.5 ? O.BUSH : r < 0.53 ? O.TREE : r < 0.57 ? O.ROCK : r < 0.65 ? O.TALLGRASS : O.NONE; continue; }   /* sebe com falhas para passar */
+    const P = rg === 'trigais' ? [0.5, 0.68, 0.86, 0.95, 1] : rg === 'pastos' ? [0.12, 0.2, 0.75, 0.97, 1] : rg === 'hortas' ? [0.15, 0.25, 0.4, 0.75, 1] : [0.3, 0.42, 0.72, 0.88, 1];
+    const k = P.findIndex(v => h < v);
+    if (k === 0) { ground[i] = T.DEAD; obj[i] = y % 2 === 0 && r < 0.75 ? O.WHEAT : O.NONE; }   /* trigo maduro em fileiras */
+    else if (k === 1) { ground[i] = T.DIRT; obj[i] = y % 2 === 0 && x % 2 === 0 ? O.WHEATSPROUT : O.NONE; }   /* lavoura nova */
+    else if (k === 2) { ground[i] = T.GRASS; obj[i] = r < 0.1 ? O.TALLGRASS : r < 0.15 ? O.FLOWER : r < 0.154 ? O.HAY : r < 0.175 ? O.ROCK : O.NONE; }   /* pasto, com pedras soltas (os mineiros tiram pedra daqui) */
+    else if (k === 3) { ground[i] = T.GRASS; obj[i] = (x + 1300) % 4 === 0 && (y + 1300) % 4 === 0 ? (r < 0.85 ? O.TREE : O.NONE) : r < 0.08 ? O.TALLGRASS : O.NONE; }   /* pomar */
+    else { ground[i] = T.DIRT; obj[i] = y % 2 === 0 ? (r < 0.4 ? O.HERB : r < 0.7 ? O.BUSH : r < 0.85 ? O.BERRY : O.NONE) : O.NONE; } } }   /* horta */
+/* fazendas isoladas: casa no meio do terreiro cercado, poço, feno, carroça, e lavouras dos dois lados */
+function arrFarms(W) { const { ground, obj, idx, inb } = W;
+  for (const [fx, fy] of ARR.farms) { if (!inb(fx - 13, fy - 13) || !inb(fx + 13, fy + 13)) continue; let wet = 0; for (let y = fy - 4; y <= fy + 4; y++) for (let x = fx - 4; x <= fx + 4; x++) { const g = ground[idx(x, y)]; if (g === T.WATER || g === T.CLIFF || g === T.SAND) wet++; } if (wet) continue;
+    const gx = Math.sign(CENTER - fx) || 1;   /* a porteira olha para a cidade */
+    for (let y = fy - 6; y <= fy + 6; y++) for (let x = fx - 6; x <= fx + 6; x++) { const i = idx(x, y); if (ground[i] === T.WATER || ground[i] === T.CLIFF) continue; const d = Math.max(Math.abs(x - fx), Math.abs(y - fy)); obj[i] = O.NONE; ground[i] = d <= 3 ? T.DIRT : T.GRASS;
+      if (d === 4 && !(x - fx === 4 * gx && Math.abs(y - fy) <= 1)) obj[i] = O.FENCE; }
+    for (let y = fy - 1; y <= fy + 1; y++) for (let x = fx - 1; x <= fx + 1; x++) obj[idx(x, y)] = O.PART; obj[idx(fx, fy)] = O.FARMHOUSE;
+    for (const [dx, dy, o] of [[-3 * gx, 2, O.WELL], [-3 * gx, -3, O.HAY], [-2 * gx, -3, O.HAY], [2 * gx, 3, O.CART], [-3 * gx, 3, O.BARREL], [3 * gx, -3, O.CRATE], [-1, 3, O.FLOWER]]) obj[idx(fx + dx, fy + dy)] = o;
+    for (const sy of [-1, 1]) for (let y = fy + sy * 7; Math.abs(y - fy) <= 12; y += sy) for (let x = fx - 7; x <= fx + 7; x++) { const i = idx(x, y); if (ground[i] === T.WATER || ground[i] === T.CLIFF || !ARR_NAT.has(obj[i])) continue; ground[i] = T.DEAD; obj[i] = y % 2 === 0 ? O.WHEAT : O.NONE; } } }
 /* olivais em fileiras e vinhas entre elas */
 const ARR_NAT = new Set([O.OLIVE, O.NONE, O.TALLGRASS, O.FLOWER, O.BUSH, O.TREE, O.OAK, O.PINE, O.BIRCH, O.FERN, O.BERRY, O.LOG, O.ROOTS, O.ROCK, O.MUSHROOM, O.SHROOMS, O.HERB, O.BOULDER, O.STUMP, O.WILLOW]);
 function arrOlives(W) { const { ground, obj, zone, idx } = W; for (let y = 2; y < MAP_H - 2; y++) for (let x = 2; x < MAP_W - 2; x++) { const i = idx(x, y); if (zone[i] !== Z.OLIVE || ground[i] === T.WATER || ground[i] === T.SAND || ground[i] === T.CLIFF || W.river[i]) continue;
@@ -1161,6 +1188,7 @@ function generateWorld() {
     // árvores e pedregulhos nunca encostados pelos lados (sempre dá para passar); nas diagonais pode
     for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) { const i = idx(x, y); if (!TREES.has(obj[i]) && obj[i] !== O.BOULDER) continue; for (const [dx, dy] of [[1, 0], [0, 1]]) { const j = idx(x + dx, y + dy); if (TREES.has(obj[j]) || obj[j] === O.BOULDER) obj[j] = O.FERN; } }
     if (ARRON) arrOlives({ ground, obj, zone, river, idx });   /* olivais em fileiras e vinhas */
+    if (ARRON && MAP_W >= 768) { arrFields({ ground, obj, zone, river, idx }); arrFarms({ ground, obj, idx, inb }); }   /* 30/11: campos em parcelas e fazendas isoladas */
     // riachos sinuosos com juncos nas margens
     for (let c = 0; c < 9; c++) {
       let x = 20 + Math.floor(R(c, 1, 960) * (MAP_W - 40)), y = 20 + Math.floor(R(c, 2, 960) * (MAP_H - 40)), a = R(c, 3, 960) * 6.28;

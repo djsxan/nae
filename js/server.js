@@ -148,7 +148,9 @@ function spawnChest(m) {
 }
 function wildCount() { let n = 0; for (const id in S.monsters) if (!S.monsters[id].bs) n++; return n; }
 function spawnMonster() {
-  const x = rint(2, MAP_W - 3), y = rint(2, MAP_H - 3), z = zoneAt(x, y);
+  let x = rint(2, MAP_W - 3), y = rint(2, MAP_H - 3);
+  if (MAP_W > 384 && Math.random() < 0.75) { const P = Object.values(S.players).filter(p => !(p.fl || 0) && !p.devHidden); if (P.length) { const p = P[Math.floor(Math.random() * P.length)], a = Math.random() * Math.PI * 2, rr = 24 + Math.random() * 100; x = Math.round(p.x + Math.cos(a) * rr); y = Math.round(p.y + Math.sin(a) * rr); if (x < 2 || y < 2 || x > MAP_W - 3 || y > MAP_H - 3) return false; } }   /* mapa 768 (30/11): os monstros nascem perto de quem está jogando; o limite total não muda */
+  const z = zoneAt(x, y);
   if (!ZONES[z].mons.length || !REACH[y * MAP_W + x] || !monStand(x, y, null)) return false;
   for (const id in S.players) if (dist(x, y, S.players[id].x, S.players[id].y) < 11) return false;
   const type = pick(ZONES[z].mons), id = S.nextMid++;
@@ -3199,6 +3201,7 @@ function hostTick() {
     for (let i = 0; i < 40; i++) if (spawnMonster()) break;
     S.nextSpawn = now + 750;   /* 30/11: metade do tempo */
   }
+  if (MAP_W > 384 && now - (S.cullT || 0) > 5000) { S.cullT = now; if (wildCount() > MAX_WILD * 0.9) { let n = 0; const P = Object.values(S.players); for (const id in S.monsters) { const m = S.monsters[id]; if (m.bs || m.aggro || n >= 6) continue; if (P.some(p => dist(p.x, p.y, m.x, m.y) < 170)) continue; delete S.monsters[id]; n++; } } }   /* longe de todos: some, para nascer perto de quem joga */
 
   for (const p of players) { if (p.wanted && (now > p.wanted || !inSafe(p.x, p.y))) { p.wanted = 0; Net.toAll({ t: 'wanted', id: p.id, ms: 0 }); }
     bodyTick(p, now, dt); survivalTick(p, now, dt); combatTick(p, now, dt); bowTick(p, now, dt); dragTick(p, now, dt); tiedTick(p, now); jailTick(p, now, dt); if (p.running && p.walking) { const d = dist(p._rx ?? p.x, p._ry ?? p.y, p.x, p.y); if (d < 3) useGain(p, 'run', d); } p._rx = p.x; p._ry = p.y; }
@@ -3321,10 +3324,14 @@ const isBizProp = P => P && (P.kind === 'shop' || P.kind === 'workshop' || P.kin
 function estShift384(o, depth) { depth = depth || 0; if (!o || typeof o !== 'object' || depth > 12) return; if (Array.isArray(o)) { for (const v of o) estShift384(v, depth + 1); return; }
   if (typeof o.x === 'number' && typeof o.y === 'number' && o.x >= 0 && o.x <= 256 && o.y >= 0 && o.y <= 256) { o.x += 64; o.y += 64; }
   for (const k in o) { if (k === 'deco' || k === 'mob') continue; const v = o[k]; if (v && typeof v === 'object') estShift384(v, depth + 1); } }
+function estShiftBy(o, d, lim, depth) { depth = depth || 0; if (!o || typeof o !== 'object' || depth > 12) return; if (Array.isArray(o)) { for (const v of o) estShiftBy(v, d, lim, depth + 1); return; }
+  if (typeof o.x === 'number' && typeof o.y === 'number' && o.x >= 0 && o.x <= lim && o.y >= 0 && o.y <= lim) { o.x += d; o.y += d; }
+  for (const k in o) { if (k === 'deco' || k === 'mob') continue; const v = o[k]; if (v && typeof v === 'object') estShiftBy(v, d, lim, depth + 1); } }
 function estateLoad() {
   if (S.estate) return S.estate; S.estate = { r: {}, lost: {} };
   try { const j = hsGet(ESTATE_KEY); if (j && j.r) { S.estate = Object.assign({}, j, { r: j.r, lost: j.lost || {}, hotel: j.hotel || {}, npcb: j.npcb || {}, npcm: j.npcm || {}, tub: j.tub || {}, emp: j.emp || {}, seg: j.seg || {}, empN: j.empN || 0, clk: j.clk || 0 });   /* tudo o que foi salvo volta (casas, coroa, casamentos, linhagens, segredos...); antes só estes campos voltavam */ if (j.clk && !SIMCLK.real) simSet(Date.now() + j.clk, 1, false); for (const pid in S.estate.r) { const P = PROPS_BY[pid]; if (!P || (P.kind !== 'house' && !isBizProp(P))) { const r0 = S.estate.r[pid]; if (r0 && r0.owner && r0.chest && Object.keys(r0.chest).length) S.estate.lost[r0.owner] = Object.assign(S.estate.lost[r0.owner] || {}, r0.chest); delete S.estate.r[pid]; } }   /* imóvel que deixou de existir (a Casa 2 virou a agência): o baú volta para o dono */ } } catch (e) { }
-  if (MAP_W === 384 && !S.estate.map384) { estShift384(S.estate); S.estate.map384 = 1; try { hsSet(ESTATE_KEY, S.estate); } catch (e) { } }   /* mundo salvo no mapa de 256: tudo o que tem posição anda 64 casas (a cidade foi para o centro do mapa de 384) */
+  if (MAP_W === 384 && !S.estate.map384) { estShift384(S.estate); S.estate.map384 = 1; try { hsSet(ESTATE_KEY, S.estate); } catch (e) { } }
+  if (MAP_W === 768 && !S.estate.map768) { estShiftBy(S.estate, 192, 384); S.estate.map768 = 1; S.estate.map384 = 1; try { hsSet(ESTATE_KEY, S.estate); } catch (e) { } }   /* 30/11: mundo salvo no mapa de 384: tudo o que tem posição anda 192 casas (a cidade foi para o centro do mapa de 768) */   /* mundo salvo no mapa de 256: tudo o que tem posição anda 64 casas (a cidade foi para o centro do mapa de 384) */
   for (const pid in S.estate.r) bizLinkBank(S.estate.r[pid]);
   S.estateL = estateLocks(); return S.estate;
 }
