@@ -4,7 +4,7 @@ const sent = [], timers = []; let T = 1e12;
 const ctx = { sent, timers, getT: () => T, setT: v => T = v, window: { TEST3D: false }, localStorage: { getItem: () => null, setItem() { } }, console, Math, performance: { now: () => T }, setTimeout: (f, ms) => timers.push({ at: T + (ms || 0), f }), Net: { toOne: (id, m) => sent.push(Object.assign({ _to: id }, m)), toAll: m => sent.push(m), toOthers() { } }, dayInfo: () => ({ night: false }) };
 ctx.Date = { now: () => T };
 vm.createContext(ctx);
-let code = ['config','ganchos','world','server','staff','ent','court','houses','influence','prazeres','tattoo','veludo','segredos','casaroes','campanhas','sucessao','tramas','cargos','cerco','fundar','rei'].map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join(String.fromCharCode(10));
+let code = ['config','ganchos','world','server','staff','ent','court','houses','influence','prazeres','tattoo','veludo','segredos','casaroes','campanhas','sucessao','tramas','cargos','cerco','fundar','rei','fim'].map(require('./_arquivo')).join(String.fromCharCode(10));
 code += `
 ;(function(){ const out = [], skip = new Set(['baths', 'club', 'velvet', 'tavern', 'hotel', 'lot', 'castle']);
   const ids = new Set(CITY_RELAYOUT.map(r => r[0])); for (const bi of ids) { const b = BUILDINGS[bi]; if (!b || skip.has(b.kind) || b.deco === 'seat') continue; const [A, D] = bDims(b), nF = floorsOf(b);

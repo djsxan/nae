@@ -44,3 +44,7 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
   - `guia/mkguia.js` gera o `guia.html`: `VER=1.xx.0 node tools/guia/mkguia.js`. Os lugares do mapa são achados pelo nome.
   - `guia/ver-guia.js` fotografa cada figura do guia gerado (`.saida/guia/ver-*.png`) e conta imagens quebradas e erros.
 - `retrato-mensagens.js` — retrato das mensagens do `velMsg` (Veludo e Clube): ~40 ações da base e dos embrulhos, como cliente, como dono e de manhã; todas as mensagens enviadas, o ouro e um resumo do estado. Base para migrar o `velMsg` (e confere o `velTick`, que roda a cada passo).
+- `embrulhos.js` — lista as funções globais reatribuídas (embrulho antigo) e os ganchos, por arquivo e linha (`node --expose-internals tools/embrulhos.js "^(veludo|afeto)"`). `embrulhos-formas.js` classifica cada embrulho (padrão, substituição, fábrica, dentro de função).
+- `migrar-ganchos.js` — migra para `Nae.gancho` todos os embrulhos antigos das funções dadas (`"f1,f2" --gravar`; sem `--gravar` só ensaia), com a ordem de carga.
+- `juntar-carga.js` — antes de juntar arquivos num só: código de carga que mudaria de resultado (nomes ainda não definidos, estruturas mexidas pelos dois lados). O que depende de arquivo posterior vai para `Nae.depois(...)` (fila rodada pelo `js/fim.js`, o último da carga).
+- `testes/_arquivo.js` — os testes leem os arquivos por ele: `'veludo'`, `'veludo4'`… são os pedaços do `js/veludo.js` juntado (marcas `### antes js/veludoN.js`), para cada teste continuar com o mesmo ambiente. Arquivos com `_` na frente não são testes.

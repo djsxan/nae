@@ -44,3 +44,11 @@ Nae.ordem = function (alvo) {
   const r = Nae.G[alvo]; if (!r) return [];
   return r.lista.slice().sort((a, b) => b.ordem - a.ordem).map(e => [e.ordem, e.nome]).concat([[0, 'base']]);
 };
+
+/* FIM DA CARGA — Nae.depois(fn): guarda fn para rodar depois que todos os arquivos carregaram (js/fim.js chama
+   Nae.fimDaCarga()). Serve para o código de carga que depende de arquivos carregados depois do seu (desde que os
+   arquivos do veludo viraram um só, por exemplo: a luz do salão depende de js/luz.js). A ordem dos ganchos não muda:
+   ela vem só dos números. */
+Nae.fila = Nae.fila || [];
+Nae.depois = function (fn) { if (Nae.carregado) { try { fn(); } catch (e) { console.error('Nae.depois', e); } } else Nae.fila.push(fn); };
+Nae.fimDaCarga = function () { Nae.carregado = true; const L = Nae.fila.splice(0); for (const fn of L) try { fn(); } catch (e) { console.error('Nae.depois', e); } };
