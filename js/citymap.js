@@ -15,7 +15,7 @@ const CM_STREETS = [
   { n: 'Travessa do Norte', a: [14, -23.5], b: [33, -23.5] }, { n: 'Rua das Termas', a: [34, -20.5], b: [62, -20.5] }, { n: 'Rua da Catedral', a: [34, 18.5], b: [62, 18.5] }, { n: 'Rua do Sul', a: [21, 28.5], b: [48, 28.5] }, { n: 'Rua da Pousada', a: [-19, 29.5], b: [0, 29.5] }, { n: 'Largo do Castelo', a: [-14, -1.5], b: [11, -1.5] },
   { n: 'Rua da Muralha Velha', a: [34.5, -29], b: [34.5, 30] }, { n: 'Avenida das Casas', a: [36, 0.5], b: [63, 0.5] }, { n: 'Rua dos Prazeres', a: [48.5, -29], b: [48.5, -4] },
 ];
-const CM_PLAZAS = [{ n: 'Praça do Mercado', x: 0.5, y: 13 }, { n: 'Praça do Chafariz', x: 18, y: -2 }, { n: 'Praça das Casas', x: 42, y: 2.5 }];
+const CM_PLAZAS = [{ n: 'Praça do Mercado', x: 0.5, y: 13 }, { n: 'Praça do Chafariz', x: -8.5, y: -41.5 }, { n: 'Praça das Casas', x: 42, y: 2.5 }];
 /* categorias dos ícones (filtros) */
 const CM_CATS = [['shops', 'Lojas'], ['services', 'Serviços'], ['power', 'Poder'], ['mine', 'Seus lugares'], ['players', 'Jogadores']];
 const CM_ICAT = { bag: 'shops', potion: 'shops', wand: 'shops', needle: 'shops', scroll: 'shops', anvil: 'shops', saw: 'shops', apple: 'shops', bed: 'services', mug: 'services', sun: 'services', coin: 'services', bars: 'services', shield: 'services', drop: 'services', cards: 'services', heart: 'services', crown: 'power', flag: 'power', home: 'mine', key: 'mine' };

@@ -48,3 +48,5 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
 - `migrar-ganchos.js` — migra para `Nae.gancho` todos os embrulhos antigos das funções dadas (`"f1,f2" --gravar`; sem `--gravar` só ensaia), com a ordem de carga.
 - `juntar-carga.js` — antes de juntar arquivos num só: código de carga que mudaria de resultado (nomes ainda não definidos, estruturas mexidas pelos dois lados). O que depende de arquivo posterior vai para `Nae.depois(...)` (fila rodada pelo `js/fim.js`, o último da carga).
 - `testes/_arquivo.js` — os testes leem os arquivos por ele: `'veludo'`, `'veludo4'`… são os pedaços do `js/veludo.js` juntado (marcas `### antes js/veludoN.js`), para cada teste continuar com o mesmo ambiente. Arquivos com `_` na frente não são testes.
+- `foto-carga.js` — foto do herói com a carga dos biscates (balde, caixa, saco, pacote) nas mãos. `TIPOS=crates` limita.
+- `trilha-anfitriao.js` — trilha no navegador com o jogador como anfitrião: quadro → biscate tem de passar do passo 2 (pegou a trava de 30/11).

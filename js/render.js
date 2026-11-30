@@ -356,7 +356,7 @@ function heroPoseFor(e, now) {
   if (e.bound && !e.downed) { P.tied = (e.stb & 4) ? 2 : 1; if (P.drag !== 'lead') P.drag = null; }
   else if (e.stb & 1) { P.surr = 1; P.drag = null; }
   if (e.stb & 8) P.led = 1;
-  if ((e.stb & 16) && !e.downed) P.carry = true;   // carregando um pacote do trabalho
+  if ((e.stb & 16) && !e.downed) P.hold = ['parcel', 'bucket', 'crate', 'sack'][(e.stb >> 23) & 3];   /* carregando no trabalho (30/11: o objeto aparece nas mãos): pacote, balde, caixa ou saco */
   if ((e.stb & 32) && !e.walking && !e.downed) P.act = { k: 'polish', f: Math.floor(now / 110) % 12 };   // turno: trabalhando no balcão/bancada
   P.dir = e.dir || 0;
   if (e.custP && !e.walking) { Object.assign(P, e.custP); if (P.sit) P.walk = -1; if (e.isNpc && typeof martaOfferPose === 'function') martaOfferPose(e, P, now); return P; }

@@ -110,7 +110,7 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
       h += '</li>'; }
     d.innerHTML = h + '</ol><button class="tr-skip" data-tr="pular">Já conheço o jogo</button>'; };
   if (typeof clientOnServer === 'function') { const _coTr = clientOnServer; clientOnServer = function (m) {
-    if (m && m.t === 'trilha') { G.trilha = m.tr; if (G.me) { G.me.feats = G.me.feats || {}; if (m.tr) G.me.feats.tr = { s: m.tr.s, off: m.tr.off, t: m.tr.t, rumo: m.tr.rumo || undefined }; } trRender(); if (typeof updateQuests === 'function') try { updateQuests(); } catch (e) { } return; }
+    if (m && m.t === 'trilha') { G.trilha = m.tr; if (G.me) { G.me.feats = G.me.feats || {}; if (m.tr) { const o = G.me.feats.tr || (G.me.feats.tr = {}); o.s = m.tr.s; o.off = m.tr.off; o.t = m.tr.t; o.rumo = m.tr.rumo || undefined; } /* 30/11: atualiza no lugar; no anfitrião este é o MESMO objeto do servidor, e trocá-lo apagava as marcas do passo (biscates/ouro no início) e travava a trilha no passo 2 */ } trRender(); if (typeof updateQuests === 'function') try { updateQuests(); } catch (e) { } return; }
     return _coTr.apply(this, arguments); }; }
   /* marcador no chão (verde-água) quando não há um trabalho com marcador */
   addEventListener('load', () => { if (typeof drawJobsOverlay !== 'function') return; const _djTr = drawJobsOverlay; drawJobsOverlay = function (ctx, now) { const r = _djTr.apply(this, arguments);

@@ -1476,8 +1476,10 @@ const WORLDS_KEY = 'nae-worlds-v1';
 function worldsIndex() { try { return JSON.parse(localStorage.getItem(WORLDS_KEY) || '{}'); } catch (e) { return {}; } }
 function worldsSave(ix) { try { localStorage.setItem(WORLDS_KEY, JSON.stringify(ix)); } catch (e) { } }
 function worldPre(id) { return id === 'legacy' ? '' : 'nae-w-' + id + ':'; }
-function worldTouch(id, name, host, own) { const ix = worldsIndex(), o = ix[id] || {}; ix[id] = { n: name || o.n || 'Nae', t: Date.now(), h: host || o.h || '', own: own == null ? !!o.own : !!own || !!o.own }; worldsSave(ix); }
-function worldsList() { const ix = worldsIndex(), L = Object.entries(ix).map(([id, w]) => ({ id, ...w })); try { if (!ix.legacy && localStorage.getItem('nae-world-estate-v1')) L.push({ id: 'legacy', n: 'Mundo do reino único (até a v1.66)', t: 0, h: '', own: true }); } catch (e) { } return L.sort((a, b) => b.t - a.t); }
+function worldTouch(id, name, host, own) { const ix = worldsIndex(), o = ix[id] || {}; ix[id] = { n: name || o.n || 'Nae', t: Date.now(), h: host || o.h || '', own: own == null ? !!o.own : !!own || !!o.own, v: VERSION }; worldsSave(ix); }
+function worldOld(w) { return !w || !w.v || verNum(w.v) < verNum(WORLD_MIN_VER); }   /* salvo numa versão antiga (antes de WORLD_MIN_VER) */
+function worldsPurge() { try { const ix = worldsIndex(); for (const id of Object.keys(ix)) if (id === 'legacy' || worldOld(ix[id])) worldDelete(id); if (localStorage.getItem('nae-worlds-purge') !== WORLD_MIN_VER) { for (const k of Object.keys(localStorage)) if (k.startsWith('nae-world-')) localStorage.removeItem(k); localStorage.setItem('nae-worlds-purge', WORLD_MIN_VER); } } catch (e) { } }   /* nae-world-* sem prefixo: o mundo do reino único (até a v1.66); só uma vez, porque o modo sem rede também grava sem prefixo */
+function worldsList() { worldsPurge(); const ix = worldsIndex(), L = Object.entries(ix).map(([id, w]) => ({ id, ...w })); return L.sort((a, b) => b.t - a.t); }
 function worldDelete(id) { try { const pre = worldPre(id); if (pre) for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); const ix = worldsIndex(); delete ix[id]; worldsSave(ix); } catch (e) { } }
 function realmCreate(opt) {   /* opt: { name, pw, wid } — wid vazio = mundo novo */
   if (!$('name').value.trim()) { setStatus('Escolha um herói ou crie um novo.', true); return; }
