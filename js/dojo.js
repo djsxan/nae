@@ -40,10 +40,10 @@ function bathEnter() {   /* menu: sentar num canto, sentar na beira (no ponto ma
   d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { d.remove(); G.path = null; G.pathGoal = null; me.walking = false; Net.send({ t: 'bath', on: 1, mode: b.dataset.m }); });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = document.getElementById('bathmenu'); if (d) d.remove(); } });
-if (typeof progEvent === 'function') { const _peB = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'dojo.progEvent', function (next, m, now) {
   if (m.t === 'bath') { const e = G.players[m.id]; if (e) { e.bathing = m.on ? { t0: now, x: m.x, y: m.y, rx: m.rx, ry: m.ry, mode: m.mode || 'seat' } : null; if (!m.on) e.smokeT = 0; if (m.on && m.dir != null) { e.dir = m.dir; if (e === G.me) G.bathMouse0 = G.mouseS ? G.mouseS.slice() : [0, 0]; } if (!m.on && e === G.me && G.me.sit && G.me.sit.bath) G.me.sit = null; } return true; }
-  return _peB(m, now);
-}; }
+  return next(m, now);
+}, 2800); }
 // ---------- o herói no ofurô: o próprio modelo 3D, sem camisa e de sunga, sentado na água ----------
 const BATH_POSES = {   // tl = tronco (negativo: para trás), ht = cabeça (negativo: olha para cima), aA/aB = braços [frente, abertura, cotovelo], lA/lB = pernas [quadril, joelho], wl = linha d'água (em arte, acima do pé)
   A: { n: 'Recostado, braços na borda', tl: -0.35, ht: -0.28, aA: [0.3, 1.12, 0.75], aB: [0.3, 1.12, 0.75], lA: [1.75, -1.25], lB: [1.6, -1.1], lift: 7 },
@@ -212,12 +212,12 @@ function dummyFacing() {   /* arqueiro com o arco sacado: qualquer boneco do mes
   return best;
 }
 function dummyNear() { const me = G.me; if (!me || me.downed || me.bathing || G.training) return null; { const f = dummyFacing(); if (f) return f; } let best = null, bd = 1.7; for (const q of DUMMIES) { if ((q.fl || 0) !== (me.fl || 0)) continue; const dd = Math.hypot(me.x - q.x, me.y - q.y); if (dd < bd) { bd = dd; best = q; } } return best; }
-if (typeof progEvent === 'function') { const _peT = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'dojo.progEvent-2', function (next, m, now) {
   if (m.t === 'train') { G.training = !!m.on; if (m.on && G.me && DUMMIES[m.i]) { const q = DUMMIES[m.i]; G.me.dir = m.free ? dirFromVec(q.x - G.me.x, q.y - G.me.y, G.me.dir) : dirFromVec(q.x - q.fx, q.y - q.fy, G.me.dir); } return true; }   /* treinando: de frente para o boneco, sem girar com o mouse */
   if (m.t === 'tub') { tubRecv(m); return true; }
   if (m.t === 'dummyhit') { const q = DUMMIES[m.i]; if (q) setTimeout(() => { const w = tileW(q.x, q.y, 22); for (let k = 0; k < 4; k++) spawnPart('dust', w.x + (Math.random() - 0.5) * 6, w.y + (Math.random() - 0.5) * 4); if (q.t === 'makiwara') for (let k = 0; k < 2; k++) spawnPart('sparkle', w.x, w.y, { color: 'rgba(230,200,120,A)', life: 350 }); }, m.d || 0); return true; }
-  return _peT(m, now);
-}; }
+  return next(m, now);
+}, 2810); }
 
 // ---------- hidromassagem: água agitada e espumante sobre os jatos, microbolhas subindo e estourando, vapor ----------
 // ---------- água do ofurô (lado do jogador): nível que sobe e desce com a alavanca da parede ----------
@@ -317,11 +317,11 @@ function duelHud(m) {
     document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => { d.remove(); G.duelBetDone = m.id; }; d.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { Net.send({ t: 'duel', a: 'bet', id: m.id, side: b.dataset.s, v: +b.dataset.v }); d.remove(); G.duelBetDone = m.id; }); }
   if (m.st === 'fight') { const bp = document.getElementById('duelbet'); if (bp) bp.remove(); }
 }
-if (typeof progEvent === 'function') { const _peD = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'dojo.progEvent-3', function (next, m, now) {
   if (m.t === 'duelinv') { gameAsk(m.name + ' desafia você para um duelo no tatame (aposta ' + m.bet + ' de ouro cada). Aceita?', { yes: 'Aceitar' }).then(ok => Net.send({ t: 'duel', a: ok ? 'accept' : 'decline' })); return true; }
   if (m.t === 'duelst') { duelHud(m); return true; }
-  return _peD(m, now);
-}; }
+  return next(m, now);
+}, 2820); }
 // praticantes do dojô: dá para conversar e desafiar
 if (typeof NPC_DIALOG !== 'undefined') { const opts = [['Desafiar para um duelo (aposta 10)', { duel: 10 }], ['Desafiar para um duelo (aposta 25)', { duel: 25 }], ['Desafiar para um duelo (aposta 50)', { duel: 50 }]];
   NPC_DIALOG.v_gymm = { greet: 'Treino aqui todo dia antes do trabalho. Quer testar?', opts }; NPC_DIALOG.v_gymf = { greet: 'O Mestre diz que o golpe nasce no pé. Quer ver?', opts }; NPC_DIALOG.v_offguard = { greet: 'Folga de serviço, mas os punhos não descansam. Encara?', opts };

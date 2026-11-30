@@ -96,8 +96,8 @@ if (typeof clientOnServer === 'function' && typeof G !== 'undefined') { const _c
   if (m && m.t === 'brope') { G.brRope = G.brRope || {}; if (m.on) G.brRope[m.k + ':' + m.id] = 1; else delete G.brRope[m.k + ':' + m.id]; return; }
   return _coBrg.apply(this, arguments); }; }
 /* voadora: o corpo sobe no ar; corda: o laço no tornozelo com a ponta solta no chão */
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhBrg = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) {
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'briga.drawHeroEntity', function (next, ctx, e, sx, sy, now) {
   try { const A = e && e.anim; if (A && A.a === 'flykick') { const k = Math.min(1, (performance.now() - A.t0) / (A.ms || 760)); sy -= Math.sin(Math.min(1, k / 0.85) * Math.PI) * 13; } } catch (er) { }
-  const r = _dhBrg.call(this, ctx, e, sx, sy, now);
+  const r = next.call(this, ctx, e, sx, sy, now);
   try { if (G.brRope && e && G.brRope[(e.isNpc ? 'n:' : 'p:') + e.id]) { ctx.save(); ctx.strokeStyle = '#c8a870'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(sx - 1.5, sy - 2, 3.2, 1.4, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx + 1.5, sy - 2); ctx.quadraticCurveTo(sx + 7, sy + 1, sx + 12, sy - 0.5); ctx.stroke(); ctx.restore(); } } catch (er) { }
-  return r; }; }
+  return r; }, 10900); }

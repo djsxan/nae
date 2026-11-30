@@ -29,7 +29,7 @@ function followTick(now) {
   const p = findPath(me.x, me.y, tx, ty, me.z, 1) || (d < 4 ? [[tx, ty]] : null); if (p) { G.path = p; G.pathGoal = { x: Math.round(tx), y: Math.round(ty) }; }
 }
 if (typeof myInput === 'function') { const _miS = myInput; myInput = function () { const v = _miS(); if (v && G.follow) followStop('Você parou de seguir ' + followName(G.follow.id) + '.'); return v; }; }
-if (typeof updateLocal === 'function') { const _ulS = updateLocal; updateLocal = function (now, dt) { try { followTick(now); } catch (e) { } return _ulS(now, dt); }; }
+if (typeof updateLocal === 'function') { Nae.gancho('updateLocal', 'seguir.updateLocal', function (next, now, dt) { try { followTick(now); } catch (e) { } return next(now, dt); }, 6000); }
 /* botão Seguir no painel do F em outro jogador */
 if (typeof giveOpen === 'function') { const _goS = giveOpen; giveOpen = function (pid) { _goS(pid); const d = document.getElementById('givep'); if (!d || d.querySelector('[data-follow]')) return; const on = G.follow && G.follow.id === pid;
   const row = document.createElement('div'); row.className = 'bk-row'; row.innerHTML = '<button class="est-btn" data-follow>' + (on ? '✋ Parar de seguir' : '👣 Seguir ' + followName(pid)) + '</button>';

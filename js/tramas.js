@@ -129,11 +129,11 @@ function trHint() { const s = trSpot(); if (!s) return ''; return s.k === 'stove
 function trF() { const s = trSpot(); if (!s) return false; Net.send(Object.assign({ t: 'trama', a: s.k }, s.bi != null ? { bi: s.bi } : {}, s.target ? { target: s.target } : {})); return true; }
 if (typeof csHint === 'function') { const _chT = csHint; csHint = function () { return trHint() || _chT(); }; }
 if (typeof csF === 'function') { const _cfT = csF; csF = function () { if (!G.csAct && trF()) return true; return _cfT(); }; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peT2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'tramas.progEvent', function (next, m, now) {
   if (m.t === 'courtmenu' && m.role === 'smug') { Net.send({ t: 'trama', a: 'menu' }); return true; }
   if (m.t === 'tramenu') { trPanel(m); return true; }
   if (m.t === 'traplots') { const d = document.getElementById('courtmenu'); if (d && m.l.length) for (const x of m.l) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">⚖</span><span><b>Denunciar a trama da ' + x.n + '</b><br><small>O lorde vai a julgamento; você ganha ' + TR.denGold + ' de ouro e favor da coroa.</small></span>'; bt.onclick = () => { d.remove(); Net.send({ t: 'trama', a: 'denounce', id: m.id, i: x.i }); }; d.appendChild(bt); } return true; }
-  const r = _peT2(m, now);
+  const r = next(m, now);
   if (m.t === 'courtmenu' && (m.id === 'k_hand' || m.id === 'k_cmd' || m.id === 'k_king')) Net.send({ t: 'trama', a: 'plots', id: m.id });
   if (m.t === 'courtmenu' && m.id === 'k_page' && G.me && G.me.inv && G.me.inv.poison > 0) { const d = document.getElementById('courtmenu'); if (d) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">🍷</span><span><b>Subornar o Pip (' + TR.pip + ' de ouro e o veneno)</b><br><small>Ele põe o veneno no vinho do rei, no jantar.</small></span>'; bt.onclick = () => { d.remove(); Net.send({ t: 'trama', a: 'pip' }); }; d.appendChild(bt); } }
-  return r; }; }
+  return r; }, 4100); }

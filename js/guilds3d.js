@@ -74,7 +74,7 @@ const GFURN = {
   bowrack(g) { const wd = smat('wood', '#5a3a20', { bump: 1 }), bw = smat('wood', '#8a5a2a', { bump: 0.6 }); g.add(wbox(0.8, 0.06, 0.12, 0, 0.35, -0.38, wd)); g.add(wbox(0.8, 0.06, 0.12, 0, 1.15, -0.38, wd)); for (const s of [-1, 1]) g.add(wbox(0.06, 1.3, 0.1, s * 0.38, 0.65, -0.4, wd));
     for (let k = 0; k < 3; k++) g.add(mk(new THREE.TorusGeometry(0.42, 0.018, 4, 16, Math.PI * 0.85).rotateZ(Math.PI / 2 + 0.23).translate(-0.24 + k * 0.24, 0.75, -0.32), bw)); }
 };
-if (typeof furnX === 'function') { const _fxG = furnX; furnX = function (g, f, C) { const B = GFURN[f.t]; if (!B) return _fxG(g, f, C); const sub = grp(); B(sub, f, C); sub.rotation.y = [0, Math.PI / 2, Math.PI, -Math.PI / 2][f.v | 0]; g.add(sub); }; }
+if (typeof furnX === 'function') { Nae.gancho('furnX', 'guilds3d.furnX', function (next, g, f, C) { const B = GFURN[f.t]; if (!B) return next(g, f, C); const sub = grp(); B(sub, f, C); sub.rotation.y = [0, Math.PI / 2, Math.PI, -Math.PI / 2][f.v | 0]; g.add(sub); }, 11200); }
 /* alvo de palha no tripé, com flechas cravadas */
 function mArchTarget() { const g = grp(), wd = smat('wood', '#5a3a20', { bump: 1 }), st = smat('thatch', '#d8b868', { bump: 0.8 }), red = smat(null, '#c8302a'), wh = smat(null, '#f0e8d8'), gd = smat(null, '#e8b830');
   for (const [x, z, r] of [[-0.25, 0.1, 0.2], [0.25, 0.1, -0.2], [0, -0.2, 0]]) { const l = mk(new THREE.CylinderGeometry(0.025, 0.03, 1.2, 6).translate(0, 0.6, 0), wd); l.position.set(x, 0, z); l.rotation.z = r; l.rotation.x = z > 0 ? -0.15 : 0.25; g.add(l); }

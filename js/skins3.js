@@ -96,5 +96,5 @@ if (typeof SKINS2_ON !== 'undefined' && SKINS2_ON) {
       p.skin = skinJoin(s.id, SP.fem, SP.tats, SP.body); Net.toAll({ t: 'pinfo', p: pinfo(p) }); Net.toOne(p.id, { t: 'skown', id: s.id, keep: s.price ? 1 : 0 });
       tell(p, 'Traje ' + (list.indexOf(s) + 1) + ' de ' + list.length + ': ' + s.name + ' (' + s.rarity + ').'); return; }
     return _hocF.apply(this, arguments); }; }
-  if (typeof progEvent === 'function') { const _peF = progEvent; progEvent = function (m, now) { if (m && m.t === 'skown' && m.keep === 0) { if (G.me) { const SP = skinParts(G.me.skin); G.me.skin = skinJoin(m.id, SP.fem, SP.tats, SP.body); } if (typeof saveChar === 'function') saveChar(); return; } return _peF.apply(this, arguments); }; }
+  if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'skins.progEvent-skins3', function (next, m, now) { if (m && m.t === 'skown' && m.keep === 0) { if (G.me) { const SP = skinParts(G.me.skin); G.me.skin = skinJoin(m.id, SP.fem, SP.tats, SP.body); } if (typeof saveChar === 'function') saveChar(); return; } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 11600); }
 }

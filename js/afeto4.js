@@ -22,9 +22,9 @@ function af4Strength(p, q) { let m = 1; const key = estOwner(p), M = typeof mrOf
   const I = (p.feats = p.feats || {}).intim || (p.feats.intim = {}), n = I[af4Key(q)] || 0; m += Math.min(0.5, n * 0.05);
   if (q.house && typeof hRec === 'function') { const F = (hRec().favor[key] || {})[q.house] || 0; if (F >= 30) m += 0.25; }
   return Math.min(2.5, m); }
-if (typeof affStart === 'function') { const _asA4 = affStart; affStart = function (a, b, k) { _asA4(a, b, k); if (!a.aff || a.aff.w !== b.id) return; const now = now_();
+if (typeof affStart === 'function') { Nae.gancho('affStart', 'afeto.affStart-afeto4', function (next, a, b, k) { next(a, b, k); if (!a.aff || a.aff.w !== b.id) return; const now = now_();
   for (const [p, q] of [[a, b], [b, a]]) { if (!S.players[p.id]) continue; const I = (p.feats = p.feats || {}).intim || (p.feats.intim = {}), kk = af4Key(q); I[kk] = Math.min(99, (I[kk] || 0) + 1);
-    const m = af4Strength(p, q); if (!(p.loveM >= m && buffOn(p, 'love'))) { p.loveM = m; if (m >= 1.5) tell(p, '💞 Apaixonado ' + (m >= 2 ? 'de verdade' : 'forte') + ' (×' + m.toFixed(2) + '): a atração entre vocês deixa o bônus maior.'); } } }; }
+    const m = af4Strength(p, q); if (!(p.loveM >= m && buffOn(p, 'love'))) { p.loveM = m; if (m >= 1.5) tell(p, '💞 Apaixonado ' + (m >= 2 ? 'de verdade' : 'forte') + ' (×' + m.toFixed(2) + '): a atração entre vocês deixa o bônus maior.'); } } }, 8900); }
 /* conversas na cama */
 function af4BedTick(now) { for (const p of Object.values(S.players)) { const A = p.aff; if (!A || A.ctx !== 'bed' || p.sleep == null) { p._af4Bed = 0; continue; } if (!p._af4Bed) { p._af4Bed = now; continue; } if (now - p._af4Bed < AF4.talkMs) continue; p._af4Bed = now;
   const q = S.players[A.w] || S.npcs[A.w]; if (!q) continue; const key = estOwner(p), M = typeof mrOf === 'function' ? mrOf(key) : null;
@@ -49,10 +49,10 @@ function af4VlTick(now) { if (!S.vlTable) return; const b = typeof velB === 'fun
     if (R.i >= R.pts.length) { if (!R.back) { S.vlTray = S.vlTray || {}; S.vlTray[p.id] = { until: now + AF4.trayMs, at: [j.x, j.y] }; near(j.x, j.y, { t: 'pzfx', k: 'tray', x: R.at[0], y: R.at[1], ms: AF4.trayMs }); near(j.x, j.y, { t: 'skt', id: 'vl_jade', on: 0 }); empSay(j, 'Uma bandeja para a mesa! Bebam devagar, meninas.'); tell(p, '🍾 A bandeja chegou: 15 minutos de bebida na mesa. As moças ficam, bebem e atraem mais companhia.'); R.back = 1; R.pts = R.pts.slice().reverse(); R.i = 0; }
       else { S.vlTrayRun = null; j.walking = false; } } } } }
 /* a Jade anda pelo roteiro (a casa não a puxa de volta para o balcão) */
-if (typeof vlPost === 'function') { const _vpA4 = vlPost; vlPost = function (T) { if (typeof S !== 'undefined' && S.npcs) { const n = S.npcs[T.id];
+if (typeof vlPost === 'function') { Nae.gancho('vlPost', 'afeto.vlPost-afeto4', function (next, T) { if (typeof S !== 'undefined' && S.npcs) { const n = S.npcs[T.id];
   if (T.id === 'vl_jade' && S.vlTrayRun && n) return { at: vl4Loc(n.x, n.y), fl: 0, sit: 0, dir: n.dir || 0 };
   const Tb = S.vlTable && S.vlTable[T.id]; if (Tb && Tb.dance && Date.now() < Tb.dance && Tb.seat != null && WORLD.seats[Tb.seat]) { const s = WORLD.seats[Tb.seat], [u, v] = vl4Loc(s.x, s.y), cu = 6.5, cv = 6; const du = cu - u, dv = cv - v, d = Math.hypot(du, dv) || 1; return { at: [u + du / d * 0.9, v + dv / d * 0.9], fl: 0, sit: 0, dir: s.dir }; } }
-  return _vpA4(T); }; }
+  return next(T); }, 8900); }
 /* mais de uma moça: a próxima vem depois de um tempo (mais rápido com a bandeja) — o limite fica no laço de ofertas (veludo4.js) */
 if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'afeto.bebida-e-bandeja', function (next, p, m) { const now = Date.now();
   if (m && m.a === 'drink' && m.ok) { const before = af4Girls(p).length; const r = next(p, m); const after = af4Girls(p).length; if (after > before) { const tr = af4Tray(p), W = tr ? AF4.nextGirlTray : AF4.nextGirl; p._af4Next = now + W[0] + Math.random() * (W[1] - W[0]); } return r; }
@@ -107,18 +107,18 @@ function affLapArm(RA, RB, arm, fr, k) { if (k !== 'sLap' || !(fr >= 4)) { if (R
   if (v === 3) { ikArm(RB, arm, ha.clone().lerp(hb, 0.25).add(V(0, 0.07 + 0.015 * f, 0)), [1.4, -0.6, 0, 1.4]); return true; }   /* mexe no cabelo dele */
   return false; }
 /* quadros do colo (para o braço dela se mexer) */
-if (typeof AFF_CARESS !== 'undefined') { const _ap2 = affPairSprite2; affPairSprite2 = function (e, o, A) { if (A && A.k === 'sLap' && o && o.isNpc) { const t = performance.now(), fr = (Math.floor(t / 7000) % 4) * 4 + Math.floor(t / 600) % 4; A = Object.assign({}, A, { _lapfr: fr }); }   /* a moça no colo: de vez em quando o braço se mexe */
-  return _ap2(e, o, A); }; }
+if (typeof AFF_CARESS !== 'undefined') { Nae.gancho('affPairSprite2', 'afeto.affPairSprite2-afeto4', function (next, e, o, A) { if (A && A.k === 'sLap' && o && o.isNpc) { const t = performance.now(), fr = (Math.floor(t / 7000) % 4) * 4 + Math.floor(t / 600) % 4; A = Object.assign({}, A, { _lapfr: fr }); }   /* a moça no colo: de vez em quando o braço se mexe */
+  return next(e, o, A); }, 8900); }
 /* o botão da bandeja, sentado no seu reservado */
-if (typeof progEvent === 'function') { const _peA4 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'afeto.progEvent-afeto4', function (next, m, now) {
   if (m.t === 'vlbooth') { let b = document.getElementById('vl-tray'); if (!m.on) { if (b) b.remove(); return true; } if (!b) { b = document.createElement('button'); b.id = 'vl-tray'; b.className = 'vl-tray'; b.textContent = '🍾 Pedir uma bandeja (' + m.tray + ')'; b.onclick = () => Net.send({ t: 'vel', a: 'tray' }); document.body.appendChild(b); } return true; }
-  return _peA4(m, now); }; }
+  return next(m, now); }, 8900); }
 if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = '.vl-tray{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:55;padding:8px 14px;border-radius:10px;border:1px solid rgba(220,140,160,.6);background:rgba(40,14,20,.9);color:#f3e4d0;font:14px Georgia,serif;cursor:pointer}.vl-tray:hover{background:rgba(110,30,50,.95)}'; document.head.appendChild(st); }
 
 /* sentados giram o tronco e a cabeça para quem está perto (menos cara de boneco) */
 function af4LookTw(e) { const d = (e.dir || 0) * Math.PI / 4, sx = Math.sin(d), sy = Math.cos(d), fx = sy + sx / 2, fy = sy - sx / 2; let best = null, bd = AF4.lookR;
   for (const L of [G.players, G.npcs]) for (const id in L) { const o = L[id]; if (o === e || !o || o.rx == null || o.visible === false || (o.fl || 0) !== (e.fl || 0)) continue; const dd = Math.hypot(o.rx - e.rx, o.ry - e.ry); if (dd < 0.2 || dd > bd) continue; bd = dd; best = o; }
   if (!best) return 0; const dx = best.rx - e.rx, dy = best.ry - e.ry, ang = Math.atan2(fx * dy - fy * dx, fx * dx + fy * dy); if (Math.abs(ang) > 2.4) return 0; return Math.round(Math.max(-AF4.lookMax, Math.min(AF4.lookMax, ang * 0.5)) / 0.15) * 0.15; }
-if (typeof heroPoseFor === 'function') { const _hpA4 = heroPoseFor; heroPoseFor = function (e, now) { const P = _hpA4(e, now); if (e && P.sit && !P.act && !e.aff && e.rx != null && typeof G !== 'undefined') { const t = af4LookTw(e); if (t) P.lkT = t * AF4.lookSign; } return P; }; }
-if (typeof buildPose === 'function') { const _bpA4 = buildPose; buildPose = function (cls, P) { const Q = _bpA4(cls, P); if (P && P.lkT) { Q.tw = (Q.tw || 0) + P.lkT; Q.hw = (Q.hw || 0) + P.lkT * 1.3; } return Q; }; }
-if (typeof pose3Key === 'function') { const _pkA4 = pose3Key; pose3Key = function (P) { return _pkA4(P) + (P && P.lkT ? '|lk' + P.lkT.toFixed(2) : ''); }; }
+if (typeof heroPoseFor === 'function') { Nae.gancho('heroPoseFor', 'afeto.heroPoseFor-afeto4', function (next, e, now) { const P = next(e, now); if (e && P.sit && !P.act && !e.aff && e.rx != null && typeof G !== 'undefined') { const t = af4LookTw(e); if (t) P.lkT = t * AF4.lookSign; } return P; }, 8900); }
+if (typeof buildPose === 'function') { Nae.gancho('buildPose', 'afeto.buildPose-afeto4', function (next, cls, P) { const Q = next(cls, P); if (P && P.lkT) { Q.tw = (Q.tw || 0) + P.lkT; Q.hw = (Q.hw || 0) + P.lkT * 1.3; } return Q; }, 8900); }
+if (typeof pose3Key === 'function') { Nae.gancho('pose3Key', 'afeto.pose3Key-afeto4', function (next, P) { return next(P) + (P && P.lkT ? '|lk' + P.lkT.toFixed(2) : ''); }, 8900); }

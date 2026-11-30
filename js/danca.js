@@ -178,7 +178,7 @@ if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('vel
 /* a animação antiga de dança das dançarinas não briga com a coreografia */
 if (typeof near === 'function' && typeof S !== 'undefined') { const _nrDz = near; near = function (x, y, m) { if (m && m.t === 'anim' && m.a === 'dance' && m.w === 'n' && S.npcs && S.npcs[m.id] && S.npcs[m.id].dz) return; return _nrDz.apply(this, arguments); }; }
 /* ---------------- CLIENTE ---------------- */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peDz = progEvent; progEvent = function (m, now) { if (m.t === 'ndance') { G.npcDz = G.npcDz || {}; if (m.d) G.npcDz[m.id] = m.d; else delete G.npcDz[m.id]; return true; } return _peDz(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'danca.progEvent', function (next, m, now) { if (m.t === 'ndance') { G.npcDz = G.npcDz || {}; if (m.d) G.npcDz[m.id] = m.d; else delete G.npcDz[m.id]; return true; } return next(m, now); }, 9600); }
 if (typeof npcSprite3D === 'function' && typeof G !== 'undefined') {
   const _nsDz = npcSprite3D;
   npcSprite3D = function (kind, P) { const nid = P && P.nid ? String(P.nid) : '', d = nid && G.npcDz && G.npcDz[nid]; if (!d || !R3.ok || (P && (P.down || P.sit))) return _nsDz.apply(this, arguments);
@@ -228,12 +228,12 @@ function dzlSprite(e, L) { const chK = dzlChOf(L.t0), C = DANCE_CHOREO[chK], bea
   const { renderer, scene, cam, W: Wd, H: Hh } = R3; scene.add(piv); renderer.render(scene, cam); scene.remove(piv); for (const R of [RA, RB]) piv.remove(R.root);
   const cv = document.createElement('canvas'); cv.width = Wd; cv.height = Hh; cv.getContext('2d').drawImage(renderer.domElement, 0, 0); if (R3.budget != null) R3.budget--;
   s = { c: cv, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; DZL_SPR.set(key, s); L.last = s; if (DZL_SPR.size > 140) { const k0 = [...DZL_SPR.keys()].find(k => !k.startsWith('dzl|')); if (k0) DZL_SPR.delete(k0); } return s; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'danca.progEvent-2', function (next, m, now) {
   if (m.t === 'vllap') { G.vlLap = G.vlLap || {}; if (m.on) G.vlLap[m.pid] = Object.assign(G.vlLap[m.pid] || {}, m); else delete G.vlLap[m.pid]; return true; }
-  const r = _peL(m, now);
+  const r = next(m, now);
   if (m.t === 'vlbooth') { let b = document.getElementById('vl-lap'); if (!m.on) { if (b) b.remove(); } else if (!b) { b = document.createElement('button'); b.id = 'vl-lap'; b.className = 'vl-tray'; b.style.bottom = '212px'; b.textContent = '💃 Lap dance (' + DZL.price + ')'; b.onclick = () => Net.send({ t: 'vel', a: 'lap8' }); document.body.appendChild(b); } }
   if (m.t === 'vl6ui') { const d = document.getElementById('vl6-ui'); if (d && m.on && !d.querySelector('[data-lap8]')) { const row = d.querySelector('.aff-row'); if (row) { const b = document.createElement('button'); b.type = 'button'; b.dataset.lap8 = 1; b.textContent = '💃 Lap dance (' + DZL.price + ', sentado)'; b.onclick = () => Net.send({ t: 'vel', a: 'lap8' }); row.appendChild(b); } } }
-  return r; }; }
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhL = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const LL = G.vlLap;
+  return r; }, 9610); }
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'danca.drawHeroEntity', function (next, ctx, e, sx, sy, now) { const LL = G.vlLap;
   if (LL && e) { if (e.isNpc) { for (const k in LL) if (LL[k].g === e.id) { e._spr = null; return; } } else if (LL[e.id] && LL[e.id].g) { const s = dzlSprite(e, LL[e.id]); if (s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, sx, sy); e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now; return; } } }
-  return _dhL.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9600); }

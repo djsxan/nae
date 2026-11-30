@@ -49,7 +49,7 @@ if (typeof courtWorld === 'function') { const _cwS = courtWorld; courtWorld = fu
   return _cwS(P, n, now); }; }
 /* os cinco lordes vão à coroação */
 function sucNoblePost(n) { const U = S.estate && sucRec(); if (!U || U.stage !== 'coronation' || n.hrole !== 'lord') return null; const b = castleB(); if (!b) return null; const k = HOUSES.findIndex(h => h.id === n.house), sp = [[8.4, 4.6], [10.6, 4.6], [8.4, 16], [10.6, 16], [9.5, 16]][k % 5], [x, y] = localToWorld(b, sp[0], sp[1]); return { x, y, fl: 0, out: 1 }; }
-if (typeof thNoblePost === 'function') { const _tnS = thNoblePost; thNoblePost = function (n) { return sucNoblePost(n) || _tnS(n); }; }
+if (typeof thNoblePost === 'function') { Nae.gancho('thNoblePost', 'sucessao.thNoblePost', function (next, n) { return sucNoblePost(n) || next(n); }, 4000); }
 /* Lorde Corwyn: chega pelo portão quando o rei adoece e fica na pousada, comprando apoio */
 function sucCorwynSpot() { const hb = BUILDINGS.findIndex(b => b.kind === 'hotel'), T = hb >= 0 ? bldTiles(hb) : []; return T.length ? T[Math.floor(T.length / 2)] : [CENTER - 26, CENTER + 27]; }
 function sucCorwynTick(dt) { const U = sucRec(); if (!U.corwynIn || U.king === 'corwyn' || !U.alive.corwyn) return; let n = S.npcs.k_corwyn;

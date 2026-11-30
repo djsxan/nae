@@ -138,12 +138,12 @@ function sxRender() {
 }
 if (typeof document !== 'undefined' && typeof G !== 'undefined') document.addEventListener('keydown', e => { if (e.key === 'Escape' && G.sxTab) { G.sxTab = null; sxRender(); } });
 if (typeof openDialog === 'function' && typeof G !== 'undefined') { const _odSX = openDialog; openDialog = function (id) { const e = G.npcs && G.npcs[id]; if (e && e.kind === 'automaton') { showToast('Autômato do Sxan: *bzzt* BOM DIA, CIDADÃO! *clank clank*'); return; } return _odSX.apply(this, arguments); }; }
-if (typeof progEvent === 'function') { const _peSX = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'torre.progEvent', function (next, m, now) {
   if (m.t === 'sxst') { G.sxSt = m; if (G.sxTab) sxRender(); return true; }
   if (m.t === 'toyfx') { (G.toyFx = G.toyFx || []).push({ fx: m.fx, id: m.id, x: m.x, y: m.y, fl: m.fl, t0: performance.now() }); return true; }
   if (m.t === 'sxballoon' || m.t === 'sxfire' || m.t === 'sxboom') { (G.sxEv = G.sxEv || []).push({ k: m.t, x: m.x, y: m.y, t0: performance.now() }); return true; }
-  return _peSX(m, now);
-}; }
+  return next(m, now);
+}, 6900); }
 
 /* ---------- cliente: efeitos desenhados por cima do mundo ---------- */
 const SX_COLS = ['#ff5a5a', '#ffb43a', '#ffe85a', '#5aff7a', '#5ad8ff', '#8a7aff', '#ff6ae0'];
@@ -285,5 +285,5 @@ function towerFurn(g, f, C) {
   if (rot && f.t !== 'clift' && f.t !== 'clifttop') sub.rotation.y = rot;
   g.add(sub); return true;
 }
-if (typeof furnX === 'function') { const _fxSX = furnX; furnX = function (g, f, C) { if (typeof THREE !== 'undefined' && towerFurn(g, f, C)) return; return _fxSX.apply(this, arguments); }; }
+if (typeof furnX === 'function') { Nae.gancho('furnX', 'torre.furnX', function (next, g, f, C) { if (typeof THREE !== 'undefined' && towerFurn(g, f, C)) return; return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 6900); }
 if (typeof mBuilding === 'function') { const _mbSX = mBuilding; mBuilding = function (b, night) { if (b && b.deco === 'steam' && typeof THREE !== 'undefined') return mInvTower(b, night); return _mbSX.apply(this, arguments); }; }

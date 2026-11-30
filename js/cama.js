@@ -85,18 +85,18 @@ function camaSleepDraw(ctx, e, sx, sy, now, pr) { if (pr || !R3.ok || typeof aff
   if (typeof drawZzz === 'function') { const z = s.zz || { x: 0, y: 0 }; drawZzz(ctx, sx + (z.x - z.y) * HTW, sy + (z.x + z.y) * HTH - 30, now); } e._spr = null; return true; }
 
 /* a dois: quadros (com a cama na chave) */
-if (typeof affPairSprite2 === 'function' && typeof G !== 'undefined') { const _psCa = affPairSprite2; affPairSprite2 = function (e, o, A) {
+if (typeof affPairSprite2 === 'function' && typeof G !== 'undefined') { Nae.gancho('affPairSprite2', 'cama.affPairSprite2', function (next, e, o, A) {
   if (A && A.ctx === 'bed') { const bk = camaBedOf(e), fr = CAMA.frames[A.k]; let f = 0; if (fr) f = Math.floor(performance.now() / fr[0]) % fr[1]; A = Object.assign({}, A, { _bk: bk, _lapfr: (bk + 1) * 100 + f }); }
-  return _psCa(e, o, A); }; }
-if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { const _abCa = affBuild2; affBuild2 = function (k, e, o, A) {
-  if (!A || A.ctx !== 'bed' || !/^b(Hold|Belly|Kiss|Lap|LapK|LapMe|LapMeK|Top|TopMe)$/.test(k)) return _abCa.apply(this, arguments);
+  return next(e, o, A); }, 10000); }
+if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { Nae.gancho('affBuild2', 'cama.affBuild2', function (next, k, e, o, A) {
+  if (!A || A.ctx !== 'bed' || !/^b(Hold|Belly|Kiss|Lap|LapK|LapMe|LapMeK|Top|TopMe)$/.test(k)) return next.apply(this, Array.prototype.slice.call(arguments, 1));
   const bk = A._bk != null ? A._bk : camaBedOf(e), f = (A.fr || 0) % 100, F = bk >= 0 ? camaFrame(bk, e.rx ?? e.x, e.ry ?? e.y) : null;
   if (k === 'bTop' || k === 'bTopMe') return camaTop(k, e, o, A, F, f);
   if (/Lap/.test(k)) return camaLapBed(k, e, o, A, F);
-  const r = _abCa.apply(this, arguments), RA = r[0], RB = r[1];
+  const r = next.apply(this, Array.prototype.slice.call(arguments, 1)), RA = r[0], RB = r[1];
   if (k === 'bHold') camaHug(RA, RB); else if (k === 'bKiss') camaButt(RA, RB, f);
   if (F) { if (k !== 'bKiss') camaPillowHead(RA, 0.2); camaFit([RA, RB], F, camaW(RA.head), camaAxis(RA), { heads: [camaW(RA.head), camaW(RB.head)] }); }
-  return r; }; }
+  return r; }, 10000); }
 /* abraço deitado: o braço dela cruza o peito dele até o ombro do outro lado, a perna dela por cima das dele e ele a envolve pelas costas */
 function camaHug(RA, RB) { const hB = camaW(RB.head), farA = affNear2(RA, RA.A.sh, RA.B.sh, hB) ? 'B' : 'A', nearA = farA === 'A' ? 'B' : 'A', top = camaW(RB.A.sh).y > camaW(RB.B.sh).y ? 'A' : 'B', bot = top === 'A' ? 'B' : 'A';
   ikArm(RB, top, affWP(RA[farA].clav || RA.chest, 0, 0.04, 0.06), [1.2, -0.4, 0, 1.0]);   /* por cima do peito dele */

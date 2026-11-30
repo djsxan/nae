@@ -10,12 +10,12 @@
 const SENT = { kissMs: 520, kissN: 24, gap: 0.44 };
 if (typeof AF2 !== 'undefined' && typeof AFX !== 'undefined') { delete AFX.dur.sKiss; if (AF2.K.sKiss) AF2.K.sKiss = AF2.K.sKiss.slice(0, 4); }   /* o beijo sentado dura até alguém levantar */
 const SENT_KS = /^(sHand|sHug|sKiss|tLapH|tWhis)$/, SENT_LK = /^(sLapK|sLapMeK)$/;
-if (typeof affPairSprite2 === 'function' && typeof G !== 'undefined') { const _psSe = affPairSprite2; affPairSprite2 = function (e, o, A) {
+if (typeof affPairSprite2 === 'function' && typeof G !== 'undefined') { Nae.gancho('affPairSprite2', 'sentados.affPairSprite2', function (next, e, o, A) {
   if (A && A.ctx === 'seat' && (A.k === 'sKiss' || SENT_LK.test(A.k))) A = Object.assign({}, A, { _lapfr: Math.floor(performance.now() / SENT.kissMs) % SENT.kissN });
-  return _psSe(e, o, A); }; }
-if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { const _abSe = affBuild2; affBuild2 = function (k, e, o, A) {
-  if (A && (A.ctx || 'stand') === 'seat' && SENT_LK.test(k)) { const r = _abSe.apply(this, arguments), me = /LapMe/.test(k); lapKissAnim(me ? r[1] : r[0], me ? r[0] : r[1], (A.fr || 0) % SENT.kissN); return r; }   /* beijo no colo: o mesmo movimento do beijo sentado */
-  if (!A || (A.ctx || 'stand') !== 'seat' || !SENT_KS.test(k)) return _abSe.apply(this, arguments);
+  return next(e, o, A); }, 10200); }
+if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { Nae.gancho('affBuild2', 'sentados.affBuild2', function (next, k, e, o, A) {
+  if (A && (A.ctx || 'stand') === 'seat' && SENT_LK.test(k)) { const r = next.apply(this, Array.prototype.slice.call(arguments, 1)), me = /LapMe/.test(k); lapKissAnim(me ? r[1] : r[0], me ? r[0] : r[1], (A.fr || 0) % SENT.kissN); return r; }   /* beijo no colo: o mesmo movimento do beijo sentado */
+  if (!A || (A.ctx || 'stand') !== 'seat' || !SENT_KS.test(k)) return next.apply(this, Array.prototype.slice.call(arguments, 1));
   const V = (x, y, z) => new THREE.Vector3(x, y, z), W = j => j.getWorldPosition(V(0, 0, 0)), a = affRigOf('A', e, k, false), b = affRigOf('B', o, k, false), RA = a.R, RB = b.R; rigReset(RA); rigReset(RB);
   const rel = affW2M((o.rx ?? o.x) - (e.rx ?? e.x), (o.ry ?? o.y) - (e.ry ?? e.y)), L0 = Math.hypot(rel.x, rel.z); if (L0 > SENT.gap) { rel.x *= SENT.gap / L0; rel.z *= SENT.gap / L0; }
   const sitOf = x => x.isNpc ? 'c' : x === G.me ? (G.me.sit && G.me.sit.chair === 0 ? 'g' : 'c') : ((x.flags & 1024) ? 'c' : 'g'), dA = e.dir | 0, dB = o.dir | 0;
@@ -43,7 +43,7 @@ if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { const _abSe =
     ikArm(RA, far(RA, ear), W(nearL(RB, hA).kn).add(V(0, 0.06, 0)), [0.6, -0.2, 0, 1.0]); RB.head.rotation.z = s * 0.15; lookAtP(RB, W(RA.head), s * 0.2);
     ikArm(RB, near(RB, hA), W(nearL(RA, hB).kn).add(V(0, 0.06, 0)), [0.6, -0.2, 0, 1.0]); }
   for (const R of [RA, RB]) R.root.updateMatrixWorld(true);
-  return [RA, RB, a.lk, b.lk]; }; }
+  return [RA, RB, a.lk, b.lk]; }, 10200); }
 /* beijo sentado, lento: o tronco gira, as mãos passeiam por três lugares e as cabeças trocam de lado */
 function sentKiss(RA, RB, hA, hB, nA, nB, fA, fB, f) { const V = (x, y, z) => new THREE.Vector3(x, y, z), W = j => j.getWorldPosition(V(0, 0, 0)), seg = Math.floor(f / 8), t = (f % 8) / 8, nx = (seg + 1) % 3, mix = t < 0.7 ? 0 : (t - 0.7) / 0.3;
   for (const [R, P] of [[RA, hB], [RB, hA]]) { const me = W(R.hips), to = P.clone().sub(me), fw = affWP(R.hips, 0, 0, 1).sub(me); let ang = Math.atan2(to.x, to.z) - Math.atan2(fw.x, fw.z); while (ang > Math.PI) ang -= 2 * Math.PI; while (ang < -Math.PI) ang += 2 * Math.PI;

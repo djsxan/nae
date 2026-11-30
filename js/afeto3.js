@@ -28,8 +28,8 @@ function af3Start(a, b, k, ms, place) { const now = now_(), P = af3Pairs(), seat
   if (k === 'hand') { const g = AFX.gap.hand; b.x = a.x + AFF_SR[0] * g; b.y = a.y + AFF_SR[1] * g; b.dir = a.dir; }
   b.fl = a.fl; b.fb = a.fb; P[a.id] = { b: b.id, k, ctx: seat ? 'seat' : 'stand', until: now + (AFX.dur[k] || ms || af3R(AF3.dur[0], AF3.dur[1])), ax: a.x, ay: a.y, bx: b.x, by: b.y, ad: a.dir, bd: b.dir }; return true; }
 function af3NN() { const now = now_(), l = [], P = af3Pairs(); for (const a in P) { const X = P[a]; if (now > X.until || !S.npcs[a] || !S.npcs[X.b]) { delete P[a]; continue; } l.push([a, X.b, X.k, X.ctx]); } return l; }
-if (typeof vl4NN === 'function') { const _nnA3 = vl4NN; vl4NN = function () { return _nnA3().concat(af3NN()); }; }
-if (typeof affPin === 'function') { const _apA3 = affPin; affPin = function () { _apA3(); const P = S.affNP; if (!P) return; for (const a in P) { const X = P[a], A = S.npcs[a], B = S.npcs[X.b]; if (!A || !B) continue; A.x = X.ax; A.y = X.ay; A.dir = X.ad; B.x = X.bx; B.y = X.by; B.dir = X.bd; A.walking = B.walking = false; A.path = B.path = null; } }; }
+if (typeof vl4NN === 'function') { Nae.gancho('vl4NN', 'afeto.vl4NN-afeto3', function (next) { return next().concat(af3NN()); }, 8700); }
+if (typeof affPin === 'function') { Nae.gancho('affPin', 'afeto.affPin-afeto3', function (next) { next(); const P = S.affNP; if (!P) return; for (const a in P) { const X = P[a], A = S.npcs[a], B = S.npcs[X.b]; if (!A || !B) continue; A.x = X.ax; A.y = X.ay; A.dir = X.ad; B.x = X.bx; B.y = X.by; B.dir = X.bd; A.walking = B.walking = false; A.path = B.path = null; } }, 8700); }
 /* os casais */
 function af3Couples() { const out = []; for (let i = 0; i < HOUSES.length; i++) { const h = HOUSES[i]; if (h.player || (typeof hRec === 'function' && hRec().st[h.id] && hRec().st[h.id].extinct)) continue; const a = S.npcs['h_' + h.id + '_0'], b = S.npcs['h_' + h.id + '_1']; if (a && b) out.push({ a, b, hid: h.id, mood: af3Hash(estDay(), i + 1) }); }
   const byShop = {}; for (const n of Object.values(S.npcs)) if (n.bizWorker) (byShop[n.bizWorker] = byShop[n.bizWorker] || []).push(n);
@@ -68,7 +68,7 @@ function af3TrystEnd(T) { T.active = 0; T.done = 1; const L = S.npcs.af3_lover; 
 function af3Wit() { return S.af3W || (S.af3W = []); }
 function af3WType(n, M) { if (n.id === 'vl_ysolde' || n.id === 'k_whisper' || /^vl_c\d/.test(n.id)) return 'broker'; if (/thief|bandit|thug|cutpurse|smuggl|spy/.test(String(n.kind)) || /^(mt_|pz_spy)/.test(n.id) || n.crim) return 'crim';
   const sh = typeof mr2SpHid === 'function' ? mr2SpHid(M) : null; if (n.house && sh && n.house !== sh && n.house !== 'crown') return 'rival'; return 'gossip'; }
-affSin = function (a, b, k) { if (!AFX.sin.includes(k) || typeof mrOf !== 'function' || typeof mr2AddSin !== 'function') return; const day = estDay(), now = now_();
+{ const W = function (a, b, k) { if (!AFX.sin.includes(k) || typeof mrOf !== 'function' || typeof mr2AddSin !== 'function') return; const day = estDay(), now = now_();
   for (const [p, q] of [[a, b], [b, a]]) { if (!S.players[p.id]) continue; const kp = estOwner(p), M = mrOf(kp), kq = S.players[q.id] ? estOwner(q) : 'npc:' + q.id; if (!M || M.partner === kq || (M.kind === 'npc' && q.court === 'spouse' && q.mrKey === kp)) continue;
     p._affSin = p._affSin || {}; if (p._affSin[kq] === day) continue;
     const bi = WORLD.bld[tileAt(p.x, p.y)], W = Object.values(S.npcs).filter(n => n !== q && !n.dead && !n.downed && !n.sleeping && n.id !== 'af3_lover' && (n.fl || 0) === (p.fl || 0) && dist(n.x, n.y, p.x, p.y) <= AF3.witR && ((bi >= 0 && WORLD.bld[tileAt(n.x, n.y)] === bi) || sightClear(n.x, n.y, p.x, p.y))).sort((x, y) => dist(x.x, x.y, p.x, p.y) - dist(y.x, y.y, p.x, p.y)).slice(0, 3);
@@ -77,7 +77,7 @@ affSin = function (a, b, k) { if (!AFX.sin.includes(k) || typeof mrOf !== 'funct
     for (const n of W) { const type = af3WType(n, M), d = { crim: AF3.crimDelay, rival: AF3.rivalDelay, broker: AF3.sellDelay, gossip: AF3.sellDelay }[type], noticed = dist(n.x, n.y, p.x, p.y) <= AF3.noticeR;
       af3Wit().push({ o: kp, sin: s.id, pid: p.id, n: n.id, nn: n.name, type, t: now, due: now + af3R(d[0], d[1]), state: 'pend', noticed, sell: type === 'gossip' && Math.random() < AF3.sellP });
       empSay(n, AF3_SEEN[Math.floor(Math.random() * AF3_SEEN.length)]); if (type === 'gossip' && typeof memAdd === 'function') memAdd(n, p, 'affair');
-      if (noticed) tell(p, '👀 ' + n.name.split(',')[0] + ' viu vocês. Dá para ir atrás e subornar ou ameaçar.'); } } };
+      if (noticed) tell(p, '👀 ' + n.name.split(',')[0] + ' viu vocês. Dá para ir atrás e subornar ou ameaçar.'); } } }; Nae.gancho('affSin', 'afeto.affSin-afeto3', function (next, ...a) { return W.apply(this, a); }, 8700); }
 function af3Reveal(w, how) { const s = mr2SinOf(w.o, w.sin); for (const x of af3Wit()) if (x.o === w.o && x.sin === w.sin) x.state = 'done'; if (s && !s.rev) mr2Reveal(w.o, s, how); }
 function af3WitTick(now) { const L = af3Wit(), d = estDay();
   for (const w of L) { if (w.state !== 'pend') continue; const n = S.npcs[w.n], s = mr2SinOf(w.o, w.sin); if (!s || s.rev) { w.state = 'done'; continue; } const p = Object.values(S.players).find(q => estOwner(q) === w.o);
@@ -92,9 +92,9 @@ function af3WitTick(now) { const L = af3Wit(), d = estDay();
   for (const w of L) { if (w.state !== 'gos' || w.gd === d) continue; w.gd = d; const others = L.filter(x => x.o === w.o && x.sin === w.sin && x.state === 'gos').length; if (Math.random() < AF3.revealP + 0.05 * others) af3Reveal(w, 'a fofoca da taverna chegou'); }
   S.af3W = L.filter(w => w.state !== 'done' || now - w.t < 3600000); }
 /* chantagem de testemunha criminosa */
-if (typeof mr2BmAnswer === 'function') { const _bmA3 = mr2BmAnswer; mr2BmAnswer = function (q, m) { const B = q.mr2Bm; if (!B || !B.npc) return _bmA3(q, m); q.mr2Bm = null; const w = af3Wit().find(x => x.n === B.npc && x.o === B.o && x.sin === B.id);
+if (typeof mr2BmAnswer === 'function') { Nae.gancho('mr2BmAnswer', 'afeto.mr2BmAnswer-afeto3', function (next, q, m) { const B = q.mr2Bm; if (!B || !B.npc) return next(q, m); q.mr2Bm = null; const w = af3Wit().find(x => x.n === B.npc && x.o === B.o && x.sin === B.id);
   if (now_() <= B.until && m.pay && debit(estOwner(q), q, B.amt)) { sendStat(q); tell(q, 'Você pagou ' + B.amt + ' de ouro e ' + (w ? w.nn.split(',')[0] : 'a testemunha') + ' vai ficar calado.'); if (w) w.state = 'done'; estateSave(); return; }
-  if (w) af3Reveal(w, (w.nn || 'a testemunha').split(',')[0] + ' contou'); estateSave(); }; }
+  if (w) af3Reveal(w, (w.nn || 'a testemunha').split(',')[0] + ' contou'); estateSave(); }, 8700); }
 /* comprar segredo da Ysolde: às vezes vem um pecado de jogador junto */
 if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'afeto.compra-na-ysolde', function (next, p, m) { const g0 = p.gold; const r = next(p, m);
   try { if (m && m.a === 'buy' && p.gold < g0 && S.ysSins && S.ysSins.length && Math.random() < 0.5) { const k = estOwner(p), i = S.ysSins.findIndex(x => x.o !== k && !mr2Known(k).some(y => y.o === x.o && y.id === x.id)); if (i >= 0) { const x = S.ysSins.splice(i, 1)[0], s = mr2SinOf(x.o, x.id); if (s && !s.rev) { mr2Known(k).push({ o: x.o, id: x.id }); mr2SendKnown(k); tell(p, 'A Ysolde, baixinho: “E mais esta, de graça: ' + s.t + '”'); } } } } catch (e) { } return r; }, 8700); }
@@ -102,16 +102,16 @@ if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'afeto.compra-na-ysolde
 function af3WitMsg(p, m) { const w = af3Wit().find(x => x.n === m.n && x.o === estOwner(p) && (x.state === 'pend' || x.state === 'gos')), n = S.npcs[m.n]; if (!w || !n || naeLonge(p, dist(p.x, p.y, n.x, n.y) > 3, n)) return;
   if (m.opt === 'bribe') { const c = AF3.bribe + 50; if (!debit(estOwner(p), p, c)) { tell(p, 'O silêncio custa ' + c + ' de ouro.'); return; } sendStat(p); w.state = 'done'; empSay(n, 'Eu não vi nada.'); tell(p, 'Você pagou ' + c + ' de ouro. ' + w.nn.split(',')[0] + ' esqueceu o que viu.'); return; }
   if (m.opt === 'threat') { if (Math.random() < AF3.threat + Math.min(0.3, (p.lvl || 1) * 0.01)) { w.state = 'done'; empSay(n, 'T-tudo bem! Eu não vi nada!'); tell(p, w.nn.split(',')[0] + ' ficou com medo e vai calar a boca.'); } else { empSay(n, 'Ah, é assim? Pois todo mundo vai saber!'); af3Reveal(w, w.nn.split(',')[0] + ' contou, depois da ameaça'); } } }
-if (typeof affMsg === 'function') { const _amA3 = affMsg; affMsg = function (p, m) { if (m && m.a === 'wit') return af3WitMsg(p, m); return _amA3(p, m); }; }
+if (typeof affMsg === 'function') { Nae.gancho('affMsg', 'afeto.affMsg-afeto3', function (next, p, m) { if (m && m.a === 'wit') return af3WitMsg(p, m); return next(p, m); }, 8700); }
 if (typeof affTick === 'function') { Nae.gancho('affTick', 'afeto.casais-npc', function (next, now) { next(now); if (now - (S.af3Tk || 0) < 2000) return; S.af3Tk = now; try { af3TrystTick(now); af3WitTick(now); if (now - (S.af3Ck || 0) >= AF3.every) { S.af3Ck = now; af3CoupleTick(now); af3SpouseTick(now); } } catch (e) { console.warn('afeto3', e); } }, 8600); }
 
 // ---------------- CLIENTE ----------------
-if (typeof progEvent === 'function') { const _peA3 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'afeto.progEvent-afeto3', function (next, m, now) {
   if (m.t === 'afwit') { const old = document.getElementById('af-wit'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'af-wit'; d.className = 'aff-box ask';
     d.innerHTML = '<div class="aff-h">👀 ' + escAff(m.name.split(',')[0]) + ' viu você com outra pessoa.</div><div class="aff-row"><button type="button" class="ok" data-o="bribe">Subornar (' + (AF3.bribe + 50) + ')</button><button type="button" data-o="threat">Ameaçar</button><button type="button" data-o="">Deixar</button></div><div class="aff-ft">Ameaçar pode dar errado: a testemunha conta tudo na hora.</div>';
     d.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (b.dataset.o) Net.send({ t: 'aff', a: 'wit', n: m.n, opt: b.dataset.o }); d.remove(); }); document.body.appendChild(d); setTimeout(() => d.remove(), 20000); return true; }
-  return _peA3(m, now); }; }
+  return next(m, now); }, 8700); }
 /* NPC com NPC em pé: quem conduz desenha o par no meio dos dois */
-if (typeof drawHeroEntity === 'function') { const _dhA3 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const A = e && e.isNpc && G._affNN && G._affNN[e.id];
+if (typeof drawHeroEntity === 'function') { Nae.gancho('drawHeroEntity', 'afeto.drawHeroEntity-afeto3', function (next, ctx, e, sx, sy, now) { const A = e && e.isNpc && G._affNN && G._affNN[e.id];
   if (A && A.ctx === 'stand' && A.k !== 'hand' && R3.ok) { if (!A.lead) { e._spr = null; return; } const o = G.npcs[A.w]; if (o && o.rx != null) { const pa = tileW(e.rx, e.ry, 0), pb = tileW(o.rx, o.ry, 0), s = affPairSprite(A.k, e, o, pb.x < pa.x); if (s) { ctx.imageSmoothingEnabled = true; const mx = sx + (pb.x - pa.x) / 2, my = sy + (pb.y - pa.y) / 2; softDab(ctx, mx, my, 16, '#000000', 0.35); pblit(ctx, s, mx, my); e._spr = s; e._sx = mx; e._sy = my; e._drawT = now; return; } } }
-  return _dhA3(ctx, e, sx, sy, now); }; }
+  return next(ctx, e, sx, sy, now); }, 8700); }

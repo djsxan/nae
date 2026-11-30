@@ -16,15 +16,15 @@ if (typeof MEDAL_ICON !== 'undefined') Object.assign(MEDAL_ICON, {
 if (typeof buildHotbar === 'function') { const _bh = buildHotbar; buildHotbar = function () { const el = $('slot4'); if (el) el.style.display = G.me && SKILLS[G.me.cls].length > 4 ? '' : 'none'; return _bh.apply(this, arguments); }; }
 
 // ---------- eventos das magias ----------
-if (typeof progEvent === 'function') { const _pe = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'magic.progEvent', function (next, m, now) {
   if (m.t === 'medit') { const e = G.players[m.id]; if (e) e.medit = m.on ? { el: m.el, t0: now } : null; if (e === G.me && !m.on) { const d = document.getElementById('meditmenu'); if (d) d.remove(); } return true; }
   if (m.t === 'flamefx') { const e = G.players[m.id]; if (e) e.flame = m.on ? { a: m.a, r: m.r, fs: m.fs || 0, until: now + 450 } : null; if (e && e === G.me && m.on) { G.faceLock = { a: m.a, until: now + 500 }; G.me.dir = dirFromVec(Math.cos(m.a), Math.sin(m.a), G.me.dir); } return true; }   /* o mago encara para onde o jato vai (também no automático) */
   if (m.t === 'mfrost') { const e = G.monsters[m.id]; if (e) { e.frostUntil = now + (m.ms || 4000); e.frostT0 = now; } return true; }   /* Gelo Eterno: bloco de gelo em volta do bicho */
   if (m.t === 'fireout') { for (const [x, y] of m.l || []) G.fires = G.fires.filter(f => Math.hypot(f.x - x, f.y - y) > 0.7); if (G.view && m.l && m.l.length) for (const [x, y] of m.l.slice(0, 8)) { const p = iso(x, y); for (let q = 0; q < 3; q++) spawnPart('smoke', p.sx + (Math.random() - 0.5) * 10, p.sy - 6); } return true; }
   if (m.t === 'ember') { const e = G.players[m.id]; if (e) e.emberUntil = m.ms ? now + m.ms : 0; return true; }
   if (m.t === 'mburn') { const e = G.monsters[m.id]; { const c0 = G.charMap[m.id] ? charOf(m.id, now) : 0; G.charMap[m.id] = { c0, c1: Math.min(1, c0 + 0.45), t: now, dur: m.ms || 3000 }; } if (e) { e.burnUntil = now + m.ms; e.charUntil = now + m.ms + 20000; if (G.view) { const p = iso(e.rx, e.ry); sparkBurst(p.sx, p.sy - 18, FIRE_PAL[1], 12); } } return true; }   /* faíscas no impacto; chamuscado por 20 s */
-  return _pe(m, now);
-}; }
+  return next(m, now);
+}, 2700); }
 
 // ---------- Brasa na mão: chama e luz de tocha (desenhada junto do personagem) ----------
 // ---------- Chamas: segurar a tecla 1 solta um jato contínuo na direção do mouse ----------
@@ -319,12 +319,12 @@ if (typeof drawZones === 'function') { const _dz = drawZones; drawZones = functi
         if (b.wet && k === 0) { ctx.fillStyle = 'rgba(170,215,250,.55)'; ctx.beginPath(); ctx.arc(px + 3, py - 1, 1.2, 0, 7); ctx.fill(); } } }
     ctx.globalAlpha = 1; }
 }; }
-if (typeof progEvent === 'function') { const _pe2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'magic.progEvent-2', function (next, m, now) {
   if (m.t === 'saps') { G.saps = m.l || []; return true; }
   if (m.t === 'sapborn') { (G.sapBorn = G.sapBorn || {})[m.x + ',' + m.y] = now; if (G.view) { const p = iso(m.x, m.y); for (let k = 0; k < 24; k++) spawnPart('sparkle', p.sx + (Math.random() - 0.5) * 30, p.sy - Math.random() * 10, { color: 'rgba(150,230,120,A)', vx: (Math.random() - 0.5) * 0.06, vy: -0.05 - Math.random() * 0.05, life: 1400 }); } return true; }
   if (m.t === 'blooms') { G.blooms = (m.l || []).map(b => ({ tiles: b[0], until: now + b[1], wet: b[2], t0: now - (m.fresh ? 0 : 2000) })); return true; }
-  return _pe2(m, now);
-}; }
+  return next(m, now);
+}, 2710); }
 
 // ============================================================
 //  O GRIMÓRIO: livro aberto; à esquerda o Pentagrama, à direita as anotações
@@ -466,12 +466,12 @@ if (typeof updateTree === 'function') { const _ut = updateTree; updateTree = fun
 function mStr(me, el) { const br = (TREE.mage || []).find(b => b.el === el); return (typeof useLvl === 'function' ? useLvl(me, 'el_' + el) : 0) + (br ? branchPts(me, br) * 10 : 0); }
 function evoSlotOf(br) { return (SKILLS.mage || []).findIndex(s => s.el === br.el); }
 if (typeof G !== 'undefined') G.evoFx = G.evoFx || [];
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peV = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'magic.progEvent-3', function (next, m, now) {
   if (m.t === 'mmud') { const e = G.monsters[m.id]; if (e) { e.mudUntil = now + (m.ms || 3000); e.mudT0 = now; } return true; }   /* Lodaçal: atolado até os joelhos */
   if (m.t === 'mroot') { const e = G.monsters[m.id]; if (e) { e.rootUntil = now + (m.ms || 2500); e.rootT0 = now; } return true; }   /* Espinheiro: espinhos enrolados no bicho */
   if (m.t === 'evofx' && m.k === 'stone' && m.id === G.myId) G.stoneUntil = performance.now() + (m.ms || 8000);
   if (m.t === 'evofx') { G.evoFx.push({ ...m, t0: performance.now() }); if (G.evoFx.length > 60) G.evoFx.shift(); return true; }
-  return _peV(m, now); }; }
+  return next(m, now); }, 2720); }
 /* bicho atolado no Lodaçal: poça de lama subindo pelas pernas e respingos */
 function drawMuddy(ctx, e, sx, sy, now) { const left = e.mudUntil - now, al = Math.min(1, (now - (e.mudT0 || now)) / 200) * Math.min(1, left / 300), big = MON[e.type] && MON[e.type].big, w = big ? 26 : 14;
   ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = '#4a3422'; ctx.beginPath(); ctx.ellipse(sx, sy, w, w * 0.42, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#5e452c'; ctx.beginPath(); ctx.moveTo(sx - w * 0.8, sy); ctx.quadraticCurveTo(sx - w * 0.5, sy - 12, sx - w * 0.15, sy - 3); ctx.quadraticCurveTo(sx + w * 0.1, sy - 14, sx + w * 0.45, sy - 4); ctx.quadraticCurveTo(sx + w * 0.7, sy - 9, sx + w * 0.8, sy); ctx.closePath(); ctx.fill();

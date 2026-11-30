@@ -97,8 +97,8 @@ function sgMsg(p, m) { if (!S.estate || p.downed) return; const S0 = sgRec(), n 
   S0.bribed = 1; estateSave(); empSay(n, 'No dia em que as tropas chegarem, a Guarda vai estar olhando para o outro lado.'); }
 
 // ---------------- CLIENTE ----------------
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peG = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'cerco.progEvent', function (next, m, now) {
   if (m.t === 'sgside') { G.sgSide = m.s; showToast('Você luta do lado ' + (m.s === 'r' ? 'rebelde' : 'da coroa') + '.'); return true; }
-  const r = _peG(m, now);
+  const r = next(m, now);
   if (m.t === 'courtmenu' && m.id === 'k_cmd' && G.cgRole !== 'cmd') { const d = document.getElementById('courtmenu'); if (d) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">💰</span><span><b>Subornar o comandante (' + SG.bribe + ' de ouro)</b><br><small>No próximo cerco, a Guarda da cidade muda de lado. Ele pode te denunciar.</small></span>'; bt.onclick = () => { if (bt.dataset.sure) { d.remove(); Net.send({ t: 'cerco', a: 'bribe' }); } else { bt.dataset.sure = 1; bt.querySelector('b').textContent = 'Confirmar o suborno?'; } }; d.appendChild(bt); } }
-  return r; }; }
+  return r; }, 4300); }

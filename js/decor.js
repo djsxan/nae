@@ -144,10 +144,10 @@ if (typeof empSlept === 'function') { const _esDC = empSlept; empSlept = functio
 function decoBoot() { try { const E = decoEst(); for (const pid in E.deco) decoSet(pid, decoPub(pid, E.deco[pid])); } catch (e) { console.warn('decor boot', e); } }
 
 /* ---------- cliente: recebe e aplica ---------- */
-if (typeof progEvent === 'function') { const _peDC = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'decor.progEvent', function (next, m, now) {
   if (m.t === 'decoall') { for (const pid in m.d) decoSet(pid, m.d[pid]); return true; }
   if (m.t === 'deco') { decoSet(m.pid, m.d); return true; }
   if (m.t === 'decost') { G.dcSt = m; if (typeof dcUiUpdate === 'function') dcUiUpdate(); return true; }
   if (m.t === 'decobad') { if (typeof dcUiBad === 'function') dcUiBad(m); return true; }
-  return _peDC(m, now); }; }
+  return next(m, now); }, 7000); }
 

@@ -29,16 +29,16 @@ function ptPlay(m) { G.portals.push({ x: m.x, y: m.y, t0: performance.now(), id:
 if (typeof phMsg === 'function') { const _phPT = phMsg; phMsg = function (p, m) { if (m && m.a === 'ptready') { const P = p.ptShow; if (P && now_() - P.t < 180000) { p.ptShow = null; near(P.x, P.y, { t: 'portal', x: P.x, y: P.y, id: p.id, k: P.k }, VIEW_RADIUS + 10); } return; } return _phPT(p, m); }; }
 if (typeof G !== 'undefined' && typeof setInterval === 'function') setInterval(() => { if (!G.ptAsked && G.started && G.me && !ptBusy()) { G.ptAsked = 1; setTimeout(() => Net.send({ t: 'funda', a: 'ptready' }), 600); } if (G.ptPend && !ptBusy()) { const m = G.ptPend; G.ptPend = null; G.ptSeen = G.ptSeen || {}; const key = m.id + ':' + (m.k || 0); if (!G.ptSeen[key]) { G.ptSeen[key] = 1; setTimeout(() => ptPlay(m), 400); } } }, 250);
 if (typeof G !== 'undefined') G.portals = [];
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peP2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'portal.progEvent', function (next, m, now) {
   if (m.t === 'portal') { const key = m.id + ':' + (m.k || 0); G.ptSeen = G.ptSeen || {}; if (G.ptSeen[key]) return true; if (ptBusy()) { G.ptPend = m; return true; } G.ptSeen[key] = 1; ptPlay(m); return true; }   /* ainda preparando a cidade (personagem novo): toca quando a tela de preparação sumir */
   if (m.t === 'wakebed') { try { if (typeof lieDown === 'function') { lieDown(m.k); setTimeout(() => { if (G.me && G.me.sleep && typeof getUp === 'function') getUp(); }, 2600); } } catch (e) { } return true; }
-  return _peP2(m, now); }; }
+  return next(m, now); }, 6800); }
 const PT_MS = { open: 900, walk0: 1100, walk1: 2300, hold: 2800, close: 3500 };
 /* o personagem começa dentro do anel, sai andando e para em frente ao portal */
-if (typeof updateLocal === 'function') { const _ulPT = updateLocal; updateLocal = function (now, dt) { const W = G.ptWalk, me = G.me; if (W && me) { const t = performance.now() - W.t0;
+if (typeof updateLocal === 'function') { Nae.gancho('updateLocal', 'portal.updateLocal', function (next, now, dt) { const W = G.ptWalk, me = G.me; if (W && me) { const t = performance.now() - W.t0;
     if (t < PT_MS.walk0) { me.x = me.rx = W.x0; me.y = me.ry = W.y0; me.walking = false; me.dir = dirFromVec(W.x1 - W.x0, W.y1 - W.y0, me.dir); return; }
     if (t < PT_MS.walk1) { const k = (t - PT_MS.walk0) / (PT_MS.walk1 - PT_MS.walk0); me.x = me.rx = W.x0 + (W.x1 - W.x0) * k; me.y = me.ry = W.y0 + (W.y1 - W.y0) * k; me.walking = true; me.dir = dirFromVec(W.x1 - W.x0, W.y1 - W.y0, me.dir); return; }
-    me.x = me.rx = W.x1; me.y = me.ry = W.y1; me.walking = false; G.ptWalk = null; } return _ulPT(now, dt); }; }
+    me.x = me.rx = W.x1; me.y = me.ry = W.y1; me.walking = false; G.ptWalk = null; } return next(now, dt); }, 6800); }
 /* a dimensão paralela: o Nae espectral — cidade e castelo feitos de luz azul translúcida, com névoa e brilho */
 function ptUniverse(ctx, cx, cy, R, A, now) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.95, 0, 7); ctx.clip(); ctx.globalAlpha = A;
   const g = ctx.createLinearGradient(cx, cy - R, cx, cy + R); g.addColorStop(0, '#040a1e'); g.addColorStop(0.55, '#0a2442'); g.addColorStop(1, '#0e3a52'); ctx.fillStyle = g; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);

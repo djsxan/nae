@@ -5,11 +5,11 @@
 
 // ---------------- SERVIDOR ----------------
 /* fala de NPC parado na Casa de Veludo: primeiro vira para o jogador mais perto (a Mirela, para quem ela está recebendo) */
-if (typeof empSay === 'function' && typeof S !== 'undefined') { const _esL15 = empSay; empSay = function (n, txt) {
+if (typeof empSay === 'function' && typeof S !== 'undefined') { Nae.gancho('empSay', 'lista.empSay-lista15', function (next, n, txt) {
   try { if (n && /^vl_/.test(String(n.id)) && !n.walking && !n.sitting && !n.dz) { let w = null; const L = S.vl5 && S.vl5[n.id]; if (L && L.who && S.players[L.who]) w = S.players[L.who];
       if (!w) { let bd = 3; for (const id in S.players) { const p = S.players[id]; if ((p.fl || 0) !== (n.fl || 0)) continue; const d = Math.hypot(p.x - n.x, p.y - n.y); if (d < bd) { bd = d; w = p; } } }
       if (w && Math.hypot(w.x - n.x, w.y - n.y) < 4) near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'face', tx: w.x, ty: w.y, ms: 4000 }); } } catch (e) { }
-  return _esL15.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 10800); }
 /* enquanto a Mirela atende a mesa, continua de frente para quem ela recebe (renova a cada 3 s) */
 if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'veludo.mirela-olha', function (next, now) { next(now);
   try { const L = S.vl5 && S.vl5.vl_mirela, n = S.npcs.vl_mirela, w = L && L.who && S.players[L.who]; if (L && n && w && L.ph === 'do' && !n.walking && now - (L._l15 || 0) > 3000) { L._l15 = now; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'face', tx: w.x, ty: w.y, ms: 3600 }); } } catch (e) { } }, 10700); }
@@ -92,7 +92,7 @@ if (typeof velVisiting === 'function' && typeof S !== 'undefined') { const _vvL1
   return h < l15LeaveH(hid, d); }; }
 /* de manhã só os viajantes; o resto da casa (reservados com clientes, mercadores) funciona das 18h às 6h */
 function l15NightGate(fn) { return function () { if (l15Phase(empHour()) !== 'morn') return fn.apply(this, arguments); const o = VL_OPEN.slice(); VL_OPEN[0] = 18; VL_OPEN[1] = 6; try { return fn.apply(this, arguments); } finally { VL_OPEN[0] = o[0]; VL_OPEN[1] = o[1]; } }; }
-if (typeof vlGuestsSpawn === 'function' && typeof S !== 'undefined') vlGuestsSpawn = l15NightGate(vlGuestsSpawn);
+if (typeof vlGuestsSpawn === 'function' && typeof S !== 'undefined') Nae.gancho('vlGuestsSpawn', 'lista.vlGuestsSpawn-lista15', function (next, ...a) { return l15NightGate(next).apply(this, a); }, 10800);
 if (typeof vl9PassTick === 'function' && typeof S !== 'undefined') { const _vpL15 = vl9PassTick; vl9PassTick = function (now) { const h = empHour(), trav = h >= L15V.travFrom && h < 12, K = VL9_PASS_KINDS.slice();
   if (trav) { VL9_PASS_KINDS.length = 0; VL9_PASS_KINDS.push('v_trav1', 'v_trav2', 'v_trav3', 'v_trav2', 'v_trav1', 'v_trav3'); }   /* da madrugada em diante quem entra é viajante */
   try { return _vpL15.apply(this, arguments); } finally { VL9_PASS_KINDS.length = 0; VL9_PASS_KINDS.push(...K); } }; }
@@ -124,13 +124,13 @@ if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velM
 
 // ---------------- CLIENTE ----------------
 /* o guarda com o lorde desmaiado nos ombros */
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhL15c = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const r = _dhL15c.apply(this, arguments);
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'lista.drawHeroEntity-lista15', function (next, ctx, e, sx, sy, now) { const r = next.apply(this, Array.prototype.slice.call(arguments, 1));
   try { if (e && e.isNpc && e.carrying && G.npcs[e.carrying] && typeof npcSprite3D === 'function') { const L = G.npcs[e.carrying], s = npcSprite3D(L.kind, { dir: ((e.dir | 0) + 2) % 8, walk: -1, down: true, nid: L.id }); if (s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, sx, sy - 25); } } } catch (er) { }
-  return r; }; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL15 = progEvent; progEvent = function (m, now) { const r = _peL15.apply(this, arguments);
+  return r; }, 10800); }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista15', function (next, m, now) { const r = next.apply(this, Array.prototype.slice.call(arguments, 1));
   try { if (m.t === 'vlown' && m.mine) { const d = $('tequip'), box = d && d.querySelector('.vl9-own'); if (box && !box.querySelector('.l15-vip')) { box.insertAdjacentHTML('beforeend', '<div class="est-cost l15-vip" style="margin-top:8px">🥂 <b>Amigos VIP</b>: podem ficar quando a casa fecha (12h às 18h). Nomes separados por vírgula.<div style="display:flex;gap:6px;margin-top:6px"><input id="l15-vip" style="flex:1" value="' + escAff((m.vip || []).join(', ')) + '"><button class="est-btn" id="l15-vipok" style="flex:0 0 auto">Salvar</button></div></div>');
       box.querySelector('#l15-vipok').onclick = () => Net.send({ t: 'vel', a: 'vl15vip', names: box.querySelector('#l15-vip').value }); } } } catch (e) { }
-  return r; }; }
+  return r; }, 10800); }
 
 // ================= CASA FECHADA (12h–18h): AS MOÇAS DORMEM, OS CAPANGAS FOFOCAM =================
 const L15_GIRLS = ['vl_lis', 'vl_dalia', 'vl_iris', 'vl_yan', 'vl_d1', 'vl_d2', 'vl_jade', 'vl_mirela'], L15_CAPS = ['vl_c1', 'vl_c2', 'vl_c3', 'vl_c4'], L15_TABLE = 2;
@@ -171,8 +171,8 @@ if (typeof l15LordsTick === 'function') { const _llL15 = l15LordsTick; l15LordsT
 
 // ---------------- CLIENTE ----------------
 /* as moças dormindo nas camas: desenho da cama (cabeça no travesseiro) */
-if (typeof applyNpcRows === 'function' && typeof G !== 'undefined') { const _anL15 = applyNpcRows; applyNpcRows = function (rows, now) { _anL15.apply(this, arguments);
-  for (const r of rows || []) { const e = G.npcs[r[0]]; if (!e || !L15_GIRLS.includes(e.id)) continue; if (e.npSleep && e.fl >= 1) { e.npSleep = false; e.sleepB = 1; e.x = e.rx = e.tx; e.y = e.ry = e.ty; } else if (e.sleepB && !(r[3] & 256)) e.sleepB = null; } }; }
+if (typeof applyNpcRows === 'function' && typeof G !== 'undefined') { Nae.gancho('applyNpcRows', 'lista.applyNpcRows-lista15', function (next, rows, now) { next.apply(this, Array.prototype.slice.call(arguments, 1));
+  for (const r of rows || []) { const e = G.npcs[r[0]]; if (!e || !L15_GIRLS.includes(e.id)) continue; if (e.npSleep && e.fl >= 1) { e.npSleep = false; e.sleepB = 1; e.x = e.rx = e.tx; e.y = e.ry = e.ty; } else if (e.sleepB && !(r[3] & 256)) e.sleepB = null; } }, 10800); }
 // ================= DANÇA: O CORPO SE MOVE COM OS PASSOS =================
 /* antes era um "oito" contínuo, sem relação com a batida (os pés patinavam). Agora: parado e plantado durante cada passo;
    na troca de passo da coreografia, uma batida para ir até um ponto novo perto dali; no passinho e no shuffle, um passo

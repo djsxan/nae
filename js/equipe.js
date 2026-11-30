@@ -56,9 +56,9 @@ if (typeof phMsg === 'function') { const _phE = phMsg; phMsg = function (p, m) {
 
 // ---------- lado do jogador ----------
 if (typeof G !== 'undefined') { G.hubTab = 'neg'; G.equipe = []; G.locate = null; }
-if (typeof progEvent === 'function') { const _peE = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'equipe.progEvent', function (next, m, now) {
   if (m.t === 'eqlist') { G.equipe = m.l || []; if (G.locate) { const it = G.equipe.find(x => x.id === G.locate.id); if (it && it.pos) Object.assign(G.locate, it.pos); else if (!it) G.locate = null; } if (G.hubTab === 'equipe') hubRender(); return true; }
-  return _peE(m, now); }; }
+  return next(m, now); }, 5900); }
 function eqRender() {
   const L = G.equipe || [], esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   if (!L.length) return '<div class="gp-note">Você ainda não tem funcionários. Contrate uma doméstica na Casa das Mãos de Ouro, seguranças com o Capitão dos Seguranças, ou funcionários na aba Funcionários de cada negócio.</div>';

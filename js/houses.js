@@ -86,10 +86,10 @@ if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
     NPC_LOOKS['hh_serv_' + h.id] = () => Object.assign(heroLook('archer', 'scout', '#6a5a4a'), { armor: 'vest', body: tone('#6a5a4a'), body2: tone(h.c1), head: 'none', hair: tone('#4a3424'), hairStyle: 'short', beard: null, weapon: null, quiver: false });
     NPC_LOOKS['hh_guard_' + h.id] = () => Object.assign(heroLook('knight', 'iron', h.c2), { head: 'helm', cape: true, capeTone: tone(h.c1), weapon: 'spear', shield: null, beard: tone('#5a4a3a') }, HGUARD_LOOK[h.id] ? HGUARD_LOOK[h.id]() : {});
     if (typeof NPC_CLS !== 'undefined') Object.assign(NPC_CLS, { ['hh_lord_' + h.id]: 'mage', ['hh_spouse_' + h.id]: 'mage', ['hh_heir_' + h.id]: 'knight', ['hh_serv_' + h.id]: 'archer', ['hh_guard_' + h.id]: 'knight' }); } }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peH = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'houses.progEvent', function (next, m, now) {
   if (m.t === 'houses') { G.houses = m; if (typeof GM !== 'undefined' && GM.tab === 'houses') gmHousesDraw(); return true; }
   if (m.t === 'housemenu') { G.houses = m; houseMenu(m); return true; }
-  return _peH(m, now); }; }
+  return next(m, now); }, 3200); }
 function houseNear() { const me = G.me; if (!me) return null; let best = null, bd = 2.4; for (const id in G.npcs) { const e = G.npcs[id]; if (!e.kind || !e.kind.startsWith('hh_') || e.dead || (e.fl || 0) !== (me.fl || 0)) continue; const d = Math.hypot(e.rx - me.x, e.ry - me.y); if (d < bd) { bd = d; best = e; } } return best; }
 const HLINES = { spouse: ['Meu marido cuida da política; eu cuido de quem é leal a ele.', 'Visitas são bem-vindas, se vierem com boas intenções.'], heir: ['Um dia esta casa será minha.', 'Treino todo dia: nunca se sabe quando a guerra vem.'], serv: ['Com licença, a casa não se limpa sozinha.', 'O lorde está de mau humor hoje.'], guard: ['Circulando.', 'Ninguém entra sem ser convidado.'] };
 function houseMenu(m) {

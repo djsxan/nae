@@ -149,13 +149,13 @@ function phHousePanel(m) { if (typeof velPanel !== 'function') return; const h =
   else html += '<div class="est-cost">' + (m.vow ? 'Você jurou lealdade a esta casa. Seu favor: <b>' + m.fav + '</b>.' : 'Jure lealdade para servir a esta casa (você deixa a casa ou a coroa a que serve agora).') + '</div><div class="tq-btns">' + (m.vow ? '' : '<button class="est-btn" data-a="vow">Jurar lealdade à ' + h.n + '</button>') + '<button class="est-btn ghost" data-a="donate" data-i="0"' + (m.gold < 50 ? ' disabled' : '') + '>Doar 50 de ouro</button><button class="est-btn ghost" data-a="donate" data-i="1"' + (m.gold < 200 ? ' disabled' : '') + '>Doar 200 de ouro</button></div>';
   const d = velPanel(m.role === 'serv' ? 'Criado da ' + h.n : h.n, html), cv = d.querySelector('#ph-sh'); if (cv) cv.getContext('2d').drawImage(phShieldCanvas('shield', phHd(h), 80, 100), 0, 0);
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => Net.send({ t: 'house', a: b.dataset.a, id: m.id, i: +(b.dataset.i || 0) })); d.querySelectorAll('[data-heir]').forEach(b => b.onclick = () => Net.send({ t: 'house', a: 'heir', id: m.id, k: b.dataset.heir })); }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peP = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'fundar.progEvent', function (next, m, now) {
   if (m.t === 'phouses') { if (typeof S !== 'undefined' && S.estate && S.estate.ph) return true;   /* no anfitrião o servidor já registrou (com o dono) */
     for (const h of m.l) phReg(h); for (const id in PH_BY) if (!m.l.some(h => h.id === id)) { delete PH_BY[id]; for (const b of BUILDINGS) if (b.phouse === id) delete b.phouse; } return true; }
   if (m.t === 'phmenu') { phFoundPanel(m); return true; }
   if (m.t === 'phhouse') { phHousePanel(m); return true; }
-  const r = _peP(m, now);
+  const r = next(m, now);
   if (m.t === 'courtmenu' && m.id === 'k_herald') { const d = document.getElementById('courtmenu'); if (d) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">⚜</span><span><b>Fundar uma casa nobre</b><br><small>Título de Lorde, um casarão, ' + PH.cost.toLocaleString('pt-BR') + ' de ouro e o apoio de ' + PH.need + ' casas.</small></span>'; bt.onclick = () => { d.remove(); Net.send({ t: 'funda', a: 'menu' }); }; d.appendChild(bt); } }
-  return r; }; }
+  return r; }, 4400); }
 if (typeof gmHousesDraw === 'function') { const _ghP = gmHousesDraw; gmHousesDraw = function () { _ghP(); try { const pane = typeof gmPane === 'function' ? gmPane('houses') : null; if (!pane || pane.querySelector('[data-phfound]')) return; const D = G.houses || {}, mine = (D.l || []).find(h => h.mine);
   const bt = document.createElement('button'); bt.className = 'est-btn'; bt.dataset.phfound = 1; bt.style.cssText = 'margin:0 4px 10px;display:inline-block'; bt.innerHTML = mine ? '⚜ A sua casa: ' + mine.n : '⚜ Fundar a sua casa'; bt.onclick = () => Net.send({ t: 'funda', a: 'menu' }); pane.insertBefore(bt, pane.children[1] || null); } catch (e) { } }; }

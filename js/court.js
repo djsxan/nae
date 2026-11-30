@@ -161,11 +161,11 @@ if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
   if (typeof NPC_CLS !== 'undefined') Object.assign(NPC_CLS, { k_king: 'mage', k_hand: 'mage', k_herald: 'mage', k_maester: 'mage', k_whisper: 'mage', k_coin: 'mage', k_princess: 'mage', k_cmd: 'knight', k_prince: 'knight', k_jailer: 'knight', k_torturer: 'knight', k_guard: 'knight', k_cook: 'archer', k_maid: 'archer', k_page: 'archer' });
 }
 if (typeof G !== 'undefined') G.crownTtl = G.crownTtl || {};
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peC = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'court.progEvent', function (next, m, now) {
   if (m.t === 'courtmenu') { courtMenu(m); return true; }
   if (m.t === 'crownttl') { G.crownTtl = m.l || {}; return true; }
   if (m.t === 'kjail') { G.kjail = m.on ? { cell: m.cell } : null; return true; }
-  return _peC(m, now); }; }
+  return next(m, now); }, 3100); }
 function courtNear() { const me = G.me; if (!me) return null; let best = null, bd = 2.4; for (const id in G.npcs) { const e = G.npcs[id]; if (!e.kind || !e.kind.startsWith('k_') || e.dead) continue; if ((e.fl || 0) !== (me.fl || 0)) continue; const d = Math.hypot(e.rx - me.x, e.ry - me.y); if (d < bd) { bd = d; best = e; } } return best; }
 function courtPrompt() { const e = courtNear(); return e ? 'F: falar com ' + e.name : ''; }
 const COURT_LINES = { whisper: ['Os muros deste castelo têm ouvidos. A maioria é minha.', 'Sirvo ao rei. Todos servimos, não é?'], prince: ['Um dia esse trono será meu... se meu pai deixar.', 'Treino todo dia. A Mão do Rei diz que é perda de tempo.'], princess: ['A biblioteca é o único lugar quieto deste castelo.', 'Meu pai piora a cada dia. O meistre não diz nada.'], servant: ['Com licença, tenho muito o que fazer.', 'A cozinha não para nunca.', 'Se a governanta me pega parada...'], torturer: ['Ninguém mente aqui embaixo por muito tempo.', 'Saia, antes que eu ache um uso para você.'], guard: ['Circulando.', 'Arma guardada perto do rei.', 'A luz não se curva.'], cmd: [] };

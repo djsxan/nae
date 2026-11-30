@@ -68,25 +68,24 @@ function vl8MaidTick(p, P, G0, now, dt) { const M = P.maid; if (!M) return; cons
     for (const g of G0) if (!g.aff) near(g.x, g.y, { t: 'anim', w: 'n', id: g.id, a: 'cheer', ms: 1400 }); if (G0[0]) empSay(G0[0], vl6Pick(VL6_LINES.round));
     M.ph = 'out'; M.pts = vl5Path(n, VL8_LIFT3[0], VL8_LIFT3[1], 3) || []; M.i = 0; } }
 if (typeof vl6Tick === 'function' && typeof S !== 'undefined') {
-  const _v6T8 = vl6Tick;
-  vl6Tick = function (now) { if (!S.vlParty) return _v6T8(now); const b = velB('velvet'), bi = vlBi(), dt = Math.min(0.5, (now - (S.vl8T || now)) / 1000); S.vl8T = now;
+  Nae.gancho('vl6Tick', 'veludo.vl6Tick-veludo8', function (next, now) { if (!S.vlParty) return next(now); const b = velB('velvet'), bi = vlBi(), dt = Math.min(0.5, (now - (S.vl8T || now)) / 1000); S.vl8T = now;
     const hold = {};
     for (const pid in S.vlParty) { const P = S.vlParty[pid], p = S.players[pid]; if (!p || !b) continue;
       /* subiu sozinho pelo elevador: as moças sobem atrás (antes ficavam esperando lá embaixo) */
       if (P.stage === 'walk' && (p.fl || 0) === 3 && p.fb === bi) { P.girls.forEach((g, k) => { const n = S.npcs[g]; if (!n) return; const [u, v] = VL6_LIFT[k], [x, y] = localToWorld(b, u, v); n.x = x; n.y = y; n.fl = 3; n.fb = bi; vl6Hold(n, now); P.mv[g] = { pts: vl5Path(n, VL6_SALA[k][0], VL6_SALA[k][1], 3), i: 0 }; }); P.stage = 'up'; P.t1 = now; tell(p, 'As moças sobem logo atrás de você.'); }
       if (P.stage === 'party' || P.stage === 'bed') { hold[pid] = P.stage; P.stage = 'p8'; } }
-    _v6T8(now);
+    next(now);
     for (const pid in hold) { const P = S.vlParty && S.vlParty[pid]; if (!P) continue; P.stage = hold[pid]; const p = S.players[pid]; if (!p) continue; const G0 = P.girls.map(g => S.npcs[g]).filter(Boolean); if (!G0.length) continue;
       if (P.stage === 'party') { if (!P.tray8) { P.tray8 = 1; vl8MaidCall(p, P); } vl8Party3(p, P, G0, now, dt); } else vl8Bed(p, P, G0, now);
       vl8MaidTick(p, P, G0, now, dt); }
-    for (const pid in S.vlParty) { const P = S.vlParty[pid], p = S.players[pid]; if (p && P.stage === 'tub' && P.maid) vl8MaidTick(p, P, P.girls.map(g => S.npcs[g]).filter(Boolean), now, dt); } };
+    for (const pid in S.vlParty) { const P = S.vlParty[pid], p = S.players[pid]; if (p && P.stage === 'tub' && P.maid) vl8MaidTick(p, P, P.girls.map(g => S.npcs[g]).filter(Boolean), now, dt); } }, 9300);
 }
-if (typeof vl6End === 'function' && typeof S !== 'undefined') { const _v6E8 = vl6End; vl6End = function (pid, why) { const P = S.vlParty && S.vlParty[pid]; if (P && P.maid && S.npcs.vl_maidS) visGone(S.npcs.vl_maidS); const p = S.players[pid]; if (p) p.vl8Balc = 0; return _v6E8.apply(this, arguments); }; }
+if (typeof vl6End === 'function' && typeof S !== 'undefined') { Nae.gancho('vl6End', 'veludo.vl6End-veludo8', function (next, pid, why) { const P = S.vlParty && S.vlParty[pid]; if (P && P.maid && S.npcs.vl_maidS) visGone(S.npcs.vl_maidS); const p = S.players[pid]; if (p) p.vl8Balc = 0; return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9300); }
 /* 🍾 Rodada: agora a criada sobe com a bandeja (paga a rodada) */
-if (typeof vl6Msg === 'function' && typeof S !== 'undefined') { const _v6M8 = vl6Msg; vl6Msg = function (p, k) { const P = S.vlParty && S.vlParty[p.id];
+if (typeof vl6Msg === 'function' && typeof S !== 'undefined') { Nae.gancho('vl6Msg', 'veludo.vl6Msg-veludo8', function (next, p, k) { const P = S.vlParty && S.vlParty[p.id];
   if (k === 'round' && P && P.stage !== 'walk' && P.stage !== 'up') { if ((p.gold || 0) < VL6.round) { tell(p, 'Uma rodada custa ' + VL6.round + ' de ouro.'); return; } if (P.maid) { tell(p, 'A criada já está a caminho.'); return; } p.gold -= VL6.round; sendStat(p); vl8MaidCall(p, P); tell(p, 'A criada sobe pelo elevador com uma bandeja nova. Na mesinha da sala, F pega uma bebida.'); return; }
-  if (k === 'bed' && P) { const r = _v6M8.apply(this, arguments); if (S.vlParty[p.id]) { S.vlParty[p.id].li = -1; S.vlParty[p.id].liT = 0; } return r; }
-  return _v6M8.apply(this, arguments); }; }
+  if (k === 'bed' && P) { const r = next.apply(this, Array.prototype.slice.call(arguments, 1)); if (S.vlParty[p.id]) { S.vlParty[p.id].li = -1; S.vlParty[p.id].liT = 0; } return r; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9300); }
 /* fumar na varanda: as moças por perto fumam junto */
 function vl8Smoke(p) { const P = S.vlParty && S.vlParty[p.id]; if (!P || !p.vl8Balc) return; for (const g of P.girls) { const n = S.npcs[g]; if (n && dist(n.x, n.y, p.x, p.y) < 3 && typeof empSmoke === 'function') setTimeout(() => { if (S.npcs[g]) empSmoke(n, 9000); }, 400 + Math.random() * 1500); } }
 /* pedir companhia com a suíte alugada: vão todas as da sua mesa (e a que você chamou) */
@@ -107,9 +106,9 @@ function vl8Call(p, now) { if (!p.sit || !vlInside(p) || (p.fl || 0)) return; co
   if (mine < (typeof AF4 !== 'undefined' ? AF4.girls : 3)) { const free = VEL_STAFF.filter(t => t.menu === 'comp' && S.npcs[t.id] && !(S.npcs[t.id].fl || 0) && !(S.vlTable && S.vlTable[t.id]) && !(S.vlOffer && S.vlOffer[t.id]) && !(S.vlEsc && S.vlEsc[t.id]) && !vl6Who(t.id)).map(t => S.npcs[t.id]).sort((a, c) => dist(a.x, a.y, p.x, p.y) - dist(c.x, c.y, p.x, p.y));
     if (free[0]) { p.vl8Want = { g: free[0].id, until: now + 150000 }; p._vl5Next = now; if (p.vlDecl) delete p.vlDecl[free[0].id]; if (S.vl5 && S.vl5[free[0].id] && S.vl5[free[0].id].a !== 'offer') vl5Drop(free[0].id, true); empSay(free[0], 'Estou indo!'); } }
   const J = S.npcs.vl_jade, TJ = VEL_STAFF.find(t => t.id === 'vl_jade'); if (J && TJ && !(S.vl5[TJ.id] && S.vl5[TJ.id].a === 'order8')) { const [u, v] = vl5BoothPt(s.vb, 'vl_jade'), pts = vl5Path(J, u, v); if (pts) { S.vl5.vl_jade = { id: 'vl_jade', a: 'order8', pid: p.id, c: s.vb, ph: 'go', t: now, pts, i: 0, dur: 25000, home: TJ.at }; empSay(J, 'Já vou até a sua mesa!'); } } }
-if (typeof vl5OfferFor === 'function' && typeof S !== 'undefined') { const _voF8 = vl5OfferFor; vl5OfferFor = function (g, now) {   /* quem foi chamada vai direto até quem chamou */
+if (typeof vl5OfferFor === 'function' && typeof S !== 'undefined') { Nae.gancho('vl5OfferFor', 'veludo.vl5OfferFor-veludo8', function (next, g, now) {   /* quem foi chamada vai direto até quem chamou */
   for (const p of Object.values(S.players)) { const W = p.vl8Want; if (!W || W.g !== g) continue; if (now > W.until) { p.vl8Want = null; continue; } if (!p.sit || (p.fl || 0) || !vlInside(p) || p.vlOffer) continue; const s = vl4BoothSeat(p); if (!s || !vl5MyTable(p, s.vb)) continue; const fs = vl4FreeSeat(p, s.vb); if (fs < 0) continue; p.vl8Want = null; return { p, c: s.vb, fs }; }
-  return _voF8.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9300); }
 const VL8_MENU = [['wine', '🍷 Taça de vinho doce', VL8.wine], ['tea', '🍵 Chá de jasmim', VL8.tea], ['girls', '🥂 Bebida para as moças da mesa', 0], ['tray', '🍾 Bandeja para a mesa', 0]];
 function vl8Order(p, k, now) { const J = S.npcs.vl_jade, L = S.vl5 && S.vl5.vl_jade; if (!J || !L || L.a !== 'order8' || L.pid !== p.id) return; L.dur = 0; const it = VL8_MENU.find(x => x[0] === k); if (!it) { empSay(J, 'Qualquer coisa, é só levantar a mão.'); return; }
   if (k === 'tray') { velMsg(p, { a: 'tray' }); return; }
@@ -124,12 +123,12 @@ if (typeof velTick === 'function' && typeof S !== 'undefined') { Nae.gancho('vel
 /* ✋ sentado no seu reservado: chama sem levantar */
 function vl8SeatCall() { if (typeof G === 'undefined' || !G.me || !G.me.sit || (G.me.fl | 0)) return false; const bi = WORLD.bld[tileAt(G.me.x, G.me.y)], b = BUILDINGS[bi]; if (!b || b.deco !== 'velvet') return false; Net.send({ t: 'vel', a: 'call8' }); G.me.emote = { k: 'salute', t0: performance.now() }; return true; }
 function vl8BalcNear() { if (typeof G === 'undefined' || !G.me || (G.me.fl | 0) !== 3) return false; const b = BUILDINGS[G.me.fb]; if (!b || b.deco !== 'velvet') return false; const [, v] = worldToLocal(b, G.me.x, G.me.y); return v > bDims(b)[1] - 0.3; }
-if (typeof emoteList === 'function' && typeof G !== 'undefined') { const _elV8 = emoteList; emoteList = function () { const L = _elV8(); if (vl8BalcNear() && !L.some(e => e.k === 'smoke')) return [{ k: 'smoke', n: 'Fumar', i: '🚬' }].concat(L); return L; }; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peV8 = progEvent; progEvent = function (m, now) {
+if (typeof emoteList === 'function' && typeof G !== 'undefined') { Nae.gancho('emoteList', 'veludo.emoteList-veludo8', function (next) { const L = next(); if (vl8BalcNear() && !L.some(e => e.k === 'smoke')) return [{ k: 'smoke', n: 'Fumar', i: '🚬' }].concat(L); return L; }, 9300); }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'veludo.progEvent-veludo8', function (next, m, now) {
   if (m.t === 'vl8order') { let d = document.getElementById('vl8-order'); if (d) d.remove(); d = document.createElement('div'); d.id = 'vl8-order'; d.className = 'aff-box';
     d.innerHTML = '<div class="aff-h">🍶 Pedido para a Jade</div><div class="aff-row">' + m.l.map(([k, nm, c]) => '<button type="button" data-k="' + k + '">' + nm + (c ? ' <small>(' + c + ')</small>' : '') + '</button>').join('') + '</div><div class="aff-row"><button type="button" data-k="none">Nada, obrigado</button></div>';
     d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { d.remove(); Net.send({ t: 'vel', a: 'order8', k: b.dataset.k }); }); document.body.appendChild(d); setTimeout(() => { if (d.parentNode) d.remove(); }, 25000); return true; }
-  const r = _peV8(m, now);
+  const r = next(m, now);
   if (m.t === 'velmenu' && m.k === 'comp') { try { const d = $('tequip'); if (d && d.classList.contains('vel-panel') && !d.querySelector('.vel8-call')) { const box = document.createElement('div'); box.className = 'vel8-call';
       box.innerHTML = '<div class="tq-btns"><button class="est-btn" data-c8>🪑 Venha sentar comigo<small>ela vai até o seu reservado</small></button></div>'; d.appendChild(box); box.querySelector('[data-c8]').onclick = () => { Net.send({ t: 'vel', a: 'call8g', id: m.id }); d.classList.add('hidden'); }; } } catch (e) { } }
-  return r; }; }
+  return r; }, 9300); }

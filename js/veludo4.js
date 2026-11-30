@@ -19,11 +19,11 @@ function vl4FreeSeat(e, c) { let best = -1, bd = 1e9; for (let k = 0; k < 8; k++
   if (Object.values(S.players).some(o => dist(o.x, o.y, s.x, s.y) < 0.25)) continue; if (Object.values(S.npcs).some(n => !n.dead && n !== e && dist(n.x, n.y, s.x, s.y) < 0.25)) continue; if (Object.values(S.vlTable || {}).some(T => T.seat === i)) continue; bd = d; best = i; } return best; }
 const vl4Loc = (x, y) => worldToLocal(velB('velvet'), x, y);
 /* a moça fica onde o roteiro manda (oferecendo, sentada na mesa ou andando) */
-if (typeof vlPost === 'function') { const _vpV4 = vlPost; vlPost = function (T) { if (typeof S === 'undefined') return _vpV4(T); const n = S.npcs && S.npcs[T.id];
+if (typeof vlPost === 'function') { Nae.gancho('vlPost', 'veludo.vlPost-veludo4', function (next, T) { if (typeof S === 'undefined') return next(T); const n = S.npcs && S.npcs[T.id];
   if (S.vlEsc && S.vlEsc[T.id] && n) return { at: vl4Loc(n.x, n.y), fl: n.fl || 0, sit: 0, dir: n.dir || 0 };
   const Tb = S.vlTable && S.vlTable[T.id]; if (Tb && Tb.seat != null && WORLD.seats[Tb.seat]) { const s = WORLD.seats[Tb.seat], w = S.players[Tb.who] || S.npcs[Tb.who]; return { at: vl4Loc(s.x, s.y), fl: 0, sit: 1, dir: w ? dirFromVecS(w.x - s.x, w.y - s.y) : s.dir }; }   /* sentada virada para quem ela acompanha */
   const O = S.vlOffer && S.vlOffer[T.id]; if (O) return { at: O.at, fl: 0, sit: 0, dir: O.dir || 0 };
-  return _vpV4(T); }; }
+  return next(T); }, 8600); }
 /* mesas antes das 21h: a Mirela aluga a qualquer hora em que estiver na entrada */
 function vl4Early(fn) { const o = [VL_HOURS[0], VL_HOURS[1]]; VL_HOURS[0] = 0; VL_HOURS[1] = 24; try { return fn(); } finally { VL_HOURS[0] = o[0]; VL_HOURS[1] = o[1]; } }
 if (typeof velMenu === 'function') { Nae.gancho('velMenu', 'veludo.mesas-cedo', function (next, p, T, n) { if (T && T.menu === 'host') return vl4Early(() => next(p, T, n)); return next(p, T, n); }, 8400); }
@@ -66,7 +66,7 @@ function vl4EscTick(now, dt) { const b = velB('velvet'), bi = vlBi(); if (!b) re
         if (ok) p.vlRest = { until: now, who: n.name }; }
       else if (now - E.t > 60000) { delete S.vlEsc[g]; n.aff = null; } } } }
 /* clientes NPC que subiram somem do reservado por um tempo */
-if (typeof vlGuestsSpawn === 'function') { const _vgV4 = vlGuestsSpawn; vlGuestsSpawn = function () { const U = S.vlGuestUp || {}, now = Date.now(); for (const id in U) if (now >= U[id]) { delete U[id]; if (S.npcs[id] && typeof visGone === 'function') visGone(S.npcs[id]); } _vgV4(); }; }   /* quem subiu volta ao reservado depois */
+if (typeof vlGuestsSpawn === 'function') { Nae.gancho('vlGuestsSpawn', 'veludo.vlGuestsSpawn-veludo4', function (next) { const U = S.vlGuestUp || {}, now = Date.now(); for (const id in U) if (now >= U[id]) { delete U[id]; if (S.npcs[id] && typeof visGone === 'function') visGone(S.npcs[id]); } next(); }, 8600); }   /* quem subiu volta ao reservado depois */
 /* as moças oferecem companhia às mesas; com ela na mesa, os gestos se alternam */
 function vl4Tick(now) { if (!S.vlTable) S.vlTable = {}; if (!S.vlOffer) S.vlOffer = {}; const B = vlBooths();
   for (const g in S.vlOffer) { const O = S.vlOffer[g]; if (now - O.t > VL4.offerMs) { const p = S.players[O.who]; delete S.vlOffer[g]; if (p) { p.vlOffer = null; p.vlDecl = p.vlDecl || {}; p.vlDecl[g] = now + VL4.declMs; Net.toOne(p.id, { t: 'vloffer', off: 1 }); } if (O.renew) vl4EndTable(g, vl4Pick(VL4_LINES.no)); } }
@@ -110,17 +110,17 @@ if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'veludo.mesas-e-bebida'
   return next(p, m); }, 8600); }
 
 // ---------------- CLIENTE ----------------
-if (typeof progEvent === 'function') { const _peV4 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'veludo.progEvent-veludo4', function (next, m, now) {
   if (m.t === 'vloffer') { const old = document.getElementById('vl-offer'); if (old) old.remove(); if (m.off) return true;
     const d = document.createElement('div'); d.id = 'vl-offer'; d.className = 'aff-box ask'; d.innerHTML = '<div class="aff-h">🍷 ' + escAff(m.name) + (m.renew ? ': “Minha taça acabou… mais uma?”' : ': “Me paga uma bebida?”') + '</div><div class="aff-row"><button type="button" class="ok" data-a="1">Pagar a bebida (' + m.cost + ')</button><button type="button" data-a="0">' + (m.renew ? 'Chega por hoje' : 'Recusar') + '</button></div><div class="aff-ft">Com ela na mesa, ela faz carinho sozinha enquanto a bebida dura.</div>';
     d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Net.send({ t: 'vel', a: 'drink', id: m.id, ok: +b.dataset.a }); d.remove(); }); document.body.appendChild(d); setTimeout(() => d.remove(), VL4.offerMs); return true; }
   if (m.t === 'vlbed') { if (typeof lieDown === 'function' && BEDS[m.b]) lieDown(m.b); return true; }
   if (m.t === 'affnn') { const M = {}; for (const [a, b, k, c] of m.l || []) { M[a] = { w: b, k, ctx: c, lead: 1 }; M[b] = { w: a, k, ctx: c, lead: 0 }; } G._affNN = M; return true; }
-  return _peV4(m, now); }; }
+  return next(m, now); }, 8600); }
 /* NPC com NPC: quem conduz desenha o par; de mãos dadas, cada um no seu desenho */
-if (typeof drawHeroEntity === 'function') { const _dhV4 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const A = e && e.isNpc && G._affNN && G._affNN[e.id];
+if (typeof drawHeroEntity === 'function') { Nae.gancho('drawHeroEntity', 'veludo.drawHeroEntity-veludo4', function (next, ctx, e, sx, sy, now) { const A = e && e.isNpc && G._affNN && G._affNN[e.id];
   if (A && A.k !== 'hand' && R3.ok) { if (!A.lead) { e._spr = null; return; } const o = G.npcs[A.w]; if (o && typeof affPairSprite2 === 'function') { const s = affPairSprite2(e, o, A); if (s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, sx, sy); e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now; return; } } }
-  return _dhV4(ctx, e, sx, sy, now); }; }
-if (typeof heroPoseFor === 'function') { const _hpV4 = heroPoseFor; heroPoseFor = function (e, now) { const P = _hpV4(e, now); if (!e || !e.isNpc || P.sit || P.act) return P;
+  return next(ctx, e, sx, sy, now); }, 8600); }
+if (typeof heroPoseFor === 'function') { Nae.gancho('heroPoseFor', 'veludo.heroPoseFor-veludo4', function (next, e, now) { const P = next(e, now); if (!e || !e.isNpc || P.sit || P.act) return P;
   let o = null; const A = G._affNN && G._affNN[e.id]; if (A && A.k === 'hand') o = G.npcs[A.w]; else for (const id in G.players) { const q = G.players[id]; if (q.aff && q.aff.k === 'hand' && q.aff.w === e.id) { o = q; break; } }
-  if (o && o.rx != null) { const d = (e.dir || 0) * Math.PI / 4, sxv = Math.sin(d), syv = Math.cos(d), fx = syv + sxv / 2, fy = syv - sxv / 2; P.hand = ((o.rx - e.rx) * -fy + (o.ry - e.ry) * fx) > 0 ? 'A' : 'B'; } return P; }; }
+  if (o && o.rx != null) { const d = (e.dir || 0) * Math.PI / 4, sxv = Math.sin(d), syv = Math.cos(d), fx = syv + sxv / 2, fy = syv - sxv / 2; P.hand = ((o.rx - e.rx) * -fy + (o.ry - e.ry) * fx) > 0 ? 'A' : 'B'; } return P; }, 8600); }

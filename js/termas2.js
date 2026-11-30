@@ -34,7 +34,7 @@ function thCupTick(now) { for (const p of Object.values(S.players)) { const C = 
 if (typeof prazTick === 'function') { const _ptT2 = prazTick; prazTick = function (now) { _ptT2(now); try { thCupTick(now); } catch (e) { console.warn('termas2', e); } }; }
 
 // ---------------- CLIENTE ----------------
-if (typeof progEvent === 'function') { const _peT2 = progEvent; progEvent = function (m, now) { if (m.t === 'bdrink' && !m.off && typeof G !== 'undefined' && G.players) { const e = G.players[m.id]; if (e) { e.bdrink = e.bdrink || {}; if (m.hand != null) e.bdrink.hand = !!m.hand; if (m.wine) e.bdrink.wine = 1; } } return _peT2(m, now); }; }
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'termas2.progEvent', function (next, m, now) { if (m.t === 'bdrink' && !m.off && typeof G !== 'undefined' && G.players) { const e = G.players[m.id]; if (e) { e.bdrink = e.bdrink || {}; if (m.hand != null) e.bdrink.hand = !!m.hand; if (m.wine) e.bdrink.wine = 1; } } return next(m, now); }, 8500); }
 if (typeof bathGest === 'function') { const _bgT2 = bathGest; bathGest = function (e, now) { const g = _bgT2(e, now); if (g) return g; return e && e.bdrink && e.bdrink.hand && e.bdrink.left > 0 ? { k: 'hold', f: 0, t: 0 } : null; }; }
 if (typeof gestArm === 'function') { const _gaT2 = gestArm; gestArm = function (g) { if (g && g.k === 'hold') return { aB: [1.15, 0.7, 1.4], cup: 1 }; return _gaT2(g); }; }
 /* nas piscinas das Termas a água está sempre cheia (a beira usa o nível da água) */

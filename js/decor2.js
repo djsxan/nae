@@ -56,10 +56,10 @@ if (typeof questCredit === 'function') { const _qcDC = questCredit; questCredit 
 if (typeof housesTick === 'function') { const _htDC2 = housesTick; housesTick = function (now) { _htDC2(now); try { if (!S.carpT || now - S.carpT > 10000) { S.carpT = now; carpTick(); } } catch (e) { } }; }
 
 /* ---------- cliente ---------- */
-if (typeof progEvent === 'function') { const _peDC2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'decor2.progEvent', function (next, m, now) {
   if (m.t === 'carpst') { G.carpSt = m; if (typeof carpRender === 'function') carpRender(); return true; }
   if (m.t === 'dcsxst') { G.dcSxSt = m; if (typeof dcSxRender === 'function') dcSxRender(); return true; }
-  return _peDC2(m, now); }; }
+  return next(m, now); }, 7200); }
 if (typeof G !== 'undefined' && typeof document !== 'undefined') {
   const row = (t, sub, btns) => { const [w, h] = decoSz(t), im = typeof decoThumb === 'function' ? decoThumb(t, w, h) : {}; return '<div class="dc-row"><img alt="" data-th="' + t + '" src="' + (im.src || '') + '"><span class="tx"><b>' + decoName(t) + '</b><br><small>' + sub + '</small></span>' + btns + '</div>'; };
   const fillThumbs = d => setTimeout(() => { if (!d.isConnected) return; d.querySelectorAll('img[data-th]').forEach(im => { if (!im.getAttribute('src') && typeof decoThumb === 'function') { const t = im.dataset.th, [w, h] = decoSz(t); im.src = decoThumb(t, w, h).src || ''; } }); }, 80);

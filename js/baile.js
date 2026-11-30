@@ -51,15 +51,15 @@ if (typeof vl5GirlNext === 'function' && typeof S !== 'undefined') { const _vgBj
 if (typeof vl5Face === 'function' && typeof S !== 'undefined') { const _vfBj = vl5Face; vl5Face = function (n, x, y) { const L = n && S.vl5 && S.vl5[n.id]; if (L && L.bj && L.a === 'stage') { const p = S.players[L.bj]; if (p && p.dz) return _vfBj.call(this, n, p.x, p.y); } return _vfBj.apply(this, arguments); }; }
 
 /* ---------------- CLIENTE ---------------- */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peBj = progEvent; progEvent = function (m, now) { if (m.t === 'pdance') { G.plDz = G.plDz || {}; if (m.d) G.plDz[m.id] = m.d; else delete G.plDz[m.id]; return true; } return _peBj(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'baile.progEvent', function (next, m, now) { if (m.t === 'pdance') { G.plDz = G.plDz || {}; if (m.d) G.plDz[m.id] = m.d; else delete G.plDz[m.id]; return true; } return next(m, now); }, 9800); }
 /* passo e quadro da batida certa */
 function bjFrame(d) { const beat = (Date.now() - d.t0) / 60000 * dzBpm(d) - (d.ph || 0), [st, b0] = dzStepAt(d, beat); if (!st) return null; const nF = Math.min(16, Math.max(8, Math.round(st.len * 4))), f = Math.floor(((b0 % st.len) + st.len) % st.len / st.len * nF) % nF; return { st, f, nF }; }
 /* seu herói dançando: o boneco com a roupa dele (sem arma), no passo da batida */
 function bjHeroSprite(e, d) { const F = bjFrame(d); if (!F) return null; const dir = e.dir | 0, key = 'pdz|' + e.id + '|' + e.cls + e.skin + e.color + '|' + F.st.id + '|' + F.f + '|' + (d.mir ? 1 : 0) + '|' + dir;
   return cache3(key, () => { const R = dzlRig(e, 'PD'); rigReset(R); affPose(R, e, { dir }); rigReset(R); danceApply(R, danceStyleF(F.st, F.f, F.nF, { mir: d.mir, k: d.k }), null); return shoot3D(R, dir, 0); }, 'pdz|' + e.id); }
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhBj = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const d = e && !e.isNpc && G.plDz && G.plDz[e.id];
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'baile.drawHeroEntity', function (next, ctx, e, sx, sy, now) { const d = e && !e.isNpc && G.plDz && G.plDz[e.id];
   if (d && R3.ok && !e.walking && !e.downed && !e.sit) { const s = bjHeroSprite(e, d); if (s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, sx, sy); e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now; return; } }
-  return _dhBj.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9800); }
 /* barra: a moça desenhada em volta da barra do palco (a barra fica no centro, ela ao lado) */
 function bjPoleOff(nid) { const e = G.npcs && G.npcs[nid], b = typeof velB === 'function' ? velB('velvet') : null; if (!e || !b) return null; const [px, py] = localToWorld(b, BAILE.poleX, BAILE.poleY), dx = px - (e.rx != null ? e.rx : e.x), dy = py - (e.ry != null ? e.ry : e.y); if (Math.hypot(dx, dy) > 1.2) return null;
   return [Math.round((dx - dy) * 1.28 * 50) / 50, Math.round((dx + dy) * 1.28 * 50) / 50]; }   /* do mundo (tiles) para o quadro 3D: 32 px por meio tile, 25 px por metro */

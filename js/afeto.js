@@ -55,9 +55,9 @@ function affTick(now) { for (const p of Object.values(S.players)) { const A = p.
   if (A.until && now > A.until) { affEnd(p); continue; }
   if (!affFree(p) || !affFree(q)) { affEnd(p, 'O gesto foi interrompido.'); tell(p, 'O gesto foi interrompido.'); continue; }
   if (A.k === 'hand' && (dist(p.x, p.y, q.x, q.y) > 2.2 || (p.fl || 0) !== (q.fl || 0))) { tell(p, 'Vocês soltaram as mãos.'); affEnd(p, 'Vocês soltaram as mãos.'); } } }
-if (typeof handleMove === 'function') { const _hmA = handleMove; handleMove = function (p, m) { _hmA(p, m); const A = p && p.aff; if (!A || A.k === 'hand') return;
+if (typeof handleMove === 'function') { Nae.gancho('handleMove', 'afeto.handleMove', function (next, p, m) { next(p, m); const A = p && p.aff; if (!A || A.k === 'hand') return;
   const far = Math.hypot(p.x - A.ax, p.y - A.ay); if (far <= 0.3 || now_() - A.t0 < 1500) { p.x = A.ax; p.y = A.ay; p.dir = A.dir; p.walking = false; return; }
-  tell(p, 'Você se afasta.'); affEnd(p, p.name + ' se afastou.'); }; }
+  tell(p, 'Você se afasta.'); affEnd(p, p.name + ' se afastou.'); }, 8300); }
 /* fila de linhas do jogador: o gesto vai no fim ('k|parceiro|lead|lado') */
 function affRow(p) { const A = p.aff; return A ? A.k + '|' + A.w + '|' + (A.lead ? 1 : 0) + '|' + A.side : 0; }
 if (typeof BUFF_NAMES !== 'undefined') BUFF_NAMES.love = 'Apaixonado (vida, mana e fôlego voltam um pouco mais rápido)';
@@ -131,32 +131,32 @@ function affPairSprite(k, eA, eB, flip) { const key = k + '|' + (flip ? 1 : 0) +
 
 // ---------------- CLIENTE ----------------
 function affParse(v) { if (!v || typeof v !== 'string') return null; const [k, w, l, s] = v.split('|'); return AFF_KS.includes(k) ? { k, w, lead: l === '1', side: +s || 1 } : null; }
-if (typeof applySnapshot === 'function') { const _asA = applySnapshot; applySnapshot = function (m, now) { _asA(m, now); for (const r of m.p || []) { const e = G.players[r[0]]; if (e) e.aff = affParse(r[14]); } }; }
+if (typeof applySnapshot === 'function') { Nae.gancho('applySnapshot', 'afeto.applySnapshot', function (next, m, now) { next(m, now); for (const r of m.p || []) { const e = G.players[r[0]]; if (e) e.aff = affParse(r[14]); } }, 8300); }
 /* desenho: durante abraços e beijos quem conduz desenha o par inteiro (no meio dos dois); o outro não se desenha */
-if (typeof drawHeroEntity === 'function') { const _dhA = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const A = e && !e.isNpc && e.aff;
+if (typeof drawHeroEntity === 'function') { Nae.gancho('drawHeroEntity', 'afeto.drawHeroEntity', function (next, ctx, e, sx, sy, now) { const A = e && !e.isNpc && e.aff;
   if (A && A.k !== 'hand' && GEST2[A.k] && R3.ok && !e.downed) {   /* só os gestos em pé desta versão */ const o = G.players[A.w]; if (o && o.visible !== false && o.aff && o.aff.w === e.id) {
     if (!A.lead) { e._spr = null; return; }
     const pa = tileW(e.rx, e.ry, 0), pb = tileW(o.rx, o.ry, 0), flip = A.side < 0, s = affPairSprite(A.k, e, o, flip);
     if (s) { ctx.imageSmoothingEnabled = true; const mx = sx + (pb.x - pa.x) / 2, my = sy + (pb.y - pa.y) / 2; softDab(ctx, mx, my, 16, '#000000', 0.35); pblit(ctx, s, mx, my); e._spr = s; e._sx = mx; e._sy = my; e._drawT = now; if (o.emote) o.emote = null; return; } } }
-  return _dhA(ctx, e, sx, sy, now); }; }
+  return next(ctx, e, sx, sy, now); }, 8300); }
 /* de mãos dadas: o braço de dentro estendido para o lado do outro */
-if (typeof heroPoseFor === 'function') { const _hpA = heroPoseFor; heroPoseFor = function (e, now) { const P = _hpA(e, now), A = e && !e.isNpc && e.aff;
+if (typeof heroPoseFor === 'function') { Nae.gancho('heroPoseFor', 'afeto.heroPoseFor', function (next, e, now) { const P = next(e, now), A = e && !e.isNpc && e.aff;
   if (A && A.k === 'hand' && !P.sit && !P.act) { const o = G.players[A.w] || (G.npcs && G.npcs[A.w]); if (o) { const d = (e.dir || 0) * Math.PI / 4, sxv = Math.sin(d), syv = Math.cos(d), fx = syv + sxv / 2, fy = syv - sxv / 2, rx = -fy, ry = fx;
-    P.hand = ((o.rx - e.rx) * rx + (o.ry - e.ry) * ry) > 0 ? 'A' : 'B'; } } return P; }; }
-if (typeof buildPose === 'function') { const _bpA = buildPose; buildPose = function (cls, P) { const Q = _bpA(cls, P); if (P && P.hand) { Q[P.hand === 'A' ? 'aA' : 'aB'] = [0.22, 0.42, 0.25]; } return Q; }; }
-if (typeof pose3Key === 'function') { const _pkA = pose3Key; pose3Key = function (P) { return _pkA(P) + (P && P.hand ? '|hd' + P.hand : ''); }; }
+    P.hand = ((o.rx - e.rx) * rx + (o.ry - e.ry) * ry) > 0 ? 'A' : 'B'; } } return P; }, 8300); }
+if (typeof buildPose === 'function') { Nae.gancho('buildPose', 'afeto.buildPose', function (next, cls, P) { const Q = next(cls, P); if (P && P.hand) { Q[P.hand === 'A' ? 'aA' : 'aB'] = [0.22, 0.42, 0.25]; } return Q; }, 8300); }
+if (typeof pose3Key === 'function') { Nae.gancho('pose3Key', 'afeto.pose3Key', function (next, P) { return next(P) + (P && P.hand ? '|hd' + P.hand : ''); }, 8300); }
 /* quem foi pego pela mão vai ao lado de quem conduz; andar por conta própria solta */
-if (typeof updateLocal === 'function') { const _ulA = updateLocal; updateLocal = function (now, dt) { const me = G.me, A = G.aff; if (!me || !A || A.k !== 'hand' || A.lead) return _ulA(now, dt);
-  if (typeof myInput === 'function' && (myInput() || G.path)) { G.aff = null; Net.send({ t: 'aff', a: 'stop' }); return _ulA(now, dt); }
-  _ulA(now, dt); const L = G.players[A.w] || (G.npcs && G.npcs[A.w]); if (!L || L.rx == null) return; const g = AFX.gap.hand, tx = L.rx - AFF_SR[0] * g * A.side, ty = L.ry - AFF_SR[1] * g * A.side, k = Math.min(1, dt * 7), nx = me.x + (tx - me.x) * k, ny = me.y + (ty - me.y) * k;
+if (typeof updateLocal === 'function') { Nae.gancho('updateLocal', 'afeto.updateLocal', function (next, now, dt) { const me = G.me, A = G.aff; if (!me || !A || A.k !== 'hand' || A.lead) return next(now, dt);
+  if (typeof myInput === 'function' && (myInput() || G.path)) { G.aff = null; Net.send({ t: 'aff', a: 'stop' }); return next(now, dt); }
+  next(now, dt); const L = G.players[A.w] || (G.npcs && G.npcs[A.w]); if (!L || L.rx == null) return; const g = AFX.gap.hand, tx = L.rx - AFF_SR[0] * g * A.side, ty = L.ry - AFF_SR[1] * g * A.side, k = Math.min(1, dt * 7), nx = me.x + (tx - me.x) * k, ny = me.y + (ty - me.y) * k;
   const ok = L.isNpc || typeof freeAt !== 'function' || freeAt(nx, ny, me.z), mv = Math.hypot(nx - me.x, ny - me.y); if (ok) { me.x = me.rx = nx; me.y = me.ry = ny; } me.dir = L.dir || 0; me.walking = mv > 0.004;
-  if (now - (me._affSent || 0) > 110 && (mv > 0.002 || me.walking !== me._affW)) { me._affSent = now; me._affW = me.walking; Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round((me.z || 0) * 100) / 100, d: me.dir, w: me.walking ? 1 : 0 }, true); } }; }
+  if (now - (me._affSent || 0) > 110 && (mv > 0.002 || me.walking !== me._affW)) { me._affSent = now; me._affW = me.walking; Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round((me.z || 0) * 100) / 100, d: me.dir, w: me.walking ? 1 : 0 }, true); } }, 8300); }
 /* mensagens */
 function affBlocked(name) { return (SET.affBlock || []).includes(String(name || '').trim().toLowerCase()); }
-if (typeof progEvent === 'function') { const _peA = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'afeto.progEvent', function (next, m, now) {
   if (m.t === 'affst') { G.aff = m.k ? m : null; if (m.k && m.dir != null && G.me) { G.me.dir = m.dir; G.path = null; G.pathGoal = null; } return true; }
   if (m.t === 'affask') { if (SET.aff === 'off' || affBlocked(m.name)) { Net.send({ t: 'aff', a: 'ans', id: m.id, ok: 0, off: 1 }); return true; } affAskBox(m); return true; }
-  return _peA(m, now); }; }
+  return next(m, now); }, 8300); }
 /* caixas: escolher o gesto, responder um pedido */
 function affCloseBox() { const b = document.getElementById('aff-box'); if (b) b.remove(); }
 function affNear() { const me = G.me, out = []; if (!me) return out; for (const id in G.players) { const q = G.players[id]; if (id === G.myId || q.isNpc || !q.visible || q.downed || q.rx == null) continue; if ((q.fl || 0) !== (me.fl || 0)) continue; const d = Math.hypot(q.rx - me.x, q.ry - me.y); if (d <= AFX.reach) out.push([d, q]); } return out.sort((a, b) => a[0] - b[0]).map(x => x[1]); }
@@ -176,8 +176,8 @@ function affAskBox(m) { affCloseBox(); const d = document.createElement('div'); 
   document.body.appendChild(d); setTimeout(() => ans(0), AFX.askMs); }
 function escAff(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 /* roda de emojis: 💞 Afeto (ou 💔 parar) */
-if (typeof EW_INNER !== 'undefined' && typeof emoteList === 'function') { EW_INNER.push('aff'); const _elA = emoteList; emoteList = function () { const L = _elA().slice(); if (G.me && !G.me.bathing) L.push(G.aff ? { k: 'aff', n: 'Parar o gesto', i: '💔' } : { k: 'aff', n: 'Afeto', i: '💞' }); return L; };
-  const _ceA = closeEmoteWheel; closeEmoteWheel = function (fire) { const wl = G.wheel; if (fire && wl && wl.sel >= 0) { const it = emoteList()[wl.sel]; if (it && it.k === 'aff') { G.wheel = null; $('emote-wheel').classList.add('hidden'); document.querySelectorAll('#emote-wheel .ew-opt').forEach(o => o.classList.remove('on')); if (G.aff) { Net.send({ t: 'aff', a: 'stop' }); G.aff = null; } else affPick(); return; } } return _ceA(fire); }; }
+if (typeof EW_INNER !== 'undefined' && typeof emoteList === 'function') { EW_INNER.push('aff'); Nae.gancho('emoteList', 'afeto.emoteList', function (next) { const L = next().slice(); if (G.me && !G.me.bathing) L.push(G.aff ? { k: 'aff', n: 'Parar o gesto', i: '💔' } : { k: 'aff', n: 'Afeto', i: '💞' }); return L; }, 8300);
+  Nae.gancho('closeEmoteWheel', 'afeto.closeEmoteWheel', function (next, fire) { const wl = G.wheel; if (fire && wl && wl.sel >= 0) { const it = emoteList()[wl.sel]; if (it && it.k === 'aff') { G.wheel = null; $('emote-wheel').classList.add('hidden'); document.querySelectorAll('#emote-wheel .ew-opt').forEach(o => o.classList.remove('on')); if (G.aff) { Net.send({ t: 'aff', a: 'stop' }); G.aff = null; } else affPick(); return; } } return next(fire); }, 8300); }
 /* configurações: receber pedidos de afeto, bloqueados */
 function affSetUI() { const box = document.getElementById('pz-aff'); if (!box) return; box.querySelectorAll('button[data-af]').forEach(b => b.classList.toggle('on', (SET.aff === 'off' ? 'off' : 'on') === b.dataset.af));
   const n = (SET.affBlock || []).length, bl = document.getElementById('pz-affbl'); if (bl) { bl.textContent = n ? 'Desbloquear todos (' + n + ')' : 'Ninguém bloqueado'; bl.disabled = !n; } }

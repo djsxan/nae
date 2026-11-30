@@ -137,8 +137,8 @@ function rkPanel(m) { if (typeof velPanel !== 'function') return; const old = do
   d.querySelectorAll('[data-offx]').forEach(b => b.onclick = () => Net.send({ t: 'rei', a: 'office', r: b.dataset.offx, who: null }));
   const hs = d.querySelector('#rk-heir'); if (hs) hs.onchange = () => Net.send({ t: 'rei', a: 'heir', k: hs.value });
   const ab = d.querySelector('[data-abd]'); if (ab) ab.onclick = () => { if (!ab.dataset.sure) { ab.dataset.sure = 1; ab.innerHTML = 'Tem certeza?<small>clique de novo para abdicar</small>'; return; } d.remove(); Net.send({ t: 'rei', a: 'abdicate' }); }; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peR = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'rei.progEvent', function (next, m, now) {
   if (m.t === 'rkherald') { rkSetHerald(m.h); return true; }
   if (m.t === 'rkme') { G.rkKing = m.on ? m.h : null; return true; }
   if (m.t === 'reimenu') { rkPanel(m); return true; }
-  return _peR(m, now); }; }
+  return next(m, now); }, 4500); }

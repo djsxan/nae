@@ -129,7 +129,7 @@ function fhApply(m) { if (typeof G !== 'undefined') G.fallen = m.l; for (const h
   if (f.to && !PROPS_BY[pid]) { const P = { bi: f.bi, area: b.w * b.h, w: b.w, h: b.h, floors: b.floors || 1, district: 'Bairro Nobre', id: pid, kind: 'house', manor: true, name: 'Casarão da antiga ' + f.n, rent: 60, loc: 1.5, locName: 'bairro nobre' }; P.week = P.rent * 7; P.buy = P.rent * 60; PROPS.push(P); PROPS_BY[pid] = P; } } }
 
 // ---------------- CLIENTE ----------------
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'casa2.progEvent', function (next, m, now) {
   if (m.t === 'fallen') { fhApply(m); return true; }
   if (m.t === 'fhreq') { const d = velPanel('Pedido ao rei', '<div class="est-cost"><b>' + m.n + '</b> pede o casarão da antiga ' + m.house + '.</div><div class="tq-btns"><button class="est-btn" data-y>Dar o casarão</button><button class="est-btn ghost" data-n>Negar</button></div>'); d.querySelector('[data-y]').onclick = () => { d.remove(); Net.send({ t: 'funda', a: 'fhans', yes: 1 }); }; d.querySelector('[data-n]').onclick = () => { d.remove(); Net.send({ t: 'funda', a: 'fhans', yes: 0 }); }; return true; }
   if (m.t === 'phhouse2') { const d = document.getElementById('tequip'); if (!d) return true; const box = document.createElement('div'), send = o => Net.send(Object.assign({ t: 'house', id: m.id }, o));
@@ -143,9 +143,9 @@ if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL2 =
     if (sk) { const fill = () => { const k = sk.value; si.innerHTML = k === 'hunt' ? L2.mons.map((x, i) => '<option value="' + i + '">' + x[1] + '</option>').join('') : k === 'deliver' ? L2.items.map((x, i) => '<option value="' + i + '">' + ((typeof LOOT !== 'undefined' && LOOT[x]) ? LOOT[x].name : x) + '</option>').join('') : k === 'guard' ? [8, 12, 16, 20].map((x, i) => '<option value="' + i + '">das ' + x + 'h às ' + (x + L2.guardH) + 'h</option>').join('') : '<option value="0">perto do lorde</option>'; sn.innerHTML = k === 'hunt' ? '<option value="0">3</option><option value="1" selected>5</option><option value="2">8</option>' : k === 'deliver' ? '<option value="0">3</option><option value="1" selected>5</option><option value="2">10</option>' : '<option value="0">—</option>'; }; sk.onchange = fill; fill();
       box.querySelector('[data-new]').onclick = () => { const [gg, ff] = box.querySelector('[data-r]').value.split('|').map(Number); send({ a: 'vtnew', k: sk.value, i: +si.value, n: +sn.value, g: gg, f: ff }); }; }
     return true; }
-  const r = _peL2(m, now);
+  const r = next(m, now);
   if (m.t === 'courtmenu' && (m.id === 'k_king' || m.id === 'k_hand') && G.fallen) { const d = document.getElementById('courtmenu'), vac = Object.keys(G.fallen).filter(h => !G.fallen[h].to && G.fallen[h].bi >= 0); if (d && vac.length) for (const hid of vac) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">🏚</span><span><b>Pedir o casarão da antiga ' + G.fallen[hid].n + '</b><br><small>Para um Lorde com favor da coroa ' + L2.grantFavor + ', na audiência.</small></span>'; bt.onclick = () => { d.remove(); Net.send({ t: 'funda', a: 'fhask', h: hid }); }; d.appendChild(bt); } }
-  return r; }; }
+  return r; }, 5100); }
 
 /* ---- a coroa passa a um filho ou ao cônjuge NPC: ele vira rei e o lorde jogador governa por ele ---- */
 function rkNpcHeir(h) { const hn = phHeirNow(h); return hn && (hn.k.startsWith('kid:') || hn.k === 'sp') ? hn : null; }

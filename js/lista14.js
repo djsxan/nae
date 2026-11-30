@@ -39,8 +39,8 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('aff
 
 // ---------------- CLIENTE ----------------
 /* corpos que viraram desenho: ficam no chão só no seu jogo */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL14 = progEvent; progEvent = function (m, now) { if (m.t === 'cdecal' && m.row) { const c = m.row, d = { id: c[0], type: MON_TYPES[c[1]], x: c[2] / 100, y: c[3] / 100, z: c[4], looted: true, ix: c[6] / 10, iy: c[7] / 10, lost: c[8] || 0, onBack: null, decal: 1, until: performance.now() + (m.ms || 600000) };
-  G.corpseDecals = (G.corpseDecals || []).filter(q => q.id !== d.id); G.corpseDecals.push(d); if (G.corpseDecals.length > L14.maxDecals) G.corpseDecals.shift(); G.corpses = (G.corpses || []).filter(q => q.id !== d.id).concat([d]); return true; } return _peL14(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista14', function (next, m, now) { if (m.t === 'cdecal' && m.row) { const c = m.row, d = { id: c[0], type: MON_TYPES[c[1]], x: c[2] / 100, y: c[3] / 100, z: c[4], looted: true, ix: c[6] / 10, iy: c[7] / 10, lost: c[8] || 0, onBack: null, decal: 1, until: performance.now() + (m.ms || 600000) };
+  G.corpseDecals = (G.corpseDecals || []).filter(q => q.id !== d.id); G.corpseDecals.push(d); if (G.corpseDecals.length > L14.maxDecals) G.corpseDecals.shift(); G.corpses = (G.corpses || []).filter(q => q.id !== d.id).concat([d]); return true; } return next(m, now); }, 10500); }
 /* imobiliária: negócios com outra paleta */
 const EST_COL_BIZ = { free: '#3fb4c8', mine: '#f09a3a', rent: '#5e6a80' };
 function l14EstCol(P, k) { return P && typeof isBizP === 'function' && isBizP(P) && EST_COL_BIZ[k] ? EST_COL_BIZ[k] : EST_COL[k]; }
@@ -53,7 +53,7 @@ if (typeof document !== 'undefined') { const st = document.createElement('style'
 /* danças: um passeio leve em volta do lugar (só no desenho) */
 function l14Drift(id, now) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; const T = L14.driftMs * (0.85 + (Math.abs(h) % 30) / 100), a = (now / T) * Math.PI * 2 + (Math.abs(h) % 628) / 100;
   const dx = L14.drift[0] * Math.sin(a), dy = L14.drift[1] * Math.sin(a * 2 + 1); return { x: (dx - dy) * HTW, y: (dx + dy) * HTH }; }   /* um oito no chão: passo para o lado, volta, e um pouco para a frente e para trás */
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhL14 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) {
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'lista.drawHeroEntity-lista14', function (next, ctx, e, sx, sy, now) {
   try { if (e && !e.walking && !e.sit && !e.custP) { let on = false; if (e.isNpc) { const d = G.npcDz && G.npcDz[e.id]; on = !!(d && !(d.ch === 'barra' || d.step === 'barra') && !(typeof G.vlLap !== 'undefined' && G.vlLap && Object.values(G.vlLap).some(L => L.g === e.id))); } else on = !!(G.plDz && G.plDz[e.id]);
     if (on) { const o = l14Drift(e.id, performance.now()); sx += o.x; sy += o.y; } } } catch (er) { }
-  return _dhL14.call(this, ctx, e, sx, sy, now); }; }
+  return next.call(this, ctx, e, sx, sy, now); }, 10500); }

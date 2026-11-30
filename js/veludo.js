@@ -33,7 +33,7 @@ function velVisiting(hid) { const k = HOUSES.findIndex(h => h.id === hid), h = e
 function velNoblePost(n) {   /* o lorde no Clube das 19h às 21h; na Casa de Veludo das 21h à meia-noite */
   if (n.hrole !== 'lord') return null; const k = HOUSES.findIndex(h => h.id === n.house), club = clubVisiting(n.house), vel = !club && velVisiting(n.house); if (!club && !vel) return null;
   const b = velB(club ? 'club' : 'velvet'); if (!b) return null; const sp = (club ? CLUB_SPOTS : VL_SPOTS)[k % 5], [x, y] = localToWorld(b, sp[0], sp[1]); return { x, y, fl: 0, out: 1 }; }
-if (typeof thNoblePost === 'function') { const _tnp = thNoblePost; thNoblePost = function (n) { return _tnp(n) || velNoblePost(n); }; }
+if (typeof thNoblePost === 'function') { Nae.gancho('thNoblePost', 'veludo.thNoblePost', function (next, n) { return next(n) || velNoblePost(n); }, 3600); }
 function velNoblesIn(k) { const b = velB(k); return Object.values(S.npcs).filter(n => n.court === 'house' && n.hrole === 'lord' && !n.dead && !n.downed && (k === 'club' ? clubVisiting(n.house) : velVisiting(n.house)) && b && n.x >= b.x - 0.5 && n.x < b.x + b.w && n.y >= b.y - 0.5 && n.y < b.y + b.h); }
 /* ---- segredos ---- */
 function secList(p) { const R = velRec(), k = estOwner(p); return R.sec[k] || (R.sec[k] = []); }
@@ -142,10 +142,10 @@ function velDice(m) {   /* os dados rolam por um instante e param no resultado *
 function velFade(m) {   /* a portas fechadas: só a tela escura e uma frase */
   { const d0 = $('tequip'); if (d0) d0.remove(); } let o = $('vel-fade'); if (o) o.remove(); o = document.createElement('div'); o.id = 'vel-fade'; o.innerHTML = '<div>A porta se fecha atrás de vocês.<br><small>' + m.who + ' apaga as velas, uma a uma.</small></div>'; document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('on'));
   setTimeout(() => { o.classList.remove('on'); setTimeout(() => o.remove(), 1200); }, Math.max(1500, (m.ms || 6000) - 900)); }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peV = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'veludo.progEvent', function (next, m, now) {
   if (m.t === 'velmenu') { if (m.k === 'bet') m.sk_ = m.skill; velShowMenu(m); return true; }
   if (m.t === 'velfx') { if (m.k === 'dice') velDice(m); else if (m.k === 'fade') velFade(m); return true; }
-  return _peV(m, now); }; }
+  return next(m, now); }, 3600); }
 /* a Dama Ysolde fica no alto da escadaria dupla */
 if (typeof G !== 'undefined') setInterval(() => { const e = G.npcs && G.npcs.vl_ysolde; if (e) e.z = VL_YSOLDE_Z; }, 400);
 var VL_YSOLDE_Z = 0.2;

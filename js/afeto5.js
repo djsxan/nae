@@ -112,11 +112,10 @@ const AF5 = { scenes: ['bed4a', 'bed4d', 'bed4b', 'bed4c'], rot: 25000, frames: 
 /* ---------------- SERVIDOR ---------------- */
 function af5Send(p, P, on) { const B = BEDS[P.bed]; if (!B) return; near(B.x, B.y, { t: 'vlgrp', pid: p.id, bed: P.bed, ids: on ? P.girls.slice(0, 3) : [], sc: on ? AF5.scenes[P.gs % AF5.scenes.length] : '', on: on ? 1 : 0 }); }
 if (typeof vl8Bed === 'function' && typeof S !== 'undefined') {
-  const _vbA5 = vl8Bed;
-  vl8Bed = function (p, P, G0, now) {
-    if (G0.length < 3) { if (P.grp) { P.grp = 0; af5Send(p, P, 0); } return _vbA5.apply(this, arguments); }
+  Nae.gancho('vl8Bed', 'afeto.vl8Bed-afeto5', function (next, p, P, G0, now) {
+    if (G0.length < 3) { if (P.grp) { P.grp = 0; af5Send(p, P, 0); } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }
     const b = velB('velvet'), B = BEDS[P.bed]; if (!B) { vl6End(p.id); return; }
-    if (p.sleep !== P.bed) { if (P.grp) { P.grp = 0; af5Send(p, P, 0); } return _vbA5.apply(this, arguments); }   /* levantou: a lógica de antes cuida do descanso */
+    if (p.sleep !== P.bed) { if (P.grp) { P.grp = 0; af5Send(p, P, 0); } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }   /* levantou: a lógica de antes cuida do descanso */
     const pos = () => G0.forEach((n, k) => { const [u, v] = VL6_BEDG[Math.min(k, VL6_BEDG.length - 1)], [x, y] = localToWorld(b, u, v); if (n.aff && n.aff.w === p.id) { vl6Hold(n, now); return; } n.x = x; n.y = y; n.sleeping = false; n.walk = false; vl6Pos(n, u, v, 3, B.dir || 0); });
     if (P.grp && p.aff) { P.grp = 0; af5Send(p, P, 0); P.userAff = 1; }   /* escolheu um gesto na roda: a cena de grupo pausa */
     if (P.userAff) { if (p.aff) { pos(); return; } P.userAff = 0; }   /* acabou o gesto: volta a cena */
@@ -124,9 +123,9 @@ if (typeof vl8Bed === 'function' && typeof S !== 'undefined') {
     if (!P.grp) { P.grp = 1; P.gs = 0; P.gT = now; af5Send(p, P, 1); empSay(G0[0], vl6Pick(VL6_LINES.bed)); }
     else if (now - P.gT > AF5.rot) { P.gT = now; P.gs = (P.gs + 1) % AF5.scenes.length; af5Send(p, P, 1); if (Math.random() < 0.5) empSay(G0[Math.floor(Math.random() * 3)], vl6Pick(VL6_LINES.bed)); }
     else if (now - (P.gSend || 0) > 5000) { P.gSend = now; af5Send(p, P, 1); }   /* quem chega depois também vê */
-    G0.forEach((n, k) => { const [u, v] = VL6_BEDG[Math.min(k, VL6_BEDG.length - 1)], [x, y] = localToWorld(b, u, v); n.x = x; n.y = y; n.sleeping = false; n.walk = false; vl6Pos(n, u, v, 3, B.dir || 0); }); };
+    G0.forEach((n, k) => { const [u, v] = VL6_BEDG[Math.min(k, VL6_BEDG.length - 1)], [x, y] = localToWorld(b, u, v); n.x = x; n.y = y; n.sleeping = false; n.walk = false; vl6Pos(n, u, v, 3, B.dir || 0); }); }, 9500);
 }
-if (typeof vl6End === 'function' && typeof S !== 'undefined') { const _veA5 = vl6End; vl6End = function (pid) { const P = S.vlParty && S.vlParty[pid], p = S.players[pid]; if (P && P.grp && p) { P.grp = 0; af5Send(p, P, 0); } return _veA5.apply(this, arguments); }; }
+if (typeof vl6End === 'function' && typeof S !== 'undefined') { Nae.gancho('vl6End', 'afeto.vl6End-afeto5', function (next, pid) { const P = S.vlParty && S.vlParty[pid], p = S.players[pid]; if (P && P.grp && p) { P.grp = 0; af5Send(p, P, 0); } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9500); }
 /* ---------------- CLIENTE ---------------- */
 const AF5_SPR = new Map();
 function af5Wiggle(R, ph, s) { const a = Math.sin(ph + s), c = Math.cos(ph + s * 1.7); R.chest.rotation.x += 0.03 * a; R.spine.rotation.z += 0.015 * c; if (R.neckJ) R.neckJ.rotation.z += 0.04 * c; R.head.rotation.y += 0.05 * a;
@@ -141,31 +140,31 @@ function af5Sprite(G0) { const fr = Math.floor(performance.now() / AF5.frMs) % A
   const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; cv.getContext('2d').drawImage(renderer.domElement, 0, 0); if (R3.budget != null) R3.budget--;
   s = { c: cv, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; AF5_SPR.set('s|' + key, s); G0.last = s;
   for (const k of [...AF5_SPR.keys()]) if (k.startsWith('s|') && AF5_SPR.size > 90) AF5_SPR.delete(k); return s; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peA5 = progEvent; progEvent = function (m, now) { if (m.t === 'vlgrp') { G.vlGrp = G.vlGrp || {}; const K = m.pid + (m.water ? '|w' : ''); if (m.on) { const o = G.vlGrp[K]; G.vlGrp[K] = Object.assign(o && o.sc === m.sc ? o : {}, m); } else delete G.vlGrp[K]; return true; } return _peA5(m, now); }; }
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhA5 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'afeto.progEvent-afeto5', function (next, m, now) { if (m.t === 'vlgrp') { G.vlGrp = G.vlGrp || {}; const K = m.pid + (m.water ? '|w' : ''); if (m.on) { const o = G.vlGrp[K]; G.vlGrp[K] = Object.assign(o && o.sc === m.sc ? o : {}, m); } else delete G.vlGrp[K]; return true; } return next(m, now); }, 9500); }
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'afeto.drawHeroEntity-afeto5', function (next, ctx, e, sx, sy, now) {
   const GR = G.vlGrp; if (GR && e) { if (e.isNpc) { for (const k in GR) if (GR[k].ids.includes(e.id)) { e._spr = null; return; } }
     else if (GR[e.id]) { const G0 = GR[e.id], B = BEDS[G0.bed]; const s = B && af5Sprite(G0); if (s) { const pa = tileW(e.rx, e.ry, 0), pb = tileW(B.x, B.y, 0); ctx.imageSmoothingEnabled = true; const x = sx + (pb.x - pa.x), y = sy + (pb.y - pa.y) - 11; pblit(ctx, s, x, y); e._spr = s; e._sx = x; e._sy = y; e._drawT = now; return; } } }
-  return _dhA5.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9500); }
 
 /* ---------- movimentos leves em TODOS os gestos de afeto (pedido 28/11): 4 quadros com respiração, cabeça, braços, joelhos e quadril ---------- */
 if (typeof affPairSprite === 'function' && typeof affBuild === 'function' && typeof G !== 'undefined') {
-  affPairSprite = function (k, eA, eB, flip) { const fr = Math.floor(performance.now() / 650) % 4, key = k + '|' + fr + '|' + (flip ? 1 : 0) + '|' + affRigOf('A', eA, k).lk + '|' + affRigOf('B', eB, k).lk + '|' + (eA.lost || 0) + (eB.lost || 0);
+  { const W = function (k, eA, eB, flip) { const fr = Math.floor(performance.now() / 650) % 4, key = k + '|' + fr + '|' + (flip ? 1 : 0) + '|' + affRigOf('A', eA, k).lk + '|' + affRigOf('B', eB, k).lk + '|' + (eA.lost || 0) + (eB.lost || 0);
     let s = AFF_PAIR.get(key); if (s) return s; if (!R3.ok) return null;
     const [RA, RB] = affBuild(k, eA, eB, flip), { renderer, scene, cam, W, H } = R3, ph = fr / 4 * Math.PI * 2; af5Wiggle(RA, ph, 0.3); af5Wiggle(RB, ph, 1.9);
     for (const R of [RA, RB]) { for (const A of [R.A, R.B]) if (A && A.slv && typeof hangWorld === 'function') hangWorld(A.slv, R, 0); scene.add(R.root); R.root.updateMatrixWorld(true); }
     renderer.render(scene, cam); scene.remove(RA.root); scene.remove(RB.root);
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    s = { c, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; AFF_PAIR.set(key, s); if (AFF_PAIR.size > 120) AFF_PAIR.delete(AFF_PAIR.keys().next().value); return s; };
+    s = { c, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; AFF_PAIR.set(key, s); if (AFF_PAIR.size > 120) AFF_PAIR.delete(AFF_PAIR.keys().next().value); return s; }; Nae.gancho('affPairSprite', 'afeto.affPairSprite-afeto5', function (next, ...a) { return W.apply(this, a); }, 9500); }
 }
 if (typeof affPairSprite2 === 'function' && typeof affBuild2 === 'function' && typeof G !== 'undefined') {
-  affPairSprite2 = function (e, o, A) { const rel = [Math.round(((o.rx ?? o.x) - (e.rx ?? e.x)) * 20), Math.round(((o.ry ?? o.y) - (e.ry ?? e.y)) * 20)], c = A.ctx || 'stand', bath = c !== 'seat';
+  { const W = function (e, o, A) { const rel = [Math.round(((o.rx ?? o.x) - (e.rx ?? e.x)) * 20), Math.round(((o.ry ?? o.y) - (e.ry ?? e.y)) * 20)], c = A.ctx || 'stand', bath = c !== 'seat';
     const fr = A._lapfr != null ? A._lapfr : Math.floor(performance.now() / 650) % 4; A = Object.assign({}, A, { fr }); const key = A.k + '|' + fr + '|' + c + '|' + (e.dir | 0) + (o.dir | 0) + '|' + (c === 'seat' || c === 'edge' || c === 'water' || c === 'vtub' ? rel.join(',') : '') + '|' + affRigOf('A', e, A.k, bath).lk + '|' + affRigOf('B', o, A.k, bath).lk;
     let s = AFF_PAIR2.get(key); if (s) return s; if (!R3.ok) return null; const [RA, RB] = affBuild2(A.k, e, o, A), { renderer, scene, cam, W, H } = R3;
     if (!AFF_CARESS.includes(A.k)) { const ph = fr / 4 * Math.PI * 2; af5Wiggle(RA, ph, 0.3); af5Wiggle(RB, ph, 1.9); }   /* o carinho já tem o seu próprio movimento de mão */
     for (const R of [RA, RB]) { for (const X of [R.A, R.B]) if (X && X.slv && typeof hangWorld === 'function') hangWorld(X.slv, R, 0); scene.add(R.root); R.root.updateMatrixWorld(true); }
     renderer.render(scene, cam); scene.remove(RA.root); scene.remove(RB.root);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    s = { c: cv, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; AFF_PAIR2.set(key, s); if (AFF_PAIR2.size > 160) AFF_PAIR2.delete(AFF_PAIR2.keys().next().value); return s; };
+    s = { c: cv, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; AFF_PAIR2.set(key, s); if (AFF_PAIR2.size > 160) AFF_PAIR2.delete(AFF_PAIR2.keys().next().value); return s; }; Nae.gancho('affPairSprite2', 'afeto.affPairSprite2-afeto5', function (next, ...a) { return W.apply(this, a); }, 9500); }
 }
 
 /* ---------- gestos novos do catálogo na roda 💞 (com jogador ou NPC): em pé, sentados e na água ---------- */
@@ -181,29 +180,29 @@ if (typeof AFX !== 'undefined' && AFX.gap) Object.assign(AFX.gap, { sBackH: 0.3,
 if (typeof AF2 !== 'undefined' && typeof AFX !== 'undefined') for (const k in AF5_NEW) { const [c, sc, n, a, i] = AF5_NEW[k]; AF2.K[k] = [c, n, a, i, 12000]; AFX.n[k] = n; AFX.ask[k] = a; AFX.i[k] = i; AFX.dur[k] = 12000; if (!AFF_KS.includes(k)) AFF_KS.push(k); if (AFF_CTX[c] && !AFF_CTX[c].includes(k)) AFF_CTX[c].push(k); }
 /* quem faz o papel "dele" na cena do catálogo: o homem do par (senão, quem conduz) */
 function af5Roles(RA, RB, eA, eB) { const aF = !!RA._fem, bF = !!RB._fem; return !aF && bF ? [{ e: eA, R: RA }, { e: eB, R: RB }] : aF && !bF ? [{ e: eB, R: RB }, { e: eA, R: RA }] : [{ e: eA, R: RA }, { e: eB, R: RB }]; }
-if (typeof affBuild === 'function' && typeof G !== 'undefined') { const _abA5 = affBuild; affBuild = function (k, eA, eB, flip) { const N = AF5_NEW[k]; if (!N || N[0] !== 'stand') return _abA5.apply(this, arguments);
-  const a = affRigOf('A', eA, k), b = affRigOf('B', eB, k); rigReset(a.R); rigReset(b.R); const [H, X] = af5Roles(a.R, b.R, eA, eB); POSES[N[1]](H, [X]); return [a.R, b.R]; }; }
-if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { const _ab2A5 = affBuild2; affBuild2 = function (k, e, o, A) { const N = AF5_NEW[k]; if (!N || N[0] === 'stand') return _ab2A5.apply(this, arguments);
+if (typeof affBuild === 'function' && typeof G !== 'undefined') { Nae.gancho('affBuild', 'afeto.affBuild-afeto5', function (next, k, eA, eB, flip) { const N = AF5_NEW[k]; if (!N || N[0] !== 'stand') return next.apply(this, Array.prototype.slice.call(arguments, 1));
+  const a = affRigOf('A', eA, k), b = affRigOf('B', eB, k); rigReset(a.R); rigReset(b.R); const [H, X] = af5Roles(a.R, b.R, eA, eB); POSES[N[1]](H, [X]); return [a.R, b.R]; }, 9500); }
+if (typeof affBuild2 === 'function' && typeof G !== 'undefined') { Nae.gancho('affBuild2', 'afeto.affBuild2-afeto5', function (next, k, e, o, A) { const N = AF5_NEW[k]; if (!N || N[0] === 'stand') return next.apply(this, Array.prototype.slice.call(arguments, 1));
   const bath = (A.ctx || N[0]) !== 'seat', a = affRigOf('A', e, k, bath), b = affRigOf('B', o, k, bath); rigReset(a.R); rigReset(b.R); const [H, X] = af5Roles(a.R, b.R, e, o); POSES[N[1]](H, [X]);
   { const bb = new THREE.Box3(); for (const R of [a.R, b.R]) { R.root.updateMatrixWorld(true); bb.union(new THREE.Box3().setFromObject(R.root)); } const cx = (bb.min.x + bb.max.x) / 2; for (const R of [a.R, b.R]) { R.root.position.x -= cx; if (bath) R.root.position.y -= bb.min.y; R.root.updateMatrixWorld(true); } }   /* centraliza no quadro (a moça deitada no sofá não sai pela borda) */
-  return [a.R, b.R, a.lk, b.lk]; }; }
+  return [a.R, b.R, a.lk, b.lk]; }, 9500); }
 /* na festa da suíte: as moças usam os gestos novos com você e entre elas */
-if (typeof vl6Rot === 'function' && typeof S !== 'undefined') { const _vrA5 = vl6Rot; vl6Rot = function (p, P, keys, now) { const extra = keys.includes('hug') ? ['sDance', 'sFore', 'sBackH', 'sHandK'] : keys.includes('sShoulder') ? ['tLapH', 'tWhis'] : keys.includes('wHug') ? ['wBetw'] : []; return _vrA5.call(this, p, P, keys.concat(extra), now); }; }
-if (typeof af3Start === 'function' && typeof S !== 'undefined') { const _a3A5 = af3Start; af3Start = function (a, b, k, ms, place) { if (S.vlParty && (k === 'hug' || k === 'kissF') && Object.values(S.vlParty).some(P => P.girls.includes(a.id)) && Math.random() < 0.5) k = Math.random() < 0.5 ? 'sDance' : 'sFore'; return _a3A5.call(this, a, b, k, ms, place); }; }
+if (typeof vl6Rot === 'function' && typeof S !== 'undefined') { Nae.gancho('vl6Rot', 'afeto.vl6Rot-afeto5', function (next, p, P, keys, now) { const extra = keys.includes('hug') ? ['sDance', 'sFore', 'sBackH', 'sHandK'] : keys.includes('sShoulder') ? ['tLapH', 'tWhis'] : keys.includes('wHug') ? ['wBetw'] : []; return next.call(this, p, P, keys.concat(extra), now); }, 9500); }
+if (typeof af3Start === 'function' && typeof S !== 'undefined') { Nae.gancho('af3Start', 'afeto.af3Start-afeto5', function (next, a, b, k, ms, place) { if (S.vlParty && (k === 'hug' || k === 'kissF') && Object.values(S.vlParty).some(P => P.girls.includes(a.id)) && Math.random() < 0.5) k = Math.random() < 0.5 ? 'sDance' : 'sFore'; return next.call(this, a, b, k, ms, place); }, 9500); }
 
 /* ---------- banheira de cobre com as três: cena de grupo como a da cama ("as três na banheira" e "você com uma, elas entre si") ---------- */
 const AF5_TUB = ['wThree', 'wPair'];
-if (typeof vl6Tick === 'function' && typeof S !== 'undefined') { const _v6A5 = vl6Tick; vl6Tick = function (now) { _v6A5(now);
+if (typeof vl6Tick === 'function' && typeof S !== 'undefined') { Nae.gancho('vl6Tick', 'afeto.vl6Tick-afeto5', function (next, now) { next(now);
   try { for (const pid in S.vlParty || {}) { const P = S.vlParty[pid], p = S.players[pid]; if (!p) continue; const G0 = P.girls.map(g => S.npcs[g]).filter(Boolean);
     if (P.stage !== 'tub' || G0.length < 3) { if (P.tgrp) { P.tgrp = 0; af5SendTub(p, P, 0); } continue; }
     if (p.aff && P.tgrp && P.tgrp !== 'start') { P.tgrp = 0; af5SendTub(p, P, 0); P.tUser = now + 20000; continue; }   /* gesto escolhido na roda: pausa */
     if (!P.tgrp && now < (P.tUser || 0)) continue; if (!P.tgrp) { if (p.aff && typeof affEnd === 'function') affEnd(p); P.tgrp = 1; P.tgs = 0; P.tgT = now; af5SendTub(p, P, 1); }
     else if (now - P.tgT > AF5.rot) { P.tgT = now; P.tgs = (P.tgs + 1) % AF5_TUB.length; af5SendTub(p, P, 1); } else if (now - (P.tgSend || 0) > 5000) { P.tgSend = now; af5SendTub(p, P, 1); }
-    P.next = now + 60000; } } catch (e) { console.warn('banheira a quatro', e); } }; }   /* enquanto a cena vale, o revezamento antigo de gestos fica parado */
+    P.next = now + 60000; } } catch (e) { console.warn('banheira a quatro', e); } }, 9500); }   /* enquanto a cena vale, o revezamento antigo de gestos fica parado */
 function af5SendTub(p, P, on) { const b = velB('velvet'), [x, y] = localToWorld(b, AF2.vtub[0], AF2.vtub[1]); near(x, y, { t: 'vlgrp', pid: p.id, bed: -1, x, y, water: 1, ids: on ? P.girls.slice(0, 3) : [], sc: on ? AF5_TUB[(P.tgs || 0) % AF5_TUB.length] : '', on: on ? 1 : 0 }); }   /* a cena da banheira tem a sua própria mensagem (não apaga a da cama) */
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhT5 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const GR = G.vlGrp, G0 = GR && e && !e.isNpc && GR[e.id + '|w'];
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'afeto.drawHeroEntity-afeto5-2', function (next, ctx, e, sx, sy, now) { const GR = G.vlGrp, G0 = GR && e && !e.isNpc && GR[e.id + '|w'];
   if (G0 && G0.water && G0.x != null) { const s = af5Sprite(G0); if (s) { const pa = tileW(e.rx, e.ry, 0), pb = tileW(G0.x, G0.y, 0), x = sx + (pb.x - pa.x), y = sy + (pb.y - pa.y); ctx.imageSmoothingEnabled = true; affWaterBlit(ctx, s, x - s.ax, y - s.ay + 0.22 * HV, y - 0.3 * HV, 0.35); e._spr = s; e._sx = x; e._sy = y; e._drawT = now; return; } }
-  return _dhT5.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9510); }
 
 /* gesto na água ou na cama: sem a roupa da casa por cima do traje de banho */
-if (typeof affLook === 'function' && typeof G !== 'undefined') { const _alA5 = affLook; affLook = function (e, k, bath) { const L = _alA5.apply(this, arguments); if (bath && L) L.ling = null; return L; }; }
+if (typeof affLook === 'function' && typeof G !== 'undefined') { Nae.gancho('affLook', 'afeto.affLook-afeto5', function (next, e, k, bath) { const L = next.apply(this, Array.prototype.slice.call(arguments, 1)); if (bath && L) L.ling = null; return L; }, 9500); }

@@ -9,13 +9,13 @@ function vlDayFix(day) { try { const me = G.me; if (!me || (me.fl || 0) || !day)
 if (typeof LUZ_ROOM !== 'undefined' && LUZ_ROOM.velvet) LUZ_ROOM.velvet = [VL11.room, '200,60,110'];   /* a luz geral do salão fica fraca e avermelhada */
 if (typeof LUZ_T !== 'undefined') Object.assign(LUZ_T, { vbooth: 2.6, vbar: 3.4, vstage: 4.6, vtable: 2.6, vding: 1.8 });   /* as lanternas alcançam um pouco mais */
 VL11.src = 0.75;
-if (typeof luzInside === 'function') { const _liV11 = luzInside; luzInside = function (b, ox, oy, day) { const n0 = (G.lights || []).length, r = _liV11.apply(this, arguments);
+if (typeof luzInside === 'function') { Nae.gancho('luzInside', 'veludo.luzInside-veludo11', function (next, b, ox, oy, day) { const n0 = (G.lights || []).length, r = next.apply(this, Array.prototype.slice.call(arguments, 1));
   try { if (b && b.deco === 'velvet' && !((G.me && G.me.fl) || 0)) for (let i = n0; i < G.lights.length; i++) { const L = G.lights[i]; L._vl11 = 1; if (L.room) continue; L.a = (L.a == null ? 1 : L.a) * VL11.src; } } catch (e) { }   /* as lanternas são muitas: cada uma ilumina menos, a cor fica */
-  return r; }; }
+  return r; }, 10400); }
 /* dentro do salão: só as luzes de dentro (os postes, as janelas e a fachada iluminada apareciam por cima do salão e estouravam tudo em branco) */
 function vl11In() { const me = G.me; if (!me || (me.fl || 0)) return false; const b = BUILDINGS[WORLD.bld[tileAt(me.x, me.y)]]; return !!(b && b.deco === 'velvet'); }
-if (typeof luzMapDraw === 'function') { const _lmV11 = luzMapDraw; luzMapDraw = function (ctx, vw, vh, day, now) { if (!vl11In()) return _lmV11.apply(this, arguments);
-  G.lights = (G.lights || []).filter(L => L._vl11); const vb = velB; velB = () => null; try { return _lmV11.apply(this, arguments); } finally { velB = vb; } }; }
+if (typeof luzMapDraw === 'function') { Nae.gancho('luzMapDraw', 'veludo.luzMapDraw-veludo11', function (next, ctx, vw, vh, day, now) { if (!vl11In()) return next.apply(this, Array.prototype.slice.call(arguments, 1));
+  G.lights = (G.lights || []).filter(L => L._vl11); const vb = velB; velB = () => null; try { return next.apply(this, Array.prototype.slice.call(arguments, 1)); } finally { velB = vb; } }, 10400); }
 // ============================================================
 //  · Quem recebeu um "virar" longo (a Mirela nas boas-vindas) fica virado para a pessoa até acabar, mesmo com outros gestos.
 //  · Os botões da mesa (bandeja, lap dance, mesa, copinho) ficam no anel de dentro da roda de emojis.
@@ -36,7 +36,7 @@ if (typeof velMsg === 'function' && typeof S !== 'undefined') { Nae.gancho('velM
     if (!p.vl11Cup) tell(p, '🍷 O copo acabou. Peça outro à Jade pela roda de emojis.'); Net.toOne(p.id, { t: 'vl11st', tray: vl11Tray(p) ? 1 : 0, cup: p.vl11Cup }); return; }
   return next(p, m); }, 10400); }
 /* a Jade não é puxada de volta para o balcão enquanto serve */
-if (typeof vlPost === 'function' && typeof S !== 'undefined') { const _vpV11 = vlPost; vlPost = function (T) { if (T && T.id === 'vl_jade' && S.vl11Pour && S.npcs && S.npcs.vl_jade) { const n = S.npcs.vl_jade; return { at: vl4Loc(n.x, n.y), fl: 0, sit: 0, dir: n.dir || 0 }; } return _vpV11(T); }; }
+if (typeof vlPost === 'function' && typeof S !== 'undefined') { Nae.gancho('vlPost', 'veludo.vlPost-veludo11', function (next, T) { if (T && T.id === 'vl_jade' && S.vl11Pour && S.npcs && S.npcs.vl_jade) { const n = S.npcs.vl_jade; return { at: vl4Loc(n.x, n.y), fl: 0, sit: 0, dir: n.dir || 0 }; } return next(T); }, 10400); }
 function vl11Tick(now) { const P = S.vl11Pour, j = S.npcs.vl_jade; if (P) { const p = S.players[P.pid]; if (!p || !j || !vl11Seat(p)) { S.vl11Pour = null; if (j) j.walking = false; }
     else { const dt = Math.min(0.5, (now - P.t) / 1000); P.t = now; S.vl5JadeT = Math.max(S.vl5JadeT || 0, now + 20000);
       if (P.ph === 'go' || P.ph === 'back') { P.i = vl5Move(j, P.pts, P.i, dt, 1.4); if (P.i >= P.pts.length) { if (P.ph === 'go') { P.ph = 'pour'; P.t0 = now; j.walking = false; j.walk = false; near(j.x, j.y, { t: 'vl11pour', id: j.id, cx: P.cup[0], cy: P.cup[1], ms: VL11.pourMs }); near(j.x, j.y, { t: 'anim', w: 'n', id: j.id, a: 'face', tx: P.cup[0], ty: P.cup[1], ms: VL11.pourMs }); }
@@ -47,22 +47,22 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('aff
 
 // ---------------- CLIENTE ----------------
 /* trava de direção: um "virar" longo vale até acabar */
-if (typeof updateNpcMotion === 'function' && typeof G !== 'undefined') { const _umV11 = updateNpcMotion; updateNpcMotion = function (now, dt) { _umV11.apply(this, arguments); const t = performance.now();
-  for (const id in G.npcs) { const e = G.npcs[id], A = e.anim; if (A && A.a === 'face' && A.tx != null && (A.ms || 0) > 1000 && (!e._lk || e._lk.t0 !== A.t0)) e._lk = { tx: A.tx, ty: A.ty, until: A.t0 + A.ms, t0: A.t0, s: t }; if (e._lk) { if (t > e._lk.until || (e.walking && t - (e._lk.s || 0) > 1800)) e._lk = null; else if (!e.walking) e.dir = dirFromVec(e._lk.tx - e.rx, e._lk.ty - e.ry, e.dir); } } }; }
+if (typeof updateNpcMotion === 'function' && typeof G !== 'undefined') { Nae.gancho('updateNpcMotion', 'veludo.updateNpcMotion-veludo11', function (next, now, dt) { next.apply(this, Array.prototype.slice.call(arguments, 1)); const t = performance.now();
+  for (const id in G.npcs) { const e = G.npcs[id], A = e.anim; if (A && A.a === 'face' && A.tx != null && (A.ms || 0) > 1000 && (!e._lk || e._lk.t0 !== A.t0)) e._lk = { tx: A.tx, ty: A.ty, until: A.t0 + A.ms, t0: A.t0, s: t }; if (e._lk) { if (t > e._lk.until || (e.walking && t - (e._lk.s || 0) > 1800)) e._lk = null; else if (!e.walking) e.dir = dirFromVec(e._lk.tx - e.rx, e._lk.ty - e.ry, e.dir); } } }, 10400); }
 /* botões da mesa → anel de dentro da roda */
 if (typeof document !== 'undefined' && typeof G !== 'undefined') { const st = document.createElement('style'); st.textContent = 'button.vl-tray{display:none !important}'; document.head.appendChild(st); }
-if (typeof emoteList === 'function' && typeof G !== 'undefined') { const _elV11 = emoteList; emoteList = function () { const L = _elV11.apply(this, arguments); if (typeof document === 'undefined') return L; const extra = [];
+if (typeof emoteList === 'function' && typeof G !== 'undefined') { Nae.gancho('emoteList', 'veludo.emoteList-veludo11', function (next) { const L = next.apply(this, Array.prototype.slice.call(arguments, 1)); if (typeof document === 'undefined') return L; const extra = [];
   for (const b of document.querySelectorAll('button.vl-tray[id]')) { const t = (b.textContent || '').trim(), sp = t.indexOf(' '), k = 'vlb:' + b.id; if (!EW_INNER.includes(k)) EW_INNER.push(k); extra.push({ k, i: sp > 0 ? t.slice(0, sp) : '•', n: sp > 0 ? t.slice(sp + 1) : t }); }
-  return extra.length ? L.concat(extra) : L; }; }
-if (typeof closeEmoteWheel === 'function' && typeof G !== 'undefined') { const _ceV11 = closeEmoteWheel; closeEmoteWheel = function (fire) { const wl = G.wheel; if (fire && wl && wl.sel >= 0) { const it = emoteList()[wl.sel]; if (it && /^vlb:/.test(it.k)) { _ceV11.call(this, false); const b = document.getElementById(it.k.slice(4)); if (b) b.click(); return; } } return _ceV11.apply(this, arguments); }; }
+  return extra.length ? L.concat(extra) : L; }, 10400); }
+if (typeof closeEmoteWheel === 'function' && typeof G !== 'undefined') { Nae.gancho('closeEmoteWheel', 'veludo.closeEmoteWheel-veludo11', function (next, fire) { const wl = G.wheel; if (fire && wl && wl.sel >= 0) { const it = emoteList()[wl.sel]; if (it && /^vlb:/.test(it.k)) { next.call(this, false); const b = document.getElementById(it.k.slice(4)); if (b) b.click(); return; } } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 10400); }
 /* estado do copinho (só para você) e o botão escondido que a roda usa */
 function vl11Btn(on, txt, fn) { let b = document.getElementById('vl11-cup'); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('button'); b.id = 'vl11-cup'; b.className = 'vl-tray'; document.body.appendChild(b); } b.textContent = txt; b.onclick = fn; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peV11 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'veludo.progEvent-veludo11', function (next, m, now) {
   if (m.t === 'vl11st') { if (!m.tray) vl11Btn(false); else if (m.cup > 0) vl11Btn(true, '🥂 Beber um gole (' + m.cup + ')', () => Net.send({ t: 'vel', a: 'sip11' })); else vl11Btn(true, '🍷 Pedir um copinho à Jade', () => Net.send({ t: 'vel', a: 'cup11' })); return true; }
   if (m.t === 'vl11cup') { G.vl11Cups = G.vl11Cups || {}; if (m.n > 0) G.vl11Cups[m.pid] = { n: m.n, cx: m.cx, cy: m.cy }; else delete G.vl11Cups[m.pid]; return true; }
   if (m.t === 'vl11sip') { G.vl11Sip = G.vl11Sip || {}; G.vl11Sip[m.pid] = { t0: performance.now(), ms: m.ms || 3600 }; return true; }
   if (m.t === 'vl11pour') { G.vl11Pour = { id: m.id, cx: m.cx, cy: m.cy, t0: performance.now(), ms: m.ms || 4500 }; return true; }
-  return _peV11(m, now); }; }
+  return next(m, now); }, 10400); }
 const VL11_SPR = new Map();
 function vl11Bottle(R) { if (!R._v11b) { const g = new THREE.Group(), gm = new THREE.MeshStandardMaterial({ color: 0x1e3a1e, roughness: 0.25, metalness: 0.1 }), lb = new THREE.MeshStandardMaterial({ color: 0xe8d8b0, roughness: 0.8 });
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 12), gm); body.position.y = 0.08; g.add(body); const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.06, 12), lb); lab.position.y = 0.08; g.add(lab);
@@ -84,13 +84,13 @@ function vl11SipSprite(e, Sp, C, now) { const u = Math.min(0.999, (now - Sp.t0) 
   const nr = affNear2(R, R.A.sh, R.B.sh, cup) ? 'A' : 'B'; ikArm(R, nr, path[f], [1.0, -0.3, 0, 1.4]); vl10Cup(R, nr); if (f >= 2 && f <= 4) { if (R.neckJ) R.neckJ.rotation.x -= 0.2; R.head.rotation.x -= 0.12; } R.root.updateMatrixWorld(true);
   s = camaRender([R]); if (R._v10cup) R._v10cup.visible = false; VL11_SPR.set(key, s); if (VL11_SPR.size > 60) VL11_SPR.delete(VL11_SPR.keys().next().value); return s; }
 function vl11Glass(ctx, x, y, k) { ctx.save(); ctx.fillStyle = 'rgba(232,226,210,0.9)'; ctx.beginPath(); ctx.moveTo(x - 1.2, y - 4); ctx.lineTo(x + 1.2, y - 4); ctx.lineTo(x + 0.9, y - 0.8); ctx.lineTo(x - 0.9, y - 0.8); ctx.closePath(); ctx.fill(); if (k > 0) { ctx.fillStyle = '#7a1424'; ctx.fillRect(x - 0.95, y - 0.8 - 2.4 * k, 1.9, 2.4 * k); } ctx.restore(); }
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhV11 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) { const t = performance.now();
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'veludo.drawHeroEntity-veludo11', function (next, ctx, e, sx, sy, now) { const t = performance.now();
   if (e && e.isNpc && G.vl11Pour && G.vl11Pour.id === e.id && t - G.vl11Pour.t0 < G.vl11Pour.ms && !e.walking && R3.ok) { const P = G.vl11Pour, s = vl11PourSprite(e, P, t); if (s) { ctx.imageSmoothingEnabled = true; softDab(ctx, sx, sy, 10, '#000000', 0.3); pblit(ctx, s, sx, sy); e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now;
       if (s.pour) { const ax = sx - s.ax + s.mouth[0], ay = sy - s.ay + s.mouth[1], q0 = iso(P.cx, P.cy), q1 = iso(e.rx, e.ry), lift = VL10.trayH * HV * (typeof CAMA !== 'undefined' ? CAMA.hk : 0.57), bx = sx + q0.sx - q1.sx, by = sy + q0.sy - q1.sy - lift - 3; ctx.save(); ctx.strokeStyle = 'rgba(140,20,40,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(ax + (bx - ax) * 0.2, ay + (by - ay) * 0.1, bx, by); ctx.stroke(); ctx.restore(); }   /* o fio de vinho até o copo */
       return; } }
   if (e && !e.isNpc && G.vl11Sip && G.vl11Sip[e.id] && t - G.vl11Sip[e.id].t0 < G.vl11Sip[e.id].ms && e.sit && R3.ok && !e.aff) { const s = vl11SipSprite(e, G.vl11Sip[e.id], G.vl11Cups && G.vl11Cups[e.id], t); if (s) { ctx.imageSmoothingEnabled = true; softDab(ctx, sx, sy, 10, '#000000', 0.35); pblit(ctx, s, sx, sy); e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now; return; } }
-  return _dhV11.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 10400); }
 /* o copo de cada um em cima da mesa (e o que a Jade está enchendo) */
-if (typeof drawVlTrays === 'function' && typeof G !== 'undefined') { const _dvV11 = drawVlTrays; drawVlTrays = function (ctx, b, now) { _dvV11.apply(this, arguments); if (!b || b.deco !== 'velvet' || (G.me && (G.me.fl || 0))) return; const t = performance.now(), lift = VL10.trayH * HV * (typeof CAMA !== 'undefined' ? CAMA.hk : 0.57);
+if (typeof drawVlTrays === 'function' && typeof G !== 'undefined') { Nae.gancho('drawVlTrays', 'veludo.drawVlTrays-veludo11', function (next, ctx, b, now) { next.apply(this, Array.prototype.slice.call(arguments, 1)); if (!b || b.deco !== 'velvet' || (G.me && (G.me.fl || 0))) return; const t = performance.now(), lift = VL10.trayH * HV * (typeof CAMA !== 'undefined' ? CAMA.hk : 0.57);
   for (const pid in G.vl11Cups || {}) { const C = G.vl11Cups[pid], Sp = G.vl11Sip && G.vl11Sip[pid]; if (Sp && t - Sp.t0 < Sp.ms) continue; const q = iso(C.cx, C.cy); vl11Glass(ctx, q.sx + G.view.ox, q.sy + G.view.oy - lift, Math.min(3, C.n) / 3); }
-  const P = G.vl11Pour; if (P && t - P.t0 < P.ms) { const q = iso(P.cx, P.cy); vl11Glass(ctx, q.sx + G.view.ox, q.sy + G.view.oy - lift, Math.max(0, Math.min(1, ((t - P.t0) / P.ms - 0.25) / 0.55))); } }; }
+  const P = G.vl11Pour; if (P && t - P.t0 < P.ms) { const q = iso(P.cx, P.cy); vl11Glass(ctx, q.sx + G.view.ox, q.sy + G.view.oy - lift, Math.max(0, Math.min(1, ((t - P.t0) / P.ms - 0.25) / 0.55))); } }, 10400); }

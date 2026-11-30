@@ -149,7 +149,7 @@ if (typeof estateTick === 'function' && typeof S !== 'undefined') {
         if (l.length || p.l8had) { p.l8had = l.length > 0; Net.toOne(p.id, { t: 'staffmap', l }); } } } } catch (e) { }
     return r0; };
 }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL8 = progEvent; progEvent = function (m, now) { if (m.t === 'staffmap') { G.staffMap = m.l || []; if (G.mapOpen && typeof drawWorldMap === 'function') drawWorldMap(); return true; } return _peL8(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista8', function (next, m, now) { if (m.t === 'staffmap') { G.staffMap = m.l || []; if (G.mapOpen && typeof drawWorldMap === 'function') drawWorldMap(); return true; } return next(m, now); }, 9200); }
 if (typeof drawWorldMap === 'function' && typeof G !== 'undefined') {
   const _dwL8 = drawWorldMap;
   drawWorldMap = function () { _dwL8.apply(this, arguments);
@@ -302,7 +302,7 @@ if (typeof affNpcAsk === 'function' && typeof S !== 'undefined') { const _aaC8 =
   if (Math.random() >= ch) { empSay(n, ['Agora não... alguém pode ver.', 'Estou no meio do serviço.', 'Mais tarde, talvez.'][Math.floor(Math.random() * 3)]); tell(p, r.n + ' recusou desta vez.'); return; }
   if (r.affD !== estDay()) { r.affD = estDay(); r.car = Math.min(100, c + 2); estateSave(); } empSay(n, ['Vem cá...', 'Achei que você nunca ia pedir.', 'Só um pouquinho, então.'][Math.floor(Math.random() * 3)]); affStart(p, n, k); }; }
 /* cliente: seção "Mimar" no menu de ordens */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peC8 = progEvent; progEvent = function (m, now) { if (m.t === 'empcar') { G.empCar = m; return true; } return _peC8(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista8-2', function (next, m, now) { if (m.t === 'empcar') { G.empCar = m; return true; } return next(m, now); }, 9210); }
 if (typeof empMenu === 'function' && typeof G !== 'undefined') { const _emnC8 = empMenu; empMenu = function () { _emnC8(); try {
   const d = document.getElementById('empmenu'), L = d && d.querySelector('.lift-list'); if (!L || L.querySelector('[data-mimo]')) return; const C = G.empCar || { car: 10 }, ela = C.g === 'm' ? 'ele' : 'ela', Ela = C.g === 'm' ? 'Ele' : 'Ela';
   const btn = (ic, t, sub, f) => { const b = document.createElement('button'); b.className = 'lift-btn'; b.dataset.mimo = 1; b.innerHTML = '<span class="lift-n">' + ic + '</span><span><b>' + t + '</b><br><small>' + sub + '</small></span>'; b.onclick = f; L.appendChild(b); };

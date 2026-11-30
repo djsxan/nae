@@ -18,9 +18,9 @@ function vl10Beside(seat, c) { const b = velB('velvet'), F = VL5_BFRONT[c], T = 
   const fd = { 1: [1, 0], 3: [0, -1], 5: [-1, 0], 7: [0, 1] }[seat.dir] || [nu, nv], back = fd[0] * nu + fd[1] * nv > 0.7;   /* sofá do fundo (virado para a frente do reservado) ou sofá lateral */
   if (back) { const lu = su - T[0], lv = sv - T[1], side = (lu * -nv + lv * nu) >= 0 ? 1 : -1; return [su + nu * 0.72 + -nv * side * 0.1, sv + nv * 0.72 + nu * side * 0.1]; }
   return [su + nu * 0.8, sv + nv * 0.8]; }
-if (typeof vl5ServeNext === 'function' && typeof S !== 'undefined') { const _vsV10 = vl5ServeNext; vl5ServeNext = function (n, T, now, kind) { const L = _vsV10.apply(this, arguments);
+if (typeof vl5ServeNext === 'function' && typeof S !== 'undefined') { Nae.gancho('vl5ServeNext', 'veludo.vl5ServeNext-veludo10', function (next, n, T, now, kind) { const L = next.apply(this, Array.prototype.slice.call(arguments, 1));
   try { if (L && kind === 'mirela') { const T0 = vl5Tables().find(x => x.c === L.c), w = T0 && T0.who; if (w && w.x != null) { const s = vl4BoothSeat(w), pt = s && vl10Beside(s, L.c), pts = pt && vl5Path(n, pt[0], pt[1]); if (pts) { L.pts = pts.concat([localToWorld(velB('velvet'), pt[0], pt[1])]); L.i = 0; L.who = w.id; } } } } catch (e) { }
-  return L; }; }
+  return L; }, 10100); }
 /* com a bandeja na mesa: as moças do reservado bebem (o cliente anima) */
 function vl10DrinkTick(now) { if (!S.vlTray) return; for (const pid in S.vlTray) { const tr = S.vlTray[pid], p = S.players[pid]; if (!p || now > tr.until) continue; const R = S.vlTrayRun, at = tr.at10; if (!at) continue;
   const ids = Object.keys(S.vlTable || {}).filter(g => { const T = S.vlTable[g], n = S.npcs[g]; return T.who === pid && n && n.sitting && !(p.aff && p.aff.w === g) && !(T.dance && now < T.dance); });
@@ -32,10 +32,10 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('aff
 
 // ---------------- CLIENTE ----------------
 /* quem senta vira como o assento manda */
-if (typeof applyNpcRows === 'function' && typeof G !== 'undefined') { const _anV10 = applyNpcRows; applyNpcRows = function (rows, now) { _anV10.apply(this, arguments);
+if (typeof applyNpcRows === 'function' && typeof G !== 'undefined') { Nae.gancho('applyNpcRows', 'veludo.applyNpcRows-veludo10', function (next, rows, now) { next.apply(this, Array.prototype.slice.call(arguments, 1));
   for (const r of rows || []) { const e = G.npcs[r[0]]; if (!e || !e.custP || !e.custP.sit) { if (e) e._v10s = null; continue; } const k = r[1] + ',' + r[2]; if (e._v10s && e._v10s.k === k) { e.dir = e._v10s.d; continue; }
     const x = r[1] / 100, y = r[2] / 100, fl = e.fl || 0; let best = null, bd = 0.16; for (const s of WORLD.seats) { if ((s.fl || 0) !== fl) continue; const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } }
-    e._v10s = { k, d: best ? best.dir : e.dir }; if (best) e.dir = best.dir; } }; }
+    e._v10s = { k, d: best ? best.dir : e.dir }; if (best) e.dir = best.dir; } }, 10100); }
 /* a bandeja em cima da mesa (na Casa de Veludo) */
 function vl10TrayPaint(ctx, x, y, al) { ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1.5, 9, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c9c4b8'; ctx.beginPath(); ctx.ellipse(x, y, 8.5, 3.8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a8478'; ctx.lineWidth = 0.6; ctx.stroke();
   for (const [bx, c] of [[-4.6, '#3a5a2a'], [-1.8, '#7a3a2a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x + bx, y - 0.5); ctx.lineTo(x + bx - 0.6, y - 6.5); ctx.lineTo(x + bx + 0.6, y - 8.5); ctx.lineTo(x + bx + 2.2, y - 8.5); ctx.lineTo(x + bx + 3.2, y - 6.5); ctx.lineTo(x + bx + 2.6, y - 0.5); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#2a140c'; ctx.fillRect(x + bx + 0.6, y - 10.2, 1.6, 1.8); }   /* duas garrafas */
@@ -45,7 +45,7 @@ function drawVlTrays(ctx, b, now) { if (!b || b.deco !== 'velvet' || (G.me && (G
   for (const t of G.thTrays || []) { const left = t.until - now0; if (left <= 0) continue; if (!(t.x >= b.x - 0.5 && t.x < b.x + b.w - 0.5 && t.y >= b.y - 0.5 && t.y < b.y + b.h - 0.5)) continue; const al = Math.min(1, (now0 - t.t0) / 300) * Math.min(1, left / 800), q = iso(t.x, t.y);
     vl10TrayPaint(ctx, q.sx + G.view.ox, q.sy + G.view.oy - lift, al); } }
 /* moças bebendo */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peV10 = progEvent; progEvent = function (m, now) { if (m.t === 'vldrink') { G.vlDrink = G.vlDrink || {}; const until = performance.now() + (m.ms || 5000); for (const id of m.ids || []) G.vlDrink[id] = { x: m.x, y: m.y, until }; return true; } return _peV10(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'veludo.progEvent-veludo10', function (next, m, now) { if (m.t === 'vldrink') { G.vlDrink = G.vlDrink || {}; const until = performance.now() + (m.ms || 5000); for (const id of m.ids || []) G.vlDrink[id] = { x: m.x, y: m.y, until }; return true; } return next(m, now); }, 10100); }
 const VL10_SPR = new Map();
 function vl10Cup(R, arm) { if (!R._v10cup) { const g = new THREE.Group(), gl = new THREE.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.45, depthWrite: false }), wine = new THREE.MeshStandardMaterial({ color: 0xc01830, roughness: 0.25, emissive: 0x400810 }), rim = new THREE.MeshStandardMaterial({ color: 0xe8c060, metalness: 0.8, roughness: 0.3 });   /* copinho de licor bem visível: vidro claro, bebida vermelha e borda dourada */
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.11, 12), gl); bowl.position.y = 0.055; g.add(bowl); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.038, 0.075, 12), wine); w.position.y = 0.06; w.scale.set(1.04, 1, 1.04); g.add(w); const r = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.008, 6, 14).rotateX(Math.PI / 2), rim); r.position.y = 0.11; g.add(r); R._v10cup = g; }
@@ -62,9 +62,9 @@ function vl10DrinkSprite(e, D, now) { const id = String(e.id), h = [...id].reduc
   ikArm(R, arm, hand, [0.9, -0.3, 0, 1.6]); vl10Cup(R, arm); ikArm(R, other, lap.clone().add(rt.clone().multiplyScalar(-0.08)), [0.5, -0.2, 0, 1.0]);
   if (R.neckJ) R.neckJ.rotation.x -= 0.18 * lift; R.head.rotation.x -= 0.12 * lift; R.root.updateMatrixWorld(true);
   s = typeof camaRender === 'function' ? camaRender([R]) : null; if (R._v10cup) R._v10cup.visible = false; if (s) { VL10_SPR.set(key, s); if (VL10_SPR.size > 80) VL10_SPR.delete(VL10_SPR.keys().next().value); } return s; }
-if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { const _dhV10 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) {
+if (typeof drawHeroEntity === 'function' && typeof G !== 'undefined') { Nae.gancho('drawHeroEntity', 'veludo.drawHeroEntity-veludo10', function (next, ctx, e, sx, sy, now) {
   const D = e && e.isNpc && G.vlDrink && G.vlDrink[e.id]; if (D && D.until > performance.now() && e.custP && e.custP.sit && !e.walking && R3.ok && !(G._affHide && G._affHide.has(e.id))) { const s = vl10DrinkSprite(e, D, performance.now()); if (s) { ctx.imageSmoothingEnabled = true; softDab(ctx, sx, sy, 10, '#000000', 0.3); pblit(ctx, s, sx, sy); e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now; return; } }
-  return _dhV10.apply(this, arguments); }; }
+  return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 10100); }
 /* o botão de ataque automático em pessoas some sentado, deitado ou num gesto */
 if (typeof document !== 'undefined' && typeof setInterval === 'function' && typeof G !== 'undefined') setInterval(() => { try { const b = document.getElementById('pplbtn'); if (!b || !G.me) return; const busy = !!(G.me.sit || G.me.sleep || G.me.aff || G.me.bathing); b.style.display = busy ? 'none' : ''; } catch (e) { } }, 400);
-if (typeof updateNpcMotion === 'function' && typeof G !== 'undefined') { const _umV10 = updateNpcMotion; updateNpcMotion = function (now, dt) { _umV10.apply(this, arguments); for (const id in G.npcs) { const e = G.npcs[id]; if (e._v10s && e.custP && e.custP.sit) e.dir = e._v10s.d; } }; }
+if (typeof updateNpcMotion === 'function' && typeof G !== 'undefined') { Nae.gancho('updateNpcMotion', 'veludo.updateNpcMotion-veludo10', function (next, now, dt) { next.apply(this, Array.prototype.slice.call(arguments, 1)); for (const id in G.npcs) { const e = G.npcs[id]; if (e._v10s && e.custP && e.custP.sit) e.dir = e._v10s.d; } }, 10100); }

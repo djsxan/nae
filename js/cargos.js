@@ -48,10 +48,10 @@ function cgTick(now) { if (!S.estate || !castleB()) return; if (now - (S.cgT || 
 if (typeof housesTick === 'function') { const _htC2 = housesTick; housesTick = function (now) { _htC2(now); cgTick(now); }; }
 
 // ---------------- CLIENTE ----------------
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peC = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'cargos.progEvent', function (next, m, now) {
   if (m.t === 'cgrole') { G.cgRole = m.r; showToast('Seu cargo na corte: ' + m.n); return true; }
   if (m.t === 'cgjailed') { const d = document.getElementById('courtmenu'); if (d) for (const [id, nm] of m.l) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">🔓</span><span><b>Mandar soltar ' + nm + '</b><br><small>Ordem do Comandante, sem fiança.</small></span>'; bt.onclick = () => { bt.remove(); Net.send({ t: 'cargo', a: 'release', who: id }); }; d.appendChild(bt); } return true; }
-  const r = _peC(m, now);
+  const r = next(m, now);
   if (m.t === 'courtmenu' && m.id === 'k_jailer' && G.cgRole === 'cmd') Net.send({ t: 'cargo', a: 'jailed' });
   if (m.t === 'courtmenu' && G.cgRole) { const d = document.getElementById('courtmenu'), hd = d && d.querySelector('div'); if (hd && !d.querySelector('.cg-tag')) { const s = document.createElement('div'); s.className = 'cg-tag'; s.style.cssText = 'padding:4px 14px 0;font-size:13px;color:#f1cf6a'; s.textContent = 'Seu cargo: ' + CG_ROLES[G.cgRole].n; d.insertBefore(s, d.children[1] || null); } }
-  return r; }; }
+  return r; }, 4200); }

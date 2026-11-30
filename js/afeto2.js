@@ -30,7 +30,7 @@ function affNpcKind(p, n) { if (!n || n.dead || n.downed) return null; if (n.cou
   const A = S.vlAway && S.vlAway[n.id]; if (A && Date.now() < A.until && A.who === p.id && typeof vlVisitOk === 'function' && vlVisitOk(p)) return 'comp';
   const Tb = S.vlTable && S.vlTable[n.id]; if (Tb && Tb.who === p.id) return 'comp';   /* a moça que está com você na mesa */
   return null; }
-affFree = function (p) { return !!p && !p.downed && !p.bound && !p.carriedBy && !p.dragBy && !p.gripBy && !p.surrendered && !p.tied && !(p.jailUntil > now_()) && now_() - (p.lastCombat || 0) > AFX.combat; };
+{ const W = function (p) { return !!p && !p.downed && !p.bound && !p.carriedBy && !p.dragBy && !p.gripBy && !p.surrendered && !p.tied && !(p.jailUntil > now_()) && now_() - (p.lastCombat || 0) > AFX.combat; }; Nae.gancho('affFree', 'afeto.affFree-afeto2', function (next, ...a) { return W.apply(this, a); }, 8400); }
 /* o que cada um precisa estar fazendo para o gesto */
 function affCan(p, c) { if (c === 'seat') return !!p.sit; if (c === 'water') return !!affB(p) && affB(p).mode !== 'edge'; if (c === 'edge') return !!affB(p) && affB(p).mode === 'edge'; if (c === 'bed') return p.sleep != null; if (c === 'vtub') return !affB(p) && p.sleep == null && !!affVtub(p); return !affB(p) && p.sleep == null; }
 function affCanQ(p, q, c, npc) { const d = dist(p.x, p.y, q.x, q.y); if ((p.fl || 0) !== (q.fl || 0)) return false;
@@ -44,12 +44,11 @@ function affCanQ(p, q, c, npc) { const d = dist(p.x, p.y, q.x, q.y); if ((p.fl |
 function affFreeSeat(p) { let best = -1, bd = 1e9; (WORLD.seats || []).forEach((s, i) => { if ((s.fl || 0) !== (p.fl || 0)) return; const d = dist(s.x, s.y, p.x, p.y); if (d < 0.3 || d > AF2.seatR || d >= bd) return;
   if (Object.values(S.players).some(o => o !== p && dist(o.x, o.y, s.x, s.y) < 0.25)) return; if (Object.values(S.npcs || {}).some(n => !n.dead && dist(n.x, n.y, s.x, s.y) < 0.25)) return; bd = d; best = i; }); return best; }
 function affSendX(p, x) { const A = p.aff; Net.toOne(p.id, A ? Object.assign({ t: 'affst', k: A.k, w: A.w, lead: A.lead, side: A.side, dir: A.dir, ctx: A.ctx || 'stand' }, x || {}) : { t: 'affst', k: null }); }
-affSend = function (p) { if (p && S.players[p.id]) affSendX(p); };
-affEnd = function (p, msg) { const A = p && p.aff; if (!A) return; const q = affPart(A.w); p.aff = null; affSend(p); if (!q) return;
-  if (affNpc(A.w)) { q.aff = null; return; } if (q.aff && q.aff.w === p.id) { q.aff = null; affSend(q); if (msg) tell(q, msg); } };
-const _asA1 = affStart;
-affStart = function (a, b, k) { const npc = !!affNpc(b.id), c = affKCtx(k, a);
-  if (!npc && c === 'stand') return _asA1(a, b, k);
+{ const W = function (p) { if (p && S.players[p.id]) affSendX(p); }; Nae.gancho('affSend', 'afeto.affSend-afeto2', function (next, ...a) { return W.apply(this, a); }, 8400); }
+{ const W = function (p, msg) { const A = p && p.aff; if (!A) return; const q = affPart(A.w); p.aff = null; affSend(p); if (!q) return;
+  if (affNpc(A.w)) { q.aff = null; return; } if (q.aff && q.aff.w === p.id) { q.aff = null; affSend(q); if (msg) tell(q, msg); } }; Nae.gancho('affEnd', 'afeto.affEnd-afeto2', function (next, ...a) { return W.apply(this, a); }, 8400); }
+Nae.gancho('affStart', 'afeto.affStart-afeto2', function (next, a, b, k) { const npc = !!affNpc(b.id), c = affKCtx(k, a);
+  if (!npc && c === 'stand') return next(a, b, k);
   affEnd(a); affEnd(b); const now = now_(), until = AFX.dur[k] ? now + AFX.dur[k] : 0, x = {};
   let side = 1;
   if (c === 'stand') { if (k === 'hand') { tell(a, 'De mãos dadas, só com outro jogador por enquanto.'); return; } const sp = affSpot(b, a, k); if (!sp) { tell(a, 'Não há espaço aqui para isso.'); return; }
@@ -63,7 +62,7 @@ affStart = function (a, b, k) { const npc = !!affNpc(b.id), c = affKCtx(k, a);
   b.aff = { k, w: a.id, lead: 0, side: -side, dir: b.dir, ctx: c, t0: now, until, ax: b.x, ay: b.y, npc: npc ? 1 : 0, fl: b.fl, fb: b.fb };
   affSendX(a); if (!npc) affSendX(b, x);
   for (const p of npc ? [a] : [a, b]) { const had = buffOn(p, 'love'); p.buffs.love = now + AFX.buff; if (!had) tell(p, '💞 Apaixonado (20 min): vida, mana e fôlego voltam um pouco mais rápido.'); sendStat(p); }
-  if (!npc) affSin(a, b, k); };
+  if (!npc) affSin(a, b, k); }, 8400);
 /* o NPC fica no lugar do gesto (as rotinas dele não puxam de volta) */
 function affPin() { for (const p of Object.values(S.players)) { const A = p.aff; if (!A) continue; const n = affNpc(A.w); if (!n || !n.aff || n.aff.walk) continue; n.x = n.aff.ax; n.y = n.aff.ay; n.dir = n.aff.dir; if (n.aff.fl != null) n.fl = n.aff.fl; if (n.aff.fb != null) n.fb = n.aff.fb; n.walking = false; n.path = null; } }
 /* o NPC responde ao pedido */
@@ -73,11 +72,10 @@ function affNpcAsk(p, n, k) { const kind = affNpcKind(p, n); if (!kind) { tell(p
     if (M && M.affD !== estDay()) { M.affD = estDay(); M.mood = Math.min(100, mood + 4); estateSave(); } empSay(n, ['Vem cá.', 'Senti a sua falta.', 'Com você, sempre.'][Math.floor(Math.random() * 3)]); }
   else empSay(n, ['Venha, querido.', 'Assim está melhor.', 'Fique mais um pouco.'][Math.floor(Math.random() * 3)]);
   affStart(p, n, k); }
-const _amA1 = affMsg;
-affMsg = function (p, m) { const now = now_();
+Nae.gancho('affMsg', 'afeto.affMsg-afeto2', function (next, p, m) { const now = now_();
   if (m.a === 'near') { const l = []; for (const n of Object.values(S.npcs || {})) if (affNpcKind(p, n) && dist(n.x, n.y, p.x, p.y) <= AFX.reach + 0.3 && (n.fl || 0) === (p.fl || 0)) l.push({ id: n.id, name: n.name }); let hint = ''; if (!l.length && typeof VEL_STAFF !== 'undefined' && VEL_STAFF.some(T => T.menu === 'comp' && S.npcs[T.id] && dist(S.npcs[T.id].x, S.npcs[T.id].y, p.x, p.y) <= AFX.reach + 0.5 && (S.npcs[T.id].fl || 0) === (p.fl || 0))) hint = 'As moças da casa só aceitam gestos de afeto durante a companhia paga: fale com ela e escolha a companhia; ela sobe com você para o quarto (ou a suíte) e fica 15 min.'; Net.toOne(p.id, { t: 'affnear', l, hint }); return; }
   if (m.a === 'ask') { const k = AFF_KS.includes(m.k) ? m.k : null, n = affNpc(m.id), q = n || S.players[m.id]; if (!k || !q || q === p) return; const c = affKCtx(k, p);
-    if (!n && c === 'stand' && !affB(p) && p.sleep == null && !affB(q) && q.sleep == null) return _amA1(p, m);
+    if (!n && c === 'stand' && !affB(p) && p.sleep == null && !affB(q) && q.sleep == null) return next(p, m);
     if (!affFree(p)) { tell(p, 'Agora não dá.'); return; } if (!affCan(p, c)) { tell(p, { seat: 'Sente-se primeiro.', water: 'Entre na água primeiro.', edge: 'Sente-se na beira primeiro.', bed: 'Deite-se primeiro.', vtub: 'Chegue perto da banheira.', stand: 'Levante-se primeiro.' }[c]); return; }
     if (!n && !affFree(q)) { tell(p, q.name + ' não pode agora.'); return; }
     if (!affCanQ(p, q, c, !!n)) { tell(p, n && (c === 'water' || c === 'edge') ? n.name + ' não está na água.' : 'Chegue mais perto de ' + q.name + '.'); return; }
@@ -85,11 +83,11 @@ affMsg = function (p, m) { const now = now_();
     if (n) { affNpcAsk(p, n, k); return; }
     q.affReq = { from: p.id, k, t: now }; Net.toOne(q.id, { t: 'affask', id: p.id, name: p.name, k }); tell(p, AFX.i[k] + ' Pedido enviado a ' + q.name + '.'); return; }
   if (m.a === 'ans') { const r = p.affReq; if (!r || r.from !== m.id || now - r.t > AFX.askMs + 3000) { if (m.ok) tell(p, 'Esse pedido já expirou.'); return; }   /* clareza (28/11) */ const a = S.players[r.from]; if (!a) { p.affReq = null; return; } const c = affKCtx(r.k, a);
-    if (c === 'stand' && !affB(a) && a.sleep == null) return _amA1(p, m);
+    if (c === 'stand' && !affB(a) && a.sleep == null) return next(p, m);
     p.affReq = null; if (!m.ok) { tell(a, m.off ? p.name + ' não está aceitando pedidos de afeto.' : p.name + ' recusou.'); return; }
     if (!affFree(a) || !affFree(p) || !affCan(a, c) || !affCanQ(a, p, c, false)) { tell(p, 'Não deu: algo mudou.'); tell(a, 'Não deu: algo mudou.'); return; }
     affStart(a, p, r.k); return; }
-  return _amA1(p, m); };
+  return next(p, m); }, 8400);
 Nae.gancho('affTick', 'afeto.gestos', function (next, now) { for (const p of Object.values(S.players)) { const A = p.aff; if (!A) continue; const n = affNpc(A.w), q = n || S.players[A.w];
   if (!q || (!n && (!q.aff || q.aff.w !== p.id)) || (n && !n.aff)) { p.aff = null; affSend(p); continue; }
   if (!A.lead) continue;
@@ -109,14 +107,14 @@ if (typeof velMsg === 'function') { Nae.gancho('velMsg', 'afeto.companhia', func
 // ---------------- CLIENTE ----------------
 /* contexto de quem está na tela */
 function affCtxC() { const me = G.me; if (!me) return 'stand'; if (me.sleep) return 'bed'; if (me.bathing) return me.bathing.mode === 'edge' ? 'edge' : 'water'; if (me.sit) return 'seat'; if (affVtub(me)) return 'vtub'; return 'stand'; }
-if (typeof progEvent === 'function') { const _peA2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'afeto.progEvent-afeto2', function (next, m, now) {
   if (m.t === 'affnear') { if (G._affPick) { clearTimeout(G._affPick); G._affPick = 0; G._affHint = m.hint || ''; affPick2(m.l || []); } return true; }
   if (m.t === 'affst' && m.k && !m.lead && G.me) { const me = G.me;
     if (m.seat != null && !me.sit && typeof sitDown === 'function') { G.path = null; sitDown(m.seat); }
     if (m.bed != null && !me.sleep && BEDS[m.bed]) { const b = BEDS[m.bed]; if (me.sit && typeof standUp === 'function') standUp(); me.sleep = { bed: m.bed, ox: me.x, oy: me.y }; me.x = me.rx = b.x; me.y = me.ry = b.y; me.dir = typeof dirFromVec === 'function' ? dirFromVec(b.dx, b.dy, 0) : me.dir; me.sleepB = 1; G.path = null; G.pathGoal = null; me.walking = false; } }
-  return _peA2(m, now); }; }
+  return next(m, now); }, 8400); }
 /* a escolha: pede ao servidor os NPCs que aceitam (cônjuge, companhia) e mostra os gestos do lugar */
-affPick = function () { affCloseBox(); if (G._affPick) clearTimeout(G._affPick); G._affPick = setTimeout(() => { G._affPick = 0; affPick2([]); }, 1500); Net.send({ t: 'aff', a: 'near' }); };   /* espera ANTES de perguntar: no anfitrião a resposta chega na hora */
+{ const W = function () { affCloseBox(); if (G._affPick) clearTimeout(G._affPick); G._affPick = setTimeout(() => { G._affPick = 0; affPick2([]); }, 1500); Net.send({ t: 'aff', a: 'near' }); }; Nae.gancho('affPick', 'afeto.affPick-afeto2', function (next, ...a) { return W.apply(this, a); }, 8400); }   /* espera ANTES de perguntar: no anfitrião a resposta chega na hora */
 function affPick2(npcs) { affCloseBox(); const c = affCtxC(), ks = AFF_CTX[c] || AFF_CTX.stand, me = G.me;
   const L = affNear().filter(q => c !== 'seat' || true).concat(npcs.map(n => Object.assign({}, G.npcs[n.id] || {}, { id: n.id, name: n.name, npc: 1 })));
   if (!L.length) { showToast(G._affHint || (c === 'water' || c === 'edge' ? 'Ninguém na água com você.' : 'Ninguém perto para um gesto de afeto.')); G._affHint = ''; return; } let who = L[0];
@@ -129,9 +127,9 @@ function affPick2(npcs) { affCloseBox(); const c = affCtxC(), ks = AFF_CTX[c] ||
     d.querySelector('.aff-x').onclick = affCloseBox; };
   draw(); document.body.appendChild(d); }
 /* a roda também no banho */
-if (typeof emoteList === 'function') { const _elA2 = emoteList; emoteList = function () { const L = _elA2(); if (G.me && G.me.bathing && !L.some(x => x.k === 'aff')) return L.concat([G.aff ? { k: 'aff', n: 'Parar o gesto', i: '💔' } : { k: 'aff', n: 'Afeto', i: '💞' }]); return L; }; }
+if (typeof emoteList === 'function') { Nae.gancho('emoteList', 'afeto.emoteList-afeto2', function (next) { const L = next(); if (G.me && G.me.bathing && !L.some(x => x.k === 'aff')) return L.concat([G.aff ? { k: 'aff', n: 'Parar o gesto', i: '💔' } : { k: 'aff', n: 'Afeto', i: '💞' }]); return L; }, 8400); }
 /* NPCs do gesto não se desenham sozinhos (quem conduz desenha o par) */
-if (typeof applySnapshot === 'function') { const _asA2 = applySnapshot; applySnapshot = function (m, now) { _asA2(m, now); const H = new Set(); for (const id in G.players) { const e = G.players[id], A = e.aff; if (A && A.lead && G.npcs[A.w]) H.add(A.w); } G._affHide = H; }; }
+if (typeof applySnapshot === 'function') { Nae.gancho('applySnapshot', 'afeto.applySnapshot-afeto2', function (next, m, now) { next(m, now); const H = new Set(); for (const id in G.players) { const e = G.players[id], A = e.aff; if (A && A.lead && G.npcs[A.w]) H.add(A.w); } G._affHide = H; }, 8400); }
 /* esqueletos do par: jogadores e NPCs; roupa de banho para água e cama */
 const affPartC = id => (G.players && G.players[id]) || (G.npcs && G.npcs[id]) || null;
 const AFF_BATH = { knight: '#2a3a5a', archer: '#3a6a3a', mage: '#5a2a6a' };
@@ -140,14 +138,14 @@ function affLook(e, k, bath) { let L;
   else { let skin = String(e.skin || 'iron'); const cas = (e.stb & 2097152) && typeof casOk === 'function' && casOk(e.cas); if (cas && !bath) skin += '~c' + e.cas; else if (!bath && typeof helmSkin === 'function' && helmSkin(e.cls, e.skin) && ((e.stb & 4194304) || /iss/.test(k))) skin += '~h'; L = heroLook(e.cls, skin, e.color); }
   if (bath) Object.assign(L, { hair: L.hair || tone('#4a3424'), armor: 'bare', body: L.skin, body2: L.skin, legs: L.skin, boots: L.skin, head: 'none', cape: false, weapon: null, shield: null, pauldron: null, quiver: false, extra: null, pattern: null, trunks: (typeof BATH_TRUNKS !== 'undefined' && BATH_TRUNKS[e.cls]) || AFF_BATH[e.cls] || '#8a2a4a', kimonoC: null, helmHand: null, furisode: false, braids: L.braids });
   return L; }
-affRigOf = function (slot, e, k, bath) { const L = affLook(e, k, bath), lk = slot + '|' + (e.isNpc ? 'n:' + e.kind + '#' + e.id : e.cls + ':' + e.skin + ':' + e.color + ':' + ((e.stb & 2097152) ? e.cas : '') + ((e.stb & 4194304) || /iss/.test(k) ? 'h' : '')) + (bath ? ':bath' : '');
+{ const W = function (slot, e, k, bath) { const L = affLook(e, k, bath), lk = slot + '|' + (e.isNpc ? 'n:' + e.kind + '#' + e.id : e.cls + ':' + e.skin + ':' + e.color + ':' + ((e.stb & 2097152) ? e.cas : '') + ((e.stb & 4194304) || /iss/.test(k) ? 'h' : '')) + (bath ? ':bath' : '');
   let R = AFF_RIG.get(lk); if (!R) { R = buildHumanoid(L, e.isNpc && typeof NPC_SCALE !== 'undefined' && NPC_SCALE[e.kind] ? { scale: NPC_SCALE[e.kind] } : undefined); if (!e.isNpc && !bath && typeof epicHero === 'function') epicHero(R, L, 1, String(e.skin).split('~')[0]);
-    if (e.isNpc && L.braids) R.root.scale.set(1.28, 1, 1.22); else if (e.isNpc && L.hS) R.root.scale.set(L.wS, L.hS, L.wS); R._fem = !!L.fem; AFF_RIG.set(lk, R); if (AFF_RIG.size > 30) AFF_RIG.delete(AFF_RIG.keys().next().value); } return { R, lk }; };
+    if (e.isNpc && L.braids) R.root.scale.set(1.28, 1, 1.22); else if (e.isNpc && L.hS) R.root.scale.set(L.wS, L.hS, L.wS); R._fem = !!L.fem; AFF_RIG.set(lk, R); if (AFF_RIG.size > 30) AFF_RIG.delete(AFF_RIG.keys().next().value); } return { R, lk }; }; Nae.gancho('affRigOf', 'afeto.affRigOf-afeto2', function (next, ...a) { return W.apply(this, a); }, 8400); }
 const affCls = e => e.isNpc ? ((typeof NPC_CLS !== 'undefined' && NPC_CLS[e.kind]) || 'knight') : e.cls;
-affPose = function (R, e, P) { rigReset(R); const PP = Object.assign({ dir: 2, walk: -1, view: 'S', shea: 1, shb: 1, nowp: 1 }, P || {}); if (!e.isNpc && typeof applyLost === 'function') applyLost(R, e.lost || 0, e.pro || 0); const Q = buildPose(affCls(e), PP);
+{ const W = function (R, e, P) { rigReset(R); const PP = Object.assign({ dir: 2, walk: -1, view: 'S', shea: 1, shb: 1, nowp: 1 }, P || {}); if (!e.isNpc && typeof applyLost === 'function') applyLost(R, e.lost || 0, e.pro || 0); const Q = buildPose(affCls(e), PP);
   if (P && P.tub) Object.assign(Q, { tl: 0, ht: 0, hw: 0, tw: 0, sway: 0, yaw: 0, lA: [2.2, -2.1], lB: [2.15, -2.05] });
   if (P && P.edge) Object.assign(Q, { tl: -0.05, ht: 0.05, hw: 0, tw: 0, aA: [-0.25, 0.35, 0.2], aB: [-0.25, 0.35, 0.2], lA: [1.45, -1.25], lB: [1.35, -1.05], sway: 0, yaw: 0 });
-  applyPose(R, Q, PP, 0); return PP; };
+  applyPose(R, Q, PP, 0); return PP; }; Nae.gancho('affPose', 'afeto.affPose-afeto2', function (next, ...a) { return W.apply(this, a); }, 8400); }
 /* metros do modelo a partir de uma diferença no mapa (pela câmera dos sprites) */
 let _affW2M = null;
 function affW2M(dx, dy) { if (!_affW2M) { const pr = v => { const t = v.clone().project(R3.cam); return [(t.x + 1) / 2 * FRAME_W, (1 - t.y) / 2 * FRAME_H]; }, o = pr(new THREE.Vector3(0, 0, 0)), u = pr(new THREE.Vector3(1, 0, 0)), w = pr(new THREE.Vector3(0, 0, 1));
@@ -237,21 +235,21 @@ function affPairSprite2(e, o, A) { const rel = [Math.round(((o.rx ?? o.x) - (e.r
 /* corte da água: por baixo transparente, por cima inteiro */
 function affWaterBlit(ctx, s, x0, y0, wy, a) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, wy, s.w + 4, s.h); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(s.c, x0, y0, s.w, s.h); ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, y0 - 4, s.w + 4, wy - y0 + 4); ctx.clip(); ctx.drawImage(s.c, x0, y0, s.w, s.h); ctx.restore(); ctx.restore(); }
-if (typeof drawHeroEntity === 'function') { const _dhA2 = drawHeroEntity; drawHeroEntity = function (ctx, e, sx, sy, now) {
+if (typeof drawHeroEntity === 'function') { Nae.gancho('drawHeroEntity', 'afeto.drawHeroEntity-afeto2', function (next, ctx, e, sx, sy, now) {
   if (e && e.isNpc && G._affHide && G._affHide.has(e.id)) { e._spr = null; return; }
-  const A = e && !e.isNpc && e.aff; if (!A || !R3.ok || e.downed) return _dhA2(ctx, e, sx, sy, now); const o = affPartC(A.w); if (!o) return _dhA2(ctx, e, sx, sy, now);
-  if (!o.isNpc && !(o.aff && o.aff.w === e.id)) return _dhA2(ctx, e, sx, sy, now);
+  const A = e && !e.isNpc && e.aff; if (!A || !R3.ok || e.downed) return next(ctx, e, sx, sy, now); const o = affPartC(A.w); if (!o) return next(ctx, e, sx, sy, now);
+  if (!o.isNpc && !(o.aff && o.aff.w === e.id)) return next(ctx, e, sx, sy, now);
   const c = affKCtxC(A, e, o);
   if (c === 'stand' && A.k !== 'hand' && o.isNpc) { if (!A.lead) return; const pa = tileW(e.rx, e.ry, 0), pb = tileW(o.rx, o.ry, 0), s = affPairSprite(A.k, e, o, A.side < 0); if (s) { ctx.imageSmoothingEnabled = true; const mx = sx + (pb.x - pa.x) / 2, my = sy + (pb.y - pa.y) / 2; softDab(ctx, mx, my, 16, '#000000', 0.35); pblit(ctx, s, mx, my); e._spr = s; e._sx = mx; e._sy = my; e._drawT = now; return; } }
-  if (c === 'seat' || c === 'bed' || c === 'vtub') { if (!A.lead) { e._spr = null; return; } const s = affPairSprite2(e, o, Object.assign({}, A, { ctx: c })); if (!s) return _dhA2(ctx, e, sx, sy, now); ctx.imageSmoothingEnabled = true;
+  if (c === 'seat' || c === 'bed' || c === 'vtub') { if (!A.lead) { e._spr = null; return; } const s = affPairSprite2(e, o, Object.assign({}, A, { ctx: c })); if (!s) return next(ctx, e, sx, sy, now); ctx.imageSmoothingEnabled = true;
     if (c === 'bed') pblit(ctx, s, sx, sy - 11); else if (c === 'vtub') affWaterBlit(ctx, s, sx - s.ax, sy - s.ay + 0.22 * HV, sy - 0.3 * HV, 0.35); else pblit(ctx, s, sx, sy);
     e._spr = s; e._sx = sx; e._sy = sy; e._drawT = now; return; }
-  return _dhA2(ctx, e, sx, sy, now); }; }
+  return next(ctx, e, sx, sy, now); }, 8400); }
 /* o contexto do gesto no cliente: pelo tipo e pelo estado de quem conduz */
 function affKCtxC(A, e) { const c = AF2.K[A.k] ? AF2.K[A.k][0] : 'stand'; if (c === 'water') return e.bathing ? 'water' : 'vtub'; return c; }
-if (typeof drawBath === 'function') { const _dbA2 = drawBath; drawBath = function (ctx, e, sx, sy, now) { const A = e && e.aff, o = A && affPartC(A.w);
+if (typeof drawBath === 'function') { Nae.gancho('drawBath', 'afeto.drawBath-afeto2', function (next, ctx, e, sx, sy, now) { const A = e && e.aff, o = A && affPartC(A.w);
   if (A && o && R3.ok && AF2.K[A.k] && (AF2.K[A.k][0] === 'water' || AF2.K[A.k][0] === 'edge') && o.bathing) { if (!A.lead) return; const c = AF2.K[A.k][0], s = affPairSprite2(e, o, Object.assign({}, A, { ctx: c })); if (s) {
     if (c === 'edge') { const wy = sy - Math.max(0.04, 0.22 - 0.28 * (1 - tubLvC(e.fb))) * HV; affWaterBlit(ctx, s, sx - s.ax, sy - s.ay - 0.3 * HV, wy, 0.4); }
     else { const lift = (typeof BATH_POSES !== 'undefined' && BATH_POSES.A && BATH_POSES.A.lift) || 0, wy = sy - tubH(e.fb) * HV; affWaterBlit(ctx, s, sx - s.ax, sy - s.ay + 0.25 * HV - lift - AF2.wLift, wy, 0.32); }
     e._spr = s; return; } }
-  return _dbA2(ctx, e, sx, sy, now); }; }
+  return next(ctx, e, sx, sy, now); }, 8400); }

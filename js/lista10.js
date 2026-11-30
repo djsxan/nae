@@ -14,17 +14,16 @@ if (typeof dormSlotOf === 'function' && typeof S !== 'undefined') {
 /* ---------- 3. Casa de Veludo: a moça chamada vem mesmo com a "querida" livre; a querida tem prioridade só por 1 minuto ---------- */
 if (typeof vl5OfferFor === 'function' && typeof S !== 'undefined') {
   /* a camada da afinidade (lista 9) é a de fora: marca quem foi chamada antes dela decidir */
-  const _voL10 = vl5OfferFor;
-  vl5OfferFor = function (g, now) {
+  Nae.gancho('vl5OfferFor', 'lista.vl5OfferFor-lista10', function (next, g, now) {
     for (const p of Object.values(S.players)) { const W = p.vl8Want; if (W && W.g === g && now <= W.until && p.sit && !(p.fl || 0) && vlInside(p) && !p.vlOffer) { const s = vl4BoothSeat(p); if (s && vl5MyTable(p, s.vb)) { const fs = vl4FreeSeat(p, s.vb); if (fs >= 0) { p.vl8Want = null; return { p, c: s.vb, fs, called: 1 }; } } } }
-    const O = _voL10.apply(this, arguments); return O; };
+    const O = next.apply(this, Array.prototype.slice.call(arguments, 1)); return O; }, 9700);
 }
 if (typeof l9VFav === 'function' && typeof S !== 'undefined') {
   const _fvL10 = l9VFav;
   l9VFav = function (p) { const f = _fvL10.apply(this, arguments); if (!f) return f; if (p.sit && p._vl5Sit && Date.now() - p._vl5Sit > 60000 && !Object.values(S.vlTable || {}).some(X => X.who === p.id)) return null; return f; };   /* a querida não veio em 1 minuto: as outras podem vir */
 }
 /* a Jade só vai anotar o pedido se estiver livre (não briga com a bandeja a caminho) */
-if (typeof vl8Call === 'function' && typeof S !== 'undefined') { const _vcL10 = vl8Call; vl8Call = function (p, now) { const run = S.vlTrayRun; if (run) { const J = S.vl5 && S.vl5.vl_jade; const r = _vcL10.apply(this, arguments); if (S.vl5 && S.vl5.vl_jade && S.vl5.vl_jade.a === 'order8' && S.vl5.vl_jade !== J) delete S.vl5.vl_jade; return r; } return _vcL10.apply(this, arguments); }; }
+if (typeof vl8Call === 'function' && typeof S !== 'undefined') { Nae.gancho('vl8Call', 'lista.vl8Call-lista10', function (next, p, now) { const run = S.vlTrayRun; if (run) { const J = S.vl5 && S.vl5.vl_jade; const r = next.apply(this, Array.prototype.slice.call(arguments, 1)); if (S.vl5 && S.vl5.vl_jade && S.vl5.vl_jade.a === 'order8' && S.vl5.vl_jade !== J) delete S.vl5.vl_jade; return r; } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9700); }
 /* a bandeja: a Jade vai pela grade de passos (desvia das mesas e do palco), não mais em linha reta */
 if (typeof velMsg === 'function' && typeof S !== 'undefined') {
   Nae.gancho('velMsg', 'veludo.dispensar-e-bandeja', function (next, p, m) {
@@ -35,30 +34,29 @@ if (typeof velMsg === 'function' && typeof S !== 'undefined') {
 }
 /* ---------- 8. levantar da mesa não manda a moça embora: ela espera no reservado enquanto você está na casa; dispensar pelo menu dela ---------- */
 if (typeof vl4Tick === 'function' && typeof S !== 'undefined') {
-  const _v4L10 = vl4Tick;
-  vl4Tick = function (now) { const fake = [];
+  Nae.gancho('vl4Tick', 'lista.vl4Tick-lista10', function (next, now) { const fake = [];
     for (const g in S.vlTable || {}) { const T = S.vlTable[g]; if (T.npc) continue; const p = S.players[T.who]; if (p && !p.sit && !(p.fl || 0) && vlInside(p)) { const s = T.seat != null ? WORLD.seats[T.seat] : null; if (s && s.vb != null && vl5MyTable(p, s.vb)) { fake.push([p, p.sit, p.x, p.y]); const own = WORLD.seats.find(q => q.vb === s.vb && q.bi === s.bi && !(q.fl || 0) && Math.hypot(q.x - s.x, q.y - s.y) > 0.1) || s; p.sit = { x: own.x, y: own.y, chair: 1, _l10: 1 }; p.x = own.x; p.y = own.y; if (T.next < now + 4000) T.next = now + 4000; } } }
-    try { return _v4L10.apply(this, arguments); } finally { for (const [p, sit, x, y] of fake) { p.sit = sit; p.x = x; p.y = y; } } };   /* finge que você continua sentado só para a mesa não acabar (os carinhos esperam você voltar) */
+    try { return next.apply(this, Array.prototype.slice.call(arguments, 1)); } finally { for (const [p, sit, x, y] of fake) { p.sit = sit; p.x = x; p.y = y; } } }, 9700);   /* finge que você continua sentado só para a mesa não acabar (os carinhos esperam você voltar) */
 }
-if (typeof affStart === 'function' && typeof S !== 'undefined') { const _asL10 = affStart; affStart = function (a, b) { if (a && a.sit && a.sit._l10) return; return _asL10.apply(this, arguments); }; }
+if (typeof affStart === 'function' && typeof S !== 'undefined') { Nae.gancho('affStart', 'lista.affStart-lista10', function (next, a, b) { if (a && a.sit && a.sit._l10) return; return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9700); }
 
 /* ---------- 6. noite fechada por um lorde de casa extinta: a casa abre normalmente ---------- */
 if (typeof vlClosed === 'function' && typeof S !== 'undefined') { const _clL10 = vlClosed; vlClosed = function () { const C = _clL10.apply(this, arguments); if (C && C.by === 'l' && (!HOUSE_BY[C.hid] || (typeof fhIs === 'function' && fhIs(C.hid)))) return null; return C; }; }
 
 /* ---------- 7. suíte alugada: o capanga da suíte fica de folga no porão (não guarda o elevador) ---------- */
-if (typeof vlPost === 'function' && typeof S !== 'undefined') { const _vpL10 = vlPost; vlPost = function (T) { if (T && T.id === 'vl_c9' && S.estate && typeof vlSuiteRec === 'function' && (vlSuiteRec().own || (typeof vlSuiteLord === 'function' && vlSuiteLord()))) return { at: [5.0, 8.6], fl: -1, sit: 1, dir: 1 }; return _vpL10.apply(this, arguments); }; }
+if (typeof vlPost === 'function' && typeof S !== 'undefined') { Nae.gancho('vlPost', 'lista.vlPost-lista10', function (next, T) { if (T && T.id === 'vl_c9' && S.estate && typeof vlSuiteRec === 'function' && (vlSuiteRec().own || (typeof vlSuiteLord === 'function' && vlSuiteLord()))) return { at: [5.0, 8.6], fl: -1, sit: 1, dir: 1 }; return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9700); }
 
 /* ---------- 9. festa na suíte: as moças da cena de grupo não aparecem de novo deitadas (dormindo) ao lado; painel no canto ---------- */
 if (typeof drawNpcState === 'function' && typeof G !== 'undefined') { const _dnL10 = drawNpcState; drawNpcState = function (ctx, e, sx, sy, now) { const GR = G.vlGrp, LL = G.vlLap; if (e && ((GR && Object.values(GR).some(g => g.ids && g.ids.includes(e.id))) || (LL && Object.values(LL).some(l => l.g === e.id)))) return true; return _dnL10.apply(this, arguments); }; }
 if (typeof document !== 'undefined' && typeof G !== 'undefined') { const st = document.createElement('style'); st.textContent = '#vl6-ui { left: calc(14px + env(safe-area-inset-left, 0px)) !important; right: auto !important; top: auto !important; bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important; transform: none !important; width: min(300px, calc(100vw - 28px)) !important; max-height: 46vh; overflow: auto; }'; document.head.appendChild(st); }
 /* cliente: dispensar a moça pelo menu dela */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peL10 = progEvent; progEvent = function (m, now) { const r = _peL10(m, now);
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista10', function (next, m, now) { const r = next(m, now);
   if (m.t === 'velmenu' && m.k === 'comp') { try { const d = $('tequip'); if (d && d.classList.contains('vel-panel') && !d.querySelector('.vel10-dis')) { const box = document.createElement('div'); box.className = 'vel10-dis'; box.innerHTML = '<div class="tq-btns"><button class="est-btn ghost" data-d10>🙋 Dispensar<small>se ela estiver na sua mesa</small></button></div>'; d.appendChild(box); box.querySelector('[data-d10]').onclick = () => { Net.send({ t: 'vel', a: 'dismiss8', id: m.id }); d.classList.add('hidden'); }; } } catch (e) { } }
-  return r; }; }
+  return r; }, 9700); }
 
 /* ---------- 1. meditação: quanto mais habilidade no elemento, mais energia concentrada (círculo, chamas, gotas, pedras e feixe maiores) ---------- */
 if (typeof meditMsg === 'function' && typeof S !== 'undefined') { const _mmL10 = meditMsg; meditMsg = function (p, m) { const r = _mmL10.apply(this, arguments); try { if (p.medit && m && m.on) { const lv = typeof useLvl === 'function' && typeof USE !== 'undefined' && USE['el_' + p.medit.el] ? useLvl(p, 'el_' + p.medit.el) : 0; p.medit.lv = lv; near(p.x, p.y, { t: 'medit', id: p.id, on: 1, el: p.medit.el, lv }); } } catch (e) { } return r; }; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peM10 = progEvent; progEvent = function (m, now) { const r = _peM10(m, now); if (m.t === 'medit' && m.on && m.lv != null) { const e = G.players[m.id]; if (e && e.medit) e.medit.lv = m.lv; } return r; }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista10-2', function (next, m, now) { const r = next(m, now); if (m.t === 'medit' && m.on && m.lv != null) { const e = G.players[m.id]; if (e && e.medit) e.medit.lv = m.lv; } return r; }, 9710); }
 if (typeof drawMeditAura === 'function' && typeof G !== 'undefined') { const _maL10 = drawMeditAura; drawMeditAura = function (ctx, e, sx, sy, now, front) { const lv = e && e.medit && e.medit.lv != null ? e.medit.lv : 0, s = 1 + Math.min(1, lv / 100) * 1.1;   /* nível 0: como antes; nível 100: pouco mais que o dobro */
   if (s <= 1.01) return _maL10.apply(this, arguments); ctx.save(); ctx.translate(sx, sy); if (front) ctx.scale(s, 1 + (s - 1) * 0.35); else ctx.scale(s, s); ctx.translate(-sx, -sy);
   try { return _maL10.apply(this, arguments); } finally { ctx.restore(); } }; }
@@ -94,7 +92,7 @@ if (typeof empMsg === 'function' && typeof S !== 'undefined') { const _emB10 = e
     l10Bury(n, p.id, p.name); tell(p, 'Você deu um enterro digno. Quem viu passou a gostar mais de você.'); }, L10C.digMs); }; }
 if (typeof empWelcome === 'function' && typeof S !== 'undefined') { const _ewC10 = empWelcome; empWelcome = function (to) { const r = _ewC10.apply(this, arguments); try { if (S.graves && S.graves.length) Net.toOne(to, { t: 'graves', l: S.graves }); for (const n of Object.values(S.npcs || {})) if (n.dead && n.rotSt) Net.toOne(to, { t: 'nrot', id: n.id, st: n.rotSt }); } catch (e) { } return r; }; }
 /* cliente: apodrecendo (escuro e moscas), esqueleto, covas e o F de enterrar */
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peC10 = progEvent; progEvent = function (m, now) { if (m.t === 'nrot') { G.npcRot = G.npcRot || {}; G.npcRot[m.id] = m.st; return true; } if (m.t === 'graves') { G.graves = m.l || []; return true; } return _peC10(m, now); }; }
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'lista.progEvent-lista10-3', function (next, m, now) { if (m.t === 'nrot') { G.npcRot = G.npcRot || {}; G.npcRot[m.id] = m.st; return true; } if (m.t === 'graves') { G.graves = m.l || []; return true; } return next(m, now); }, 9720); }
 if (typeof drawNpcState === 'function' && typeof G !== 'undefined') { const _dnC10 = drawNpcState; drawNpcState = function (ctx, e, sx, sy, now) { const st = e && e.npDead && G.npcRot ? G.npcRot[e.id] : 0;
   if (st === 2 && R3.ok && typeof MON_LOOK !== 'undefined' && MON_LOOK.skeleton) { const dir = e.dir | 0, s = cache3('skelc|' + dir, () => { const L = lookFor('mon:skeleton', MON_LOOK.skeleton), R = rigFor('skelcorpse', L, { scale: 0.98 }); const P2 = { dir, walk: -1, down: true, nowp: 1 }; applyPose(R, buildPose('knight', P2), P2, 0); if (R.weapon && R.weapon.obj) R.weapon.obj.visible = false; return shoot3D(R, dir, -Math.PI / 2); }, null); ctx.imageSmoothingEnabled = true; pblit(ctx, s, sx, sy); return true; }
   const r = _dnC10.apply(this, arguments);

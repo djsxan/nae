@@ -68,7 +68,7 @@ function tatClient() {   /* o freguês de hoje: roda pela lista, pula quem já n
   for (let k = 0; k < L.length && !id; k++) { const n = L[(day * 7 + k) % L.length], T = R.npc[n.id] || [], c = T.filter(Boolean).length; if (c < (n.hrole === 'heir' ? 1 : TAT_NPC_MAX)) id = n.id; }
   return S.tatCl = { day, id, until: 0, done: id ? 0 : 1 }; }
 function tatNpcPost(n) { if (n.court !== 'house' || !S.estate) return null; const h = empHour(); if (h < TAT_NPC_H[0] || h >= TAT_NPC_H[1]) return null; const C = tatClient(); if (C.done || C.id !== n.id || (!C.until && Object.values(S.players).some(p => p.tatInk))) return null; const st = tatSeat(); return st ? { x: st.x, y: st.y, fl: 0, out: 1 } : null; }
-if (typeof thNoblePost === 'function') { const _tnpT = thNoblePost; thNoblePost = function (n) { return _tnpT(n) || tatNpcPost(n); }; }
+if (typeof thNoblePost === 'function') { Nae.gancho('thNoblePost', 'tattoo.thNoblePost', function (next, n) { return next(n) || tatNpcPost(n); }, 3500); }
 function tatNpcPick(n) {   /* o que ele pede: guarda e herdeiro querem o brasão da casa; depois, desenhos comuns */
   const R = tatNpcRec(), T = (R.npc[n.id] || [0, 0, 0, 0, 0]).slice(), crest = TATS.findIndex(d => d && d.f === n.house), free = [2, 0, 1, 3, 4].filter(s => !T[s]); if (!free.length) return null;
   if (n.hrole !== 'serv' && crest > 0 && !T.includes(crest)) return [free[0], crest];
@@ -125,12 +125,12 @@ function tatPick(s) {   /* 2ª tela: o catálogo */
     b.onclick = () => { if (b.dataset.sure) { d.remove(); G.path = null; G.pathGoal = null; Net.send({ t: 'tat', a: 'ink', slot: s, i }); } else { box.querySelectorAll('[data-sure]').forEach(o => { delete o.dataset.sure; o.classList.remove('sure'); }); b.dataset.sure = 1; b.classList.add('sure'); t.querySelector('small').textContent = 'toque de novo para tatuar' + (m.tats[s] ? ' (cobre ' + TATS[m.tats[s]].n + ')' : ''); } }; box.appendChild(b); });
   d.querySelector('[data-back]').onclick = () => tatMenu(m);
 }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peT = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'tattoo.progEvent', function (next, m, now) {
   if (m.t === 'tatmenu') { tatMenu(m); return true; }
   if (m.t === 'ntat') { tatNpcSet(m.id, m.tats); return true; }
   if (m.t === 'ntatall') { for (const id in m.all || {}) tatNpcSet(id, m.all[id]); return true; }
   if (m.t === 'tatfx') { const e = m.nid ? G.npcs[m.nid] : G.players[m.id]; if (e) e.tatInk = m.on ? { until: performance.now() + (m.ms || TAT_TIME), t0: performance.now() } : null; return true; }
-  return _peT(m, now); }; }
+  return next(m, now); }, 3500); }
 /* a agulha trabalhando: faíscas de tinta sobre quem está na cadeira */
 function tatInkFx(ctx, e, sx, sy, now) { const K = e.tatInk; if (!K || K.until < now) return; const t = (now - K.t0) / 1000;
   ctx.save(); for (let i = 0; i < 5; i++) { const ph = (t * 2.2 + i * 0.2) % 1; ctx.fillStyle = 'rgba(28,46,70,' + (0.9 * (1 - ph)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(sx + 6 + Math.sin(t * 9 + i * 2) * 3 + ph * 4, sy - 30 - ph * 9 + (i % 2) * 2, 1.2, 0, 7); ctx.fill(); }

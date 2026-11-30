@@ -369,7 +369,7 @@ function empSlept(p) {   /* acordou depois de dormir em casa: a cama fica desarr
 
 // ---------- lado do jogador ----------
 if (typeof G !== 'undefined') { G.emp = null; G.bedMess = G.bedMess || {}; }
-if (typeof progEvent === 'function') { const _peS = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'staff.progEvent', function (next, m, now) {
   if (m.t === 'empc') { agencyRender(m); return true; }
   if (m.t === 'empme') { G.emp = m.id ? m : null; if (document.getElementById('empmenu')) empMenu(); if (document.getElementById('empbag')) empBag(); return true; }
   if (m.t === 'massage') { const pl = G.players[m.pid]; if (pl) pl.massageUntil = m.on ? performance.now() + (m.ms || 20000) : 0; const md = G.npcs[m.mid]; if (md) md.z = m.on ? (m.h || 0) * HV / FLOOR_PX : 0; return true; }   /* de bruços, e ela em cima da cama */
@@ -385,8 +385,8 @@ if (typeof progEvent === 'function') { const _peS = progEvent; progEvent = funct
   if (m.t === 'bdrink') { const e = G.players[m.id]; if (e) { if (m.off) e.bdrink = null; else { e.bdrink = e.bdrink || {}; e.bdrink.left = m.left; if (m.sip) e.bdrink.sipT = performance.now(); if (m.pour) { e.bdrink.pourT = performance.now(); e.bdrink.mid = m.mid; } if (m.tray != null) e.bdrink.tray = m.tray; } } return true; }
   if (m.t === 'npcsmoke') { const e = G.npcs[m.id]; if (e) e.smokeN = m.on ? { t0: performance.now(), until: performance.now() + (m.ms || 60000), nowp: m.nowp } : null; if (e && !m.on && e.custP && e.custP.cig) e.custP = null; return true; }
   if (m.t === 'bedmess') { if (m.on) G.bedMess[m.bed] = 1; else delete G.bedMess[m.bed]; return true; }
-  return _peS(m, now);
-}; }
+  return next(m, now);
+}, 2900); }
 function staffPanel(id, title, html) {
   let d = document.getElementById(id); if (d) d.remove(); d = document.createElement('div'); d.id = id; d.className = 'gpanel lift-panel'; d.style.width = 'min(560px, calc(100vw - 32px))'; d.style.maxHeight = '80vh'; d.style.overflowY = 'auto';
   d.innerHTML = '<div class="gp-head"><span>' + title + '</span><button class="gp-x" data-x>✕</button></div>' + html; document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => d.remove(); return d;
@@ -749,12 +749,12 @@ function segTick(now) {   /* uma vez por segundo (chamado pelo empTick): garante
 
 // ---------- segurança: lado do jogador ----------
 if (typeof G !== 'undefined') G.segs = [];
-if (typeof progEvent === 'function') { const _peG = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'staff.progEvent-2', function (next, m, now) {
   if (m.t === 'finisher') { const me = G.me; if (me && Math.hypot(me.x - m.x, me.y - m.y) < 12) G.shake = Math.max(G.shake || 0, 7); return true; }   /* o chão treme com o golpe final */
   if (m.t === 'segask') { const d = document.getElementById('segask'); if (d) d.remove(); if (m.id) { const p2 = staffPanel('segask', m.n + ' pergunta', '<div style="padding:10px 14px">"Patrão, ' + m.foe + ' caiu. Acabo com ele?"<div style="font-size:13px;opacity:.75;margin-top:6px">Se alguém vir, a guarda reage: você paga multa e perde um pouco de reputação, e ele vai preso ou foge.</div></div><div class="lift-list" style="padding-top:4px"><button class="lift-btn" data-k="1"><span class="lift-n">🗡</span><span><b>Acabe com ele</b></span></button><button class="lift-btn" data-k="0"><span class="lift-n">✋</span><span><b>Poupe</b></span></button></div>'); p2.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { p2.remove(); Net.send({ t: 'emp', a: 'segans', id: m.id, kill: +b.dataset.k }); }); } return true; }
   if (m.t === 'segme') { G.segs = m.list || []; const d = document.getElementById('segmenu'); if (d && d.dataset.id) segMenu(d.dataset.id); return true; }
-  return _peG(m, now);
-}; }
+  return next(m, now);
+}, 2910); }
 function segNear() { const me = G.me; if (!me || me.downed || !G.segs || !G.segs.length) return null; for (const s of G.segs) { const e = G.npcs[s.id]; if (e && !e.npDead && (e.fl || 0) === (me.fl || 0) && Math.hypot((e.rx ?? e.x) - me.x, (e.ry ?? e.y) - me.y) < 1.6) return s; } return null; }
 function segPrompt() { const s = segNear(); return 'F: falar com ' + s.n + ' (segurança)'; }
 function segMenu(id) {

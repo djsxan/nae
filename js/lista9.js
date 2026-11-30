@@ -2,21 +2,19 @@
 
 /* ---------- 4. afeto: durante um gesto, a roda abre a lista de novo e o gesto escolhido substitui o atual (sem "Parar o gesto") ---------- */
 if (typeof affMsg === 'function' && typeof S !== 'undefined') {
-  const _amL9 = affMsg;
-  affMsg = function (p, m) {
+  Nae.gancho('affMsg', 'lista.affMsg-lista9', function (next, p, m) {
     try { if (m && m.a === 'ask' && p.aff && String(p.aff.w) === String(m.id) && AFF_KS.includes(m.k)) {
       const n = typeof affNpc === 'function' ? affNpc(m.id) : null, q = n || S.players[m.id];
       if (q) { const was = p.aff.k; affEnd(p); if (p._affAsk) p._affAsk[q.id] = 0;
         if (!n && q.aff == null && affFree(q) && affCan(p, affKCtx(m.k, p)) && affCanQ(p, q, affKCtx(m.k, p), false)) { affStart(p, q, m.k); return; }   /* entre jogadores: já estavam juntos, troca sem novo pedido */
         if (n) { affStart(p, n, m.k); if (!p.aff) affNpcAsk(p, n, m.k); return; }
         if (was) { } } } } catch (e) { console.warn('trocar gesto', e); }
-    return _amL9.apply(this, arguments); };
+    return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9400);
 }
 if (typeof closeEmoteWheel === 'function' && typeof G !== 'undefined') {
-  const _ceL9 = closeEmoteWheel;
-  closeEmoteWheel = function (fire) { const wl = G.wheel; if (fire && wl && wl.sel >= 0 && G.aff) { const it = emoteList()[wl.sel]; if (it && it.k === 'aff') { G.wheel = null; $('emote-wheel').classList.add('hidden'); document.querySelectorAll('#emote-wheel .ew-opt').forEach(o => o.classList.remove('on')); affPick(); return; } } return _ceL9.apply(this, arguments); };
+  Nae.gancho('closeEmoteWheel', 'lista.closeEmoteWheel-lista9', function (next, fire) { const wl = G.wheel; if (fire && wl && wl.sel >= 0 && G.aff) { const it = emoteList()[wl.sel]; if (it && it.k === 'aff') { G.wheel = null; $('emote-wheel').classList.add('hidden'); document.querySelectorAll('#emote-wheel .ew-opt').forEach(o => o.classList.remove('on')); affPick(); return; } } return next.apply(this, Array.prototype.slice.call(arguments, 1)); }, 9400);
 }
-if (typeof emoteList === 'function' && typeof G !== 'undefined') { const _elL9 = emoteList; emoteList = function () { return _elL9().map(e => e.k === 'aff' && G.aff ? { k: 'aff', n: 'Trocar o gesto', i: '💞' } : e); }; }
+if (typeof emoteList === 'function' && typeof G !== 'undefined') { Nae.gancho('emoteList', 'lista.emoteList-lista9', function (next) { return next().map(e => e.k === 'aff' && G.aff ? { k: 'aff', n: 'Trocar o gesto', i: '💞' } : e); }, 9400); }
 if (typeof affPick2 === 'function' && typeof G !== 'undefined') {
   const _apL9 = affPick2;
   affPick2 = function () { const r = _apL9.apply(this, arguments);
@@ -106,10 +104,9 @@ if (typeof velMsg === 'function' && typeof S !== 'undefined') {
 if (typeof vl8Party === 'function' && typeof S !== 'undefined') { const _vpL9 = vl8Party; vl8Party = function (p, girls) { const ok = _vpL9.apply(this, arguments); if (ok) for (const g of girls.slice(0, 3)) l9VAdd(p, g, 3); return ok; }; }
 /* prioridade: a querida vem primeiro (as outras dão a vez); emburrada, ela não vem */
 if (typeof vl5OfferFor === 'function' && typeof S !== 'undefined') {
-  const _voL9 = vl5OfferFor;
-  vl5OfferFor = function (g, now) { const O = _voL9.apply(this, arguments); if (!O || !S.estate) return O;
+  Nae.gancho('vl5OfferFor', 'lista.vl5OfferFor-lista9', function (next, g, now) { const O = next.apply(this, Array.prototype.slice.call(arguments, 1)); if (!O || !S.estate) return O;
     try { if (l9VSulk(O.p, g)) return null; const fav = l9VFav(O.p); if (fav && fav !== g && !l9VSulk(O.p, fav)) { const F = S.npcs[fav]; if (F && !F.dead && !(F.fl || 0) && vl5Free(fav, now) && !(S.vlTable && S.vlTable[fav])) return null; } } catch (e) { }
-    return O; };
+    return O; }, 9400);
 }
 /* a querida vem receber você na entrada e fica feliz de te ver */
 if (typeof velTick === 'function' && typeof S !== 'undefined') {

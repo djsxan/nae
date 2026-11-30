@@ -145,9 +145,9 @@ if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') {
   NPC_LOOKS.crier = () => Object.assign(heroLook('archer', 'scout', '#9a2a1c'), { armor: 'vest', body: tone('#9a2a1c'), body2: tone('#f1cf6a'), accent: tone('#f1cf6a'), trim: tone('#6e1d14'), head: 'none', hair: tone('#7a5a3a'), hairStyle: 'short', beard: tone('#7a5a3a'), weapon: null, quiver: false, shield: null, cape: false });
   if (typeof NPC_CLS !== 'undefined') Object.assign(NPC_CLS, { barefoot: 'mage', crier: 'archer' }); }
 const INF_NPC_PLACE = (() => { const o = {}; for (const P of INF_PLACES) for (const k of P.npc) o[k] = P.id; return o; })();
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peI = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'influence.progEvent', function (next, m, now) {
   if (m.t === 'infmenu') { G.inf = m; infMenu(m); return true; }
-  return _peI(m, now); }; }
+  return next(m, now); }, 3300); }
 function infNear() { const me = G.me; if (!me) return null; const e = G.npcs.inf_crier; if (!e || e.dead || (me.fl || 0)) return null; return Math.hypot(e.rx - me.x, e.ry - me.y) < 2.4 ? e : null; }
 if (typeof buildDialogOptions === 'function') { const _bdoI = buildDialogOptions; buildDialogOptions = function (id) { _bdoI(id);
   try { const n = (typeof NPCS !== 'undefined' && NPCS.find(q => q.id === id)) || G.npcs[id], pl = n && INF_NPC_PLACE[n.kind]; if (!pl) return; const box = document.getElementById('dlg-opts'); if (!box || (id === 'fruit' && !box.children.length)) return;

@@ -141,12 +141,12 @@ function csBlockedMsg(x, y) { const bi = WORLD.bld[tileAt(x, y)], b = BUILDINGS[
 if (typeof freeAt === 'function' && typeof G !== 'undefined') { const _faCs = freeAt; freeAt = function (x, y, z) { if (!_faCs(x, y, z)) return false; const me = G.me; if (me && !G.dev && G.seatL && typeof seatBlocked === 'function' && seatBlocked(me.name, me.x, me.y, x, y, G.seatL)) { csBlockedMsg(x, y); return false; } return true; }; }
 function csNotesHtml() { const N = G.csNotes || {}, ks = Object.keys(N); if (!ks.length) return ''; return '<div class="gp-sub">Rotinas anotadas (só hoje)</div>' + ks.map(hid => '<div class="cs-note"><b>' + ((HOUSE_BY[hid] || {}).ic || '') + ' ' + ((HOUSE_BY[hid] || {}).n || hid) + '</b><ul>' + N[hid].map(t => '<li>' + t + '</li>').join('') + '</ul></div>').join(''); }
 if (typeof updateQuests === 'function' && typeof G !== 'undefined') { const _uqC = updateQuests; updateQuests = function () { _uqC.apply(this, arguments); let d = $('journal-notes'); if (!d) { d = document.createElement('div'); d.id = 'journal-notes'; $('journal').appendChild(d); } d.innerHTML = csNotesHtml(); }; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peCs = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'casaroes.progEvent', function (next, m, now) {
   if (m.t === 'seatL') { G.seatL = m.L; return true; }
   if (m.t === 'csnotes') { G.csNotes = m.n; try { updateQuests(); } catch (e) { } return true; }
   if (m.t === 'csseen') { if (m.on) showToast('⚠ ' + m.who + ' está ' + csNa(m.room) + '! Saia em ' + Math.round(m.ms / 1000) + ' s' + (m.ms <= CS.seenMs ? ' (agachado, ' + CS.seenCrouchMs / 1000 + ' s)' : '') + '.'); return true; }
   if (m.t === 'csact') { G.csAct = m.on ? { k: m.k, until: performance.now() + m.ms } : null; return true; }
-  return _peCs(m, now); }; }
+  return next(m, now); }, 3800); }
 /* marginais vendem gazua; criado da casa conta a rotina */
 if (typeof buildDialogOptions === 'function' && typeof G !== 'undefined') { const _bdC = buildDialogOptions; buildDialogOptions = function (id) { _bdC(id); const e = G.npcs[id]; if (!e || !/^v_thug/.test(e.kind || '')) return; const box = $('dlg-opts'), b = document.createElement('button'); b.textContent = 'Psiu… tem gazua? (' + CS.pickPrice + ' de ouro)'; b.onclick = () => Net.send({ t: 'casa', a: 'buypick', id }); box.appendChild(b); }; }
 if (typeof houseMenu === 'function' && typeof G !== 'undefined') { const _hmCs = houseMenu; houseMenu = function (m) { _hmCs(m); if (m.role !== 'serv') return; const d = document.getElementById('housemenu'); if (!d) return; const h = (m.l || []).find(x => x.id === m.house) || {}, fav = h.fav || 0, first = m.name.split(',')[0];

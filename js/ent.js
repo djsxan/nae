@@ -154,14 +154,14 @@ function entFlameHit(p, F, st, now) {   /* o jato de Chamas também queima a gua
 
 // ---------------- CLIENTE ----------------
 if (typeof G !== 'undefined') G.ents = G.ents || {};
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peE = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'ent.progEvent', function (next, m, now) {
   if (m.t === 'ents') { const o = {}; for (const e of m.l || []) o[e.id] = e; G.ents = o; for (const id in G.entDeaths || {}) if (!o[id] || !o[id].dry) { delete G.entDeaths[id]; if (typeof FALLS !== 'undefined') delete FALLS['ent' + id]; } return true; }   /* nova guardiã com o mesmo nome: esquece a queda antiga */
   if (m.t === 'entcut') { G.entCut = { ...m, t0: now }; return true; }
   if (m.t === 'entthrow') { (G.entThrows = G.entThrows || []).push({ ...m, t0: now }); return true; }
   if (m.t === 'entstomp') { G.shake = Math.max(G.shake || 0, 10); if (G.view) { const p = iso(m.x, m.y); for (let k = 0; k < 30; k++) { const a = Math.random() * 6.28; spawnPart('dust', p.sx + Math.cos(a) * 20, p.sy + Math.sin(a) * 9, { vx: Math.cos(a) * 0.1, vy: -0.05 }); } } return true; }
   if (m.t === 'entbreak') { const e = G.npcs[m.id]; (G.entChips = G.entChips || []).push({ x: m.x, y: m.y, t0: now, part: m.part, k: e && e.kind }); return true; }
   if (m.t === 'entdie') { const e = G.npcs[m.id]; if (e) { e.entDie = { t0: now, ash: m.ash }; } return true; }
-  return _peE(m, now); }; }
+  return next(m, now); }, 3000); }
 const ENT_LOOK = {
   ent_oak: { bark: '#5e4428', bark2: '#7a5a36', eye: '#ffc860', moss: '#4e7a2a', leaf: ['#2e6a1c', '#3e7e22', '#24561a'], P: { hipY: 1.0, legL: [0.55, 0.5], legR: [0.22, 0.17], legX: 0.42, torso: [1.5, 0.78], lean: 0.32, armL: [1.05, 0.95], armR: [0.22, 0.15], sh: 0.78, head: 0.42 } },
   ent_willow: { bark: '#5a5240', bark2: '#7a7058', eye: '#90e0ff', moss: '#7a9a78', leaf: ['#5e8a6c', '#76a080', '#4a7458'], P: { hipY: 2.1, legL: [1.1, 1.05], legR: [0.11, 0.07], legX: 0.2, torso: [2.0, 0.3], lean: 0.04, armL: [1.1, 1.1], armR: [0.08, 0.05], sh: 0.33, head: 0.28 } },
@@ -309,11 +309,11 @@ function entLogDrop(n, r, part) {   /* servidor: o galho arrancado cai perto e q
   Net.toAll({ t: 'entlogs', l: S.entLogs }); }
 function entLogTake(p, id) { const L = S.entLogs || [], u = L.find(x => x.id === id); if (!u || (p.fl || 0) !== 0 || dist(u.x, u.y, p.x, p.y) > 1.8) return; L.splice(L.indexOf(u), 1); const q = 2 + (u.st || 1); p.inv.log = (p.inv.log || 0) + q; sendStat(p); Net.toOne(p.id, { t: 'loot', k: 'log' }); tell(p, 'Você recolheu o galho: ' + q + ' toras de madeira.'); Net.toAll({ t: 'entlogs', l: L }); }
 if (typeof G !== 'undefined') { G.entLogs = G.entLogs || []; G.entLeaves = G.entLeaves || []; G.entLogFall = G.entLogFall || {}; }
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peE2 = progEvent; progEvent = function (m, now) {
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'ent.progEvent-2', function (next, m, now) {
   if (m.t === 'entride') { const pe = G.players[m.pid]; if (pe) pe.rideEnt = m.on ? m.id : null; if (m.pid === G.myId) { G.riding = m.on ? m.id : null; showToast(m.on ? 'Montado: WASD anda · 1 soco · 2 arremesso · 3 especial · 4 golpe forte · F desce' : 'Você desceu da guardiã.'); } return true; }
   if (m.t === 'entlogs') { const had = new Set((G.entLogs || []).map(u => u.id)); for (const u of m.l || []) if (!had.has(u.id) && Date.now() - u.t < 3000) G.entLogFall[u.id] = now; G.entLogs = m.l || []; return true; }
   if (m.t === 'entdie') { const e = G.npcs[m.id]; (G.entDeaths = G.entDeaths || {})[m.id] = { t0: now, ash: m.ash }; if (e) { const I = G.ents[m.id]; if (G.view && I) { const p = iso(e.rx, e.ry), K = ENT_K[I.st || 1], L0 = ENT_LOOK[e.kind]; for (let i = 0; i < 40; i++) G.entLeaves.push({ x: p.sx + (Math.random() - 0.5) * 30 * K, y: p.sy - FOOT_Y * K * (0.5 + Math.random() * 0.4), gy: p.sy + (Math.random() - 0.4) * 14 * K, t0: now + Math.random() * 900, ph: Math.random() * 6, c: e.kind === 'ent_cherry' ? '#f0a0b8' : ['#8a7a2a', '#6a5a24', L0.leaf[i % 3]][i % 3], pet: e.kind === 'ent_cherry' }); } } return true; }   /* as folhas secam e caem todas */
-  return _peE2(m, now); }; }
+  return next(m, now); }, 3010); }
 const ENT_BARKC = { earth: ['#5e4428', '#7a5a36'], water: ['#5a5240', '#7a7058'], wind: ['#2a1c18', '#4a3028'] };
 function entLogPaint(ctx, u, sc) {   /* um galho de verdade: tronco que afina, forquilhas, folhas da espécie (ou raízes, se era perna) */
   const C = ENT_BARKC[u.k] || ENT_BARKC.earth, leaf = (ENT_LOOK[ENT_KIND[u.k]] || ENT_LOOK.ent_oak).leaf, len = (16 + (u.st || 1) * 6) * sc, leg = u.part === 'legL' || u.part === 'legR';

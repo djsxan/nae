@@ -53,11 +53,11 @@ if (typeof housesTick === 'function') { const _htR = housesTick; housesTick = fu
 if (typeof phMsg === 'function') { const _phR = phMsg; phMsg = function (p, m) { if (m && m.a === 'rbmarch') { rbMarch(p); return; } return _phR(p, m); }; }
 
 // ---------- lado do jogador: o botão no criado da sede ----------
-if (typeof progEvent === 'function' && typeof G !== 'undefined') { const _peR = progEvent; progEvent = function (m, now) { const r = _peR(m, now);
+if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'rebeliao.progEvent', function (next, m, now) { const r = next(m, now);
   if (m.t === 'phhouse' && m.own && m.role === 'serv') { const d = document.getElementById('tequip'); const L = d && (d.querySelector('.lift-list') || d.querySelector('.vel-body') || d);
     if (L && !L.querySelector('[data-rb]')) { const b = document.createElement('button'); b.className = 'lift-btn'; b.dataset.rb = 1; b.innerHTML = '<span class="lift-n">⚔</span><span><b>Marchar contra o rei</b><br><small>Os soldados da casa saem daqui e marcham até o castelo; o cerco começa quando chegam. Vence quem matar ou capturar o rei; se você cair, é a guilhotina.</small></span>';
       b.onclick = () => gameAsk('Levar a sua casa à guerra contra o rei? Se você cair no cerco, vai para a guilhotina.', { yes: 'Marchar' }).then(ok => { if (ok) { if (d && d.remove) d.remove(); Net.send({ t: 'funda', a: 'rbmarch' }); } }); L.appendChild(b); } }
-  return r; }; }
+  return r; }, 6500); }
 /* cerco calculado à distância: sem general NPC, o líder conta como de pé enquanto o jogador não cair */
 if (typeof sgDematerialize === 'function') { const _sdR = sgDematerialize; sgDematerialize = function () { const r = _sdR(); try { const S0 = sgRec(); if (S0.plead) { const P = rbLeadP(); S0.leadDown = !P || P.downed ? 1 : 0; } } catch (e) { } return r; }; }
 /* ---- vitória da rebelião do jogador: matar o rei, ou capturá-lo e executá-lo na guilhotina (sem o minuto no trono) ---- */
