@@ -367,7 +367,7 @@ function updateLocal(now, dt) {
   if (me.fling) { stepFling(me, now); return; }
   if (now < (G.floorWait || 0)) { me.walking = false; return; }
   if (document.activeElement && document.activeElement.tagName === 'INPUT') G.keys.clear();
-  let v = myInput();
+  let v = myInput(); G.walkNow = false;
   if (me.sleep) { if (v || G.path) getUp(); else { v = null; } }
   if (me.sit) { if (v || G.path) standUp(); else { v = null; } }
   if (v) { G.path = null; G.pathGoal = null; G.pendingNpc = null; G.pendingSeat = null; }
@@ -437,7 +437,7 @@ function updateLocal(now, dt) {
     else if (freeAt(nx, me.y, me.z)) me.x = nx;
     else if (freeAt(me.x, ny, me.z)) me.y = ny; }
     moved = Math.hypot(me.x - ox, me.y - oy);
-    if (!combatFacing() && !(G.faceLock && now < G.faceLock.until)) me.dir = dirFromVec(v[0], v[1], me.dir);
+    G.walkNow = moved > 0;   /* 30/11: andando, olha para onde anda (também em combate); parado, mira com o mouse */ if (!combatFacing() && !(G.faceLock && now < G.faceLock.until)) me.dir = dirFromVec(v[0], v[1], me.dir);
     if (!moved && G.path) { G.path = null; G.pathGoal = null; }
   }
   me.walking = moved > 0.0005 || !!G.towWalk;
@@ -1083,10 +1083,10 @@ function interactHere(e) {
   const b = typeof bedUnderMouse === 'function' ? bedUnderMouse(e.clientX, e.clientY) : -1; if (b >= 0 && ok(BEDS[b].x, BEDS[b].y)) return true;
   return false;
 }
-function combatFacing() { return inCombatZone() && !G.me.running && !G.climbing; }
+function combatFacing() { return inCombatZone() && !G.me.running && !G.climbing && !G.walkNow; }
 function strike(k, c = 0) {
   const me = G.me; if (!me || me.downed || me.carrying || me.lifted || performance.now() < (G.stunUntil || 0)) return;
-  const a = me.fa ?? 0; Net.send({ t: 'atk', k, a, c });
+  let a = me.fa ?? 0; if (G.walkNow && G.mouseW) { a = Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x); me.fa = a; G.faceLock = { a, until: performance.now() + 350 }; }   /* andando: o golpe vai para o mouse e o herói vira na hora */ Net.send({ t: 'atk', k, a, c });
 }
 canvas.addEventListener('mousemove', e => { if (G.started) { G.mouseS = [e.clientX, e.clientY]; G.mouseW = screenToWorld(e.clientX, e.clientY); G.mouseHist = (G.mouseHist || []).filter(q => performance.now() - q.t < 180).concat([{ t: performance.now(), x: e.clientX }]); } });
 canvas.addEventListener('mouseup', e => { if (e.button === 0 && G.melee) { const M = G.melee; G.melee = null; const held = performance.now() - M.t0; strike(M.k, held < 150 ? 0 : Math.min(1, (held - 150) / 650)); }

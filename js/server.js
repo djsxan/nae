@@ -101,12 +101,12 @@ function initBastions() {
   for (const B of BASTIONS) {
     if (B.kind === 'dragon') { const a = Math.atan2(CENTER - B.y, CENTER - B.x); S.bslots.push({ b: B, type: B.boss, pos: [B.x + Math.cos(a) * 0.8, B.y + Math.sin(a) * 0.8], boss: true, z: 1 }); continue; }
     const spots = [];
-    for (let k = 0; k < 800 && spots.length < 40; k++) { const a = Math.random() * 6.28, r = 1 + Math.random() * (B.r - 1.5), x = B.x + Math.cos(a) * r, y = B.y + Math.sin(a) * r; if (monStand(x, y, null) && REACH[Math.round(y) * MAP_W + Math.round(x)]) spots.push([x, y]); }
+    for (let k = 0; k < 1600 && spots.length < 80; k++) { const a = Math.random() * 6.28, r = 1 + Math.random() * (B.r - 1.5), x = B.x + Math.cos(a) * r, y = B.y + Math.sin(a) * r; if (monStand(x, y, null) && REACH[Math.round(y) * MAP_W + Math.round(x)]) spots.push([x, y]); }
     if (!spots.length) continue;
     let si = 0; const take = () => spots[(si++) % spots.length];
-    for (const [type, n] of Object.entries(B.mons)) for (let i = 0; i < n; i++) S.bslots.push({ b: B, type, pos: take() });
+    for (const [type, n] of Object.entries(B.mons)) for (let i = 0; i < n * MON_MULT; i++) S.bslots.push({ b: B, type, pos: take() });
     if (B.boss) S.bslots.push({ b: B, type: B.boss, pos: take(), boss: true });
-    if (B.night) for (const [type, n] of Object.entries(B.night)) for (let i = 0; i < n; i++) S.bslots.push({ b: B, type, pos: take(), night: true });
+    if (B.night) for (const [type, n] of Object.entries(B.night)) for (let i = 0; i < n * MON_MULT; i++) S.bslots.push({ b: B, type, pos: take(), night: true });
     if (B.patrol) {
       const pts = []; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, x = B.x + Math.cos(a) * (B.r + 5), y = B.y + Math.sin(a) * (B.r + 5); if (monStand(x, y, null) && REACH[Math.round(y) * MAP_W + Math.round(x)]) pts.push([x, y]); }
       if (pts.length >= 3) B.patrol.forEach((type, i) => S.bslots.push({ b: B, type, pos: pts[0], patrol: pts, off: i }));
@@ -120,7 +120,7 @@ function tickBastions(now) {
     if (m) { if (s.night && !night) { delete S.monsters[s.mid]; near(m.x, m.y, { t: 'mdie', id: m.id, d: 0 }); s.mid = null; } continue; }
     if (s.mid != null) { s.mid = null; s.deadAt = now; }          // morreu
     if (s.night && !night) continue;
-    if (s.deadAt && now - s.deadAt < (s.b.fast && !s.boss ? s.b.fast : s.b.respawn && s.boss ? s.b.respawn / 2 : s.boss ? BOSS_RESPAWN : BASTION_RESPAWN)) continue;
+    if (s.deadAt && now - s.deadAt < (s.b.fast && !s.boss ? s.b.fast * MON_RESP : s.b.respawn && s.boss ? s.b.respawn / 2 * MON_RESP : s.boss ? BOSS_RESPAWN : BASTION_RESPAWN)) continue;
     const [x, y] = s.pos;
     if (s.deadAt && !s.b.fast) { let busy = false; for (const id in S.players) if (dist(S.players[id].x, S.players[id].y, x, y) < 12) busy = true; if (busy) continue; }
     const ox = s.patrol ? (s.off - 1) * 0.7 : 0;
@@ -3193,7 +3193,7 @@ function hostTick() {
     S.filled = true;
   } else if (now >= S.nextSpawn && wildCount() < MAX_WILD) {
     for (let i = 0; i < 40; i++) if (spawnMonster()) break;
-    S.nextSpawn = now + 1500;
+    S.nextSpawn = now + 750;   /* 30/11: metade do tempo */
   }
 
   for (const p of players) { if (p.wanted && (now > p.wanted || !inSafe(p.x, p.y))) { p.wanted = 0; Net.toAll({ t: 'wanted', id: p.id, ms: 0 }); }

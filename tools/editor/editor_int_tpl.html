@@ -1,0 +1,346 @@
+<title>Editor de Interiores</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=EB+Garamond:wght@400;600&display=swap">
+<style>
+:root{--bg:#efe6d3;--fg:#261c12;--mut:#6b5a43;--card:#faf4e6;--ln:#d6c6a6;--acc:#9a2a1c;--acc2:#2c5a8a;--sel:#e0a020;--ok:#3a7a3a;--bad:#c8321e;--grid:rgba(60,40,20,.13);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15110b;--fg:#efe5d0;--mut:#aa987b;--card:#1f1911;--ln:#3b3123;--acc:#e8866e;--acc2:#7ab0e8;--sel:#f0c040;--ok:#7ac87a;--bad:#ff6a50;--grid:rgba(255,240,210,.1);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#15110b;--fg:#efe5d0;--mut:#aa987b;--card:#1f1911;--ln:#3b3123;--acc:#e8866e;--acc2:#7ab0e8;--sel:#f0c040;--ok:#7ac87a;--bad:#ff6a50;--grid:rgba(255,240,210,.1);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:'EB Garamond',Georgia,serif;font-size:16px;margin:0;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-block:10px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px}
+h1{font-family:Cinzel,serif;font-size:21px;margin:0;letter-spacing:.03em}
+h2{font-family:Cinzel,serif;font-size:14px;margin:2px 0 6px;letter-spacing:.02em}
+.st{font-size:14px;color:var(--mut)}.st.ok{color:var(--ok)}.st.err{color:var(--bad)}
+.sp{flex:1}
+button,select,input{font:inherit;font-size:15px;color:var(--fg)}
+button{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--mut)}button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:10px;height:calc(100vh - 70px);min-height:560px}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr;height:auto}.cv{height:70vh}.side{max-height:none}}
+.side{display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;min-width:0}
+#mapc{width:100%;height:170px;display:block;border-radius:6px;background:#6f9cb8;cursor:pointer}
+#q,#pq{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:4px 8px}
+.blist{max-height:none;overflow:auto;margin-top:6px;flex:1}
+.bi{display:flex;justify-content:space-between;gap:6px;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:15px}
+.bi:hover,.bi.sel{background:var(--bg)}.bi .tg{font-size:12px;color:var(--mut);white-space:nowrap}.bi.ed .nm::after{content:' ✎';color:var(--acc)}
+.mid{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tabs .ttl{font-family:Cinzel,serif;font-size:16px;margin-right:6px}
+.tools{display:flex;flex-wrap:wrap;gap:4px}
+.tools button{font-size:14px;padding:4px 8px}
+.cv{position:relative;flex:1;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:var(--card);touch-action:none;min-height:320px}
+canvas#c{display:block;width:100%;height:100%}
+.hint{font-size:13.5px;color:var(--mut);line-height:1.35}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;max-height:260px;overflow:auto;margin-top:6px}
+.pal button{padding:2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:1.1;min-height:66px}
+.pal img{width:46px;height:40px;object-fit:contain}
+.cats{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.cats button{font-size:12px;padding:2px 6px}
+.prop label{display:flex;align-items:center;gap:6px;font-size:14px;margin:4px 0}
+.prop input[type=number]{width:56px;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:2px 4px}
+.row{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.prob{font-size:14px;line-height:1.35}.prob li{cursor:pointer;margin:2px 0}.prob li:hover{text-decoration:underline}
+.prob .okm{color:var(--ok)}.prob ul{margin:4px 0;padding-left:18px;color:var(--bad)}
+.mats{display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;font-size:14px}
+.mats select{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:2px 4px;width:100%}
+.mats{display:block}.mats .mk{font-size:13px;opacity:.8;margin:6px 0 4px}.sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);cursor:pointer;font-size:11px;line-height:1.15;text-align:center}
+.sw i{display:block;width:100%;aspect-ratio:1;border-radius:4px;background-size:cover;background-position:center}.sw.on{outline:2px solid var(--sel);border-color:var(--sel)}.sw .def{background:repeating-linear-gradient(45deg,rgba(127,127,127,.25) 0 6px,transparent 6px 12px)}
+.memo{width:100%;box-sizing:border-box;min-height:70px;resize:vertical;background:var(--bg);color:inherit;border:1px solid var(--ln);border-radius:6px;padding:6px;font:inherit;font-size:14px}
+.notet{width:100%;box-sizing:border-box;min-height:110px;resize:vertical;background:var(--bg);color:inherit;border:1px solid var(--ln);border-radius:6px;padding:6px;font:inherit;font-size:14px}
+.lock{color:var(--mut);font-size:13.5px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.mbox{background:var(--card);border:1px solid var(--ln);border-radius:12px;max-width:560px;width:100%;padding:14px 16px;line-height:1.45}
+kbd{font-family:inherit;font-size:13px;border:1px solid var(--ln);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
+</style>
+<header><h1>Editor de Interiores</h1><span class="st" id="st">Nae</span><span class="sp"></span>
+<button id="undo" disabled title="Ctrl+Z">↶ Desfazer</button><button id="resetfl" title="Volta este andar ao que está no jogo hoje">↺ Restaurar andar</button><button id="draft" title="Guarda o trabalho para continuar depois (o Claude não lê o rascunho)">💾 Rascunho</button><button id="opendraft" hidden>Abrir rascunho</button><button id="send" title="Entrega as mudanças ao Claude pela própria página">📨 Enviar ao Claude</button><button id="export" class="pri" title="Baixa o arquivo com as mudanças">⬇ Exportar arquivo</button><button id="help">?</button></header>
+<div class="wrap">
+ <div class="side">
+  <div class="box"><h2>Cidade</h2><canvas id="mapc"></canvas><input id="q" placeholder="Buscar prédio…" style="margin-top:6px"></div>
+  <div class="box blist" id="blist"></div>
+ </div>
+ <div class="mid">
+  <div class="tabs" id="tabs"></div>
+  <div class="tools" id="tools">
+   <button data-t="sel" class="on" title="Selecionar e arrastar (V)">✋ Mover</button>
+   <button data-t="wallT" title="Clique ou arraste nas casas para pôr ou tirar parede grossa (G)">▉ Parede grossa</button>
+   <button data-t="wallF" title="Clique na linha entre duas casas para pôr ou tirar parede fina (F)">┃ Parede fina</button>
+   <button data-t="npc" title="Clique na casa onde o morador fica (M)">🧍 Posto do morador</button>
+   <button data-t="note" title="Clique numa casa para prender uma nota (N)">📝 Nota</button>
+   <button data-t="del" title="Clique num móvel para apagar (Del)">✖ Apagar</button>
+   <span class="sp"></span><button id="rot" title="Girar o selecionado (R)">⟳ Girar</button><button id="zin">+</button><button id="zout">−</button>
+  </div>
+  <div class="cv" id="cv"><canvas id="c"></canvas></div>
+  <div class="hint" id="hint"></div>
+ </div>
+ <div class="side">
+  <div class="box prop" id="prop"></div>
+  <div class="box"><h2>Problemas</h2><div class="prob" id="prob"></div></div>
+  <div class="box"><h2>Nota do andar</h2><textarea id="memo" class="memo" placeholder="Escreva aqui o que quiser sobre este andar: ideias, pedidos, o que mudar…"></textarea></div>
+  <div class="box"><h2>Piso e paredes deste andar</h2><div class="mats" id="mats"></div></div>
+  <div class="box"><h2>Móveis</h2><input id="pq" placeholder="Buscar móvel…"><div class="cats" id="cats"></div><div class="pal" id="pal"></div></div>
+ </div>
+</div>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<script>
+const DATA = __DATA__;
+const MINI = __MINI__;
+const MAP = __MAP__;
+const SOLID = new Set(DATA.solid);
+const STAIRT = new Set(['stairup', 'stairdown', 'ladder', 'laddertop', 'spiral', 'spiraltop', 'lift', 'lifttop', 'clift', 'clifttop', 'extdoor']);
+const DOORT = new Set(['celldoor', 'cabindoor']);   /* portas: abrem, contam como passagem */
+const RUGS = new Set(['rug', 'nrug', 'kilim', 'starrug', 'tatami']);
+const NAMES = __NAMES__;
+const CATS = __CATS__;
+const MATS = { floor: [['', 'Padrão do prédio', null], ['wood', 'Madeira', '#9a7048'], ['dwood', 'Madeira escura', '#5a3a22'], ['plank', 'Tábua velha', '#8a6a44'], ['stone', 'Pedra', '#9a948a'], ['dstone', 'Pedra escura', '#5e584e'], ['marble', 'Mármore', '#e8e2d6'], ['tatami', 'Tatame', '#c8c08a'], ['dirt', 'Terra batida', '#8a7050']],
+  wall: [['', 'Padrão do prédio', null], ['plaster', 'Reboco', '#e2d6bc'], ['brick', 'Tijolo', '#a2563a'], ['dbrick', 'Tijolo escuro', '#6a3a2a'], ['stone', 'Pedra', '#a29c90'], ['wood', 'Madeira', '#6a4a2c'], ['paper', 'Papel de parede', '#c89ac0'], ['marble', 'Mármore', '#ece6da'], ['shoji', 'Papel de arroz', '#f4ecd8']] };
+const $ = id => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d');
+const clone = o => JSON.parse(JSON.stringify(o));
+const nameOf = t => NAMES[t] || t;
+const MATTEX = __MATTEX__, MATIMG = { floor: {}, wall: {} }; for (const k of ["floor", "wall"]) for (const [v, d] of Object.entries(MATTEX[k] || {})) { const im = new Image(); im.src = d; im.onload = () => draw(); MATIMG[k][v] = im; }
+function matPat(k, v, X0, Y0, s) { const im = v && MATIMG[k][v]; if (!im || !im.complete || !im.naturalWidth) return null; const p = ctx.createPattern(im, "repeat"); if (p && p.setTransform) p.setTransform(new DOMMatrix().translate(X0, Y0).scale(s * 2 / im.naturalWidth)); return p; }
+const IMG = {}; for (const [t, m] of Object.entries(MINI)) { const im = new Image(); im.src = m.d; im.onload = () => draw(); IMG[t] = im; }
+/* ---------- modelo: um por prédio, criado na primeira vez que abre ---------- */
+const BY = Object.fromEntries(DATA.b.map(b => [b.bi, b]));
+const MODEL = {}, ORIG = {};
+function stairKey(s) { return s.kind + ':' + s.L + ':' + s.U; }
+function buildModel(B) {
+  const st = {}; for (const [fl, F] of Object.entries(B.fls)) for (const s of F.st) if (s.dir === 'up') st[fl] = { kind: s.kind, L: s.L, U: s.U, entry: s.entry, arrive: s.arrive, one: s.one, ext: s.ext };
+  const fls = {};
+  for (const [fl, F] of Object.entries(B.fls)) { const f = +fl, up = st[f], dn = st[f - 1], skip = new Set();
+    if (up && !up.one) skip.add('blk@' + up.U); if (dn && !dn.one) skip.add('blk@' + dn.L);
+    const items = F.F.filter(q => !STAIRT.has(q.t) && !skip.has(q.t + '@' + q.i + ',' + q.j)).map(q => Object.assign({}, q));
+    fls[fl] = { F: items, npc: F.npc ? { i: F.npc.i, j: F.npc.j } : null, thin: (F.iw || []).map(s => s.slice()), mat: { floor: (F.mat && F.mat.floor) || '', wall: (F.mat && F.mat.wall) || '' }, notes: [], memo: '' }; }
+  return { st, fls };
+}
+function M(bi) { if (!MODEL[bi]) { MODEL[bi] = buildModel(BY[bi]); ORIG[bi] = clone(MODEL[bi]); } return MODEL[bi]; }
+let cur = { bi: DATA.b[0].bi, fl: 0 }, tool = 'sel', placeT = null, sel = null, undo = [], view = { s: 40, x: 20, y: 20 }, drag = null, hoverT = null, catSel = 'all', paintMode = null;
+const B = () => BY[cur.bi], FL = () => M(cur.bi).fls[cur.fl];
+const flLay = F => { if (!F) return F; const { notes, memo, ...r } = F; return r; }, flNote = F => F ? JSON.stringify([F.notes || [], F.memo || '']) : '';
+function notedFloors(bi) { const m = MODEL[bi]; if (!m) return []; return Object.keys(m.fls).filter(fl => ((m.fls[fl].notes || []).length || (m.fls[fl].memo || '').trim()) && flNote(m.fls[fl]) !== flNote(ORIG[bi].fls[fl])).map(Number); }
+function layoutFloors(bi) { const m = MODEL[bi]; if (!m) return []; const o = ORIG[bi], out = []; for (const fl of Object.keys(m.fls)) { if (JSON.stringify(flLay(m.fls[fl])) !== JSON.stringify(flLay(o.fls[fl])) || JSON.stringify(m.st[fl]) !== JSON.stringify(o.st[fl]) || JSON.stringify(m.st[fl - 1]) !== JSON.stringify(o.st[fl - 1])) out.push(+fl); } return out; }
+function changedFloors(bi) { const m = MODEL[bi]; if (!m) return []; const o = ORIG[bi], out = []; for (const fl of Object.keys(m.fls)) { if (JSON.stringify(m.fls[fl]) !== JSON.stringify(o.fls[fl]) || JSON.stringify(m.st[fl]) !== JSON.stringify(o.st[fl]) || JSON.stringify(m.st[fl - 1]) !== JSON.stringify(o.st[fl - 1])) out.push(+fl); } return out; }
+function push() { undo.push({ bi: cur.bi, m: clone(M(cur.bi)) }); if (undo.length > 80) undo.shift(); $('undo').disabled = false; }
+$('undo').onclick = () => { const u = undo.pop(); if (!u) return; MODEL[u.bi] = u.m; if (u.bi !== cur.bi) openB(u.bi); sel = null; $('undo').disabled = !undo.length; refresh(); };
+/* ---------- geometria ---------- */
+const occ = (q, fn) => { for (let a = 0; a < q.w; a++) for (let c = 0; c < q.h; c++) fn(q.i + a, q.j + c); };
+const inCircle = (i, j) => { const b = B(); return !b.round || Math.hypot(i + 0.5 - b.A / 2, j + 0.5 - b.D / 2) <= b.A / 2 - 0.15; };
+function stairTiles(fl) { const m = M(cur.bi), out = []; const up = m.st[fl], dn = m.st[fl - 1];
+  if (up) out.push({ s: up, dir: 'up', f: fl }); if (dn) out.push({ s: dn, dir: 'down', f: fl - 1 }); return out; }
+function stairCells(s) { const c = []; if (s.kind === 'lift' || s.kind === 'clift') { for (let a = 0; a < 2; a++) for (let b2 = 0; b2 < 2; b2++) c.push([s.L[0] + a, s.L[1] + b2]); return c; } c.push(s.L); if (!s.one && (s.U[0] !== s.L[0] || s.U[1] !== s.L[1])) c.push(s.U); return c.filter(p => p[0] >= 0 && p[1] >= 0 && p[0] < B().A && p[1] < B().D); }
+/* ---------- validação ao vivo ---------- */
+let PROB = { list: [], bad: new Set(), badItems: new Set() };
+function validate() {
+  const b = B(), m = M(cur.bi), F = FL(), A = b.A, D = b.D, K = (i, j) => i + ',' + j, solid = new Set(), list = [], badItems = new Set(), cover = {};
+  for (const q of F.F) { const isSolid = q.t === 'iwall' || (q.b && SOLID.has(q.t) && !DOORT.has(q.t)) || q.t === 'blk'; let out = false;
+    occ(q, (i, j) => { if (i < 0 || j < 0 || i >= A || j >= D) out = true; if (isSolid) solid.add(K(i, j)); if (!RUGS.has(q.t) && q.t !== 'blk' && (q.b || q.t === 'iwall')) (cover[K(i, j)] = cover[K(i, j)] || []).push(q); });
+    if (out) { list.push({ m: nameOf(q.t) + ' passa da parede', q }); badItems.add(q); }
+    if (b.round && q.t !== 'blk') { let o2 = false; occ(q, (i, j) => { if (!inCircle(i, j)) o2 = true; }); if (o2) { list.push({ m: nameOf(q.t) + ' fora do círculo da torre', q }); badItems.add(q); } } }
+  for (const [k, arr] of Object.entries(cover)) if (arr.length > 1) { const s2 = arr.filter(q => !badItems.has(q)); if (s2.length > 1) { list.push({ m: s2.map(q => nameOf(q.t)).join(' e ') + ' no mesmo lugar', q: s2[0] }); s2.forEach(q => badItems.add(q)); } }
+  const stc = new Set(), keyT = []; for (const T of stairTiles(cur.fl)) { for (const c of stairCells(T.s)) stc.add(K(c[0], c[1])); const e = T.dir === 'up' ? T.s.entry : T.s.arrive; if (e && e[0] >= 0 && e[0] < A && e[1] >= 0 && e[1] < D) keyT.push([e, T.dir === 'up' ? 'subida da escada' : 'chegada da escada']); }
+  for (const q of F.F) { let hit = false; occ(q, (i, j) => { if (stc.has(K(i, j)) && q.t !== 'blk' && q.t !== 'vlift' && !RUGS.has(q.t)) hit = true; }); if (hit && !badItems.has(q)) { list.push({ m: nameOf(q.t) + ' em cima da escada', q }); badItems.add(q); } }
+  const wallE = new Set(); for (const [u0, v0, u1, v1] of F.thin) { if (Math.abs(u0 - u1) < 0.01) { for (let v = Math.floor(Math.min(v0, v1) + 0.01); v < Math.max(v0, v1) - 0.01; v++) { const c0 = Math.max(v, Math.min(v0, v1)), c1 = Math.min(v + 1, Math.max(v0, v1)); if (c1 - c0 > 0.5) wallE.add('u' + Math.round(u0) + ',' + v); } } else { for (let u = Math.floor(Math.min(u0, u1) + 0.01); u < Math.max(u0, u1) - 0.01; u++) { const c0 = Math.max(u, Math.min(u0, u1)), c1 = Math.min(u + 1, Math.max(u0, u1)); if (c1 - c0 > 0.5) wallE.add('v' + Math.round(v0) + ',' + u); } } }
+  const crossBlocked = (i, j, ni, nj) => ni !== i ? wallE.has('u' + Math.max(i, ni) + ',' + j) : wallE.has('v' + Math.max(j, nj) + ',' + i);
+  const fl0 = b.fl0, start = cur.fl === 0 ? [b.dc, D - 1] : cur.fl > fl0 ? (m.st[cur.fl - 1] || {}).arrive : (m.st[cur.fl] || {}).entry;
+  const blockedT = (i, j) => solid.has(K(i, j)) || !inCircle(i, j) || (F.npc && F.npc.i === i && F.npc.j === j);   /* os degraus contam como passagem (no jogo se anda por cima deles) */
+  const seen = new Set(), starts = [];
+  if (start && !blockedT(start[0], start[1])) starts.push(start);
+  if (cur.fl === 0 && b.door2 && !blockedT(b.door2[0], b.door2[1])) starts.push([b.door2[0], b.door2[1]]);   /* segunda porta para a rua */
+  if (b.deco === 'machiya' && cur.fl > 0) for (let i = 0; i < A; i++) if (!blockedT(i, D - 1) && !crossBlocked(i, D - 1, i, D)) starts.push([i, D - 1]);   /* varanda do Dojô: os apartamentos dão para ela */
+  if (starts.length) { const qq = starts.slice(); for (const p of starts) seen.add(K(p[0], p[1])); while (qq.length) { const [i, j] = qq.shift(); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + c; if (ni < 0 || nj < 0 || ni >= A || nj >= D || seen.has(K(ni, nj)) || blockedT(ni, nj) || crossBlocked(i, j, ni, nj)) continue; seen.add(K(ni, nj)); qq.push([ni, nj]); } } }
+  else if (start) list.push({ m: (cur.fl === 0 ? 'A entrada (porta)' : 'A chegada da escada') + ' está tapada', t: start });
+  const bad = new Set(); let nb = 0; for (let j = 0; j < D; j++) for (let i = 0; i < A; i++) if (!blockedT(i, j) && !stc.has(K(i, j)) && !seen.has(K(i, j))) { bad.add(K(i, j)); nb++; }
+  if (nb) list.push({ m: nb + (nb > 1 ? ' casas ficaram presas' : ' casa ficou presa') + ' (sem caminho da ' + (cur.fl === 0 ? 'porta' : 'escada') + ')', t: [...bad][0].split(',').map(Number) });
+  for (const [e, n] of keyT) if (blockedT(e[0], e[1]) && !stc.has(K(e[0], e[1]))) list.push({ m: 'A ' + n + ' está tapada', t: e });
+  if (F.npc) { const { i, j } = F.npc; let near = false; for (let a = -2; a <= 2; a++) for (let c = -2; c <= 2; c++) if (Math.abs(a) + Math.abs(c) <= 2 && seen.has(K(i + a, j + c))) near = true;   /* fala-se por cima do balcão */ if (solid.has(K(i, j))) list.push({ m: 'O morador está em cima de um móvel sólido', t: [i, j] }); else if (!near) list.push({ m: 'Ninguém consegue chegar até o morador', t: [i, j] }); }
+  PROB = { list, bad, badItems }; showProb();
+}
+function showProb() { const P = $('prob'); if (!PROB.list.length) { P.innerHTML = '<span class="okm">✔ Tudo certo neste andar: todas as casas têm caminho.</span>'; return; }
+  P.innerHTML = '<ul>' + PROB.list.map((p, k) => '<li data-k="' + k + '">' + esc(p.m) + '</li>').join('') + '</ul><span class="hint">Clique num problema para ver onde é. Dá para exportar mesmo assim; eu reviso antes de publicar.</span>';
+  P.querySelectorAll('li').forEach(li => li.onclick = () => { const p = PROB.list[+li.dataset.k]; if (p.q) { sel = { k: 'i', q: p.q }; panel(); } flash = p.q ? [p.q.i, p.q.j, p.q.w, p.q.h] : [p.t[0], p.t[1], 1, 1]; flashT = performance.now(); draw(); }); }
+let flash = null, flashT = 0;
+function esc(t) { return String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+/* ---------- desenho ---------- */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function resize() { const r = $('cv').getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+function fit() { const r = $('cv').getBoundingClientRect(), b = B(); view.s = Math.max(14, Math.min((r.width - 40) / b.A, (r.height - 60) / (b.D + 0.8))); view.x = (r.width - b.A * view.s) / 2; view.y = (r.height - b.D * view.s) / 2 + view.s * 0.3; draw(); }
+const matHex = (k, v) => { const r = MATS[k].find(q => q[0] === v); return r && r[2]; };
+function drawItemImg(q, X, Y, s, alpha) { const im = IMG[q.t], mi = MINI[q.t]; ctx.save(); ctx.globalAlpha = alpha; const v = q.v | 0, odd = v % 2 === 1, fw = odd ? q.h : q.w, fh = odd ? q.w : q.h, cx = X + q.w * s / 2, cy = Y + q.h * s / 2;
+  ctx.translate(cx, cy); ctx.rotate(-v * Math.PI / 2);
+  if (q.t === 'iwall') { ctx.fillStyle = '#5e4a38'; ctx.fillRect(-fw * s / 2, -fh * s / 2, fw * s, fh * s); ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 1; for (let k = 1; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-fw * s / 2, -fh * s / 2 + k * fh * s / 3); ctx.lineTo(fw * s / 2, -fh * s / 2 + k * fh * s / 3); ctx.stroke(); } }
+  else if (im && im.complete && im.naturalWidth > 2 && mi) { const ph = mi.ph / mi.h; const dw = fw * s, dh = fh * s * ph; ctx.drawImage(im, -dw / 2, fh * s / 2 - dh, dw, dh); }
+  else { ctx.fillStyle = 'rgba(150,120,80,.5)'; ctx.fillRect(-fw * s / 2 + 2, -fh * s / 2 + 2, fw * s - 4, fh * s - 4); ctx.rotate(v * Math.PI / 2); ctx.fillStyle = css('--fg'); ctx.font = Math.max(9, s * 0.24) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(nameOf(q.t).slice(0, 10), 0, 0); }
+  ctx.restore(); }
+function draw() {
+  if (!cv.width) return; const W = cv.width / (devicePixelRatio || 1), H = cv.height / (devicePixelRatio || 1), b = B(), F = FL(), s = view.s, X0 = view.x, Y0 = view.y, A = b.A, D = b.D;
+  ctx.clearRect(0, 0, W, H);
+  /* piso */
+  const fc = matHex('floor', F.mat.floor) || (b.round ? '#6a4a30' : b.kind === 'castle' || b.kind === 'bank' || b.kind === 'temple' ? '#b4ae9f' : '#b08a5e');
+  ctx.save(); if (b.round) { ctx.beginPath(); ctx.arc(X0 + A * s / 2, Y0 + D * s / 2, A * s / 2, 0, 7); ctx.clip(); } ctx.fillStyle = matPat('floor', F.mat.floor, X0, Y0, s) || fc; ctx.fillRect(X0, Y0, A * s, D * s); ctx.restore();
+  ctx.strokeStyle = css('--grid'); ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= A; i++) { ctx.moveTo(X0 + i * s, Y0); ctx.lineTo(X0 + i * s, Y0 + D * s); } for (let j = 0; j <= D; j++) { ctx.moveTo(X0, Y0 + j * s); ctx.lineTo(X0 + A * s, Y0 + j * s); } ctx.stroke();
+  /* paredes externas (cor do material) */
+  const wc = matHex('wall', F.mat.wall) || '#5a4630'; ctx.strokeStyle = matPat('wall', F.mat.wall, X0, Y0, s * 0.35) || wc; ctx.lineWidth = Math.max(4, s * 0.16);
+  if (b.round) { ctx.beginPath(); ctx.arc(X0 + A * s / 2, Y0 + D * s / 2, A * s / 2, 0, 7); ctx.stroke(); } else ctx.strokeRect(X0, Y0, A * s, D * s);
+  if (cur.fl === 0) { ctx.fillStyle = fc; ctx.fillRect(X0 + (b.dc + 0.15) * s, Y0 + D * s - s * 0.12, s * 0.7, s * 0.24); ctx.fillStyle = css('--acc'); ctx.font = '600 ' + Math.max(11, s * 0.32) + 'px "EB Garamond",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('porta ▲', X0 + (b.dc + 0.5) * s, Y0 + D * s + 4); }
+  /* piscinas das Termas (desenhadas pelo jogo, travadas) */
+  if (b.pools && cur.fl === 0) for (const p of b.pools) { ctx.fillStyle = p.k === 'casc' ? 'rgba(150,170,180,.7)' : p.k === 'hot' ? 'rgba(90,170,200,.75)' : p.k === 'cold' ? 'rgba(70,130,200,.75)' : 'rgba(110,180,210,.7)'; ctx.fillRect(X0 + p.u0 * s, Y0 + p.v0 * s, (p.u1 - p.u0) * s, (p.v1 - p.v0) * s); ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.max(10, s * 0.3) + 'px "EB Garamond",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔒 ' + ({ hot: 'piscina quente', sky: 'piscina do pátio', cold: 'piscina fria', casc: 'cascata' }[p.k] || p.k), X0 + (p.u0 + p.u1) / 2 * s, Y0 + (p.v0 + p.v1) / 2 * s); }
+  /* casas presas */
+  for (const k of PROB.bad) { const [i, j] = k.split(',').map(Number); ctx.fillStyle = 'rgba(220,40,20,.28)'; ctx.fillRect(X0 + i * s, Y0 + j * s, s, s); }
+  /* escadas */
+  for (const T of stairTiles(cur.fl)) { const sS = T.s, cells = stairCells(sS), isSel = sel && sel.k === 's' && sel.f === T.f;
+    for (const [i, j] of cells) { ctx.fillStyle = T.dir === 'up' ? 'rgba(120,80,170,.35)' : 'rgba(60,60,60,.35)'; ctx.fillRect(X0 + i * s, Y0 + j * s, s, s); ctx.strokeStyle = 'rgba(70,40,110,.6)'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(X0 + i * s + 3, Y0 + j * s + k * s / 4); ctx.lineTo(X0 + (i + 1) * s - 3, Y0 + j * s + k * s / 4); ctx.stroke(); } }
+    const t2 = { ladder: 'ladder', spiral: 'spiral', lift: 'lift', clift: 'clift' }[sS.kind]; if (t2) { const q = { t: T.dir === 'up' ? t2 : t2 + 'top', i: sS.L[0], j: sS.L[1], w: sS.kind.includes('lift') ? 2 : 1, h: sS.kind.includes('lift') ? 2 : 1 }; drawItemImg(q, X0 + q.i * s, Y0 + q.j * s, s, 0.95); }
+    const c0 = cells[0] || sS.L; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3a1c5a'; ctx.lineWidth = 3; ctx.font = '700 ' + Math.max(11, s * 0.36) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tx = X0 + (c0[0] + 0.5) * s, ty = Y0 + (c0[1] + 0.5) * s, lab = T.dir === 'up' ? '↑' : '↓'; ctx.strokeText(lab, tx, ty); ctx.fillText(lab, tx, ty);
+    const e = T.dir === 'up' ? sS.entry : sS.arrive; if (e) { ctx.strokeStyle = 'rgba(70,40,110,.8)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(X0 + e[0] * s + 3, Y0 + e[1] * s + 3, s - 6, s - 6); ctx.setLineDash([]); }
+    if (isSel) { ctx.strokeStyle = css('--sel'); ctx.lineWidth = 3; for (const [i, j] of cells) ctx.strokeRect(X0 + i * s, Y0 + j * s, s, s); } }
+  /* móveis: tapetes primeiro, depois de trás para a frente */
+  const order = F.F.slice().sort((a, c) => (RUGS.has(c.t) - RUGS.has(a.t)) || ((a.j + a.h) - (c.j + c.h)));
+  for (const q of order) { if (q.t === 'blk') { if (!b.round) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(X0 + q.i * s, Y0 + q.j * s, s, s); } continue; }
+    const X = X0 + q.i * s, Y = Y0 + q.j * s, isSel = sel && sel.k === 'i' && sel.q === q, bad = PROB.badItems.has(q);
+    drawItemImg(q, X, Y, s, drag && drag.q === q ? 0.6 : 1);
+    if (isSel || bad || (q.b && SOLID.has(q.t))) { ctx.strokeStyle = isSel ? css('--sel') : bad ? css('--bad') : 'rgba(40,25,10,.35)'; ctx.lineWidth = isSel || bad ? 2.5 : 1; ctx.setLineDash(isSel || bad ? [] : [2, 3]); ctx.strokeRect(X + 1, Y + 1, q.w * s - 2, q.h * s - 2); ctx.setLineDash([]); }
+    if (q.lock) { ctx.font = Math.max(10, s * 0.3) + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('🔒', X + 2, Y + 2); }
+    if (q.dorm) { ctx.font = Math.max(10, s * 0.3) + 'px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('💤', X + q.w * s - 2, Y + 2); }
+    if (q.seat != null && !RUGS.has(q.t)) { ctx.font = Math.max(10, s * 0.28) + 'px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('🪑', X + q.w * s - 2, Y + q.h * s - 2); } }
+  /* paredes finas */
+  ctx.lineCap = 'round'; for (const sg of F.thin) { const isSel = false; ctx.strokeStyle = isSel ? css('--sel') : '#3e2c1c'; ctx.lineWidth = Math.max(3, s * 0.12); ctx.beginPath(); ctx.moveTo(X0 + sg[0] * s, Y0 + sg[1] * s); ctx.lineTo(X0 + sg[2] * s, Y0 + sg[3] * s); ctx.stroke(); } ctx.lineCap = 'butt';
+  /* morador */
+  if (F.npc) { const x = X0 + (F.npc.i + 0.5) * s, y = Y0 + (F.npc.j + 0.5) * s, r = s * 0.3, isSel = sel && sel.k === 'n'; ctx.fillStyle = '#e84a8a'; ctx.beginPath(); ctx.arc(x, y - r * 0.55, r * 0.45, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y + r * 0.45, r * 0.6, r * 0.6, 0, Math.PI, 0); ctx.fill(); if (isSel) { ctx.strokeStyle = css('--sel'); ctx.lineWidth = 3; ctx.strokeRect(X0 + F.npc.i * s, Y0 + F.npc.j * s, s, s); } }
+  /* notas: alfinetes numerados */
+  (F.notes || []).forEach((n, k) => { const x = X0 + (n.i + 0.5) * s, y = Y0 + (n.j + 0.5) * s, r = Math.max(9, s * 0.26), on = sel && sel.k === 'note' && sel.n === n; ctx.fillStyle = on ? '#ffd23a' : '#f2c230'; ctx.strokeStyle = on ? css('--sel') : '#5a3a10'; ctx.lineWidth = on ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(x, y + r * 1.25); ctx.arc(x, y - r * 0.15, r, Math.PI * 0.75, Math.PI * 0.25); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3a2408'; ctx.font = '700 ' + Math.round(r * 1.05) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(k + 1), x, y - r * 0.12); });
+  /* prévia da ferramenta */
+  if (hoverT && tool === 'place' && placeT) { const ty = DATA.types[placeT] || { w: 1, h: 1 }, q = { t: placeT, i: hoverT[0], j: hoverT[1], w: ty.w || 1, h: ty.h || 1 }; drawItemImg(q, X0 + q.i * s, Y0 + q.j * s, s, 0.55); ctx.strokeStyle = css('--acc2'); ctx.lineWidth = 2; ctx.strokeRect(X0 + q.i * s, Y0 + q.j * s, q.w * s, q.h * s); }
+  if (hoverT && tool === 'wallT') { ctx.strokeStyle = css('--acc2'); ctx.lineWidth = 2; ctx.strokeRect(X0 + hoverT[0] * s, Y0 + hoverT[1] * s, s, s); }
+  if (tool === 'wallF' && hoverE) { ctx.strokeStyle = css('--acc2'); ctx.lineWidth = Math.max(3, s * 0.12); ctx.beginPath(); if (hoverE.ax === 'u') { ctx.moveTo(X0 + hoverE.a * s, Y0 + hoverE.p * s); ctx.lineTo(X0 + hoverE.a * s, Y0 + (hoverE.p + 1) * s); } else { ctx.moveTo(X0 + hoverE.p * s, Y0 + hoverE.a * s); ctx.lineTo(X0 + (hoverE.p + 1) * s, Y0 + hoverE.a * s); } ctx.stroke(); }
+  if (hoverT && tool === 'npc') { ctx.strokeStyle = '#e84a8a'; ctx.lineWidth = 2; ctx.strokeRect(X0 + hoverT[0] * s, Y0 + hoverT[1] * s, s, s); }
+  if (flash && performance.now() - flashT < 1800) { ctx.strokeStyle = css('--bad'); ctx.lineWidth = 4; const k = (performance.now() - flashT) / 300; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(k * 3); ctx.strokeRect(X0 + flash[0] * s - 3, Y0 + flash[1] * s - 3, flash[2] * s + 6, flash[3] * s + 6); ctx.globalAlpha = 1; requestAnimationFrame(draw); }
+}
+/* ---------- entrada ---------- */
+let hoverE = null;
+const tileAt = (px, py) => [Math.floor((px - view.x) / view.s), Math.floor((py - view.y) / view.s)];
+const inB = (i, j) => i >= 0 && j >= 0 && i < B().A && j < B().D;
+function edgeAt(px, py) { const u = (px - view.x) / view.s, v = (py - view.y) / view.s, b = B(); const du = Math.abs(u - Math.round(u)), dv = Math.abs(v - Math.round(v)); if (Math.min(du, dv) > 0.22) return null;
+  if (du < dv) { const a = Math.round(u), p = Math.floor(v); if (a <= 0 || a >= b.A || p < 0 || p >= b.D) return null; return { ax: 'u', a, p }; } const a = Math.round(v), p = Math.floor(u); if (a <= 0 || a >= b.D || p < 0 || p >= b.A) return null; return { ax: 'v', a, p }; }
+function itemAt(i, j) { const F = FL(); for (let k = F.F.length - 1; k >= 0; k--) { const q = F.F[k]; if (q.t === 'blk' || RUGS.has(q.t)) continue; if (i >= q.i && i < q.i + q.w && j >= q.j && j < q.j + q.h) return q; } for (let k = F.F.length - 1; k >= 0; k--) { const q = F.F[k]; if (!RUGS.has(q.t)) continue; if (i >= q.i && i < q.i + q.w && j >= q.j && j < q.j + q.h) return q; } return null; }
+function stairAt(i, j) { for (const T of stairTiles(cur.fl)) if (stairCells(T.s).some(c => c[0] === i && c[1] === j)) return T; return null; }
+function toggleThin(e) { const F = FL(); push(); const isU = e.ax === 'u', a = e.a, p0 = e.p, p1 = e.p + 1; let found = false; const out = [];
+  for (const sg of F.thin) { const vert = Math.abs(sg[0] - sg[2]) < 0.01; if (vert === isU && Math.abs((isU ? sg[0] : sg[1]) - a) < 0.01) { const s0 = isU ? Math.min(sg[1], sg[3]) : Math.min(sg[0], sg[2]), s1 = isU ? Math.max(sg[1], sg[3]) : Math.max(sg[0], sg[2]); if (s1 > p0 + 0.05 && s0 < p1 - 0.05) { found = true; if (s0 < p0 - 0.01) out.push(isU ? [a, s0, a, p0] : [s0, a, p0, a]); if (s1 > p1 + 0.01) out.push(isU ? [a, p1, a, s1] : [p1, a, s1, a]); continue; } } out.push(sg); }
+  if (!found) { out.push(isU ? [a, p0, a, p1] : [p0, a, p1, a]); }
+  F.thin = mergeThin(out); refresh(); }
+function mergeThin(L) { const key = sg => (Math.abs(sg[0] - sg[2]) < 0.01 ? 'u' + sg[0] : 'v' + sg[1]); const groups = {}; for (const sg of L) (groups[key(sg)] = groups[key(sg)] || []).push(sg); const out = [];
+  for (const [k, arr] of Object.entries(groups)) { const isU = k[0] === 'u', a = +k.slice(1), iv = arr.map(sg => isU ? [Math.min(sg[1], sg[3]), Math.max(sg[1], sg[3])] : [Math.min(sg[0], sg[2]), Math.max(sg[0], sg[2])]).sort((x, y) => x[0] - y[0]); let c = iv[0].slice(); for (let k2 = 1; k2 <= iv.length; k2++) { const n = iv[k2]; if (n && n[0] <= c[1] + 0.001) c[1] = Math.max(c[1], n[1]); else { out.push(isU ? [a, c[0], a, c[1]] : [c[0], a, c[1], a]); if (n) c = n.slice(); } } } return out; }
+function paintWall(i, j, mode) { const F = FL(); if (!inB(i, j) || !inCircle(i, j)) return; const k = F.F.findIndex(q => q.t === 'iwall' && q.i === i && q.j === j); if (mode === 'add' && k < 0) F.F.push({ t: 'iwall', i, j, w: 1, h: 1, b: 1 }); if (mode === 'del' && k >= 0) F.F.splice(k, 1); }
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, [i, j] = tileAt(px, py);
+  if (e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey)) { drag = { mode: 'pan', px, py, vx: view.x, vy: view.y }; return; }
+  if (tool === 'wallF') { const ed = edgeAt(px, py); if (ed) toggleThin(ed); return; }
+  if (tool === 'wallT') { if (!inB(i, j)) return; push(); const F = FL(); paintMode = F.F.some(q => q.t === 'iwall' && q.i === i && q.j === j) ? 'del' : 'add'; paintWall(i, j, paintMode); drag = { mode: 'paint' }; refresh(); return; }
+  if (tool === 'note') { if (!inB(i, j)) return; const F0 = FL(); F0.notes = F0.notes || []; let n = F0.notes.find(q => q.i === i && q.j === j); if (!n) { push(); n = { i, j, t: '' }; F0.notes.push(n); } sel = { k: 'note', n }; setTool('sel'); refresh(); setTimeout(() => { const t = $('noteT'); if (t) t.focus(); }, 30); return; }
+  if (tool === 'npc') { if (!inB(i, j)) return; push(); FL().npc = { i, j }; sel = { k: 'n' }; refresh(); return; }
+  if (tool === 'place') { if (!inB(i, j) || !placeT) return; push(); const ty = DATA.types[placeT] || { w: 1, h: 1, block: 0 }, q = { t: placeT, i, j, w: ty.w || 1, h: ty.h || 1 }; if (ty.block || SOLID.has(placeT)) q.b = 1; FL().F.push(q); sel = { k: 'i', q }; if (!e.shiftKey) setTool('sel'); refresh(); return; }
+  if (tool === 'del') { const q = itemAt(i, j); if (q && !q.lock) { push(); FL().F.splice(FL().F.indexOf(q), 1); sel = null; refresh(); } else if (q && q.lock) msg('Esta peça está travada: ela tem mecânica no jogo.'); return; }
+  /* selecionar / arrastar */
+  const F = FL(); { const n = (F.notes || []).find(q => q.i === i && q.j === j); if (n) { sel = { k: 'note', n }; drag = { mode: 'note', n, snap: clone(M(cur.bi)) }; panel(); draw(); return; } } if (F.npc && F.npc.i === i && F.npc.j === j) { sel = { k: 'n' }; drag = { mode: 'npc', snap: clone(M(cur.bi)) }; panel(); draw(); return; }
+  const q = itemAt(i, j); if (q) { sel = { k: 'i', q }; panel(); if (!q.lock) drag = { mode: 'item', q, oi: i - q.i, oj: j - q.j, snap: clone(M(cur.bi)) }; draw(); return; }
+  const T = stairAt(i, j); if (T) { sel = { k: 's', f: T.f }; panel(); drag = { mode: 'stair', T, oi: i, oj: j, base: clone(T.s), snap: clone(M(cur.bi)) }; draw(); return; }
+  sel = null; panel(); drag = { mode: 'pan', px, py, vx: view.x, vy: view.y }; draw(); });
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, [i, j] = tileAt(px, py); if (drag && drag.mode === 'note') { if (inB(i, j) && (drag.n.i !== i || drag.n.j !== j)) { if (!drag.moved) { undo.push({ bi: cur.bi, m: drag.snap }); drag.moved = 1; } drag.n.i = i; drag.n.j = j; draw(); } return; } hoverT = inB(i, j) ? [i, j] : null; hoverE = tool === 'wallF' ? edgeAt(px, py) : null;
+  if (!drag) { if (tool !== 'sel') draw(); return; }
+  if (drag.mode === 'pan') { view.x = drag.vx + px - drag.px; view.y = drag.vy + py - drag.py; draw(); return; }
+  if (drag.mode === 'paint') { paintWall(i, j, paintMode); refresh(); return; }
+  if (drag.mode === 'npc') { if (!inB(i, j)) return; const F = FL(); if (F.npc.i !== i || F.npc.j !== j) { if (!drag.pushed) { undo.push({ bi: cur.bi, m: drag.snap }); drag.pushed = 1; $('undo').disabled = false; } F.npc = { i, j }; refresh(); } return; }
+  if (drag.mode === 'item') { const q = drag.q, b = B(), ni = Math.max(-q.w + 1, Math.min(b.A - 1, i - drag.oi)), nj = Math.max(-q.h + 1, Math.min(b.D - 1, j - drag.oj)); if (ni !== q.i || nj !== q.j) { if (!drag.pushed) { undo.push({ bi: cur.bi, m: drag.snap }); drag.pushed = 1; $('undo').disabled = false; } q.i = ni; q.j = nj; refresh(); } return; }
+  if (drag.mode === 'stair') { const di = i - drag.oi, dj = j - drag.oj, s0 = drag.base, m = M(cur.bi), b = B(); const mv = p => p && [p[0] + di, p[1] + dj]; const ns = Object.assign({}, s0, { L: mv(s0.L), U: mv(s0.U), entry: mv(s0.entry), arrive: mv(s0.arrive) });
+    const okP = p => !p || (p[0] >= (s0.kind === 'ext' ? -1 : 0) && p[1] >= 0 && p[0] <= (s0.kind === 'ext' ? b.A : b.A - 1) && p[1] < b.D); const big = s0.kind === 'lift' || s0.kind === 'clift'; const ok = [ns.L, ns.U, ns.entry, ns.arrive].every(okP) && (!big || (ns.L[0] + 1 < b.A && ns.L[1] + 1 < b.D));
+    if (ok && JSON.stringify(ns) !== JSON.stringify(m.st[drag.T.f])) { if (!drag.pushed) { undo.push({ bi: cur.bi, m: drag.snap }); drag.pushed = 1; $('undo').disabled = false; } m.st[drag.T.f] = ns; refresh(); } return; } });
+cv.addEventListener('pointerup', () => { const d0 = drag; drag = null; if (d0 && d0.mode === 'note' && d0.moved) refresh(); else draw(); });
+cv.addEventListener('pointerleave', () => { hoverT = null; hoverE = null; draw(); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
+function zoomAt(px, py, k) { const ns = Math.max(10, Math.min(120, view.s * k)); view.x = px - (px - view.x) * ns / view.s; view.y = py - (py - view.y) * ns / view.s; view.s = ns; draw(); }
+$('zin').onclick = () => { const r = cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25); }; $('zout').onclick = () => { const r = cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 0.8); };
+function rotateSel() { if (!sel || sel.k !== 'i' || sel.q.lock) return; push(); const q = sel.q; q.v = ((q.v | 0) + 1) % 4; const w = q.w; q.w = q.h; q.h = w; if (!q.v) delete q.v; refresh(); }
+$('rot').onclick = rotateSel;
+window.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); $('undo').click(); return; }
+  if (k === 'r') rotateSel(); else if (k === 'v' || k === 'escape') setTool('sel'); else if (k === 'g') setTool('wallT'); else if (k === 'f') setTool('wallF'); else if (k === 'm') setTool('npc'); else if (k === 'n') setTool('note');
+  else if ((k === 'delete' || k === 'backspace') && sel && sel.k === 'note') { push(); const F0 = FL(); F0.notes.splice(F0.notes.indexOf(sel.n), 1); sel = null; refresh(); }
+  else if ((k === 'delete' || k === 'backspace') && sel && sel.k === 'i' && !sel.q.lock) { push(); FL().F.splice(FL().F.indexOf(sel.q), 1); sel = null; refresh(); }
+  else if (sel && sel.k === 'i' && !sel.q.lock && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) { e.preventDefault(); push(); const q = sel.q; if (k === 'arrowleft') q.i--; if (k === 'arrowright') q.i++; if (k === 'arrowup') q.j--; if (k === 'arrowdown') q.j++; refresh(); } });
+/* ---------- ferramentas ---------- */
+const HINT = { note: 'Clique numa casa para prender uma nota (um alfinete numerado). Clique no alfinete para ler ou mudar o texto; arraste para mudar de lugar; Del apaga.', sel: 'Clique num móvel para ver e mudar; arraste para mover (setas do teclado também). Arraste a escada para mudar o lugar dela nos dois andares. Arraste o fundo para andar; roda do mouse aproxima. R gira, Del apaga.', place: 'Clique na planta para pôr o móvel escolhido (segure Shift para pôr vários). Esc volta a mover.', wallT: 'Clique ou arraste sobre as casas: põe parede grossa onde não tem e tira onde tem.', wallF: 'Passe o mouse perto da linha entre duas casas e clique: põe parede fina ou abre um vão (porta) numa parede fina que já existe.', npc: 'Clique na casa onde o morador deste prédio fica parado (atrás do balcão, na mesa…).', del: 'Clique num móvel para apagar. Peças com 🔒 têm mecânica no jogo e não saem.' };
+function setTool(t, pt) { tool = t; if (t !== 'place') placeT = null; else placeT = pt; document.querySelectorAll('#tools button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('#pal button').forEach(b => b.classList.toggle('on', t === 'place' && b.dataset.t === placeT)); $('hint').textContent = HINT[t]; draw(); }
+document.querySelectorAll('#tools button[data-t]').forEach(b => b.onclick = () => setTool(b.dataset.t));
+/* ---------- painel do selecionado ---------- */
+function panel() { const P = $('prop'); if (!sel) { const b = B(); P.innerHTML = '<h2>' + esc(b.name) + '</h2><div class="hint">' + b.A + ' × ' + b.D + ' casas · ' + flName(cur.fl) + '. A porta da rua fica embaixo. Escolha um móvel na paleta para pôr, ou clique num que já está na planta.</div>'; return; }
+  if (sel.k === 'note') { const F0 = FL(), k = F0.notes.indexOf(sel.n) + 1; P.innerHTML = '<h2>Nota ' + k + '</h2><div class="hint">Presa na casa ' + (sel.n.i + 1) + ', ' + (sel.n.j + 1) + ' do ' + flName(cur.fl) + '. Arraste o alfinete para mudar de lugar.</div><textarea id="noteT" class="notet" placeholder="Escreva a nota…"></textarea><div class="row"><button id="noteDel">Apagar a nota</button></div>';
+    const t = $('noteT'); t.value = sel.n.t || ''; let pushed = false; t.oninput = () => { if (!pushed) { undo.push({ bi: cur.bi, m: clone(M(cur.bi)) }); pushed = true; $('undo').disabled = false; } sel.n.t = t.value; stLine(); }; $('noteDel').onclick = () => { push(); F0.notes.splice(F0.notes.indexOf(sel.n), 1); sel = null; refresh(); }; return; }
+  if (sel.k === 'n') { P.innerHTML = '<h2>Posto do morador</h2><div class="hint">Onde o morador deste prédio fica (o atendente, o dono). Arraste para mudar, ou use a ferramenta 🧍.</div><div class="row"><button id="pNoN">Tirar o posto</button></div>'; $('pNoN').onclick = () => { push(); FL().npc = null; sel = null; refresh(); }; return; }
+  if (sel.k === 's') { const s = M(cur.bi).st[sel.f], up = sel.f === cur.fl; P.innerHTML = '<h2>Escada (' + ({ wall: 'de parede', ladder: 'de mão', spiral: 'caracol', lift: 'elevador', clift: 'elevador redondo', ext: 'externa' }[s.kind] || s.kind) + ')</h2><div class="hint">Liga o ' + flName(sel.f) + ' ao ' + flName(sel.f + 1) + '. Arraste para mudar de lugar: muda nos dois andares. O quadrado tracejado é onde a pessoa ' + (up ? 'começa a subir' : 'chega') + ' e precisa ficar livre.</div>'; return; }
+  const q = sel.q, solid = q.t === 'iwall' || (q.b && SOLID.has(q.t));
+  let h = '<h2>' + esc(q.t === 'iwall' ? 'Parede grossa' : nameOf(q.t)) + '</h2>';
+  if (q.lock) h += '<div class="lock">🔒 Peça travada: tem mecânica no jogo presa a este lugar. Por enquanto não se move.</div>';
+  else { h += '<label>Largura <input type="number" id="pW" min="1" max="20" value="' + q.w + '"> Profundidade <input type="number" id="pH" min="1" max="20" value="' + q.h + '"></label>';
+    h += '<div class="row"><button id="pRot">⟳ Girar (R)</button><button id="pDel">✖ Apagar</button></div>';
+    h += '<label><input type="checkbox" id="pDorm"' + (q.dorm ? ' checked' : '') + '> 💤 Cama de morador (alguém da cidade dorme aqui)</label>';
+    h += '<label><input type="checkbox" id="pSeat"' + (q.seat != null ? ' checked' : '') + '> 🪑 Assento (moradores e visitantes se sentam)</label>'; }
+  h += '<div class="hint" style="margin-top:6px">' + (solid ? 'Bloqueia a passagem no jogo.' : 'Não bloqueia a passagem (dá para atravessar).') + ' Posição ' + q.i + ', ' + q.j + (q.v ? ' · girado ' + q.v * 90 + '°' : '') + '.</div>';
+  P.innerHTML = h; if (q.lock) return;
+  $('pW').onchange = () => { push(); q.w = Math.max(1, Math.min(20, +$('pW').value | 0)); refresh(); }; $('pH').onchange = () => { push(); q.h = Math.max(1, Math.min(20, +$('pH').value | 0)); refresh(); };
+  $('pRot').onclick = rotateSel; $('pDel').onclick = () => { push(); FL().F.splice(FL().F.indexOf(q), 1); sel = null; refresh(); };
+  $('pDorm').onchange = () => { push(); if ($('pDorm').checked) q.dorm = 1; else delete q.dorm; refresh(); };
+  $('pSeat').onchange = () => { push(); if ($('pSeat').checked) q.seat = q.v | 0; else delete q.seat; refresh(); }; }
+/* ---------- materiais ---------- */
+function mats() { const F = FL(), E = $('mats'), mm = $('memo'); if (mm && document.activeElement !== mm) mm.value = F.memo || ''; if (mm) mm.oninput = () => { const F1 = FL(); if (!mm._p || mm._p !== cur.bi + ':' + cur.fl) { undo.push({ bi: cur.bi, m: clone(M(cur.bi)) }); mm._p = cur.bi + ':' + cur.fl; $('undo').disabled = false; } F1.memo = mm.value; stLine(); };
+  E.innerHTML = ['floor', 'wall'].map(k => '<div class="mk">' + (k === 'floor' ? 'Piso' : 'Paredes') + '</div><div class="sws">' + MATS[k].map(([v, n, hx]) => '<button class="sw' + ((F.mat[k] || '') === v ? ' on' : '') + '" data-k="' + k + '" data-v="' + v + '" title="' + esc(n) + '"><i' + (v && MATTEX[k] && MATTEX[k][v] ? ' style="background-image:url(' + MATTEX[k][v] + ')"' : v ? ' style="background:' + hx + '"' : ' class="def"') + '></i>' + esc(n) + '</button>').join('') + '</div>').join('');
+  E.querySelectorAll('.sw').forEach(b => b.onclick = () => { push(); FL().mat[b.dataset.k] = b.dataset.v; refresh(); }); return;
+  E.innerHTML = ''; E.innerHTML = ['floor', 'wall'].map(k => '<span>' + (k === 'floor' ? 'Piso' : 'Paredes') + '</span><select data-k="' + k + '">' + MATS[k].map(([v, n]) => '<option value="' + v + '"' + (F.mat[k] === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>').join('');
+  E.querySelectorAll('select').forEach(s => s.onchange = () => { push(); FL().mat[s.dataset.k] = s.value; refresh(); }); }
+/* ---------- paleta ---------- */
+function palette() { const q = $('pq').value.trim().toLowerCase(); const cats = [['all', 'Todos']].concat(CATS.map(c => [c[0], c[1]]));
+  $('cats').innerHTML = cats.map(([k, n]) => '<button data-c="' + k + '" class="' + (catSel === k ? 'on' : '') + '">' + n + '</button>').join('');
+  $('cats').querySelectorAll('button').forEach(b => b.onclick = () => { catSel = b.dataset.c; palette(); });
+  const inCat = t => catSel === 'all' || (CATS.find(c => c[0] === catSel) || [0, 0, []])[2].includes(t);
+  const types = ['iwall'].concat(Object.keys(DATA.types).filter(t => !DATA.types[t].lock && !STAIRT.has(t)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'pt'))).filter(t => (t === 'iwall' ? catSel === 'all' || catSel === 'estr' : inCat(t)) && (!q || nameOf(t).toLowerCase().includes(q) || t.includes(q)));
+  $('pal').innerHTML = types.map(t => '<button data-t="' + t + '" title="' + esc(nameOf(t)) + '">' + (t === 'iwall' ? '<span style="width:40px;height:34px;background:#5e4a38;display:block;border-radius:3px;margin:3px"></span>' : '<img alt="" src="' + (MINI[t] ? MINI[t].d : '') + '">') + '<span>' + esc(t === 'iwall' ? 'Parede grossa' : nameOf(t)) + '</span></button>').join('');
+  $('pal').querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.t === 'iwall' ? setTool('wallT') : setTool('place', b.dataset.t)); }
+$('pq').oninput = palette;
+/* ---------- prédios, andares, mapa ---------- */
+function flName(f) { const b = B(); if (b.kind === 'tower') return ['Térreo (loja)', '1º (oficina)', '2º (laboratório)', '3º (casa do Sxan)', '4º (apartamento)', 'Telhado (observatório)'][f] || f + 'º'; return f === 0 ? 'Térreo' : f < 0 ? (f === -1 ? 'Porão' : 'Porão ' + (-f)) : f + 'º andar'; }
+function tabs() { const b = B(), T = $('tabs'), ch = new Set(changedFloors(cur.bi)); let h = '<span class="ttl">' + esc(b.name) + '</span>'; for (let f = b.fl0; f < b.nF; f++) h += '<button data-f="' + f + '" class="' + (f === cur.fl ? 'on' : '') + '">' + flName(f) + (ch.has(f) ? ' ✎' : '') + '</button>'; T.innerHTML = h; T.querySelectorAll('button').forEach(x => x.onclick = () => { cur.fl = +x.dataset.f; sel = null; refresh(); }); }
+const KIND_N = { temple: 'templo', shop: 'loja', smith: 'forja', tavern: 'taverna', barracks: 'quartel', stable: 'estábulo', castle: 'castelo', bank: 'banco', jail: 'cadeia', boutique: 'ateliê', fruithouse: 'quitanda', manor: 'casarão', house: 'casa', workshop: 'oficina', hotel: 'pousada', dojo: 'dojô', tower: 'torre', kstable: 'estábulo', kguard: 'guarda', club: 'clube', baths: 'termas', velvet: 'casa de veludo' };
+function blist() { const q = $('q').value.trim().toLowerCase(); $('blist').innerHTML = DATA.b.filter(b => !q || (b.name + ' ' + (KIND_N[b.kind] || '')).toLowerCase().includes(q)).map(b => '<div class="bi' + (b.bi === cur.bi ? ' sel' : '') + (changedFloors(b.bi).length ? ' ed' : '') + '" data-b="' + b.bi + '"><span class="nm">' + esc(b.name) + '</span><span class="tg">' + (KIND_N[b.kind] || b.kind) + ' · ' + (b.nF - b.fl0) + ' and.</span></div>').join('');
+  $('blist').querySelectorAll('.bi').forEach(x => x.onclick = () => openB(+x.dataset.b)); }
+$('q').oninput = blist;
+function openB(bi) { cur.bi = bi; const b = B(); cur.fl = Math.max(b.fl0, Math.min(0, b.nF - 1)); sel = null; refresh(); fit(); }
+const mc = $('mapc'), mctx = mc.getContext('2d'); let mview = null;
+function drawMap() { const r = mc.getBoundingClientRect(), d = devicePixelRatio || 1; mc.width = r.width * d; mc.height = r.height * d; mctx.setTransform(d, 0, 0, d, 0, 0); const x0 = 8, y0 = 6, x1 = 126, y1 = 96, s = Math.min(r.width / (x1 - x0), r.height / (y1 - y0)), ox = (r.width - (x1 - x0) * s) / 2 - x0 * s, oy = (r.height - (y1 - y0) * s) / 2 - y0 * s; mview = { s, ox, oy };
+  const COL = { g: '#8fa66a', t: '#5c7d45', c: '#b8ab92', r: '#a39477', q: '#cfc4ad', d: '#b39a6e', w: '#6f9cb8', b: '#9c7a52', '#': '#5e574c', p: '#8a6a3a', k: '#7a7266', s: '#6f7e5a' };
+  for (let y = y0; y < y1; y++) { const row = MAP.rows[y]; if (!row) continue; for (let x = x0; x < x1; x++) { mctx.fillStyle = COL[row[x]] || '#8fa66a'; mctx.fillRect(ox + x * s, oy + y * s, s + 0.5, s + 0.5); } }
+  for (const b of MAP.b) { if (!BY[b.i]) continue; const on = b.i === cur.bi, ed = changedFloors(b.i).length; mctx.fillStyle = on ? '#e0a020' : ed ? '#e8866e' : '#dcc9a2'; mctx.strokeStyle = '#3a2a1a'; mctx.lineWidth = on ? 2 : 0.8; if (b.k === 'tower') { mctx.beginPath(); mctx.arc(ox + (b.x + b.w / 2) * s, oy + (b.y + b.h / 2) * s, b.w * s / 2, 0, 7); mctx.fill(); mctx.stroke(); } else { mctx.fillRect(ox + b.x * s, oy + b.y * s, b.w * s, b.h * s); mctx.strokeRect(ox + b.x * s, oy + b.y * s, b.w * s, b.h * s); } } }
+mc.onclick = e => { if (!mview) return; const r = mc.getBoundingClientRect(), x = (e.clientX - r.left - mview.ox) / mview.s, y = (e.clientY - r.top - mview.oy) / mview.s; const b = MAP.b.find(q => BY[q.i] && x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (b) openB(b.i); };
+mc.onmousemove = e => { if (!mview) return; const r = mc.getBoundingClientRect(), x = (e.clientX - r.left - mview.ox) / mview.s, y = (e.clientY - r.top - mview.oy) / mview.s; const b = MAP.b.find(q => BY[q.i] && x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); mc.title = b ? BY[b.i].name : ''; };
+$('resetfl').onclick = () => { push(); const m = M(cur.bi), o = ORIG[cur.bi]; m.fls[cur.fl] = clone(o.fls[cur.fl]); for (const f of [cur.fl, cur.fl - 1]) if (o.st[f]) m.st[f] = clone(o.st[f]); sel = null; refresh(); msg(flName(cur.fl) + ' de volta ao que está no jogo.'); };
+function stLine() { const n = DATA.b.reduce((t, b) => t + changedFloors(b.bi).length, 0); $('st').textContent = n ? n + (n > 1 ? ' andares mudados' : ' andar mudado') + ' (não exportado)' : 'nenhuma mudança'; $('st').className = 'st'; draw(); }
+function refresh() { validate(); tabs(); panel(); mats(); blist(); drawMap(); draw(); const n = DATA.b.reduce((s, b) => s + changedFloors(b.bi).length, 0); $('st').textContent = n ? n + (n > 1 ? ' andares mudados' : ' andar mudado') + ' (não exportado)' : 'nenhuma mudança'; $('st').className = 'st'; }
+/* ---------- exportar ---------- */
+function exportObj() { const edits = {}; for (const bi of Object.keys(MODEL)) { const ch = changedFloors(+bi); if (!ch.length) continue; const b = BY[bi], m = MODEL[bi], o = ORIG[bi], e = { name: b.name, A: b.A, D: b.D, fls: {} };
+    for (const f of layoutFloors(+bi)) e.fls[f] = { F: m.fls[f].F, npc: m.fls[f].npc, thin: m.fls[f].thin, mat: m.fls[f].mat };
+    { const nf = notedFloors(+bi); if (nf.length) { e.notes = {}; for (const f of nf) e.notes[f] = { memo: m.fls[f].memo || '', pins: (m.fls[f].notes || []).filter(n => (n.t || '').trim()).map((n, k) => ({ n: k + 1, i: n.i, j: n.j, t: n.t })) }; } }
+    const st = {}; for (const f of Object.keys(m.st)) if (JSON.stringify(m.st[f]) !== JSON.stringify(o.st[f])) st[f] = m.st[f]; if (Object.keys(st).length) e.st = st; edits[bi] = e; }
+  return { v: 1, from: 'editor de interiores', date: new Date().toISOString(), edits }; }
+function msg(t, ok) { $('st').textContent = t; $('st').className = 'st ' + (ok === false ? 'err' : ok ? 'ok' : ''); }
+let dl = null, db = null;
+$('export').onclick = async () => { const o = exportObj(); if (!Object.keys(o.edits).length) { msg('Nada mudou ainda.'); return; } const data = JSON.stringify(o, null, 1);
+  if (!dl) { msg('Esta visualização não deixa baixar arquivos: use "Enviar ao Claude".', false); return; }
+  try { await dl.save({ filename: 'nae-interiores.json', data }); msg('Arquivo nae-interiores.json salvo. Me avise que eu leio da sua pasta Downloads.', true); } catch (e) { msg(e && e.code === 'declined' ? 'Download cancelado.' : 'Não deu para baixar (' + ((e && e.code) || 'erro') + '). Use "Enviar ao Claude".', false); } };
+$('send').onclick = async () => { const o = exportObj(); if (!Object.keys(o.edits).length) { msg('Nada mudou ainda.'); return; } if (!db) { msg('Sem conexão com o Claude nesta visualização. Use Exportar.', false); return; } try { await db.doc('interiores/sent').set({ json: JSON.stringify(o), at: Date.now() }); msg('Enviado ao Claude. É só me avisar no chat.', true); } catch (e) { msg('Não deu para enviar: ' + (e.message || e.code || e), false); } };
+$('draft').onclick = async () => { if (!db) { msg('Sem banco nesta visualização.', false); return; } const all = {}; for (const bi of Object.keys(MODEL)) if (changedFloors(+bi).length) all[bi] = MODEL[bi]; try { await db.doc('interiores/draft').set({ json: JSON.stringify(all), at: Date.now() }); msg('Rascunho salvo.', true); $('opendraft').hidden = false; } catch (e) { msg('Não deu para salvar: ' + (e.message || e.code || e), false); } };
+$('opendraft').onclick = async () => { try { const d = await db.doc('interiores/draft').get(); const v = d && d.exists ? d.data() : null; if (!v || !v.json) { msg('Nenhum rascunho.'); return; } const all = JSON.parse(v.json); for (const [bi, m] of Object.entries(all)) { M(+bi); for (const F of Object.values(m.fls || {})) { F.notes = F.notes || []; F.memo = F.memo || ''; } MODEL[bi] = m; } refresh(); msg('Rascunho aberto.', true); } catch (e) { msg('Não deu para abrir o rascunho.', false); } };
+$('help').onclick = () => { $('mbox').innerHTML = '<h2>Como usar</h2><p>1. Escolha o prédio no mapa ou na lista e o andar nas abas. A porta da rua fica sempre embaixo.<br>2. <b>Mover</b>: arraste móveis, a escada ou o morador. <kbd>R</kbd> gira, <kbd>Del</kbd> apaga, setas empurram uma casa, <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz.<br><b>Notas</b>: a ferramenta 📝 (<kbd>N</kbd>) prende um alfinete numerado numa casa, com o texto no painel; a caixa <b>Nota do andar</b>, no menu lateral, guarda um texto para o andar inteiro. As notas vão junto no Exportar e no Enviar ao Claude.<br>3. <b>Paleta</b>: clique num móvel e depois na planta (Shift põe vários).<br>4. <b>Parede grossa</b> ocupa a casa inteira; <b>parede fina</b> passa na linha entre duas casas (clicar numa fina que já existe abre um vão de porta).<br>5. <b>Posto do morador</b>: onde o atendente fica. No móvel selecionado dá para marcar 💤 cama de morador e 🪑 assento.<br>6. <b>Problemas</b> mostra ao vivo o que ficou preso (vermelho na planta).<br>7. Quando terminar: <b>Exportar arquivo</b> (vai para Downloads) ou <b>Enviar ao Claude</b>, e me avise no chat. Nada muda no jogo até eu testar e publicar.</p><div class="row"><button id="mclose">Entendi</button></div>'; $('modal').hidden = false; $('mclose').onclick = () => $('modal').hidden = true; };
+$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').hidden = true; };
+window.addEventListener('resize', () => { resize(); drawMap(); });
+palette(); setTool('sel'); openB(3); resize(); fit();
+(async () => { try { if (window.claude) { dl = await window.claude.use('downloads'); db = await window.claude.use('db'); if (db) { try { const d = await db.doc('interiores/draft').get(); const v = d && d.exists ? d.data() : null; if (v && v.json) $('opendraft').hidden = false; } catch (e) { } } } } catch (e) { } })();
+</script>
