@@ -305,9 +305,9 @@ ${learn(['como criar o personagem', 'o que é um reino', 'qual vocação escolhe
 <h3>Passo a passo</h3>
 <ol class="plain">
 <li>Na tela inicial, clique em <b>Jogar</b>.</li>
-<li>Clique em <b>＋ Novo personagem</b>, escolha um nome, o corpo, a roupa e as cores.</li>
-<li>Clique em <b>Continuar com este herói</b>.</li>
-<li>Na tela <b>Reinos Online</b>, entre num reino aberto ou clique em <b>Criar reino</b> para abrir o seu.</li>
+<li>Clique em <b>+ Novo plebeu</b>, escolha um nome, o corpo, a roupa e as cores (o herói do meio da tela muda ao vivo).</li>
+<li>Clique em <b>Criar e jogar</b>. Da próxima vez, o herói já aparece em <b>Seus heróis</b>: escolha e clique em <b>Jogar</b>.</li>
+<li>Em <b>Reinos</b>, entre num reino aberto ou clique em <b>Criar reino</b> para abrir o seu.</li>
 </ol>
 ${tip('O que é um reino?', 'É uma partida. Cada jogador pode abrir o seu, e os amigos entram pela lista ou por um código. A cidade de um reino fica guardada: dá para voltar a ela depois, com tudo como estava.')}
 <h3>Escolha a sua vocação</h3>
