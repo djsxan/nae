@@ -16,5 +16,6 @@ const miss = Object.keys(JSON.parse(J).types).filter(t => !NAMES[t]); if (miss.l
 let h = fs.readFileSync(path.join(D, 'editor_int_tpl.html'), 'utf8');
 const put = (k, v) => { if (!h.includes(k)) throw new Error('falta ' + k); h = h.split(k).join(v); };
 put('__DATA__', J); put('__MINI__', MI); put('__MAP__', MP); put('__NAMES__', JSON.stringify(NAMES)); put('__CATS__', JSON.stringify(CATS)); put('__MATTEX__', fs.readFileSync(path.join(D, 'mats_tex.json'), 'utf8'));
+h += String.fromCharCode(10) + fs.readFileSync(path.join(D, 'gerar.js.html'), 'utf8');   /* editor generativo (30/11) */
 const out = process.env.SAIDA || path.join(D, '..', '.saida', 'editor-interiores.html');   /* tools/.saida (fora do git) */
 fs.writeFileSync(out, h); console.log((h.length / 1e6).toFixed(2) + 'MB');
