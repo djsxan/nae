@@ -1,0 +1,30 @@
+const fs = require('fs'), vm = require('vm');
+process.chdir(require('path').resolve(__dirname, '../..'));
+const sent = [], timers = []; let T = 1e12;
+const ctx = { sent, timers, getT: () => T, setT: v => T = v, window: { TEST3D: false }, localStorage: { getItem: () => null, setItem() { } }, console, Math, performance: { now: () => T }, setTimeout: (f, ms) => timers.push({ at: T + (ms || 0), f }), Net: { toOne: (id, m) => sent.push(Object.assign({ _to: id }, m)), toAll: m => sent.push(m), toOthers() { } }, dayInfo: () => ({ night: false }) };
+ctx.Date = { now: () => T };
+vm.createContext(ctx);
+let code = ['config','ganchos','world','server','staff','ent','court','houses','influence','prazeres','porto','fim'].map(require('./_arquivo')).join(String.fromCharCode(10));
+code += `
+;(function(){
+  const mk = (id, x, y) => S.players[id] = { id, name: id, cls: 'knight', x, y, z: 0, fl: 0, fb: -1, dir: 0, lvl: 10, xp: 0, hp: 300, maxHp: 300, mp: 50, maxMp: 50, gold: 0, buffs: {}, cds: {}, pots: { hp: 0, mp: 0, band: 0 }, inv: {}, food: 50, water: 50 };
+  initNpcs(); estateLoad(); Net.myId = 'HOST';
+  const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), say = id => (sent.filter(m => m._to === id && m.t === 'npc').slice(-1)[0] || {}).text || '';
+  const P = BUILDINGS.filter(b => b.cult === 'por'); ok(P.length === 12 && ['taverna', 'capitania', 'alfandega', 'peixe', 'estaleiro'].every(k => P.some(b => b.vk === k)), 'Bairro do Porto: 12 predios com os 5 marcos');
+  ok(P.every(b => WORLD.bld[b.y * MAP_W + b.x] === BUILDINGS.indexOf(b)), 'predios do porto marcados no mapa');
+  ok(WORLD.ground[(HARBOR.yq + 5) * MAP_W + 600] === T.WATER && WORLD.ground[(HARBOR.yq + 5) * MAP_W + 574] === T.BRIDGE, 'agua funda no cais e pier de madeira');
+  ok(WORLD.obj.some(o => o === O.BOAT) && WORLD.obj.some(o => o === O.SHIP) && WORLD.obj.some(o => o === O.HULL), 'barcos atracados, navio e casco no estaleiro');
+  const ids = ['po_bruno', 'po_tomas', 'po_helena', 'po_iara', 'po_joao', 'po_rui', 'po_dora']; ok(ids.every(k => S.npcs[k]), 'moradores do porto: ' + ids.filter(k => S.npcs[k]).length + '/7');
+  const inB = k => { const n = S.npcs[k], b = P.find(q => q.vk === PO_NPCS.find(d => d.id === k).vk); return b && n.x >= b.x && n.x < b.x + b.w && n.y >= b.y && n.y < b.y + b.h; }; ok(['po_bruno', 'po_tomas', 'po_helena', 'po_iara', 'po_joao'].every(inB), 'os cinco ficam dentro dos seus predios');
+  const I = S.npcs.po_iara, p = mk('Kael', I.x + 1, I.y); p.gold = 100;
+  npcAction(p, { n: 'po_iara', a: 'pobuy', item: 'sardinha' }); ok(p.inv.sardinha === 1 && p.gold === 92, 'compra sardinhas da Iara (8)');
+  npcAction(p, { n: 'po_iara', a: 'pobuy', item: 'grog' }); ok(!p.inv.grog, 'Iara nao vende grog');
+  npcAction(p, { n: 'po_iara', a: 'poquest' }); ok(/Preciso/.test(say('Kael')), 'pedido sem o trigo: diz o que falta');
+  p.inv.wheat = 6; npcAction(p, { n: 'po_iara', a: 'poquest' }); ok(!p.inv.wheat && p.inv.sardinha === 4 && p.gold === 122, 'pedido da Iara: 30 de ouro e 3 sardinhas');
+  npcAction(p, { n: 'po_iara', a: 'poquest' }); ok(/amanh/.test(say('Kael')), 'um pedido por dia');
+  const B = S.npcs.po_bruno; Object.assign(p, { x: B.x + 1, y: B.y }); npcAction(p, { n: 'po_bruno', a: 'pobuy', item: 'grog' }); ok(p.inv.grog === 1, 'grog do Bruno');
+  const w0 = p.water; useItem(p, 'grog'); ok(!p.inv.grog && p.water > w0 && p.buffs.tipsy > now_() && p.buffs.warm > now_(), 'grog mata a sede, esquenta e sobe a cabeca');
+  Object.assign(p, { x: B.x + 20, y: B.y }); npcAction(p, { n: 'po_bruno', a: 'potalk' }); ok(/perto/.test((sent.filter(m => m._to === 'Kael' && m.t === 'err').slice(-1)[0] || {}).text || ''), 'longe demais nao conversa');
+  console.log(out.join(String.fromCharCode(10)));
+})();`;
+vm.runInContext(code, ctx);

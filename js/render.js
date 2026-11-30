@@ -662,6 +662,9 @@ function objSprite(o, x, y) {
     case O.ARCHTARGET: return natureSprite('archtarget', 0) || treeSprite(v, 1, 3);
     case O.LIGHTHOUSE: return natureSprite('lighthouse', 0) || treeSprite(v, 1, 3);
     case O.FARMHOUSE: return natureSprite('farmhouse', v % 3) || treeSprite(v, 1, 3);
+    case O.HULL: return natureSprite('hull', 0) || treeSprite(v, 1, 3);
+    case O.BOAT: return natureSprite('boat', (v % 3) * 8 + 2) || treeSprite(v, 1, 3);
+    case O.SHIP: return natureSprite('ship', 2) || treeSprite(v, 1, 3);
     case O.BIRCH: return natureSprite('birch', v & 1) || treeSprite(v, 1, 1);
     case O.WILLOW: return natureSprite('willow', v & 1) || treeSprite(v, 1, 0);
     case O.FERN: return natureSprite('fern', v % 3) || grassSprite(v, 1, 0);
@@ -1120,7 +1123,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
         return;
       }
       if (it.o === O.TOWER && G.dev && G.hideKinds && G.hideKinds.includes('tower')) { } else if (it.o === O.TOWER) { const p = iso(it.x - 0.5, it.y - 0.5), s = towerSprite(WORLD.tvar[it.y * MAP_W + it.x], WORLD.toff[it.y * MAP_W + it.x]); blitV(s, p.sx + ox, p.sy + oy, it.d); return; }
-      const s = seasonTint(objSprite(it.o, it.x, it.y), it.o);
+      const s = it.spr || seasonTint(objSprite(it.o, it.x, it.y), it.o);   /* it.spr: barcos navegando (porto.js) */
       if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] * (0.7 + ATM.wind * 0.6) : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
       liveParts(ctx, it.o, it.sx, it.sy, it.x, it.y, now);
       if (it.o === O.MUSHROOM) { const z = zoneAt(it.x, it.y); if (z === Z.SWAMP || (z === Z.FOREST && hash2(it.x, it.y, 17) < 0.3)) G.lights.push({ x: it.sx, y: it.sy - 8, r: 16, c: '90,200,240', a: 0.6 }); }
