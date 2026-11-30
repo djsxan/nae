@@ -12,7 +12,7 @@ function thRim(p) { const bi = thermaeBi(), b = BUILDINGS[bi], q = b && thermaeP
   let ru = clamp(u, q.u0 + 0.4, q.u1 - 0.4), rv = clamp(v, q.v0 + 0.4, q.v1 - 0.4); if (side === 'u0') ru = q.u0 + TH2.inset; if (side === 'u1') ru = q.u1 - TH2.inset; if (side === 'v0') rv = q.v0 + TH2.inset; if (side === 'v1') rv = q.v1 - TH2.inset;
   const [x, y] = localToWorld(b, ru, rv), [cx, cy] = localToWorld(b, side === 'u0' ? ru + 1 : side === 'u1' ? ru - 1 : ru, side === 'v0' ? rv + 1 : side === 'v1' ? rv - 1 : rv); return { x, y, dir: dirFromVecS(cx - x, cy - y) }; }
 if (typeof thAct === 'function') { const _taT2 = thAct; thAct = function (p, m) {
-  if (m && m.a === 'cup') { const C = p.thCup; if (!C || !p.thSit) return; C.hand = C.hand ? 0 : 1; C.next = now_() + (C.hand ? 9000 : 1e12); near(p.x, p.y, { t: 'bdrink', id: p.id, left: C.left, tray: 1, wine: 1, hand: C.hand }); tell(p, C.hand ? 'Você pega a taça de vinho.' : 'Você devolve a taça à bandeja.'); return; }
+  if (m && m.a === 'cup') { const C = p.thCup; if (!C || !thCupOk(p)) return; C.hand = C.hand ? 0 : 1; C.next = now_() + (C.hand ? 9000 : 1e12); near(p.x, p.y, { t: 'bdrink', id: p.id, left: C.left, tray: 1, wine: 1, hand: C.hand }); tell(p, C.hand ? 'Você pega a taça de vinho.' : 'Você devolve a taça à bandeja.'); return; }
   if (m && m.a === 'edge') { const P = (p.fl || 0) === 0 && !p.downed ? thermaePoolAt(p.x, p.y) : null; if (!P) { tell(p, 'Entre na piscina e chegue perto da beira.'); return; } if (!thPass(p)) { tell(p, 'Pague a entrada com a Lívia primeiro.'); return; }
     const E = thRim(p); if (!E) return; if (Object.values(S.players).some(o => o !== p && o.thSit && o.thSit.mode === 'edge' && dist(o.x, o.y, E.x, E.y) < 0.5)) { tell(p, 'Esse lugar na beira está ocupado.'); return; }
     p.x = E.x; p.y = E.y; p.dir = E.dir; Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: 0, fb: -1 }); p.thSit = { mode: 'edge' }; p.sit = 'g'; p.walking = false; if (p.atk) p.atk = null;
@@ -27,10 +27,11 @@ thWineGive = function (p, now) { p.thWine = 0; p.thCup = { left: TH2.cup, next: 
 function thSip(p, now) { const C = p.thCup; if (!C || C.left <= 0) return; C.left--; C.next = now + TH2.sipMs;
   p.food = Math.min(100, (p.food ?? 100) + 6); p.water = Math.min(100, (p.water ?? 100) + 5); p.buffs.warm = Math.max(p.buffs.warm || 0, now + 300000); p.buffs.tipsy = Math.max(p.buffs.tipsy || 0, now) + 15000; p.cst = Math.min(cstMaxOf(p), (p.cst ?? 0) + 15);
   near(p.x, p.y, { t: 'bdrink', id: p.id, left: C.left, sip: 1, wine: 1, hand: C.hand ? 1 : 0 }); if (!C.left) { C.endT = now + 7000; tell(p, 'A taça e a garrafa ficaram vazias.'); } sendStat(p); }
-function thToast(p) { const C = p.thCup; if (C && C.left > 0 && !C.hand) { tell(p, 'Pegue a taça primeiro (F na piscina).'); return; } if (C && C.left > 0) { thSip(p, now_()); return; } tell(p, 'Peça vinho e frutas ao Nico (menu da piscina, F).'); }
+function thCupOk(p) { return (p.fl || 0) === 0 && !p.downed && !!thermaePoolAt(p.x, p.y); }   /* 30/11: a taça vale em qualquer lugar dentro da piscina */
+function thToast(p) { const C = p.thCup; if (C && C.left > 0 && !C.hand) { C.hand = 1; near(p.x, p.y, { t: 'bdrink', id: p.id, left: C.left, tray: 1, wine: 1, hand: 1 }); }   /* o brinde já pega a taça da bandeja */ if (C && C.left > 0) { thSip(p, now_()); return; } tell(p, 'Peça vinho e frutas ao Nico (menu da piscina, F).'); }
 function thCupTick(now) { for (const p of Object.values(S.players)) { const C = p.thCup; if (!C) continue;
-  if (!p.thSit) { p.thCup = null; near(p.x, p.y, { t: 'bdrink', id: p.id, off: 1 }); continue; }
-  if (C.left > 0 && C.hand && now >= C.next) thSip(p, now); else if (!C.left && now >= (C.endT || 0)) { p.thCup = null; near(p.x, p.y, { t: 'bdrink', id: p.id, off: 1 }); } } }
+  if (!thCupOk(p)) { p.thCup = null; near(p.x, p.y, { t: 'bdrink', id: p.id, off: 1 }); tell(p, 'Você deixou a taça na bandeja ao sair da piscina.'); continue; }
+  if (C.left > 0 && C.hand && now >= C.next + 30000) thSip(p, now); else if (!C.left && now >= (C.endT || 0)) { p.thCup = null; near(p.x, p.y, { t: 'bdrink', id: p.id, off: 1 }); } } }
 if (typeof prazTick === 'function') { const _ptT2 = prazTick; prazTick = function (now) { _ptT2(now); try { thCupTick(now); } catch (e) { console.warn('termas2', e); } }; }
 
 // ---------------- CLIENTE ----------------

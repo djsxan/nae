@@ -363,6 +363,7 @@ function heroPoseFor(e, now) {
   if (e.isNpc && e.kind === 'fruit' && typeof martaOfferPose === 'function' && !e.walking) martaOfferPose(e, P, now);
   if (e.custP && e.custP.sweep && e.walking) P.act = e.custP.act;
   if (e.isNpc ? (ARMED_NPC.has(e.kind) && !e.npDrawn && !e.npDown && !e.npDead) : (e === G.me ? G.me.shea : e.sheaS)) P.shea = 1;
+  if (!e.isNpc && e.bdrink && e.bdrink.wine && e.bdrink.hand && e.bdrink.left > 0 && !e.bathing && !e.downed) { P.hold = 'goblet'; const st = e.bdrink.sipT; P.sip = st && now - st < 2600 ? Math.round((now - st) / 2600 * 12) / 12 : 0; }   /* Termas: taça na mão, de pé na água */
   if (e.isNpc) { P.gait = e.drunk ? 'drunk' : NPC_GAIT[e.kind] || undefined; const h = typeof npcHeld === 'function' ? npcHeld(e) : null; if (h) P.hold = h; }
   if (e.walking) { P.walk = Math.floor(e.walkDist * (e.isNpc ? (GAIT_CAD[P.gait] || 9.5) : e.cls === 'knight' ? 8.5 : 9.5) / (e.running ? 1.45 : 1)) % 12; if (e.running) P.run = 1; if (e.dragMode === 'arms') P.walk = (12 - P.walk) % 12; }   // puxando pelos braços anda de costas
   if (e.skin === 'weaver') { P.walk = -1; P.run = 0; }

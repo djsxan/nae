@@ -66,7 +66,7 @@ function velTick(now) {
     else if (!show || !velIn(p, 'velvet')) p.vlShow = 0;
   }
 }
-function velStaffNear(p, id) { const n = S.npcs[id]; return n && (p.fl || 0) === 0 && dist(p.x, p.y, n.x, n.y) <= 4 ? n : null; }
+function velStaffNear(p, id) { const n = S.npcs[id]; return n && (p.fl || 0) === (n.fl || 0) && dist(p.x, p.y, n.x, n.y) <= 4 ? n : null; }
 function velMenu(p, T, n) { const R = velRec(), k = estOwner(p), now = empHour();
   if (T.menu === 'club') Net.toOne(p.id, { t: 'velmenu', k: 'club', fee: CLUB_FEE, pass: clubPass(p), free: velFree(p), nob: velNoblesIn('club').map(x => HOUSE_BY[x.house].lord), today: HOUSES.filter(h => (estDay() + HOUSES.indexOf(h)) % 2 === 0).map(h => h.lord), h: CLUB_HOURS });
   else if (T.menu === 'bet') { if (!clubPass(p)) { empSay(n, 'As mesas são para os sócios. Fale com o Anselmo, na entrada.'); return; }

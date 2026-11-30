@@ -418,7 +418,7 @@ function hostOnClient(from, m) {
       Net.toOne(p.id, { t: 'chestopen', id: c.id, gold, items }); sendStat(p);
       break;
     }
-    case 'emote': if (m.k === 'toast' && p.bath && typeof bathDrinkStart === 'function') { bathDrinkStart(p); break; } if (m.k === 'toast' && p.thSit && typeof thToast === 'function') { thToast(p); break; }   /* nas Termas: um gole de vinho */   /* na banheira: um copinho de saquê */
+    case 'emote': if (m.k === 'toast' && p.bath && typeof bathDrinkStart === 'function') { bathDrinkStart(p); break; } if (m.k === 'toast' && (p.thSit || p.thCup) && typeof thToast === 'function') { thToast(p); break; }   /* nas Termas: um gole de vinho */   /* na banheira: um copinho de saquê */
       if (m.k === 'toast' && !p.downed) { const bi = WORLD.bld[tileAt(p.x, p.y)]; for (const q of Object.values(S.players)) { if (q.downed || dist(q.x, q.y, p.x, p.y) > 3.5 || WORLD.bld[tileAt(q.x, q.y)] !== bi) continue; near(q.x, q.y, { t: 'emote', id: q.id, k: 'cheer' }); }
         for (const n of Object.values(S.npcs || {})) if (!n.dead && !n.downed && dist(n.x, n.y, p.x, p.y) < 3.5 && WORLD.bld[tileAt(n.x, n.y)] === bi && bi >= 0) near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt: 'Saúde! 🍻', ms: 1 });
         near(p.x, p.y, { t: 'chat', id: p.id, name: p.name, text: '🍻 Saúde!' }); break; }

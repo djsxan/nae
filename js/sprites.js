@@ -1040,6 +1040,7 @@ function holdPose(Q, h, P) {
   else if (h === 'sack') { Q.aA = [2.55, 0.32, 2.75]; Q.tl += 0.05; Q.sack = 1; }
   else if (h === 'book') { if (!busyB) Q.aB = [0.5, -0.18, 1.75]; Q.book = 1; }
   else if (h === 'mug') { if (!busyA) Q.aA = [0.5, 0.1, 1.45]; Q.mug = 1; }
+  else if (h === 'goblet') { const s = P.sip || 0, k = s > 0 ? Math.sin(Math.min(1, s) * Math.PI) : 0; Q.aA = [0.5 + 1.15 * k, 0.1, 1.45 + 0.55 * k]; if (k > 0.2) Q.ht = (Q.ht || 0) - 0.22 * k; Q.goblet = 1; }   /* taça de vinho; o gole sobe até a boca e a cabeça inclina */
   else if (h === 'plate') { Q.aB = [0.85, 0.3, 1.45]; Q.aA = [0.6, 0.2, 1.2]; Q.plate = 1; Q.tuck = 1; }   /* levando o prato para o baú */
   else if (h === 'crate') { Q.aA = [0.85, 0.08, 1.05]; Q.aB = [0.85, 0.08, 1.05]; Q.crate = 1; Q.tuck = 1; Q.tl += 0.04; }   /* caixa de madeira na frente do peito, as duas mãos embaixo */
   else if (h === 'parcel') { Q.aB = [0.7, 0.25, 1.45]; Q.parcel = 1; Q.tuck = 1; }   /* pacote de entrega embrulhado, numa mão só */

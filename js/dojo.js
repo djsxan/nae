@@ -177,7 +177,7 @@ function drawEdge(ctx, e, sx, sy, now, smk) {
 }
 // de pé dentro da água do ofurô: só de sunga, com a água pela coxa
 function drawWader(ctx, e, sx, sy, now) {
-  const P0 = heroPoseFor(e, now), lk = e.cls + ':' + e.skin + ':' + e.color, P1 = { dir: P0.dir | 0, walk: P0.walk, run: false };
+  const P0 = heroPoseFor(e, now), lk = e.cls + ':' + e.skin + ':' + e.color, P1 = { dir: P0.dir | 0, walk: P0.walk, run: false }; if (P0.hold === 'goblet') { P1.hold = 'goblet'; P1.sip = P0.sip; }   /* taça de vinho na mão, de pé na água */
   const s = cache3('wade|' + lk + '|' + pose3Key(P1), () => { const L = lookFor('bath:' + lk, () => { const L0 = heroLook(e.cls, e.skin, e.color); return Object.assign(L0, { hair: L0.hair || '#4a3424', armor: 'bare', body: L0.skin, body2: L0.skin, legs: L0.skin, boots: L0.skin, head: 'none', cape: false, weapon: null, shield: null, pauldron: null, quiver: false, extra: null, pattern: null, trunks: BATH_TRUNKS[e.cls] || '#2a3a5a' }); });
     let R = _rigs.get('bath:' + lk); if (!R) { R = buildHumanoid(L); _rigs.set('bath:' + lk, R); } const Q = buildPose(e.cls, P1); applyPose(R, Q, P1, P1.walk >= 0 ? P1.walk / 12 * Math.PI * 2 : 0); return shoot3D(R, P1.dir, 0, false); }, 'wade|' + e.id);
   const th = !(e.fl || 0) && typeof thermaePoolAt === 'function' && thermaePoolAt(e.rx, e.ry), sink = th ? thSinkPx() + 6 : 0;   /* Termas: piscina afundada no chão */

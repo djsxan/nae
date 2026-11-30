@@ -22,11 +22,12 @@ code += `
   sent.length = 0; hostOnClient('Kael', { t: 'emote', k: 'smoke' }); ok(sent.some(m => m.t === 'emote' && m.k === 'smoke'), 'cachimbo na piscina das Termas');
   hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(/Nico/.test(last('Kael')), 'brinde sem vinho: pede ao Nico');
   const f0 = a.food = 50; thWineGive(a, getT()); ok(a.thCup && a.thCup.left === 4 && sent.some(m => m.t === 'bdrink' && m.left === 4 && m.tray), 'vinho chega: garrafa e taca na beira (4 goles)');
-  hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(a.thCup.left === 4 && /Pegue a taça/.test(last('Kael')), 'sem a taca na mao nao bebe'); hostOnClient('Kael', { t: 'praz', a: 'cup' }); ok(a.thCup.hand && sent.some(m => m.t === 'bdrink' && m.hand === 1), 'pega a taca (aparece na mao)');
-  hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(a.thCup.left === 3 && a.food > f0 && a.buffs.tipsy > getT() && sent.some(m => m.t === 'bdrink' && m.sip), 'brinde bebe um gole');
-  step(310); ok(a.thCup && a.thCup.left === 2, 'bebe sozinho a cada 30 s');
-  step(700); ok(!a.thCup, 'a taca acaba e some');
-  thWineGive(a, getT()); hostOnClient('Kael', { t: 'praz', a: 'stand' }); step(2); ok(!a.thCup && sent.some(m => m.t === 'bdrink' && m.off), 'sair da agua leva a taca');
+  hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(a.thCup.left === 3 && a.thCup.hand && a.food > f0 && a.buffs.tipsy > getT() && sent.some(m => m.t === 'bdrink' && m.sip), 'brinde pega a taca da bandeja e bebe um gole');
+  hostOnClient('Kael', { t: 'praz', a: 'cup' }); ok(!a.thCup.hand, 'devolve a taca'); sent.length = 0; hostOnClient('Kael', { t: 'praz', a: 'cup' }); ok(a.thCup.hand && sent.some(m => m.t === 'bdrink' && m.hand === 1), 'pega a taca (aparece na mao)');
+  hostOnClient('Kael', { t: 'praz', a: 'stand' }); hostOnClient('Kael', { t: 'emote', k: 'toast' }); ok(a.thCup && a.thCup.left === 2, 'de pe na agua o brinde tambem bebe');
+  step(610); ok(a.thCup && a.thCup.left === 1, 'com a taca na mao bebe sozinho, devagar');
+  step(1400); ok(!a.thCup, 'a taca acaba e some');
+  thWineGive(a, getT()); a.x += 40; step(12); ok(!a.thCup && sent.some(m => m.t === 'bdrink' && m.off), 'sair da agua leva a taca'); a.x -= 40; hostOnClient('Kael', { t: 'praz', a: 'stand' });
   pzRec().pass[estOwner(a)] = estDay(); pzRec().pass[estOwner(b)] = estDay(); hostOnClient('Kael', { t: 'praz', a: 'sit' }); hostOnClient('Mira', { t: 'praz', a: 'sit' }); step(60);
   hostOnClient('Kael', { t: 'aff', a: 'ask', id: 'Mira', k: 'wKiss' }); hostOnClient('Mira', { t: 'aff', a: 'ans', id: 'Kael', ok: 1 }); ok(a.aff && a.aff.ctx === 'water', 'beijo na piscina das Termas: ' + last('Kael'));
   hostOnClient('Mira', { t: 'praz', a: 'stand' }); step(3); ok(!a.aff, 'sair da piscina desfaz');
