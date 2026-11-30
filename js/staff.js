@@ -276,7 +276,7 @@ const SAKE_KNEEL = [2.3, 1.55], SAKE_CUP = [1.86, 1.55];   /* onde ela ajoelha (
 function sakeHome(p) { const key = estOwner(p), r = S.estate && S.estate.emp && S.estate.emp[key]; if (!r || r.mode !== 'home' || r.forageOn && false) return null; const n = S.npcs[empNid(r)], H = empHome(r); if (!n || n.dead || n.forage || !H || !empAtHome(n, H) || !H.fl || H.bi !== p.fb) return null; return { r, n, H }; }
 function sakeKitchen(H) { const K = KITCHENS.find(k => k.bi === H.bi && k.fl === H.fl && k.k === 'jkitchen' && aptAt(H.bi, H.fl, k.x, k.y) === H.A) || KITCHENS.find(k => k.bi === H.bi && k.fl === H.fl && aptAt(H.bi, H.fl, k.x, k.y) === H.A); return K ? { x: K.sx ?? K.x, y: K.sy ?? K.y, fx: K.fx ?? K.x, fy: K.fy ?? K.y } : { x: H.x, y: H.y, fx: H.x, fy: H.y }; }
 function skTraySet(bi, at, fl) { S.skTray = S.skTray || {}; if (at) S.skTray[bi] = at; else delete S.skTray[bi]; const b = BUILDINGS[bi]; Net.toAll({ t: 'sktray', bi, at: at || null }); }
-function skCarry(n, on) { n.trayH = on ? 1 : 0; near(n.x, n.y, { t: 'skt', id: n.id, on: on ? 1 : 0 }); }
+function skCarry(n, on, k) { n.trayH = on ? 1 : 0; n.trayK = on ? (k || 'sake') : null; near(n.x, n.y, { t: 'skt', id: n.id, on: on ? 1 : 0, k: on ? (k || 'sake') : undefined }); }   /* 30/11: k = tipo da bandeja (sake, velvet, termas) */
 function sakeFetch(p) {   /* a doméstica pega a bandeja na bancada da cozinha e a leva até a borda da banheira */
   const M = sakeHome(p); if (!M) return false; const { r, n, H } = M, K = sakeKitchen(H), b = BUILDINGS[p.fb], [kx, ky] = localToWorld(b, SAKE_KNEEL[0], SAKE_KNEEL[1]), [cx, cy] = localToWorld(b, SAKE_CUP[0], SAKE_CUP[1]);
   n.task = null; empSay(n, 'Vou buscar o saquê.');
@@ -377,7 +377,7 @@ if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'staff.progEvent'
   if (m.t === 'empmeal') { empMealMenu(m.l || []); return true; }
   if (m.t === 'fdtray') { if (m.T) G.fdTray[m.bi] = m.T; else delete G.fdTray[m.bi]; return true; }
   if (m.t === 'purses') { G.purses = m.l || []; return true; }
-  if (m.t === 'skt') { const e = G.npcs[m.id]; if (e) { if (m.plate != null) e.plateH = m.plate; else e.trayH = m.on ? 1 : 0; } return true; }
+  if (m.t === 'skt') { const e = G.npcs[m.id]; if (e) { if (m.plate != null) e.plateH = m.plate; else { e.trayH = m.on ? 1 : 0; e.trayK = m.on ? (m.k || 'sake') : null; } } return true; }
   if (m.t === 'cookfx') { (G.cookFx = G.cookFx || []).push({ ...m, t0: performance.now() }); return true; }
   if (m.t === 'sktray') { G.skTray = G.skTray || {}; if (m.at) G.skTray[m.bi] = m.at; else delete G.skTray[m.bi]; return true; }
   if (m.t === 'pplauto') { G.pplAuto = !!m.on; if (!m.on) G.pTarget = null; pplBtnSync(); return true; }

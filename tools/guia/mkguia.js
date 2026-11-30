@@ -486,16 +486,16 @@ ${learn(['quem pesa sobre o trono (o mapa de poder)','o que é legitimidade e co
 <div class="three"><div><b>Conselho</b>O peso maior: os lordes e os conselheiros do castelo.</div><div><b>Povo</b>Quase tanto: o que se diz nas tavernas, praças e mercados.</div><div><b>Fé</b>O resto: o que a Irmã Lúmina diz no sermão da manhã.</div></div>
 <p>A aba <b>Casas</b> do menu (${K('Tab')}) mostra quem está no trono, a linha de sucessão e a legitimidade de cada um. Um rei com pouca legitimidade é um rei em perigo: os soldados largam as armas, o povo se levanta, os Irmãos Descalços pegam em armas contra ele. Um pretendente com muita legitimidade arrasta a Guarda da cidade para o lado dele.</p>
 <h3>A Voz do Povo</h3>
-<p>Cada casa tem um apoio em cada um dos <b>8 lugares de influência</b>: a Catedral, o Ronco do Dragão, o Dojô, o Quartel, a Praça do Mercado, o Banco, a Praça do Castelo e a Guilhotina. Em cada lugar há um gesto que compra apoio em nome de uma casa: pagar uma rodada na taverna, distribuir pão no mercado, doar à Catedral, patrocinar um torneio no dojô, pagar um pregão na praça. Os gestos baratos rendem pouco; os caros, mais.</p>
+<p>Cada casa tem um apoio em cada um dos <b>11 lugares de influência</b>: a Catedral, o Ronco do Dragão, o Dojô, o Quartel, o Banco, a Praça do Castelo, as Termas, a Casa de Veludo, o Clube do Cervo de Prata, a Pousada e o Café. Em cada lugar há um gesto que compra apoio em nome de uma casa: pagar uma rodada na taverna, doar à Catedral, patrocinar um torneio no dojô, pagar um pregão na praça, bancar a mesa dos dados no Clube. O ouro do gesto vai para o dono do negócio. Os gestos baratos rendem pouco; os caros, mais.</p>
 <aside class="call tip"><div class="ci">💡</div><div><b>O apoio não fica parado</b>Com os dias, o apoio volta devagar ao que cada casa sempre teve naquele lugar. Quem quer o povo precisa voltar sempre. E um boato bem espalhado derruba numa noite o que levou dias para subir.</div></aside>
 <h3>As seis casas</h3>
 <div class="houses">
 <div><b>👑 Aurenfell</b><small>A casa do rei. Forte na Catedral, na praça do castelo e no quartel.</small></div>
 <div><b>Valcarne</b><small>Antiga e devota: Catedral e quartel.</small></div>
-<div><b>Draemor</b><small>Gente de armas: dojô, quartel e guilhotina.</small></div>
-<div><b>Moranthe</b><small>Sabe falar ao povo: taverna e praça.</small></div>
-<div><b>Thornvale</b><small>Brigões e beberrões: dojô e taverna.</small></div>
-<div><b>Solmire</b><small>O ouro da cidade: banco e mercado.</small></div>
+<div><b>Draemor</b><small>Gente de armas: dojô, quartel e as mesas do Clube.</small></div>
+<div><b>Moranthe</b><small>Sabe falar ao povo: taverna, praça e a Casa de Veludo.</small></div>
+<div><b>Thornvale</b><small>Brigões e beberrões: dojô, taverna e Termas.</small></div>
+<div><b>Solmire</b><small>O ouro da cidade: banco, Clube e Café.</small></div>
 <div><b>🧭 A sua</b><small>Quando você funda uma casa, ela entra como sexta casa da disputa, no fim da linha.</small></div>
 </div>
 <p>As casas não ficam paradas esperando você: brigam entre si, casam os filhos, tramam contra quem está à frente na linha, perdem herdeiros e podem até se extinguir. Uma casa extinta ou no exílio sai da disputa de vez.</p>

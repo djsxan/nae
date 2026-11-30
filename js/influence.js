@@ -1,7 +1,7 @@
 // ============================================================
 //  A VOZ DO POVO: apoio popular de cada casa nos lugares de
-//  influência (Catedral, taverna, dojô, quartel, mercado, banco,
-//  praça e guilhotina), a Fé da Irmã Lúmina (missa diária com
+//  influência (Catedral, taverna, dojô, quartel, banco, praça,
+//  Termas, Veludo, Clube, Pousada e Café), a Fé da Irmã Lúmina (missa diária com
 //  sermão que abençoa ou condena casas), os Irmãos Descalços e
 //  o pregoeiro da praça. Na sucessão: 40% conselho, 35% povo,
 //  25% Fé.
@@ -11,19 +11,23 @@ const INF_PLACES = [
   { id: 'tavern', n: 'Ronco do Dragão', ic: '🍺', act: 'Pagar uma rodada para toda a taverna', cost: 60, g: 5, npc: ['innkeeper', 'tavmaid'], b: 'Ronco do Dragão' },
   { id: 'dojo', n: 'Dojô do Punho de Ferro', ic: '🥋', act: 'Patrocinar um torneio no tatame', cost: 120, g: 6, npc: ['st_dojo'], b: 'Dojô do Punho de Ferro' },
   { id: 'barracks', n: 'Quartel da Guarda', ic: '🛡', act: 'Pagar cerveja e soldo extra à guarda', cost: 90, g: 5, npc: ['captain'], b: 'Quartel da Guarda' },
-  { id: 'market', n: 'Praça do Mercado', ic: '🍞', act: 'Distribuir pão ao povo', cost: 50, g: 4, npc: ['merchant', 'fruit'], pt: [0.5, 13, 10] },
   { id: 'bank', n: 'Banco de Nae', ic: '🏦', act: 'Perdoar as dívidas de pequenos comerciantes', cost: 150, g: 6, npc: ['banker'], b: 'Banco de Nae' },
   { id: 'plaza', n: 'Praça do Castelo', ic: '📣', act: 'Pagar um pregão a favor da casa', cost: 40, g: 4, npc: ['crier'], rumor: 60 },
-  { id: 'gallows', n: 'Guilhotina', ic: '⚖', act: 'Pagar uma execução pública de bandidos', cost: 80, g: 5, npc: ['executioner'] },
+  /* 30/11: saíram a Praça do Mercado e a Guilhotina; entraram os cinco lugares onde a cidade se encontra (todos são negócios) */
+  { id: 'thermae', n: 'Termas de Aurora', ic: '♨', act: 'Pagar um dia de banho para quem estiver nas Termas', cost: 90, g: 5, npc: ['bathkeeper'], b: 'Termas de Aurora' },
+  { id: 'velvet', n: 'Casa de Veludo', ic: '🌹', act: 'Pagar a noite da casa: vinho e show por conta', cost: 110, g: 6, npc: ['vl_host'], b: 'Casa de Veludo' },
+  { id: 'club', n: 'Clube do Cervo de Prata', ic: '🎲', act: 'Bancar a mesa dos dados por uma rodada', cost: 100, g: 6, npc: ['butler'], b: 'Clube do Cervo de Prata' },
+  { id: 'hotel', n: 'Pousada do Javali Magro', ic: '🛏', act: 'Pagar o jantar de todos os hóspedes', cost: 60, g: 4, npc: ['hotelkeeper'], b: 'Pousada do Javali Magro' },
+  { id: 'cafe', n: 'Café Gourmet', ic: '☕', act: 'Pagar café e bolo para quem estiver no salão', cost: 45, g: 4, npc: ['st_cafe'], b: 'Café Gourmet' },
 ];
 const INF_BY = Object.fromEntries(INF_PLACES.map(p => [p.id, p]));
 const INF_HOUSES = ['aurenfell', 'valcarne', 'draemor', 'moranthe', 'thornvale', 'solmire'];
 const INF_HN = { aurenfell: 'Casa Aurenfell' };
 const infHN = id => INF_HN[id] || (typeof HOUSE_BY !== 'undefined' && HOUSE_BY[id] ? HOUSE_BY[id].n : id);
 /* apoio de base de cada casa em cada lugar (o apoio volta devagar para cá) e os lugares preferidos de cada uma */
-const INF_BASE = { aurenfell: { _: 28, temple: 35, plaza: 35, barracks: 32 }, valcarne: { _: 14, temple: 30, barracks: 28 }, draemor: { _: 10, barracks: 24, dojo: 30, gallows: 24 },
-  moranthe: { _: 12, tavern: 26, plaza: 24 }, thornvale: { _: 12, dojo: 26, tavern: 24, gallows: 18 }, solmire: { _: 12, bank: 36, market: 30 } };
-const INF_FAV = { valcarne: ['temple', 'barracks'], draemor: ['dojo', 'barracks'], moranthe: ['tavern', 'plaza'], thornvale: ['dojo', 'tavern'], solmire: ['bank', 'market'] };
+const INF_BASE = { aurenfell: { _: 28, temple: 35, plaza: 35, barracks: 32 }, valcarne: { _: 14, temple: 30, barracks: 28 }, draemor: { _: 10, barracks: 24, dojo: 30, club: 22 },
+  moranthe: { _: 12, tavern: 26, plaza: 24, velvet: 26 }, thornvale: { _: 12, dojo: 26, tavern: 24, thermae: 20 }, solmire: { _: 12, bank: 36, club: 30, cafe: 26 } };
+const INF_FAV = { valcarne: ['temple', 'barracks'], draemor: ['dojo', 'barracks'], moranthe: ['tavern', 'plaza'], thornvale: ['dojo', 'tavern'], solmire: ['bank', 'club'] };
 const INF_FAITH0 = { aurenfell: 20, valcarne: 25, draemor: -15, moranthe: 0, thornvale: 5, solmire: -5 };
 const INF_FAITH_DAY = { valcarne: 2, draemor: -2, solmire: -1 };   /* a cada dia: os Valcarne vão à missa, os Draemor pagam mercenários, os Solmire cobram juros */
 const infBase = (h, pl) => (INF_BASE[h][pl] != null ? INF_BASE[h][pl] : INF_BASE[h]._);
@@ -32,7 +36,7 @@ function infRec() {
   for (const pl of INF_PLACES) { I.sup[pl.id] = I.sup[pl.id] || {}; for (const h of INF_HOUSES) if (I.sup[pl.id][h] == null) I.sup[pl.id][h] = infBase(h, pl.id); }
   for (const h of INF_HOUSES) if (I.faith[h] == null) I.faith[h] = INF_FAITH0[h]; return I; }
 const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
-function infAdd(h, pl, d) { const I = infRec(); I.sup[pl][h] = clampI(Math.round((I.sup[pl][h] + d) * 10) / 10, 0, 100); }
+function infAdd(h, pl, d) { const I = infRec(); if (!I.sup[pl] || !INF_BY[pl]) return; I.sup[pl][h] = clampI(Math.round((I.sup[pl][h] + d) * 10) / 10, 0, 100); }
 function infPop(h) { const I = infRec(); let s = 0; for (const pl of INF_PLACES) s += I.sup[pl.id][h]; return Math.round(s / INF_PLACES.length); }
 function infFaithAdd(h, d) { const I = infRec(); I.faith[h] = clampI(I.faith[h] + d, -100, 100); }
 /* projeção da sucessão: conselho (prestígio) 40%, povo 35%, Fé 25% */
@@ -62,7 +66,6 @@ function infAt(p, pl) {   /* o jogador está no lugar? */
   if (P.b) { const bi = BUILDINGS.findIndex(b => b.name === P.b); if (bi < 0) return false; if (WORLD.bld[tileAt(p.x, p.y)] === bi || ((p.fl || 0) && p.fb === bi)) return true; const d = doorOf(BUILDINGS[bi]); return dist(p.x, p.y, d.x + 0.5, d.y + 0.5) < 4; }
   if (P.pt) return dist(p.x, p.y, CENTER + P.pt[0], CENTER + P.pt[1]) < P.pt[2];
   if (pl === 'plaza') { const c = S.npcs.inf_crier; return !!c && dist(p.x, p.y, c.x, c.y) < 4; }
-  if (pl === 'gallows') return STAGE.x >= 0 && dist(p.x, p.y, STAGE.x, STAGE.y) < 6;
   return false; }
 function infPublic(p, pl) { const I = infRec(), k = estOwner(p), vow = infVow(p);
   return { place: pl, sup: I.sup[pl], pop: Object.fromEntries(INF_HOUSES.map(h => [h, infPop(h)])), faith: I.faith, vow, done: !!(I.done[k] && I.done[k][pl] === estDay()), rumorDone: !!(I.done[k] && I.done[k]['rumor'] === estDay()), elec: infElection() }; }
@@ -75,18 +78,18 @@ function infMsg(p, m) {
   I.done[k] = I.done[k] || {};
   if (m.a === 'act') { if (I.done[k][pl] === estDay()) { tell(p, 'Você já fez isso hoje aqui. O povo esquece rápido, mas não tão rápido: volte amanhã.'); send(); return; }
     const c0 = Math.round(P.cost * (pl === 'temple' && typeof tatKnown === 'function' && tatKnown(p, 'faith') ? 0.75 : 1));   /* quem a Fé reconhece pela marca doa com desconto */
-    if ((p.gold || 0) < c0) { tell(p, 'Ouro insuficiente (' + c0 + ').'); return; } p.gold -= c0; sendStat(p); I.done[k][pl] = estDay();
+    if ((p.gold || 0) < c0) { tell(p, 'Ouro insuficiente (' + c0 + ').'); return; } p.gold -= c0; sendStat(p); I.done[k][pl] = estDay(); if (P.b && typeof bizEarnBi === 'function') bizEarnBi(BUILDINGS.findIndex(b => b.name === P.b), c0, p.name + ': ' + P.act.toLowerCase() + ' (' + c0 + ' ouro).');   /* 30/11: o gesto é pago ao negócio */
     infAdd(vow, pl, P.g); if (P.faith) infFaithAdd(vow, P.faith); if (vow === 'aurenfell') { if (typeof crownFavor === 'function') crownFavor(p, 2, 'apoio do povo'); } else if (typeof hFavor === 'function') hFavor(p, vow, 2, 'apoio do povo');
-    const say = { temple: 'A Aurora abençoa quem dá. A Fé lembrará da ' + infHN(vow) + '.', tavern: 'Uma rodada pra todo mundo, por conta da ' + infHN(vow) + '!', dojo: 'O torneio da ' + infHN(vow) + ' vai encher o tatame!', barracks: 'Os rapazes vão brindar à ' + infHN(vow) + ' hoje.', market: 'Pão para todos, em nome da ' + infHN(vow) + '!', bank: 'Dívidas perdoadas... a ' + infHN(vow) + ' tem bom coração. Ou boa memória.', plaza: 'Ouçam, ouçam! A ' + infHN(vow) + ' cuida do povo de Nae!', gallows: 'Mais bandidos na lâmina, por ordem e conta da ' + infHN(vow) + '!' }[pl];
+    const say = { temple: 'A Aurora abençoa quem dá. A Fé lembrará da ' + infHN(vow) + '.', tavern: 'Uma rodada pra todo mundo, por conta da ' + infHN(vow) + '!', dojo: 'O torneio da ' + infHN(vow) + ' vai encher o tatame!', barracks: 'Os rapazes vão brindar à ' + infHN(vow) + ' hoje.', bank: 'Dívidas perdoadas... a ' + infHN(vow) + ' tem bom coração. Ou boa memória.', plaza: 'Ouçam, ouçam! A ' + infHN(vow) + ' cuida do povo de Nae!', thermae: 'Banho por conta da ' + infHN(vow) + '! Aproveitem a água quente.', velvet: 'Esta noite o vinho e o show são por conta da ' + infHN(vow) + '.', club: 'A mesa paga a rodada, cortesia da ' + infHN(vow) + '. Façam suas apostas!', hotel: 'Jantar para todos os hóspedes, por conta da ' + infHN(vow) + '.', cafe: 'Café e bolo para o salão inteiro, cortesia da ' + infHN(vow) + '!' }[pl];
     const who = Object.values(S.npcs).find(n => !n.dead && P.npc.some(kk => n.kind === kk || (kk === 'crier' && n.id === 'inf_crier')) && dist(n.x, n.y, p.x, p.y) < 8); if (who) empSay(who, say); else tell(p, say);
     near(p.x, p.y, { t: 'chat', name: '', text: p.name + ': ' + P.act.toLowerCase() + ' (' + infHN(vow) + ').' });
     if (Math.random() < 0.5) infNews(p.name + ' fez um gesto pela ' + infHN(vow) + ' em ' + P.n + ': ' + P.act.toLowerCase() + '.');
     estateSave(); send(); return; }
   if (m.a === 'rumor') { if (!P.rumor) return; const tgt = m.h; if (!INF_HOUSES.includes(tgt) || tgt === vow) return; if (I.done[k].rumor === estDay()) { tell(p, 'Um boato por dia já basta, ou vão desconfiar de você.'); send(); return; }
     if ((p.gold || 0) < P.rumor) { tell(p, 'Ouro insuficiente (' + P.rumor + ').'); return; } p.gold -= P.rumor; sendStat(p); I.done[k].rumor = estDay();
-    infAdd(tgt, 'plaza', -5); infAdd(tgt, 'tavern', -3); infAdd(tgt, 'market', -2);
+    infAdd(tgt, 'plaza', -5); infAdd(tgt, 'tavern', -3); infAdd(tgt, 'cafe', -2);
     if (Math.random() < 0.25) { infAdd(vow, 'plaza', -4); tell(p, 'O boato contra a ' + infHN(tgt) + ' pegou, mas alguém contou quem pagou o pregoeiro. A ' + infHN(vow) + ' perdeu apoio na praça.'); infNews('Descobriram que ' + p.name + ' (' + infHN(vow) + ') pagou boatos contra a ' + infHN(tgt) + '.'); if (tgt !== 'aurenfell' && typeof hRel === 'function' && vow !== 'aurenfell') hRel(vow, tgt, -6); }
-    else { tell(p, 'O pregoeiro espalhou o boato. A ' + infHN(tgt) + ' perdeu apoio na praça, na taverna e no mercado.'); infNews('Corre pela cidade um boato feio sobre a ' + infHN(tgt) + '.'); }
+    else { tell(p, 'O pregoeiro espalhou o boato. A ' + infHN(tgt) + ' perdeu apoio na praça, na taverna e no café.'); infNews('Corre pela cidade um boato feio sobre a ' + infHN(tgt) + '.'); }
     estateSave(); send(); return; } }
 /* atos visíveis: caçar monstros perto da cidade conta pontos com a guarda */
 if (typeof killMonster === 'function') { const _kmI = killMonster; killMonster = function (m, p) { try { if (p && m && S.estate && dist(m.x, m.y, CENTER, CENTER) < 75) { const v = infVow(p); if (v) infAdd(v, 'barracks', 0.3); } } catch (e) { } return _kmI.apply(this, arguments); }; }
@@ -175,4 +178,9 @@ function infTabHtml(D) { const I = D && D.inf; if (!I) return ''; const bar = (v
   const sc = I.succ, sl = sc ? '<div style="font-size:13px;padding:0 4px 8px;line-height:1.45">Por direito de sangue, o trono passa ao <b>' + sc.rel + '</b>: <b style="color:#f1cf6a">' + sc.heir + '</b>. Uma casa rival só o tira no voto se passar a ' + (sc.hn || 'Casa Aurenfell') + ' por mais de ' + sc.margin + ' pontos, ou à força.<br>Hoje o trono ficaria com <b>' + sc.wn + '</b>' + (sc.by === 'voto' ? ' (pelo voto do conselho, do povo e da Fé)' : sc.gap > 0 ? ' (a casa rival mais forte está ' + sc.gap + ' pontos à frente, mas não basta)' : ' (por direito de sangue)') + '.</div>' : '';
   return '<h3 style="margin:16px 4px 6px;font-size:15px">Se o ' + ((sc && sc.king) || 'Rei Edric').replace(/, o Velho$/, '') + ' morresse hoje</h3>' + sl + '<div style="font-size:12px;opacity:.75;padding:0 4px 6px">Conselho 40% (prestígio) · Povo 35% (apoio nos lugares) · Fé 25% (Irmã Lúmina). Uma casa ainda pode tentar tomar o trono à força.</div><div style="display:grid;gap:5px;padding:0 4px">' + el + '</div>' +
     '<h3 style="margin:16px 4px 6px;font-size:15px">Apoio do povo por lugar</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12.5px;width:100%">' + hd + tr + '</table></div>' +
-    '<div style="font-size:12px;opacity:.75;padding:6px 4px">Fale com quem cuida de cada lugar (⚜ Influência): Irmã Lúmina, o taverneiro, o sensei, a capitã, o mercador, o banqueiro, Tomé, o Pregoeiro (praça do castelo), e o carrasco.</div>'; }
+    '<div style="font-size:12px;opacity:.75;padding:6px 4px">Fale com quem cuida de cada lugar (⚜ Influência): Irmã Lúmina, o taverneiro, o sensei, a capitã, o banqueiro, Tomé, o Pregoeiro (praça do castelo), a Lívia (Termas), a Mirela (Veludo), o Anselmo (Clube), a Dona Ilsa (Pousada) e a Celeste (Café).</div>'; }
+
+/* 30/11: perto da Lívia, da Mirela e do Anselmo (menus próprios, sem a conversa padrão), a influência entra na roda do F */
+if (typeof G !== 'undefined' && typeof Nae !== 'undefined' && Nae.depois) Nae.depois(() => { if (typeof faActions !== 'function') return; Nae.gancho('faActions', 'influence.faActions', function (next) { const L = next();
+  try { const me = G.me; if (me && !(me.fl || 0)) for (const id in G.npcs) { const e = G.npcs[id], pl = e && ['bathkeeper', 'vl_host', 'butler'].includes(e.kind) && INF_NPC_PLACE[e.kind]; if (!pl || e.dead || Math.hypot(e.rx - me.x, e.ry - me.y) > 2.6) continue; L.push({ t: '⚜ Influência das casas aqui (' + INF_BY[pl].n + ')', run: () => Net.send({ t: 'inf', a: 'open', place: pl }) }); break; } } catch (e) { }
+  return L; }, 3310); });

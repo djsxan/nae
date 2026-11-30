@@ -547,6 +547,18 @@ function sakeTrayRig() {
   const bt = sakeBottle(); bt.position.set(0.085, 0.014, 0); root.add(bt); const cp = sakeCup(true); cp.position.set(-0.09, 0.014, 0.01); root.add(cp);
   const cm = new THREE.Object3D(); cm.position.set(-0.09, 0.05, 0.01); root.add(cm); _skSet = { root, bt, cp, cm }; return _skSet;
 }
+/* 30/11: bandeja das Termas, no mesmo estilo das do Dojô e do Veludo: travessa redonda de prata com borda, jarra de bronze, duas taças com vinho, figos e uvas */
+function thTrayBuild() { const root = new THREE.Group(), ag = mat('#c9ccd2', 'metal', { roughness: 0.28 }), br = mat('#a0683a', 'metal', { roughness: 0.4 }), vin = mat('#7a1424', 'gem', { emissiveIntensity: 0.12, roughness: 0.05 });
+  root.add(mesh(cylG(0.18, 0.165, 0.012, 32), ag, 0, 0.006, 0)); { const rim = mesh(torG(0.178, 0.007), ag, 0, 0.014, 0); rim.rotation.x = Math.PI / 2; root.add(rim); }
+  { const g = new THREE.Group(), pts = [[0, 0], [0.028, 0], [0.034, 0.01], [0.044, 0.045], [0.04, 0.085], [0.024, 0.11], [0.016, 0.135], [0.022, 0.15], [0.026, 0.156], [0.012, 0.15]]; g.add(new THREE.Mesh(lathe(pts, 24), br)); const h = mesh(torG(0.03, 0.005, Math.PI), br, -0.035, 0.105, 0); h.rotation.z = Math.PI / 2; g.add(h); g.position.set(-0.08, 0.012, -0.03); root.add(g); }   /* jarra (enócoa) de bronze */
+  for (const [x, z] of [[0.04, -0.07], [0.085, -0.01]]) { const g = new THREE.Group(), pts = [[0, 0], [0.022, 0], [0.022, 0.004], [0.004, 0.008], [0.004, 0.04], [0.016, 0.046], [0.028, 0.07], [0.03, 0.085], [0.027, 0.085], [0.025, 0.072], [0.014, 0.052], [0, 0.05]]; g.add(new THREE.Mesh(lathe(pts, 22), ag)); const lq = new THREE.Mesh(new THREE.CircleGeometry(0.025, 18), vin); lq.rotation.x = -Math.PI / 2; lq.position.y = 0.074; g.add(lq); g.position.set(x, 0.012, z); root.add(g); }   /* taças de prata com vinho */
+  { const fig = mat('#4a1e3a', 'gem', { emissiveIntensity: 0, roughness: 0.5 }); for (const [x, z, a] of [[0.03, 0.07, 0.3], [0.07, 0.085, -0.4], [0.05, 0.11, 1.2]]) { const f = mesh(sphG(0.022), fig, x, 0.03, z); f.scale.set(1, 1.15, 1); f.rotation.z = a; root.add(f); root.add(mesh(cylG(0.003, 0.002, 0.012, 4), mat('#5a4a2a', 'wood'), x, 0.057, z)); } }   /* figos */
+  { const uva = mat('#6a8a3a', 'gem', { emissiveIntensity: 0, roughness: 0.35 }); for (const [x, y, z] of [[-0.1, 0.026, 0.07], [-0.085, 0.026, 0.085], [-0.07, 0.026, 0.07], [-0.09, 0.026, 0.055], [-0.085, 0.042, 0.07], [-0.1, 0.04, 0.083]]) root.add(mesh(sphG(0.013), uva, x, y, z)); }   /* uvas verdes */
+  return root; }
+let _thTraySet = null;
+function thTraySprite() { return cache3('thtray|1', () => { const K = _thTraySet || (_thTraySet = thTrayBuild()), { renderer, scene, cam, W, H } = R3; K.rotation.set(0, 0.4, 0); K.position.set(0, 0, 0); K.scale.setScalar(1.5); K.updateMatrixWorld(true);
+  scene.add(K); renderer.render(scene, cam); scene.remove(K); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  return { c, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; }); }
 function projArt(o) { o.getWorldPosition(tmpV); tmpV.project(R3.cam); return [(tmpV.x + 1) / 2 * FRAME_W, (1 - tmpV.y) / 2 * FRAME_H]; }
 function sakeTraySprite(yaw, st) {   /* bandeja na borda do ofurô, fotografada em 3D; st: garrafa/copo na bandeja e o nível */
   return cache3('sk|' + yaw.toFixed(2) + '|' + (st.bottle ? 1 : 0) + (st.cup ? 1 : 0) + '|' + st.lvl.toFixed(2), () => {
@@ -960,6 +972,7 @@ function holdProps(R, Q) {
   show('parcel', on('parcel'), g => { g.add(mesh(boxG(0.16, 0.11, 0.13), mat('#b8955e', 'cloth'), 0, -0.1, 0.05)); g.add(mesh(boxG(0.165, 0.115, 0.018), mat('#6a4a2a', 'cloth'), 0, -0.1, 0.05)); g.add(mesh(boxG(0.018, 0.115, 0.135), mat('#6a4a2a', 'cloth'), 0, -0.1, 0.05)); }, R.B.hand);   /* pacote de entrega com barbante */
   show('book', on('book'), g => { g.add(mesh(boxG(0.13, 0.17, 0.035), mat('#6a1e18', 'leather'), 0, -0.04, 0.05)); g.add(mesh(boxG(0.12, 0.16, 0.03), mat('#efe6cc', 'cloth'), 0.008, -0.04, 0.05)); }, R.B.hand);
   { const tv = on('sktray'); if (tv && !R.hp_sktray) { const g = new THREE.Group(), wd = mat('#5a3a22', 'wood'), wd2 = mat('#3e2716', 'wood'); g.add(mesh(boxG(0.36, 0.014, 0.2), wd, 0, 0, 0)); for (const [x0, z0, w, d] of [[0, 0.094, 0.36, 0.012], [0, -0.094, 0.36, 0.012], [0.174, 0, 0.012, 0.2], [-0.174, 0, 0.012, 0.2]]) g.add(mesh(boxG(w, 0.026, d), wd2, x0, 0.013, z0)); const bt = sakeBottle(); bt.position.set(0.085, 0.007, 0); g.add(bt); const cp = sakeCup(false); cp.position.set(-0.09, 0.007, 0.01); g.add(cp); g.scale.setScalar(1.5); g.rotation.y = Math.PI / 2; g.position.set(0, 0.98, 0.26); R.root.add(g); R.hp_sktray = g; } if (R.hp_sktray) R.hp_sktray.visible = tv; }   /* bandeja de saquê carregada */
+  for (const [k2, mk2] of [['vltray', () => typeof vlTrayBuild === 'function' ? vlTrayBuild() : null], ['thtray', thTrayBuild]]) { const tv = on(k2); if (tv && !R['hp_' + k2]) { const g = mk2(); if (g) { g.scale.setScalar(1.5); g.rotation.y = Math.PI / 2; g.position.set(0, 0.98, 0.26); R.root.add(g); R['hp_' + k2] = g; } } if (R['hp_' + k2]) R['hp_' + k2].visible = tv; }   /* 30/11: bandejas do Veludo (Jade) e das Termas (Nico) nas mãos */
   show('ladle', on('ladle'), g => { const w = mat('#8a6438', 'wood'); g.add(mesh(cylG(0.008, 0.008, 0.3, 6), w, 0, -0.08, 0.06)); g.children[0].rotation.x = 1.0; const bw = mesh(sphG(0.035), w, 0, -0.2, 0.17); bw.scale.set(1, 0.55, 1); g.add(bw); }, R.A.hand);
   show('spat', on('spat'), g => { g.add(mesh(cylG(0.008, 0.008, 0.2, 6), mat('#6a4a2a', 'wood'), 0, -0.05, 0.05)); g.children[0].rotation.x = 1.1; g.add(mesh(boxG(0.07, 0.005, 0.09), mat('#9aa0a6', 'metal'), 0, -0.1, 0.15)); }, R.A.hand);
   show('pinch', on('pinch'), g => { g.add(mesh(sphG(0.012), mat('#f4f0e6', 'cloth'), 0, -0.03, 0.03)); }, R.B.hand);
@@ -970,7 +983,7 @@ function holdProps(R, Q) {
   show('t_pickaxe', on('t_pickaxe'), g => { g.add(mesh(cylG(0.016, 0.018, 0.66, 6), woodT(), 0, -0.28, 0)); const hd = mesh(cylG(0.018, 0.008, 0.46, 6), ironT(), 0, -0.58, 0); hd.rotation.x = Math.PI / 2; g.add(hd); }, R.A.hand);
   show('t_sickle', on('t_sickle'), g => { g.add(mesh(cylG(0.016, 0.018, 0.2, 6), woodT(), 0, -0.08, 0)); const bl = mesh(torG(0.12, 0.012, Math.PI * 1.1), mat('#c8ccd4', 'metal'), 0, -0.26, 0.1); bl.rotation.y = Math.PI / 2; g.add(bl); }, R.A.hand);
   if (on('t_axe') || on('t_pickaxe') || on('t_sickle')) { if (R.weapon) R.weapon.obj.visible = false; if (R.shield) R.shield.visible = false; if (R.sheath) R.sheath.visible = true; }
-  if (on('bucket') || on('sack') || on('mug') || on('basket') || on('book') || on('crate') || on('parcel')) { if (R.weapon) R.weapon.obj.visible = false; if (R.shield) R.shield.visible = false; }
+  if (on('bucket') || on('sack') || on('mug') || on('basket') || on('book') || on('crate') || on('parcel') || on('vltray') || on('thtray')) { if (R.weapon) R.weapon.obj.visible = false; if (R.shield) R.shield.visible = false; }
 }
 
 // arma guardada no corpo: lâmina curta na bainha da cintura; arma longa, arco e escudo nas costas

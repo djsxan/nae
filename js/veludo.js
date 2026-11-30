@@ -25,7 +25,7 @@ const VEL_STAFF = [
 function velB(k) { return BUILDINGS.find(b => b.kind === k); }
 function velRec() { const E = S.estate; E.vel = E.vel || { pass: {}, bets: {}, sec: {}, skill: {}, show: {} }; return E.vel; }
 function velFree(p) { return !!p.dev || (typeof crownRec === 'function' && (crownRec().title[crownKey(p)] | 0) >= 1); }
-function clubPass(p) { return velFree(p) || velRec().pass[estOwner(p)] === estDay(); }
+function clubPass(p) { return velFree(p) || (typeof bizOwnsBi === 'function' && bizOwnsBi(p, BUILDINGS.findIndex(b => b.kind === 'club'))) || velRec().pass[estOwner(p)] === estDay(); }
 function velIn(p, k) { const b = velB(k); if (!b || (p.fl || 0) !== 0) return false; return p.x >= b.x - 0.5 && p.x < b.x + b.w - 0.5 && p.y >= b.y - 0.5 && p.y < b.y + b.h - 0.5; }
 const CLUB_WIN = 0.3, CLUB_PAY = 3;   /* mesa dos dados: 30% de vitória, a vitória paga o triplo da aposta */
 function clubVisiting(hid) { const k = HOUSES.findIndex(h => h.id === hid), h = empHour(); return k >= 0 && h >= CLUB_HOURS[0] && h < CLUB_HOURS[1] && (estDay() + k) % 2 === 0; }
@@ -80,7 +80,7 @@ function velMsg(p, m) {
   if (m.a === 'talk') { const T = VEL_STAFF.find(t => t.id === m.id && t.menu), n = T && velStaffNear(p, T.id); if (n) velMenu(p, T, n); return; }
   if (m.a === 'pay') { const n = velStaffNear(p, 'cl_anselmo'); if (!n) return; if (clubPass(p)) { tell(p, 'Você já é sócio por hoje.'); return; }
     if ((p.gold || 0) < CLUB_FEE) { empSay(n, 'A taxa de sócio é de ' + CLUB_FEE + ' de ouro por dia, senhor.'); return; }
-    p.gold -= CLUB_FEE; R.pass[k] = estDay(); if (typeof estateSave === 'function') estateSave(); empSay(n, 'Bem-vindo ao Cervo de Prata. As mesas de dados ficam à esquerda; o Mestre Hugo cuida das apostas.'); sendStat(p); velMenu(p, VEL_STAFF[0], n); return; }
+    p.gold -= CLUB_FEE; if (typeof bizEarnBi === 'function') bizEarnBi(BUILDINGS.findIndex(b => b.kind === 'club'), CLUB_FEE, p.name + ' pagou a entrada do clube (' + CLUB_FEE + ' ouro).'); R.pass[k] = estDay(); if (typeof estateSave === 'function') estateSave(); empSay(n, 'Bem-vindo ao Cervo de Prata. As mesas de dados ficam à esquerda; o Mestre Hugo cuida das apostas.'); sendStat(p); velMenu(p, VEL_STAFF[0], n); return; }
   if (m.a === 'bet') { const n = velStaffNear(p, 'cl_hugo'), amt = m.amt | 0; if (!n || p.vlBet || !CLUB_BETS.includes(amt)) return; if (!clubPass(p)) { empSay(n, 'As mesas são para os sócios.'); return; }
     const B = R.bets[k] && R.bets[k][0] === estDay() ? R.bets[k] : (R.bets[k] = [estDay(), 0]); if (B[1] >= CLUB_MAXDAY) { empSay(n, 'Chega por hoje. A casa não gosta de ver ninguém sair sem as botas.'); return; }
     if ((p.gold || 0) < amt) { empSay(n, 'Aqui se aposta o que se tem na bolsa.'); return; }
@@ -1572,7 +1572,8 @@ function vl10TrayPaint(ctx, x, y, al) { ctx.save(); ctx.globalAlpha = al; ctx.fi
 /* 30/11: a bandeja da mesa no mesmo estilo da bandeja da suíte do Dojô (modelada em 3D e fotografada): laca preta com friso dourado,
    duas garrafas de porcelana esmaltada, três copinhos de licor e um cacho de uvas. Sem 3D, fica o desenho antigo. */
 let _vlTraySet = null;
-function vlTrayRig() { if (_vlTraySet) return _vlTraySet; const root = new THREE.Group(), lac = mat('#1c1012', 'wood', { roughness: 0.25 }), gold = mat('#d8b058', 'metal', { roughness: 0.3 });
+function vlTrayRig() { return _vlTraySet || (_vlTraySet = vlTrayBuild()); }
+function vlTrayBuild() { const root = new THREE.Group(), lac = mat('#1c1012', 'wood', { roughness: 0.25 }), gold = mat('#d8b058', 'metal', { roughness: 0.3 });
   root.add(mesh(boxG(0.38, 0.014, 0.22), lac, 0, 0.007, 0));
   for (const [x0, z0, w, d] of [[0, 0.104, 0.38, 0.012], [0, -0.104, 0.38, 0.012], [0.184, 0, 0.012, 0.22], [-0.184, 0, 0.012, 0.22]]) { root.add(mesh(boxG(w, 0.026, d), lac, x0, 0.02, z0)); root.add(mesh(boxG(w + 0.002, 0.004, d + 0.002), gold, x0, 0.034, z0)); }   /* bordinha com friso dourado */
   const garrafa = (cor, x, z) => { const pts = [[0, 0], [0.026, 0], [0.036, 0.008], [0.042, 0.03], [0.042, 0.075], [0.034, 0.1], [0.016, 0.12], [0.012, 0.15], [0.016, 0.158], [0.01, 0.16]]; const g = new THREE.Group(); g.add(new THREE.Mesh(lathe(pts), mat(cor, 'gem', { emissiveIntensity: 0, roughness: 0.18 }))); const tp = mesh(cylG(0.011, 0.011, 0.018, 10), mat('#d8b058', 'metal'), 0, 0.166, 0); g.add(tp); g.position.set(x, 0.014, z); root.add(g); };
@@ -1580,7 +1581,7 @@ function vlTrayRig() { if (_vlTraySet) return _vlTraySet; const root = new THREE
   const copo = (x, z) => { const pts = [[0, 0.003], [0.012, 0], [0.015, 0.005], [0.022, 0.03], [0.024, 0.04], [0.021, 0.04], [0.019, 0.032], [0.012, 0.01], [0, 0.009]]; const g = new THREE.Group(); g.add(new THREE.Mesh(lathe(pts, 20), mat('#f2ece0', 'gem', { emissiveIntensity: 0, roughness: 0.1 }))); const lq = new THREE.Mesh(new THREE.CircleGeometry(0.019, 16), mat('#b01830', 'gem', { emissiveIntensity: 0.15, roughness: 0.05 })); lq.rotation.x = -Math.PI / 2; lq.position.y = 0.032; g.add(lq); g.position.set(x, 0.014, z); root.add(g); };
   copo(0.03, -0.05); copo(0.075, -0.02); copo(0.035, 0.01);
   { const uva = mat('#4a2060', 'gem', { emissiveIntensity: 0, roughness: 0.3 }); for (const [x, y, z] of [[0.12, 0.03, 0.04], [0.14, 0.03, 0.05], [0.13, 0.03, 0.065], [0.11, 0.03, 0.06], [0.125, 0.048, 0.052], [0.14, 0.03, 0.03], [0.15, 0.045, 0.045]]) root.add(mesh(sphG(0.014), uva, x, y, z)); root.add(mesh(cylG(0.002, 0.002, 0.03, 4), mat('#5a7a2a', 'wood'), 0.135, 0.07, 0.05)); }
-  return (_vlTraySet = root); }
+  return root; }
 function vlTraySprite() { return cache3('vltray|2', () => { const K = vlTrayRig(), { renderer, scene, cam, W, H } = R3; K.rotation.set(0, 0.5, 0); K.position.set(0, 0, 0); K.scale.setScalar(1.5); K.updateMatrixWorld(true);
     scene.add(K); renderer.render(scene, cam); scene.remove(K); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0);
     return { c, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; }); }

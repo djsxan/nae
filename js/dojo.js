@@ -73,18 +73,19 @@ function gestArm(g) {   /* braço (aA) e cabeça de cada quadro do gesto */
   return {};
 }
 function batherSprite3D(e, pa, pb, t, closed, smk = -1, mode = 'seat', gest = null) {
-  const lk = e.cls + ':' + e.skin + ':' + e.color, A = BATH_POSES[pa] || BATH_POSES.A, Bp = BATH_POSES[pb] || A, dir = (e.bdrink && mode === 'seat' ? sakeDir(e) : e.dir) | 0, k = t / 4, mix = (x, y) => x + (y - x) * k, mixA = (x, y) => x.map((v, i) => mix(v, y[i]));
+  const npc3 = !!(e.isNpc && G._th3npc && typeof affLook === 'function'), lk = npc3 ? 'n:' + e.kind + '#' + e.id : e.cls + ':' + e.skin + ':' + e.color, A = BATH_POSES[pa] || BATH_POSES.A, Bp = BATH_POSES[pb] || A, dir = (e.bdrink && mode === 'seat' ? sakeDir(e) : e.dir) | 0, k = t / 4, mix = (x, y) => x + (y - x) * k, mixA = (x, y) => x.map((v, i) => mix(v, y[i]));
   return cache3('bath|' + lk + '|' + mode + pa + pb + t + (closed ? 'c' : 'o') + smk + (gest ? gest.k + gest.f : '') + '|' + dir, () => {
-    const L = lookFor('bath:' + lk, () => { const L0 = heroLook(e.cls, e.skin, e.color); return Object.assign(L0, { hair: L0.hair || '#4a3424', armor: 'bare', body: L0.skin, body2: L0.skin, legs: L0.skin, boots: L0.skin, head: 'none', cape: false, weapon: null, shield: null, pauldron: null, quiver: false, extra: null, pattern: null, trunks: BATH_TRUNKS[e.cls] || '#2a3a5a' }); });
+    const L = lookFor('bath:' + lk, () => { if (npc3) return affLook(e, '', true); const L0 = heroLook(e.cls, e.skin, e.color); return Object.assign(L0, { hair: L0.hair || '#4a3424', armor: 'bare', body: L0.skin, body2: L0.skin, legs: L0.skin, boots: L0.skin, head: 'none', cape: false, weapon: null, shield: null, pauldron: null, quiver: false, extra: null, pattern: null, trunks: BATH_TRUNKS[e.cls] || '#2a3a5a' }); });
     let R = _rigs.get('bath:' + lk); if (!R) { R = buildHumanoid(L); _rigs.set('bath:' + lk, R); }
     const PP = { dir, walk: -1, sit: mode === 'edge' ? 'c' : 'g' }, Q = buildPose(e.cls, PP);
     if (mode === 'float') Object.assign(Q, { tl: 0, ht: -0.25, hw: 0, tw: 0, aA: [0.25, 1.25, 0.35], aB: [0.25, 1.25, 0.35], lA: [0.08, -0.1], lB: [-0.04, -0.05], sway: 0, yaw: 0 });   /* boiando: braços abertos, pernas soltas */
+    else if (mode === 'swim') { const f = t | 0, ST = [[2.95, 0.25, 0.12], [1.7, 0.85, 0.55], [-0.35, 0.3, 0.25], [1.1, 0.55, 0.95]]; Object.assign(Q, { tl: 0, ht: 0.38, hw: 0, tw: 0, aA: ST[f % 4], aB: ST[(f + 2) % 4], lA: [f % 2 ? 0.28 : -0.06, -0.12], lB: [f % 2 ? -0.06 : 0.28, -0.12], sway: 0, yaw: 0 }); }   /* nadando de bruços: braçadas alternadas e pernas batendo (30/11) */
     else if (mode === 'edge') Object.assign(Q, { tl: -0.12, ht: 0.12, hw: 0, tw: 0, aA: [-0.25, 0.35, 0.2], aB: [-0.25, 0.35, 0.2], lA: [1.45, -1.25], lB: [1.35, -1.05], sway: 0, yaw: 0 });   /* sentado na beira: mãos apoiadas atrás, pernas para dentro da água */
     else Object.assign(Q, { tl: mix(A.tl, Bp.tl), ht: mix(A.ht, Bp.ht), hw: 0, tw: 0, aA: mixA(A.aA, Bp.aA), aB: mixA(A.aB, Bp.aB), lA: mixA(A.lA, Bp.lA), lB: mixA(A.lB, Bp.lB), sway: 0, yaw: 0 });
     if (smk >= 0 && !gest) { Q.aA = smokeArm(smk); Q.pipe = 1; if (smk >= 2 && smk < 4) Q.ht = -0.12; }
     if (gest) { const G2 = gestArm(gest); if (G2.aA) Q.aA = G2.aA; if (G2.aB) Q.aB = G2.aB; if (G2.ht != null) Q.ht = G2.ht; if (G2.tl != null) Q.tl = G2.tl; if (G2.cup) Q.ochoko = 1; }
     applyPose(R, Q, PP, 0); setEyesClosed(R, closed);
-    const sp = mode === 'float' ? shoot3D(R, dir, -Math.PI / 2) : shoot3D(R, dir, 0, mode !== 'edge'); setEyesClosed(R, false); return sp;
+    const sp = mode === 'float' ? shoot3D(R, dir, -Math.PI / 2) : mode === 'swim' ? shoot3D(R, dir, Math.PI / 2) : shoot3D(R, dir, 0, mode !== 'edge'); setEyesClosed(R, false); return sp;
   }, 'bath|' + e.id);
 }
 // o que o banhista está fazendo agora: a pose A é a padrão; de vez em quando passa por B, C ou D (com transição) e fecha os olhos

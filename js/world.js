@@ -1979,11 +1979,12 @@ const WORKS = {
   forge: { n: 'Forja', recipes: { tools: { wood: 1, ore: 2 } } }, tavern: { n: 'Taverna', recipes: { serve: { flax: 1 } } },
   carp: { n: 'Carpintaria', recipes: { woodgoods: { wood: 2 }, paper: { wood: 2 } } }, alch: { n: 'Alambique', recipes: { potion: { herb: 2 } } },
   dojo: { n: 'Dojô' },   // serviço: diárias de quem treina e aulas do sensei
+  baths: { n: 'Termas' }, club: { n: 'Clube' },   /* 30/11: serviços como o dojô: entradas, movimento por hora e influência */
 };
 /* funções dos contratados: lojas 1 vendedor + 2 no estoque; oficinas que extraem 1 vendedor + 2 fabricando + 3 coletando; oficinas que transformam 1 vendedor + 2 fabricando (o dojô continua como era) */
 const STAFF_ROLE_N = { sell: 'Vendedor', make: 'Fabricando', coll: 'Coletando', stock: 'No estoque' };
 const COLL_OF = { saw: ['saw'], mine: ['mine'], farm: ['farm'], wheat: ['wheat'] };   /* só as oficinas que extraem têm coletores; as que transformam recebem a matéria-prima pelos mensageiros */
-function staffCaps(P) { if (!P || P.wk === 'dojo') return null; if (P.kind === 'shop') return { sell: 1, stock: 2 }; if (P.kind === 'workshop') return COLL_OF[P.wk] ? { sell: 1, make: 2, coll: 3 } : { sell: 1, make: 2 }; return null; }
+function staffCaps(P) { if (!P || P.wk === 'dojo' || P.wk === 'baths' || P.wk === 'club') return null; if (P.kind === 'shop') return { sell: 1, stock: 2 }; if (P.kind === 'workshop') return COLL_OF[P.wk] ? { sell: 1, make: 2, coll: 3 } : { sell: 1, make: 2 }; return null; }
 function staffNorm(P, B) { const C = staffCaps(P); if (!C || !B || !B.staff) return; const cnt = {}; for (const s of B.staff) if (s.ro && C[s.ro]) cnt[s.ro] = (cnt[s.ro] || 0) + 1;
   const ext = P.kind === 'workshop' && ['saw', 'mine', 'farm', 'wheat'].includes(P.wk), order = P.kind === 'shop' ? ['sell', 'stock'] : ext ? ['coll', 'make', 'sell'] : ['make', 'sell', 'coll'];
   for (const s of B.staff) if (!s.ro || !C[s.ro]) { s.ro = order.find(k => (cnt[k] || 0) < C[k]) || order[0]; cnt[s.ro] = (cnt[s.ro] || 0) + 1; } }
@@ -2019,6 +2020,7 @@ const PROPS = [], PROPS_BY = {};
     if (b.kind === 'house' && !b.office) { P = { ...base, id: 'h' + bi, kind: 'house', name: 'Casa ' + n, rent: (4 + Math.round(area * 0.3) + (fl - 1) * 4) * 2 }; }   // casas 2x mais caras: a pousada é o começo
     else if (b.kind === 'manor' && !b.seat) P = { ...base, id: 'm' + bi, kind: 'house', manor: true, name: b.name || 'Casarão', rent: Math.round((4 + Math.round(area * 0.3) + (fl - 1) * 4) * 2 * 1.4) };   // casarões do bairro nobre: aluguel e venda
     else if (b.kind === 'tavern') P = { ...base, id: 's' + bi, kind: 'workshop', wk: 'tavern', name: b.name, npcOwner: 'Brom', rent: 20 + Math.round(area * 0.8) };
+    else if (b.kind === 'baths' || b.kind === 'club') P = { ...base, id: 'w' + bi, kind: 'workshop', wk: b.kind, name: b.name, rent: 30 + Math.round(area * 0.8) };   /* 30/11: Termas e Clube compráveis */
     else if (b.kind === 'dojo') P = { ...base, id: 'w' + bi, kind: 'workshop', wk: 'dojo', name: b.name, npcOwner: 'Mestre Tetsuo', rent: 16 + Math.round(area * 0.7) };   // o dojô (os aluguéis dos apartamentos entram na etapa 4)
     else if (b.kind === 'smith') P = { ...base, id: 'w' + bi, kind: 'workshop', wk: 'forge', name: b.name, npcOwner: 'Hrodgar', rent: 16 + Math.round(area * 0.7) };
     else if (b.kind === 'shop' || b.kind === 'boutique') P = { ...base, id: 's' + bi, kind: 'shop', shopType: b.shopType || (/Empório/.test(b.name || '') ? 'general' : b.kind === 'boutique' ? 'boutique' : undefined),   /* economia (29/11): Empório e Ateliê vendiam nada nas mãos de um jogador */ name: b.name || 'Loja', npc: b.shopType ? null : ownerOf(b), rent: 20 + Math.round(area * 0.8) + (fl - 1) * 6 };

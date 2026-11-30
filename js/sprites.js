@@ -1043,5 +1043,5 @@ function holdPose(Q, h, P) {
   else if (h === 'plate') { Q.aB = [0.85, 0.3, 1.45]; Q.aA = [0.6, 0.2, 1.2]; Q.plate = 1; Q.tuck = 1; }   /* levando o prato para o baú */
   else if (h === 'crate') { Q.aA = [0.85, 0.08, 1.05]; Q.aB = [0.85, 0.08, 1.05]; Q.crate = 1; Q.tuck = 1; Q.tl += 0.04; }   /* caixa de madeira na frente do peito, as duas mãos embaixo */
   else if (h === 'parcel') { Q.aB = [0.7, 0.25, 1.45]; Q.parcel = 1; Q.tuck = 1; }   /* pacote de entrega embrulhado, numa mão só */
-  else if (h === 'sktray') { Q.aA = [0.62, 0.32, 1.25]; Q.aB = [0.62, 0.32, 1.25]; Q.sktray = 1; Q.tuck = 1; }   /* bandeja na frente do peito, as duas mãos nas bordas */
+  else if (h === 'sktray' || h === 'vltray' || h === 'thtray') { Q.aA = [0.62, 0.32, 1.25]; Q.aB = [0.62, 0.32, 1.25]; Q[h] = 1; Q.tuck = 1; }   /* bandeja na frente do peito, as duas mãos nas bordas */
 }

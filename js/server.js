@@ -504,7 +504,7 @@ function handleMove(p, m) {
     const far = dist(p.x, p.y, x, y), lagOnly = far > maxStep && far < 10 && canStandZ(x, y, z, 0.18, p.fl || 0, p.fb ?? -1) && Math.abs(z - (+m.z || 0)) < 0.45 && !estateBlocked(p.name, p.x, p.y, x, y, S.estateL);
     if (lagOnly) return;   /* passo longo só por atraso: ignora (o próximo, com mais tempo passado, é aceito) em vez de puxar o jogador de volta */
     Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: p.z, fl: p.fl || 0, fb: p.fb ?? -1 }); return; }
-  if (p.sit && dist(p.x, p.y, x, y) > 0.05) p.sit = null;
+  if (p.sit && !(p.thSit && p.thSit.mode === 'swim' && !m.w) && dist(p.x, p.y, x, y) > 0.05) p.sit = null;   /* nadando nas Termas o cliente move o herói sem levantar (30/11) */
   p.x = x; p.y = y; p.z = z; if (!p.sit || p.walking || m.w) p.dir = m.d | 0; p.walking = !!m.w; p.running = !!m.r; p.crouch = !!m.c; if (m.sl && !p.slide) { p.cst = Math.max(0, (p.cst ?? 0) - SLIDE_COST); p.cstT = now; } p.slide = !!m.sl; p.tired = !!m.ti; p.lastMv = now;
   if (p.casting && dist(p.x, p.y, p.castX, p.castY) > 0.3) { p.casting = null; near(p.x, p.y, { t: 'castend', id: p.id }); }
   if (p.carrying) { const t = S.players[p.carrying]; if (t) { t.x = p.x; t.y = p.y; t.z = p.z; } }
@@ -1216,6 +1216,9 @@ function tubTick(now) {
 function dojoRec() { const P = PROPS.find(q => q.wk === 'dojo'); if (!P) return null; const r = S.estate && S.estate.r[P.id]; return { P, r, B: r && r.biz, N: (!r && S.estate) ? npcbAll()[P.id] : null }; }
 function dojoFee() { const D = dojoRec(); return DOJO_FEE[(D && D.B && D.B.fee != null) ? D.B.fee : 1]; }
 function dojoEarn(v, txt) { const D = dojoRec(); if (!D || !v) return; if (D.B) { D.B.cofre += v; D.B.today.rev += v; D.B.today.sold = (D.B.today.sold || 0) + 1; if (txt) bizLog(D.B, txt); } else if (D.N) { D.N.cofre += v; D.N.today.rev += v; D.N.today.sold = (D.N.today.sold || 0) + 1; D.N.today.pl = (D.N.today.pl || 0) + v; } }
+/* 30/11: dinheiro que entra num negócio pelo prédio (entradas, influência): vai ao dono jogador ou ao dono NPC */
+function bizEarnBi(bi, v, txt) { if (!(v > 0) || !S.estate) return; const P = PROPS.find(q => q.bi === bi && q.kind !== 'house'); if (!P) return; const r = S.estate.r[P.id], B = r && r.biz ? r.biz : (!r ? (npcbAll() || {})[P.id] : null); if (!B || !B.today) return; B.cofre += v; B.today.rev += v; B.today.sold = (B.today.sold || 0) + 1; if (r && r.biz && txt && typeof bizLog === 'function') bizLog(B, txt); }
+function svcPat(P) { return Object.values(S.npcs || {}).filter(q => !q.dead && !q.downed && q.kind !== 'guard' && !q.transient && WORLD.bld[tileAt(q.x, q.y)] === P.bi).length + Object.values(S.npcs || {}).filter(q => q.transient && !q.dead && WORLD.bld[tileAt(q.x, q.y)] === P.bi && /^(vis|th|vl|cl)/.test(String(q.id))).length; }
 function dojoPaid(p) {   // diária: uma vez por dia do jogo (o dono e quem ele autorizou não pagam)
   const D = dojoRec(); if (!D) return false; if (p.dev) return true; if (D.r && (D.r.owner === estOwner(p) || (D.r.auth || []).includes(p.name))) return true;
   if (p.dojoDay === estDay()) return true; const fee = dojoFee();
@@ -3025,7 +3028,8 @@ function npcbHour() {
     if (P.kind === 'hotel') { const H = hotelData(), d0 = estDay(), occ = Object.values(H.rooms || {}).filter(x => x && ((x.who && x.until > d0) || (x.npc && S.npcs && S.npcs[x.npc]))).length; const v = occ * 2 + 1; B.cofre += v; B.today.rev += v; B.today.sold += occ; continue; }   /* hóspedes + viajantes de passagem (refeições, banho) */
     const tav = P.wk === 'tavern'; if (tav ? !(hr >= 10) : !open) continue;   /* a taverna abre às 10 e vai até a meia-noite */
     const k = npcbStaffHere(P) ? 1.2 * npcbMoodMul(P) : 0.7;
-    if (P.wk === 'dojo') { const v = Math.round(DOJO_AULA * k); B.cofre += v; B.today.rev += v; B.today.sold++; continue; }   /* economia (29/11): aulas do dojô (por hora aberta) */
+    if (P.wk === 'dojo') { const v = Math.round(DOJO_AULA * k); B.cofre += v; B.today.rev += v; B.today.sold++; continue; }
+    if (P.wk === 'baths' || P.wk === 'club') { if (P.wk === 'club' && !(hr >= 16 || hr < 2)) continue; const v = Math.round((4 + svcPat(P) * 3) * k); B.cofre += v; B.today.rev += v; B.today.sold++; continue; }   /* 30/11: Termas e Clube faturam com o movimento */   /* economia (29/11): aulas do dojô (por hora aberta) */
     if (P.kind === 'workshop') { const W = WORKS[P.wk];
       if (W.make) for (const g in W.make) { if (S.simEv && S.simEv.short && S.simEv.short.g === g && S.simEv.short.until > gameNow()) continue;   /* falta (evento) */
         B.frac[g] = (B.frac[g] || 0) + W.make[g] * k * NPCB_EXTRACT * ((P.wk === 'wheat' || P.wk === 'farm') ? (sk === 'winter' ? 0.4 : sk === 'summer' ? 1.25 : 1) : 1); const q = Math.floor(B.frac[g]); B.frac[g] -= q; if (q) { B.store[g] = (B.store[g] || 0) + q; B.today.mk[g] = (B.today.mk[g] || 0) + q; } }
@@ -3815,7 +3819,8 @@ function bizHour(now) {
             if (!made) break; } }
         if (P.wk === 'bakery') { S.trade = S.trade || {}; const give = (npc, k, g) => { const n0 = S.npcs && S.npcs[npc]; if (!n0) return; const T = tradeStock(n0), have = Math.floor(B.store[g] || 0), room = Math.max(0, 40 - (T.stock[k] || 0)), q = Math.min(have - 5, room); if (q > 0) { B.store[g] -= q; T.stock[k] = (T.stock[k] || 0) + q; const v = Math.round(q * GOODS[g].p * 0.9); B.cofre += v; B.today.rev += v; B.today.sold += q; bizLog(B, q + ' ' + GOODS[g].n + ' entregues a ' + n0.name.split(',')[0] + ' (' + v + ' ouro).'); } }; give('merchant', 'bread', 'loaves'); give('innkeeper', 'pie', 'pies'); give('innkeeper', 'bread', 'loaves'); }
         if (B.sell) { const need = new Set(bizNeeds(r.owner).filter(x => x.pid !== pid).map(x => x.g)); for (const g in B.store) { if (g === 'serve') continue; const keep = B.keep != null ? B.keep : need.has(g) ? 40 : 10; if (B.store[g] > keep) { const ex = Math.floor(B.store[g] - keep), v = GOODS[g].p * ((B.staff || []).some(q => q.ro === 'sell') ? 1.1 : SELL_K) * ex; B.store[g] -= ex;   /* com vendedor, o excedente sai a 110% do preço */ B.cofre += v; B.today.rev += v; B.today.sold += ex; } } }
-        if (P.wk === 'dojo') { const v = Math.round(bizRitmo(P) * DOJO_AULA * staffMul(B, ['make', 'sell']) * ownerWorkMul(r, P)); B.cofre += v; B.today.rev += v; }   /* economia (29/11): aulas do dojô (por hora aberta) */
+        if (P.wk === 'dojo') { const v = Math.round(bizRitmo(P) * DOJO_AULA * staffMul(B, ['make', 'sell']) * ownerWorkMul(r, P)); B.cofre += v; B.today.rev += v; }
+        if (P.wk === 'baths' || P.wk === 'club') { const v = Math.round(bizRitmo(P) * (4 + svcPat(P) * 3) * ownerWorkMul(r, P)); B.cofre += v; B.today.rev += v; }   /* 30/11: Termas e Clube */   /* economia (29/11): aulas do dojô (por hora aberta) */
         if (P.wk === 'tavern') {   // taverna: cada freguês lá dentro gasta; mesas servidas (com linho) rendem mais
           const pat = 1 + Object.values(S.npcs).filter(q => !q.dead && q.kind !== 'guard' && WORLD.bld[tileAt(q.x, q.y)] === P.bi && q.role !== 'clerk').length, served = Math.min(pat, Math.floor(B.store.serve || 0));
           const v = Math.round(bizRitmo(P) * (pat * 4 + served * 7) * staffMul(B, ['make', 'sell']) * (1 + 0.6 * (B.up.tools || 0)) * ownerWorkMul(r, P) / (ownerWorkMul(r, P) > 1 ? 1.5 : 1));   /* melhorias de ferramentas e o dono no turno também valem na taverna */ B.store.serve = (B.store.serve || 0) - served; B.cofre += v; B.today.rev += v; B.today.sold += pat; }

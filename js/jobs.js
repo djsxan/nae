@@ -27,7 +27,7 @@ function jobsPrompt() {
   if (typeof tatNear === 'function' && tatNear()) return G.me.tatInk ? 'Tatuando… não se mexa' : 'F: falar com o Velho Tibúrcio (tatuagens)';
   if (typeof prazNear === 'function' && prazNear()) return 'F: falar com Lívia, a Banhista (entrada das Termas)';
   if (typeof prazWho === 'function' && prazWho()) return prazWho() === 'mass' ? 'F: falar com Dario, o Massagista' : 'F: falar com Nico, o Copeiro';
-  if (typeof prazInPool === 'function' && prazInPool()) return G.me.bathing ? 'F: ficar de pé · andar também levanta' : 'F: sentar, boiar ou pedir vinho';
+  if (typeof prazInPool === 'function' && prazInPool()) return G.me.bathing ? 'F: ficar de pé na água · andar também para' : 'F: boiar, nadar, mergulhar, sentar na beira ou pedir vinho';
   if (typeof infNear === 'function' && infNear()) return 'F: falar com Tomé, o Pregoeiro (influência na praça)';
   if (typeof houseNear === 'function' && houseNear()) return 'F: falar com ' + houseNear().name;
   if (typeof courtNear === 'function' && courtNear()) return courtPrompt();

@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.207.0';
-const VERSION_NAME = 'Nae · Porta de Entrada';
+const VERSION = 'v1.208.0';
+const VERSION_NAME = 'Nae · Águas de Aurora';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
 const PLAYER_SPEED = 2.7;          // tiles por segundo (1 tile ≈ 2 m)
@@ -329,7 +329,7 @@ const NPC_VIDA = { salFixo: 8, comida: 4, aluguel: 3, mensageiro: +(globalThis._
 const COROA = { imposto: 0.15, caixa: 600, parado: 0.5, isento: 60, rico: 0.3, teto: 3000 };   /* tesouro da Coroa (29/11): imposto sobre o lucro do dia dos negócios dos NPCs; sobre o caixa parado acima de 'caixa'; sobre a carteira dos moradores acima de 'isento'; teto do tesouro (o resto vira obras do reino) */
 const DOJO_AULA = 8;   /* economia (29/11): ouro das aulas do dojô por hora aberta */
 /* economia (29/11): ritmo dos negócios de jogador (produção, vendas, fregueses, aulas), calculado do retrato para cada um se pagar em ~7 dias do jogo */
-const BIZ_RITMO = { mine: 0.17, farm: 0.45, wheat: 0.46, tavern: 0.64, saw: 0.7, forge: 1.19, alch: 1.26, carp: 1.53, witch: 1.83, arcane: 3.3, apoth: 3.2, cafe: 5.7, scroll: 5.8, hotel: 4.5, bakery: 3.7, general: 8.4, boutique: 9.4, tailor: 15.7, arms: 0.15, mill: 1.66, dojo: 1 };
+const BIZ_RITMO = { mine: 0.17, farm: 0.45, wheat: 0.46, tavern: 0.64, saw: 0.7, forge: 1.19, alch: 1.26, carp: 1.53, witch: 1.83, arcane: 3.3, apoth: 3.2, cafe: 5.7, scroll: 5.8, hotel: 4.5, bakery: 3.7, general: 8.4, boutique: 9.4, tailor: 15.7, arms: 0.15, mill: 1.66, dojo: 1, baths: 1, club: 1 };
 const BIZ_ESTOQUE = { general: 3, boutique: 3, tailor: 3 };   /* economia (29/11): prateleiras maiores (x o limite de 120) nas lojas de mercadoria barata, para se pagarem em ~12 dias */
 const STRIKES = {   /* combate (29/11): fôlego dos golpes 6 x (quem só ataca cansa) */
   over:   { n: 'de cima',   W: 480, R: 150, C: 450, reach: 1.6,  arc: 0.45, mult: 1.4,  zone: 'head',  st: 70, bz: 'top' },   // lento e forte; fácil de prever

@@ -14,7 +14,8 @@ function thPoolCenter(k) { const b = BUILDINGS[thermaeBi()], q = THERMAE.pools.f
 function thUnderFall(x, y) { const b = BUILDINGS[thermaeBi()]; if (!b) return false; const [u, v] = worldToLocal(b, x, y), f = THERMAE.fall; return u > f.u0 && u < f.u1 && v > f.v0 && v < f.v1; }
 function pzRec() { S.estate.praz = S.estate.praz || { pass: {}, talk: {} }; return S.estate.praz; }
 function thFree(p) { return typeof crownRec === 'function' && (crownRec().title[crownKey(p)] | 0) >= 1; }
-function thPass(p) { return !!p.dev || thFree(p) || pzRec().pass[estOwner(p)] === estDay(); }
+function bizOwnsBi(p, bi) { if (!p || !S.estate || bi < 0) return false; const P = PROPS.find(q => q.bi === bi && q.kind !== 'house'), r = P && S.estate.r[P.id]; return !!(r && r.owner === estOwner(p)); }   /* 30/11: o dono entra de graça no próprio negócio */
+function thPass(p) { return !!p.dev || thFree(p) || bizOwnsBi(p, thermaeBi()) || pzRec().pass[estOwner(p)] === estDay(); }
 function thKeeperPos() { const b = BUILDINGS[thermaeBi()]; return b ? localToWorld(b, THERMAE.keeper[0], THERMAE.keeper[1]) : null; }
 const TH_STAFF = { mass: { id: 'pz_dario', kind: 'masseur', name: 'Dario, o Massagista', at: [2.4, 9.6] }, wine: { id: 'pz_nico', kind: 'cupbearer', name: 'Nico, o Copeiro', at: [1.5, 13.6] } };
 function thSpawn() { const b0 = BUILDINGS[thermaeBi()]; if (b0) for (const k in TH_STAFF) { const T = TH_STAFF[k]; if (S.npcs[T.id]) continue; const [x, y] = localToWorld(b0, T.at[0], T.at[1]), n = { id: T.id, kind: T.kind, name: T.name, transient: true, court: 'praz', x, y, z: 0, fl: 0, fb: -1, hp: 300, maxHp: 300, downed: null, dead: false, dir: 0 }; S.npcs[n.id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); }
@@ -88,8 +89,8 @@ function thAct(p, m) {   /* dentro d'água: sentar, boiar, levantar, pedir vinho
     if (P && nico.pzGo) { empSay(nico, 'Já vou! Estou servindo outro banhista.'); return; }
     p.gold -= TH_WINE; sendStat(p);
     const E = P ? thEdgeNear(p, nico) : null; if (!E) { p.thWine = now + 3500; empSay(nico, 'Um instante.'); return; }
-    p.thWine = now + 30000; empSay(nico, 'Já levo à beira da piscina!'); const pid = p.id, home = TH_STAFF.wine.at;
-    thSend(nico, E[0], E[1], () => { const q = S.players[pid], t2 = now_(), b2 = BUILDINGS[thermaeBi()], [tu, tv] = [E[0], E[1]], [wx, wy] = localToWorld(b2, tu, tv); near(wx, wy, { t: 'pzfx', k: 'tray', x: wx, y: wy, ms: 60000 }); empSay(nico, 'Vinho de Solmire e figos frescos. Saúde!'); if (q && q.thWine) thWineGive(q, t2);
+    p.thWine = now + 30000; empSay(nico, 'Já levo à beira da piscina!'); const pid = p.id, home = TH_STAFF.wine.at; if (typeof skCarry === 'function') skCarry(nico, 1, 'termas');
+    thSend(nico, E[0], E[1], () => { if (typeof skCarry === 'function' && S.npcs.pz_nico) skCarry(S.npcs.pz_nico, 0); const q = S.players[pid], t2 = now_(), b2 = BUILDINGS[thermaeBi()], [tu, tv] = [E[0], E[1]], [wx, wy] = localToWorld(b2, tu, tv); empSay(nico, 'Vinho de Solmire e figos frescos. Saúde!'); if (q && q.thWine) thWineGive(q, t2);
       setTimeout(() => { if (S.npcs.pz_nico) thSend(S.npcs.pz_nico, home[0], home[1], null); }, 1800); }); return; }
   if (m.a === 'massage') { if (!dario || dist(p.x, p.y, dario.x, dario.y) > 3.5 || P) { tell(p, 'Chegue perto do Dario, na sala morna.'); return; } if (p.thMass) return;
     if (Object.values(S.players).some(q => q !== p && q.thMass)) { empSay(dario, 'Um de cada vez. Espere a mesa vagar.'); return; } if ((p.gold || 0) < TH_MASSAGE) { empSay(dario, 'A massagem custa ' + TH_MASSAGE + ' de ouro.'); return; }
@@ -103,7 +104,7 @@ function prazMsg(p, m) {
   const n = S.npcs.pz_livia; if (!n || naeLonge(p, dist(p.x, p.y, n.x, n.y) > 4, n) || (p.fl || 0) !== 0) return;
   if (m.a === 'pay') { if (thPass(p)) { tell(p, 'Você já tem a entrada de hoje.'); }
     else if ((p.gold || 0) < THERMAE_FEE) { empSay(n, 'A entrada custa ' + THERMAE_FEE + ' de ouro, meu bem. Volte quando tiver.'); }
-    else { p.gold -= THERMAE_FEE; pzRec().pass[estOwner(p)] = estDay(); if (typeof estateSave === 'function') estateSave(); empSay(n, 'Seja bem-vindo às Termas de Aurora. A sala quente fica de um lado, a fria do outro, e o pátio em frente.'); sendStat(p); } }
+    else { p.gold -= THERMAE_FEE; if (typeof bizEarnBi === 'function') bizEarnBi(thermaeBi(), THERMAE_FEE, p.name + ' pagou a entrada do dia (' + THERMAE_FEE + ' ouro).'); pzRec().pass[estOwner(p)] = estDay(); if (typeof estateSave === 'function') estateSave(); empSay(n, 'Seja bem-vindo às Termas de Aurora. A sala quente fica de um lado, a fria do outro, e o pátio em frente.'); sendStat(p); } }
   const nob = HOUSES.filter(h => thVisiting(h.id)).map(h => h.n), next = HOUSES.filter(h => (estDay() + HOUSES.indexOf(h)) % 3 === 0).map(h => h.n);
   Net.toOne(p.id, { t: 'pzmenu', k: 'th', fee: THERMAE_FEE, pass: thPass(p), free: thFree(p), nob, today: next, h: THERMAE_HOURS });
 }
@@ -139,7 +140,7 @@ if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('p
 /* nobres no banho trocam a roupa pela sunga na cor da casa (só o desenho; vale enquanto estão dentro da piscina) */
 if (typeof NPC_LOOKS !== 'undefined' && typeof HOUSES !== 'undefined' && typeof G !== 'undefined') {
   for (const h of HOUSES) for (const role of ['lord', 'heir']) { const k0 = 'hh_' + role + '_' + h.id; NPC_LOOKS['hb_' + role + '_' + h.id] = () => { const L = NPC_LOOKS[k0] ? NPC_LOOKS[k0]() : heroLook('knight', 'iron', h.c1), sk = L.skin || tone('#d8a47a'); return Object.assign(L, { armor: 'bare', body: sk, body2: sk, legs: sk, boots: sk, head: 'none', cape: false, capeTone: null, weapon: null, shield: null, pauldron: null, quiver: false, extra: null, pattern: null, trunks: h.c1 }); }; if (typeof NPC_CLS !== 'undefined' && NPC_CLS[k0]) NPC_CLS['hb_' + role + '_' + h.id] = NPC_CLS[k0]; }
-  setInterval(() => { if (!G.npcs || !G.started) return; for (const id in G.npcs) { const e = G.npcs[id], k = e.kind || ''; if (!/^h[hb]_(lord|heir)_/.test(k)) continue; const inP = !(e.fl || 0) && thermaePoolAt(e.rx, e.ry), want = (inP ? 'hb_' : 'hh_') + k.slice(3); if (want !== k) e.kind = want; } }, 400);
+  setInterval(() => { if (!G.npcs || !G.started) return; for (const id in G.npcs) { const e = G.npcs[id], k = e.kind || ''; if (!/^h[hb]_(lord|heir)_/.test(k)) continue; const inP = !(e.fl || 0) && (thermaePoolAt(e.rx, e.ry) || WORLD.bld[tileAt(e.rx, e.ry)] === thermaeBi()), want = (inP ? 'hb_' : 'hh_') + k.slice(3);   /* 30/11: roupa de banho no prédio inteiro */ if (want !== k) e.kind = want; } }, 400);
 }
 /* piscina funda: o corpo desce até o fundo e a linha d'água corta na cintura */
 function thSinkPx() { return 21; }   /* em pontos do desenho: o corpo tem perto de 46 de altura, então a linha d'água fica na cintura */
@@ -151,6 +152,7 @@ function thWadeNpc(ctx, e, sx, sy, now) { const sink = thSinkPx(), wy = sy + 2;
 function drawThermaeFx(ctx, b, now) {
   const now0 = performance.now(), T = now / 1000, U = 25, S2 = (u, v, hgt) => { const [x, y] = localToWorld(b, u, v), q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy - (hgt || 0) * U]; }, PL = THERMAE.pools, hot = PL[0];
   for (const t of G.thTrays || []) { const left = t.until - now0, al = Math.min(1, (now0 - t.t0) / 300) * Math.min(1, left / 800); if (left <= 0) continue; const q0 = iso(t.x, t.y), x = q0.sx + G.view.ox, y = q0.sy + G.view.oy - 2;   /* bandeja de prata com a jarra, duas taças e as frutas */
+    { let sp = null; try { if (typeof R3 !== 'undefined' && R3.ok && typeof thTraySprite === 'function') sp = thTraySprite(); } catch (e) { sp = null; } if (sp) { ctx.save(); ctx.imageSmoothingEnabled = true; pblit(ctx, sp, x, y + 2, al); ctx.restore(); continue; } }   /* 30/11: em 3D, como as bandejas do Dojô e do Veludo */
     ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1.5, 9, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c9c4b8'; ctx.beginPath(); ctx.ellipse(x, y, 8.5, 3.8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a8478'; ctx.lineWidth = 0.6; ctx.stroke();
     ctx.fillStyle = '#7a3a2a'; ctx.beginPath(); ctx.moveTo(x - 4.6, y - 0.5); ctx.lineTo(x - 5.2, y - 6.5); ctx.lineTo(x - 4, y - 8.5); ctx.lineTo(x - 2.4, y - 8.5); ctx.lineTo(x - 1.4, y - 6.5); ctx.lineTo(x - 2, y - 0.5); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#5a2418'; ctx.fillRect(x - 4, y - 9.4, 1.6, 1.2);
     for (const cx2 of [0.6, 3.4]) { ctx.fillStyle = '#d4a94a'; ctx.beginPath(); ctx.moveTo(x + cx2 - 1.3, y - 4.2); ctx.lineTo(x + cx2 + 1.3, y - 4.2); ctx.lineTo(x + cx2 + 0.5, y - 1.8); ctx.lineTo(x + cx2 - 0.5, y - 1.8); ctx.closePath(); ctx.fill(); ctx.fillRect(x + cx2 - 0.3, y - 1.8, 0.6, 1.4); ctx.fillStyle = '#6a1a2a'; ctx.fillRect(x + cx2 - 1, y - 4.2, 2, 0.7); }

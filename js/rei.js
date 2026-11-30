@@ -44,11 +44,11 @@ function rkResolve(c, o, byHand) { const H = hRec(), U = sucRec(), opt = c.o[o];
   if (c.k === 'debt') { if (o === 0) { st(c.h).gold = clampH(st(c.h).gold + 10, 0, 100); st(c.h).crown = clampH(st(c.h).crown + 10, -100, 100); hNews('O ' + kn + ' emprestou ouro à ' + HOUSE_BY[c.h].n + '.'); } else { st(c.h).crown = clampH(st(c.h).crown - 6, -100, 100); } }
   else if (c.k === 'feud') { if (o === 2) { hRel(c.a, c.b, 10); st(c.a).crown = clampH(st(c.a).crown - 2, -100, 100); st(c.b).crown = clampH(st(c.b).crown - 2, -100, 100); } else { const w = o === 0 ? c.a : c.b, l = o === 0 ? c.b : c.a; st(w).crown = clampH(st(w).crown + 8, -100, 100); st(l).crown = clampH(st(l).crown - 8, -100, 100); hRel(c.a, c.b, -5); hNews('O ' + kn + ' deu razão à ' + HOUSE_BY[w].n + ' na briga com a ' + HOUSE_BY[l].n + '.'); } }
   else if (c.k === 'corwyn') { if (o === 0) { U.buy = 0; U.corwynIn = 0; U.corwynArr = 1; const n = S.npcs.k_corwyn; if (n) visGone(n); hNews('Lorde Corwyn ajoelhou diante do ' + kn + ' e foi perdoado. Ele não compra mais apoio.'); } else { U.corwynIn = 0; U.corwynArr = 1; const n = S.npcs.k_corwyn; if (n) visGone(n); rkLegitUp(2, 'plaza'); hNews('O ' + kn + ' mandou Lorde Corwyn de volta ao exílio.'); } }
-  else if (c.k === 'thief') { const q = S.players[c.pid]; if (q) { if (o === 0) { q.wanted = Math.max(q.wanted || 0, now_()) + RK.wantedMs; Net.toAll({ t: 'wanted', id: q.id, ms: q.wanted - now_() }); tell(q, 'Por ordem do ' + kn + ', a caçada a você dobrou.'); rkLegitUp(2, 'market'); } else { q.wanted = 0; q.crimes = []; Net.toAll({ t: 'wanted', id: q.id, ms: 0 }); tell(q, 'O ' + kn + ' perdoou os seus crimes.'); rkLegitUp(-2, 'market'); } } }
-  else if (c.k === 'robbed') { rkLegitUp(o === 0 ? 4 : -3, 'market'); }
+  else if (c.k === 'thief') { const q = S.players[c.pid]; if (q) { if (o === 0) { q.wanted = Math.max(q.wanted || 0, now_()) + RK.wantedMs; Net.toAll({ t: 'wanted', id: q.id, ms: q.wanted - now_() }); tell(q, 'Por ordem do ' + kn + ', a caçada a você dobrou.'); rkLegitUp(2, 'plaza'); } else { q.wanted = 0; q.crimes = []; Net.toAll({ t: 'wanted', id: q.id, ms: 0 }); tell(q, 'O ' + kn + ' perdoou os seus crimes.'); rkLegitUp(-2, 'plaza'); } } }
+  else if (c.k === 'robbed') { rkLegitUp(o === 0 ? 4 : -3, 'plaza'); }
   else if (c.k === 'pris') { const q = S.players[c.pid]; if (q && q.kjail && o === 0) kjailFree(q, 'O ' + kn + ' mandou soltar você.'); }
   else if (c.k === 'faith') { const h = rkHouse(); if (h && typeof infFaithAdd === 'function') infFaithAdd(h.id, o === 0 ? 12 : -6); }
-  else if (c.k === 'tax') { if (o === 0) { rkRec().tax = 10; rkLegitUp(3, 'market'); } else rkLegitUp(-3, 'market'); }
+  else if (c.k === 'tax') { if (o === 0) { rkRec().tax = 10; rkLegitUp(3, 'plaza'); } else rkLegitUp(-3, 'plaza'); }
   else if (c.k === 'harvest') { rkLegitUp(o === 0 ? 3 : -2, 'plaza'); }
   c.done = o; c.hand = byHand ? 1 : 0; estateSave(); return null; }
 function rkDaily() { rkTaxDay(); estateSave(); }
