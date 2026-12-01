@@ -181,9 +181,9 @@ function bowEvent(m, now) {
 }
 
 // ---------- mira do corpo a corpo: segurando o clique, o arco do golpe aparece no chão até o alcance da arma ----------
-function meleeReach(k) { const me = G.me, WP = WEAPONS[me.wpn === 'halberd' ? 'halberd' : 'sword'], B = STRIKES[k], M = MELEE[me.cls] || MELEE.knight; return { r: B.reach * M.reach * WP.reach, arc: B.arc * WP.arc, zone: B.zone }; }
+function meleeReach(k) { const me = G.me, WP = me.shea ? FIST : me.cls === 'knight' && me.wpn === 'halberd' ? WEAPONS.halberd : WEAPONS.sword, B = STRIKES[k], M = MELEE[me.cls] || MELEE.knight; return { r: B.reach * M.reach * WP.reach, arc: B.arc * WP.arc, zone: B.zone }; }
 function drawMeleeArc(ctx, now) {
-  const me = G.me, M0 = G.melee; if (!me || !M0 || me.cls !== 'knight') return;
+  const me = G.me, M0 = G.melee; if (!me || !M0) return;
   const held = now - M0.t0, c = held < 150 ? 0 : Math.min(1, (held - 150) / 650), heavy = c >= HEAVY, R = meleeReach(M0.k), a = me.fa ?? 0, ox = G.view.ox, oy = G.view.oy;
   const P = (ang, r) => { const p = iso(me.rx + Math.cos(ang) * r, me.ry + Math.sin(ang) * r); return [p.sx + ox, p.sy + oy]; };
   ctx.save(); const col = heavy ? '232,70,50' : '240,220,150';

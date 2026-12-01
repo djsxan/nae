@@ -202,18 +202,19 @@
   <section id="combate"><h2>Combate</h2>
     <figure><img src="img/guia/combate.jpg" alt="Segurando o clique: o arco do golpe aparece no chão até o alcance da arma e marca quem vai ser atingido (e onde)." loading="lazy"><figcaption>Segurando o clique: o arco do golpe aparece no chão até o alcance da arma e marca quem vai ser atingido (e onde).</figcaption></figure>
     <p><b>Dentro dos prédios também se luta</b>: flechas voam até a parede (passando por cima de mesas e balcões) e as magias do mago (o jato de Chamas, a Prisão de Gelo, as brasas, as magias combinadas no chão e as de área) atingem os moradores como um golpe, com as mesmas regras de crime. Moradores atingidos por uma magia que atordoa ficam parados.</p>
-    <p>O corpo a corpo é direcional: você escolhe o golpe, o lado e a altura. Cada golpe tem preparação, impacto e recuperação, e gasta <b>fôlego</b> (a barra amarela, 200 no máximo).</p>
+    <p>O corpo a corpo é direcional: você escolhe o golpe e a direção (para onde o herói olha, ou o mouse se estiver andando). Cada golpe tem preparação, impacto e recuperação, e gasta <b>fôlego</b> (a barra amarela: 400, mais 5 por nível, mais talentos e a perícia Corrida). Todas as vocações lutam de perto: o <b>Cavaleiro</b> com espada e escudo ou alabarda, o <b>Atirador</b> com a adaga (bate menos) e o <b>Mago</b> com o cajado (bate menos ainda); de arma guardada (<kbd>G</kbd>), todos lutam de punhos. O clique esquerdo é o golpe lateral para todos, menos para o Atirador de arco na mão (que atira).</p>
     <table>
       <tr><th>Golpe</th><th>Como</th><th>Acerta</th><th>Particularidade</th></tr>
-      <tr><td>Lateral</td><td>clique</td><td>tronco</td><td>o equilibrado (100%): arco largo, pega até 2 inimigos. Bloqueie do lado de onde ele vem.</td></tr>
-      <tr><td>De cima</td><td>roda ↑</td><td>cabeça</td><td>o mais forte (140%), lento e fácil de ver chegando. Bloqueie no alto.</td></tr>
-      <tr><td>Estocada</td><td>roda ↓</td><td>tronco</td><td>rápida e longa (80%, alcance 2), arco estreito. <b>Fura</b> o bloqueio alto e o baixo: bloqueie de lado.</td></tr>
-      <tr><td>De baixo</td><td><kbd>Z</kbd> / botão lateral</td><td>pernas</td><td>o mais rápido (75%), deixa lento e às vezes <b>derruba</b> (1 em 4). Bloqueie embaixo.</td></tr>
+      <tr><td>Lateral</td><td>clique</td><td>tronco</td><td>o equilibrado (100%): arco largo, pega até 2 inimigos.</td></tr>
+      <tr><td>De cima</td><td>roda ↑</td><td>cabeça</td><td>o mais forte (140%), lento e fácil de ver chegando (a defesa perfeita contra ele é um pouco mais fácil).</td></tr>
+      <tr><td>Estocada</td><td>roda ↓</td><td>tronco</td><td>rápida e longa (80%, alcance 2), arco estreito.</td></tr>
+      <tr><td>De baixo</td><td><kbd>Z</kbd> / botão lateral</td><td>pernas</td><td>o mais rápido (75%), deixa lento e às vezes <b>derruba</b> (1 em 4).</td></tr>
     </table>
     <ul>
-      <li><b>Golpe carregado</b> (segurar o clique): até 60% mais dano. Na <b>cabeça</b>, mata ou decapita (o elmo do cavaleiro reduz a chance pela metade); no <b>tronco</b>, abre sangramento grave; nos <b>membros</b>, ferida feia e pode decepar.</li>
+      <li><b>Golpe carregado</b>: segure o clique (lateral) ou o botão lateral (de baixo); ou, <b>parado, segure <kbd>Shift</kbd></b> e dê qualquer golpe (clique, roda ou <kbd>Z</kbd>): ele carrega enquanto o Shift estiver apertado e sai quando você solta. Correndo, o Shift continua sendo correr. No celular, segure o botão do golpe. Carga cheia em 0,8 s: até 60% mais dano, e a partir de 70% de carga o golpe fica <b>pesado</b> (o arco no chão fica vermelho). Pesado na <b>cabeça</b> (golpe de cima), mata ou decapita: jogadores (o elmo do cavaleiro reduz a chance pela metade), moradores e monstros que não sejam grandes; no <b>tronco</b>, abre sangramento grave; nos <b>membros</b>, ferida feia e pode decepar.</li>
       <li><b>Bloquear</b> (botão direito): veja abaixo. No tempo certo (≈0,3 s antes do impacto) atordoa quem atacou e libera um contra-ataque mais forte.</li>
       <li><b>Finta</b>: trocar de golpe durante a preparação (gasta fôlego).</li>
+      <li><b>Quem é atingido</b>: o golpe confere o arco no começo e no meio do impacto, então quem entra no arco nesse instante também leva (cada um uma vez só).</li>
       <li><b>Alabarda</b>: alcance 65% maior, 22% menos dano, mais lenta, duas mãos. Tem a sua própria perícia no Progresso.</li>
       <li><b>Arco</b>: mira em arco com a trajetória exata e o ponto de queda (mostra a parte do corpo). Flechas fazem dano triplo e ficam cravadas (<kbd>F</kbd> para arrancar).</li>
       <li><b>Aviso dos golpes inimigos</b>: um arco no chão mostra o golpe que vem (Discreto, Forte ou Desligado nas configurações).</li>
@@ -221,11 +222,11 @@
     <h3>Defesa e escudo</h3>
     <p>Segure o botão direito: o personagem ergue o escudo (ou a guarda) <b>na direção do mouse</b> e um arco dourado no chão mostra o que está protegido. Basta mirar no inimigo.</p>
     <ul>
-      <li><b>Tempo certo</b>: erga o escudo logo antes do golpe chegar (≈0,3 s, o arco brilha forte nesse instante). É a <b>defesa perfeita</b>: o inimigo cambaleia, você não gasta fôlego e ganha um contra-ataque mais forte.</li>
+      <li><b>Tempo certo</b>: erga o escudo logo antes do golpe chegar (≈0,3 s, o arco brilha forte nesse instante; quem joga como convidado ganha metade do seu ping a mais, até 0,15 s). É a <b>defesa perfeita</b>: o inimigo cambaleia, você não gasta fôlego e ganha um contra-ataque mais forte.</li>
       <li><b>Fora do tempo</b>: com o escudo já erguido, o golpe que vem pela frente é defendido gastando fôlego (com escudo, bem menos). Sem fôlego, a guarda quebra.</li>
       <li><b>De lado ou pelas costas</b>: fora do arco, você leva o golpe inteiro. Vire o escudo para quem ataca.</li>
       <li><b>Sem escudo</b> (alabarda, adaga, cajado), um golpe <b>carregado</b> defendido fora do tempo quebra a guarda.</li>
-      <li><b>O escudo segura flechas</b> que vêm pela frente (bloqueando no alto ou dos lados).</li>
+      <li><b>O escudo segura flechas</b> que vêm pela frente (com o escudo virado para o atirador).</li>
       <li><b>Empurrão de escudo</b> (<kbd>R</kbd>): curto, gasta 25 de fôlego, atordoa por um instante e empurra monstros pequenos. Espera 2,5 s para repetir.</li>
       <li><b>O escudo gasta</b>: cada bloqueio tira um pouco (golpe carregado tira mais). A barrinha embaixo dos pontos mostra quanto falta. Quebrado, ele não protege mais — <b>Hrodgar conserta na forja por 15 de ouro</b>.</li>
     </ul>
@@ -907,7 +908,7 @@
   </section>
 
   <div class="empty" id="empty">Nada encontrado para essa busca.</div>
-  <p class="muted" style="margin-top:40px">Guia da versão 1.213.1 · atualizado a cada versão do jogo. Veja também o <a href="roadmap.html">Roadmap</a>, com a história de todas as versões.</p>
+  <p class="muted" style="margin-top:40px">Guia da versão 1.214.0 · atualizado a cada versão do jogo. Veja também o <a href="roadmap.html">Roadmap</a>, com a história de todas as versões.</p>
 </main>
 </div>
 <script>

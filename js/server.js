@@ -383,7 +383,7 @@ function hostOnClient(from, m) {
     }
     case 'atk': playerStrike(p, m.k, +m.a, now_(), +m.c); break;
     case 'wpn': if (p.cls === 'knight' && !p.atk && !p.downed) { p.wpn = p.wpn === 'halberd' ? 'sword' : 'halberd'; tell(p, (p.wpn === 'halberd' ? 'Você empunha a alabarda (alcance longo, duas mãos).' : 'Você volta para espada e escudo.')); anim('p', p, 'nock', p.x, p.y, { ms: 500 }); sendStat(p); } break;
-    case 'parry': if (m.on) { if (p.atk && !p.atk.done && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; p.atk = null; } if (PZ.includes(m.z)) p.pz = m.z; if (!p.atk && !p.downed && now_() >= (p.stunUntil || 0)) p.parry = { t0: now_(), a: +m.a || 0, z: p.pz || 'top' }; } else p.parry = null; break;
+    case 'parry': if (m.on) { if (p.atk && !p.atk.done && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; p.atk = null; } if (!p.atk && !p.downed && now_() >= (p.stunUntil || 0)) p.parry = { t0: now_(), a: +m.a || 0 }; } else p.parry = null; break;
     case 'parrya': if (p.parry && isFinite(+m.a)) p.parry.a = +m.a; break;   // virar o escudo não reinicia o tempo da defesa perfeita
     case 'sbash': shieldBash(p, +m.a || 0, now_()); break;
     case 'dodge': { const now = now_(); const lg = (p.lost || 0) & ~(p.pro || 0) & 24; if (lg || now < (p.knockUntil || 0) || p.downed || now < (p.dodgeCd || 0) || p.cst < DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')) || now < (p.stunUntil || 0)) break; p.cst -= DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')); useGain(p, 'dodge', 1); p.dodgeCd = now + DODGE.cd; p.dodgeUntil = now + DODGE.iframe; p.dodgeAllow = now + DODGE.ms + 400; p.parry = null; if (p.atk && !p.atk.done) p.atk = null; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'dash', ms: DODGE.ms + 120 }); sendStat(p);
@@ -1793,9 +1793,8 @@ function resolveMonStrike(m, A, now) {
       else { p.cst -= (BK.shield ? 4 + (d.big ? 9 : 2) : 10 + (d.big ? 18 : 6)) * ((p.lost || 0) & LOST.armB ? 1.6 : 1) * (1 - useBonus(p, 'parry')); near(p.x, p.y, { t: 'clang', x: (p.x + m.x) / 2, y: (p.y + m.y) / 2 }); if (p.cst <= 0) guardBreak(p, now); }
       sendStat(p); continue;
     }
-    const partial = BK && BK.shield ? 0.75 : 1;   // escudo na direção errada ainda amortece um pouco
     const crit = MON_MELEE[m.type] && A.k !== 'stab' && A.k !== 'bite' && Math.random() < (d.big ? 0.12 : 0.07);
-    damagePlayer(p, Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * STRIKES[A.k].mult * ((m.lost || 0) & 6 ? 0.4 : 1) * (crit ? 1.6 : 1) * partial), m, 0, STRIKES[A.k].zone);
+    damagePlayer(p, Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * STRIKES[A.k].mult * ((m.lost || 0) & 6 ? 0.4 : 1) * (crit ? 1.6 : 1)), m, 0, STRIKES[A.k].zone);
     const svp = crit && !p.downed ? severPart(A.k, p.lost || 0) : null;
     if (svp && svp !== 'head' && (p.body[svp] ?? 100) <= 30 && Math.random() < 0.5) severPlayer(p, svp, m);
     else if (d.big && !p.downed && Math.random() < 0.35 * Math.max(0, 1 - treeEff(p, 'knockRes'))) knockPlayer(p, m, now);
@@ -1811,10 +1810,10 @@ function playerStrike(p, k, a, now, c = 0) {
   if (p.atk) {
     if (!p.atk.done && now < p.atk.t0 + p.atk.W && p.atk.k !== k && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; }   // finta: troca de golpe no meio da preparação
     else return;
-  } else if (p.cst < B.st * ((p.sheathed && p.cls !== 'mage') || p.duel ? FIST.st : 1)) { tell(p, 'Sem fôlego.'); return; }
-  else { const st = B.st * ((p.sheathed && p.cls !== 'mage') || p.duel ? FIST.st : 1); p.cst -= st; useGain(p, 'breath', st / 10); }
+  } else if (p.cst < B.st * (p.sheathed || p.duel ? FIST.st : 1)) { tell(p, 'Sem fôlego.'); return; }
+  else { const st = B.st * (p.sheathed || p.duel ? FIST.st : 1); p.cst -= st; useGain(p, 'breath', st / 10); }
   if (now < (p.sheT || 0)) return;
-  const fist = (p.sheathed && p.cls !== 'mage') || !!p.duel;
+  const fist = !!p.sheathed || !!p.duel;   /* combate (01/12): o mago de cajado guardado também luta de punhos */
   const M = MELEE[p.cls] || MELEE.knight, rip = now < (p.ripUntil || 0);
   const WP = fist ? FIST : p.cls === 'knight' ? WEAPONS[p.wpn || 'sword'] : WEAPONS.sword, ch = isFinite(c) ? clamp(c, 0, 1) : 0;
   let comboHit = false; if (fist && hasMove(p, 'combo')) { p.combo = (p.combo || []).filter(t => now - t < 1400); p.combo.push(now); if (p.combo.length >= 3) { comboHit = true; p.combo = []; sfx(p.x, p.y, 'Sequência!', '#f0c060', 200); } }
@@ -1852,24 +1851,25 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
     else { q.cst -= BK.shield ? 6 : 14; near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); if (q.cst <= 0) guardBreak(q, now); }
     sendStat(q); return;
   }
-  const partial = BK && BK.shield ? 0.75 : (BK && BK.okZ ? 0.5 : 1);
   const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * PVP_MELEE_K);   /* combate (29/11): peso do golpe entre jogadores */
   const crit = roll(p, 1).crit;
   if (A.wpn === 'fist') { const d = Math.min(Math.round(dmg), Math.max(0, Math.floor(q.hp) - 1)); if (d > 0) damagePlayer(q, d, { x: p.x, y: p.y, name: p.name }, 0, B.zone); if (q.hp <= 1.5 || A.c >= HEAVY) { q.stunUntil = Math.max(q.stunUntil || 0, now + 1400); knockPlayer(q, { x: p.x, y: p.y }, now); } sendStat(q); return; }
   if (lethalHit(p, q, A, 'p')) return;
-  damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1) * partial), { x: p.x, y: p.y, name: p.name }, 0, B.zone);
+  damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1)), { x: p.x, y: p.y, name: p.name }, 0, B.zone);
   if (crit && A.k !== 'stab' && !q.downed) { const part = severPart(A.k, q.lost || 0); if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
   if (B.trip && !q.downed && Math.random() < B.trip) knockPlayer(q, { x: p.x, y: p.y }, now);   // golpe de baixo pode derrubar
   if (q.atk && !q.atk.done) { q.atk = null; near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt' }); }
 }
 function resolvePlayerStrike(p, A, now) { p._melee = true; try { resolvePlayerStrike0(p, A, now); } finally { p._melee = false; } }
+/* combate (01/12): o golpe confere quem está no arco duas vezes, no começo do impacto (pass 1) e no meio dele (pass 2); A.hit guarda quem já levou, A.nh quantos */
 function resolvePlayerStrike0(p, A, now) {
-  { const B0 = STRIKES[A.k]; let n = 0; for (const q of Object.values(S.players)) { if (n >= (B0.multi || 1) || !pvpOk(p, q) || !inArc(p.x, p.y, A.a, q.x, q.y, A.reach, A.arc, 0.3)) continue; pvpHit(p, q, A, now); n++; } if (n) return; }
-  for (const n of Object.values(S.npcs || {})) { if (n.dead || n.onBack || n.carriedBy || !inArc(p.x, p.y, A.a, n.x, n.y, A.reach, A.arc, 0.3)) continue;
+  const H = A.hit || (A.hit = new Set()); A.nh = A.nh || 0; const MX = STRIKES[A.k].multi || 1; if (A.nh >= MX) return;
+  { let n = 0; for (const q of Object.values(S.players)) { if (A.nh >= MX || H.has('p' + q.id) || !pvpOk(p, q) || !inArc(p.x, p.y, A.a, q.x, q.y, A.reach, A.arc, 0.3)) continue; H.add('p' + q.id); A.nh++; A.hitP = 1; pvpHit(p, q, A, now); n++; } if (n || A.hitP) return; }
+  for (const n of Object.values(S.npcs || {})) { if (n.dead || n.onBack || n.carriedBy || H.has('n' + n.id) || !inArc(p.x, p.y, A.a, n.x, n.y, A.reach, A.arc, 0.3)) continue; if (A.hitN) break; if (!(n.duel || p.duel) || n.duel === p.duel) { H.add('n' + n.id); A.nh++; }
     if (n.duel || p.duel) { if (n.duel && n.duel === p.duel) duelNpcHit(n, p, rint(7, 12) + ((A.c || 0) >= HEAVY ? 8 : 0), A.c >= HEAVY); continue; }
-    if (A.wpn === 'fist') { if (!n.downed) npcDamage(n, rint(3, 7) + (A.c >= HEAVY ? 6 : 0), p); continue; }   /* a soco ninguém morre: caído não toma mais */ const B1 = STRIKES[A.k], M1 = MELEE[p.cls] || MELEE.knight; if ((A.c || 0) >= HEAVY && B1.zone === 'head' && Math.random() < 0.85) { npcDamage(n, 9999, p); if (!n.dead) npcDamage(n, 9999, p); near(n.x, n.y, { t: 'blood', x: n.x, y: n.y, n: 14 }); continue; } npcDamage(n, roll(p, B1.mult * M1.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0))).dmg, p); break; }
+    if (A.wpn === 'fist') { if (!n.downed) npcDamage(n, rint(3, 7) + (A.c >= HEAVY ? 6 : 0), p); continue; }   /* a soco ninguém morre: caído não toma mais */ const B1 = STRIKES[A.k], M1 = MELEE[p.cls] || MELEE.knight; if ((A.c || 0) >= HEAVY && B1.zone === 'head' && Math.random() < 0.85) { npcDamage(n, 9999, p); if (!n.dead) npcDamage(n, 9999, p); near(n.x, n.y, { t: 'blood', x: n.x, y: n.y, n: 14 }); continue; } npcDamage(n, roll(p, B1.mult * M1.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0))).dmg, p); A.hitN = 1; break; }
   const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight;
-  const targets = Object.values(S.monsters).filter(q => Math.abs((q.z || 0) - (p.z || 0)) < 0.5 && (q.alt || 0) < 1.2 && inArc(p.x, p.y, A.a, q.x, q.y, A.reach, A.arc, MON[q.type].rad || 0.3)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)).slice(0, B.multi || 1);
+  const targets = Object.values(S.monsters).filter(q => Math.abs((q.z || 0) - (p.z || 0)) < 0.5 && (q.alt || 0) < 1.2 && inArc(p.x, p.y, A.a, q.x, q.y, A.reach, A.arc, MON[q.type].rad || 0.3)).filter(q => !H.has('m' + q.id)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y)).slice(0, Math.max(0, MX - A.nh)); for (const q of targets) { H.add('m' + q.id); A.nh++; }
   for (const q of targets) {
     const MM = MON_MELEE[q.type], facing = Math.abs(angDiff(Math.atan2(p.y - q.y, p.x - q.x), q.atk ? q.atk.a : Math.atan2(p.y - q.y, p.x - q.x))) < 1.2;
     if (MM && MM.blk && !q.atk && facing && now > (q.guardBreak || 0) && now >= (q.stunUntil || 0) && Math.random() < MM.blk) {   // o inimigo bloqueou
@@ -1888,7 +1888,7 @@ function resolvePlayerStrike0(p, A, now) {
     if (A.k === 'over' && Math.random() < 0.18) q.stunUntil = Math.max(q.stunUntil, now + 650);
     if (A.k === 'under') { q.slowUntil = Math.max(q.slowUntil, now + 2500); if (!MON[q.type].big && Math.random() < (STRIKES.under.trip || 0)) knockMon(q, p, now); }
   }
-  if (!targets.length) near(p.x, p.y, { t: 'swoosh', id: p.id });
+  if (A.pass === 2 && !A.nh) near(p.x, p.y, { t: 'swoosh', id: p.id });
 }
 function playerKick(p, a, now) {
   if (p.downed || now < (p.stunUntil || 0) || p.atk || p.cst < KICK.cost || now < (p.kickT || 0)) return;
@@ -1910,7 +1910,7 @@ function playerKick(p, a, now) {
   sendStat(p);
 }
 function combatTick(p, now, dt) {
-  if (p.atk) { const A = p.atk; if (!A.done && now >= A.t0 + A.W) { A.done = true; resolvePlayerStrike(p, A, now); } if (p.atk && now >= A.t0 + A.W + A.R + A.C) p.atk = null; }
+  if (p.atk) { const A = p.atk; if (!A.done && now >= A.t0 + A.W) { A.done = true; A.pass = 1; resolvePlayerStrike(p, A, now); } if (p.atk === A && A.pass === 1 && now >= A.t0 + A.W + A.R * 0.5) { A.pass = 2; resolvePlayerStrike(p, A, now); } if (p.atk && now >= A.t0 + A.W + A.R + A.C) p.atk = null; }
   if (p.running && p.walking && !p.dev) { const runK = p.sheathed ? 0.5 : (p.cls === 'knight' && (p.wpn === 'halberd' || p.shield === 'tower')) ? 1.15 : 1; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - STAM_DRAIN * runK * dt); p.cstT = now; }   /* lista 9: desarmado cansa a metade; alabarda e escudo grande um pouco mais */   // correr gasta a mesma estamina do combate
   if (now - (p._stT || 0) > 700 && ((p.running && p.walking) || (p.cst ?? 0) < cstMaxOf(p) - 1)) { p._stT = now; sendStat(p); }   // a barra no cliente acompanha
   if (!p.atk && !p.parry && now - (p.cstT || 0) > 900) p.cst = Math.min(cstMaxOf(p), (p.cst ?? cstMaxOf(p)) + CST_REGEN * dt * survFactor(p) * (1 + useBonus(p, 'breath')));
@@ -5011,19 +5011,12 @@ function tradeMsg(p, m) {
 //  De cima pede alto; de baixo pede baixo; lateral pede o lado de onde vem a lâmina; estocada pede um dos lados.
 //  Escudo: bloqueia na direção certa gastando pouco fôlego, aguenta golpe carregado, para flechas e se desgasta.
 // ============================================================
-const PZ = ['top', 'L', 'R', 'low'];
 const hasShield = p => p && p.cls === 'knight' && (p.wpn || 'sword') !== 'halberd' && !p.sheathed && (p.shieldHp ?? 100) > 0;
-function reqZone(k, ax, ay, aa, def) {
-  const B = STRIKES[k]; if (!B) return null;
-  if (B.bz === 'top') return ['top']; if (B.bz === 'low') return ['low']; if (B.bz === 'side') return ['L', 'R'];
-  if (k === 'slashR' || k === 'slashL') { const o = aa + (k === 'slashR' ? Math.PI / 2 : -Math.PI / 2), ox = ax + Math.cos(o) * 0.7 - def.x, oy = ay + Math.sin(o) * 0.7 - def.y, f = def.parry.a, cr = Math.cos(f) * oy - Math.sin(f) * ox; return [cr > 0 ? 'L' : 'R']; }
-  return null;   // mordida e golpes sem direção: qualquer bloqueio serve
-}
 function blockEval(def, k, ax, ay, aa, now, W) {
   if (def.parry && def.sheathed && hasMove(def, 'kamae')) W = (W || 400) + 900;   /* postura de defesa: janela perfeita maior */
   if (!def.parry || Math.abs(angDiff(def.parry.a, Math.atan2(ay - def.y, ax - def.x))) > PARRY_ARC) return null;
-  const okZ = true, shield = hasShield(def);   // só a direção importa: o escudo aponta para o mouse (sem as zonas alto/esquerda/direita/baixo)
-  const perfect = okZ && now - def.parry.t0 <= PARRY_PERFECT + (W || 400) * 0.25 + treeEff(def, 'parry') + useLvl(def, 'parry') * 0.6 + (k === 'over' ? 80 : 0);
+  const okZ = true, shield = hasShield(def);   /* só a direção importa: o escudo aponta para o mouse (as zonas alto/esquerda/direita/baixo saíram de vez em 01/12) */
+  const perfect = now - def.parry.t0 <= PARRY_PERFECT + (W || 400) * 0.25 + treeEff(def, 'parry') + useLvl(def, 'parry') * 0.6 + (k === 'over' ? 80 : 0) + Math.min(150, (def.ping || 0) / 2);   /* combate (01/12): + metade do ping do convidado (até 0,15 s) */
   return { okZ, shield, perfect };
 }
 function shieldWear(p, n) { if (!hasShield(p)) return; p.shieldHp = Math.max(0, (p.shieldHp ?? 100) - n); if (p.shieldHp <= 0) { tell(p, 'Seu escudo rachou e não segura mais! Hrodgar, na forja, conserta por 15 de ouro.'); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt', ms: 500 }); } }

@@ -160,6 +160,7 @@ function clientOnServer(m) {
     case 'anim': {
       const e = (m.w === 'p' ? G.players : m.w === 'n' ? G.npcs : G.monsters)[m.id];
       if (!e) break;
+      if (e === G.me && G.predAtk && m.a === G.predAtk.a && now - G.predAtk.t0 < 700) { G.predAtk.srv = 1; break; }   /* o golpe já está sendo animado desde o clique */
       if (!(m.a === 'talk' && e.anim && e.anim.a !== 'talk' && now - e.anim.t0 < (e.anim.ms || 0))) e.anim = { a: m.a, t0: now, tx: m.tx, ty: m.ty, ms: m.ms, W: m.W, ang: m.ang, reach: m.reach, arc: m.arc, tool: m.tool }; e.emote = null;   /* uma fala não interrompe a animação em andamento */
       if (m.tool && m.i) { const ti = m.i, tl = m.tool; if (m.w === 'p') e.dir = dirFromVec((ti % MAP_W) - e.rx, Math.floor(ti / MAP_W) - e.ry, e.dir); later(tl === 'sickle' ? 380 : 330, () => gatherFx(ti, tl)); }
       if (m.w === 'n') { if (m.a === 'adore' && m.ms > 3000) { e.bubble = { t: '✦', until: now + m.ms }; e.reactT = now + m.ms; if (m.tx != null) e.dir = dirFromVec(m.tx - e.rx, m.ty - e.ry, e.dir); } else if (m.a === 'look' && e.bubble && e.bubble.t === '✦') e.bubble = null; if (m.a === 'shout') { e.bubble = { t: m.txt || 'Guardas!', until: now + 2500 }; e.anim = null; } if (m.a === 'talk') { e.bubble = { t: m.txt || '...', until: now + 2600 + (m.txt || '').length * 60 }; if (!(e.anim && e.anim.a !== 'talk' && now - e.anim.t0 < (e.anim.ms || 0))) e.anim = null; } if (m.a === 'mercy') { e.bubble = { t: m.txt || 'Misericórdia!', until: now + 3000 }; e.anim = null; } }
@@ -1019,16 +1020,13 @@ canvas.addEventListener('mousedown', e => {
   if (G.entPick && e.button === 0) { G.entPick = false; const mon = typeof monsterUnderMouse === 'function' ? monsterUnderMouse(e.clientX, e.clientY) : null; if (mon) Net.send({ t: 'ent', a: 'order', o: 'attack', id: mon.id }); else showToast('Nenhum inimigo ali.'); return; }   /* alvo da guardiã */   /* escolhendo o alvo de um trabalho sujo */
   if (inCombatZone() && !((G.dev || G.devTools) && G.devPlace) && !interactHere(e)) {
     const me = G.me;
-    if (e.button === 3 || e.button === 4) { e.preventDefault(); strike('under'); return; }
+    if (e.button === 3 || e.button === 4) { e.preventDefault(); if (!G.melee) G.melee = { k: 'under', t0: performance.now(), btn: e.button }; return; }   /* combate (01/12): segurar o botão lateral carrega o golpe de baixo (também no celular) */
     if (e.button === 2) { G.parrying = true; G.parryT0 = performance.now(); const w = screenToWorld(e.clientX, e.clientY), a = Math.atan2(w.y - me.y, w.x - me.x); me.fa = a; Net.send({ t: 'parry', on: 1, a }); return; }
     if (e.button === 0) G.mouse0 = true;
     if (e.button === 0 && me.dragMode === 'grip') { Net.send({ t: 'choke', on: 1 }); G.choking = true; return; }
     if (e.button === 0 && me.cls === 'archer' && !me.shea) { const mon = monsterUnderMouse(e.clientX, e.clientY); if (mon) setTarget(mon.id); bowPress(); return; }   // arco: segurar puxa
     if (e.button === 2 && me.cls === 'archer' && G.bow.st === 'drawing') { bowCancel(); return; }                          // botão direito relaxa a corda
-    if (e.button === 0 && me.cls !== 'knight') {   // mago: clique esquerdo dispara (segure para continuar)
-      const mon = monsterUnderMouse(e.clientX, e.clientY); if (mon) setTarget(mon.id);
-      G.shootHeld = true; G.shootT = performance.now(); Net.send({ t: 'shoot', a: me.fa ?? 0, id: mon ? mon.id : (G.target || 0) }); return;
-    }
+    /* combate (01/12): o clique do mago (cajado ou punhos) e do atirador de mãos nuas é golpe lateral, como no cavaleiro (antes mandava um tiro que o servidor ignorava) */
     if (e.button === 0) {
       const mon = monsterUnderMouse(e.clientX, e.clientY); if (mon) setTarget(mon.id);
       const h = G.mouseHist || [], dx = h.length > 1 ? h[h.length - 1].x - h[0].x : 0, p = iso(me.rx, me.ry), mx = (p.sx + G.view.ox) * SCALE;
@@ -1068,7 +1066,7 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  if (G.started && inCombatZone()) { if (performance.now() - (G.wheelT || 0) > 220) { G.wheelT = performance.now(); strike(e.deltaY < 0 ? 'over' : 'stab'); } return; }
+  if (G.started && inCombatZone()) { if (performance.now() - (G.wheelT || 0) > 220) { G.wheelT = performance.now(); const dy = e.deltaY || e.deltaX; if (dy) meleeKey(dy < 0 ? 'over' : 'stab'); } return; }   /* com Shift o Windows manda a roda como deltaX */
   SCALE = clamp(SCALE * (e.deltaY < 0 ? 1.1 : 0.9), 1.4, 7);
   G.zoomUser = true;
 }, { passive: false });
@@ -1087,12 +1085,26 @@ function combatFacing() { return inCombatZone() && !G.me.running && !G.climbing 
 function strike(k, c = 0) {
   const me = G.me; if (!me || me.downed || me.carrying || me.lifted || performance.now() < (G.stunUntil || 0)) return;
   let a = me.fa ?? 0; if (G.walkNow && G.mouseW) { a = Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x); me.fa = a; G.faceLock = { a, until: performance.now() + 350 }; }   /* andando: o golpe vai para o mouse e o herói vira na hora */ Net.send({ t: 'atk', k, a, c });
+  predictStrike(me, k, a, c);
 }
+/* combate (01/12): o cliente começa a animação do próprio golpe na hora, sem esperar o anfitrião (só visual; quem acerta continua sendo o servidor). Os tempos seguem playerStrike. */
+function predictStrike(me, k, a, c) {
+  const B = STRIKES[k], now = performance.now(), P = G.predAtk; if (!B || me.casting) return;
+  if (P && now < P.end && (P.k === k || now > P.t0 + P.W)) return;   /* o servidor recusa golpe em cima de golpe (só aceita a finta na preparação) */
+  const fist = !!me.shea, st = B.st * (fist ? FIST.st : 1); if (!P || now >= P.end) { if (G.cst != null && G.cst < st) return; }
+  const M = MELEE[me.cls] || MELEE.knight, WP = fist ? FIST : me.cls === 'knight' && me.wpn === 'halberd' ? WEAPONS.halberd : WEAPONS.sword;
+  const W = Math.round(B.W * M.spd * WP.spd * (c > 0.05 ? 0.55 : 1)), C = Math.round(B.C * M.spd * WP.spd), ms = W + B.R + C, an = fist ? 'punch' : 'atk_' + k;
+  G.predAtk = { k, a: an, t0: now, W, end: now + ms };
+  me.anim = { a: an, t0: now, ms, W, ang: a, reach: B.reach * M.reach * WP.reach, arc: B.arc, tx: me.x + Math.cos(a), ty: me.y + Math.sin(a) }; me.emote = null;
+}
+/* combate (01/12): Shift parado + golpe = golpe carregado (solta o Shift para golpear; mesma carga do clique segurado). Correndo, o Shift continua sendo correr. No celular o Shift é o botão de correr: lá carrega segurando o botão do golpe. */
+function meleeKey(k) { if (G.keys.has('shift') && !G.walkNow && !G.melee && !document.body.classList.contains('touch')) { G.melee = { k, t0: performance.now(), shift: 1 }; return; } strike(k); }
+function meleeRelease() { const M = G.melee; if (!M) return; G.melee = null; const held = performance.now() - M.t0; strike(M.k, held < 150 ? 0 : Math.min(1, (held - 150) / 650)); }
 canvas.addEventListener('mousemove', e => { if (G.started) { G.mouseS = [e.clientX, e.clientY]; G.mouseW = screenToWorld(e.clientX, e.clientY); G.mouseHist = (G.mouseHist || []).filter(q => performance.now() - q.t < 180).concat([{ t: performance.now(), x: e.clientX }]); } });
-canvas.addEventListener('mouseup', e => { if (e.button === 0 && G.melee) { const M = G.melee; G.melee = null; const held = performance.now() - M.t0; strike(M.k, held < 150 ? 0 : Math.min(1, (held - 150) / 650)); }
+canvas.addEventListener('mouseup', e => { if (G.melee && !G.melee.shift && (G.melee.btn ? e.button === G.melee.btn : e.button === 0)) meleeRelease();
   if (e.button === 0 && G.choking) { G.choking = false; Net.send({ t: 'choke', on: 0 }); } if (e.button === 0) { G.shootHeld = false; G.mouse0 = false; if (isArcher()) bowRelease(); } if (e.button === 3 || e.button === 4) e.preventDefault(); if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
 window.addEventListener('auxclick', e => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-window.addEventListener('mouseup', e => { if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
+window.addEventListener('mouseup', e => { if (e.target !== canvas && G.melee && !G.melee.shift && (G.melee.btn ? e.button === G.melee.btn : e.button === 0)) meleeRelease(); if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
 
 window.addEventListener('beforeunload', e => { if (G.started && !G.leaving) { e.preventDefault(); e.returnValue = ''; } });   /* evita fechar a aba sem querer */
 window.addEventListener('keydown', e => {
@@ -1175,7 +1187,7 @@ window.addEventListener('keydown', e => {
   if (k === ' ' && G.me && (G.me.gripped || G.me.tied)) { e.preventDefault(); Net.send({ t: 'struggle' }); return; }   // agarrado: martelar espaço
   if (k === ' ') { e.preventDefault(); if (!e.repeat) cycleTarget(); return; }   /* Espaço: próximo monstro mais perto */
   if (k === 'c' && inCombatZone()) { e.preventDefault(); if (!e.repeat) { const me = G.me, iv = myInput(); const v = iv || (me.fa != null ? [-Math.cos(me.fa), -Math.sin(me.fa)] : [0, 1]); G.dodge = { t0: performance.now(), v }; Net.send({ t: 'dodge' }); } return; }
-  if (k === 'z' && !e.repeat && inCombatZone()) { strike('under'); return; }
+  if (k === 'z' && !e.repeat && inCombatZone()) { meleeKey('under'); return; }
   if ((k === '+' || k === '=') ) { SCALE = clamp(SCALE * 1.1, 1.4, 7); G.zoomUser = true; return; }
   if (k === '-') { SCALE = clamp(SCALE * 0.9, 1.4, 7); G.zoomUser = true; return; }
   if (k === 'tab') { e.preventDefault(); if (!e.repeat && typeof gmToggle === 'function') gmToggle(); return; }   /* TAB: painel de gameplay */
@@ -1187,6 +1199,7 @@ window.addEventListener('keyup', e => {
   if (!e.key) return; const k = e.key.toLowerCase();
   if (k === '1' && typeof flameStop === 'function') flameStop();   /* soltou a tecla: as chamas param */
   G.keys.delete(k);
+  if (k === 'shift' && G.melee && G.melee.shift) meleeRelease();
   if (k === 't' && G.wheel && !G.wheel.tap) closeEmoteWheel(true);
   if (k === 'h' && typeof grabKeyUp === 'function' && grabKeyUp()) return;
   if (typeof jobsKeyUp === 'function') jobsKeyUp(k);
@@ -2315,18 +2328,7 @@ function tradeShow(m) {
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => Net.send({ t: 'trade', a: b.dataset.a, npc: m.npc, k: b.dataset.k, n: +b.dataset.n }));
 }
 
-// ---------- bloqueio direcional: segurando o botão direito, um peteleco do mouse escolhe alto / esquerda / direita / baixo ----------
-G.pz = 'top';
-window.addEventListener('mousemove', e => {
-  return;   // (antigo: peteleco do mouse escolhia a zona; agora o escudo só aponta para o mouse)
-  if (!G.parrying || !G.me) return; const M = G.pzMv || (G.pzMv = { x: e.clientX, y: e.clientY, t: performance.now() }), now = performance.now();
-  if (now - M.t > 450) { M.x = e.clientX; M.y = e.clientY; M.t = now; return; }
-  const dx = e.clientX - M.x, dy = e.clientY - M.y; if (Math.hypot(dx, dy) < 26) return;
-  let z; if (Math.abs(dy) > Math.abs(dx) * 1.15) z = dy < 0 ? 'top' : 'low';
-  else { const wx = (dx / 32 + dy / 16) / 2, wy = (dy / 16 - dx / 32) / 2, f = G.me.fa ?? 0, cr = Math.cos(f) * wy - Math.sin(f) * wx; z = cr > 0 ? 'L' : 'R'; }
-  M.x = e.clientX; M.y = e.clientY; M.t = now;
-  if (z !== G.pz) { G.pz = z; Net.send({ t: 'parrya', a: G.me.fa ?? 0, z }); }
-});
+/* combate (01/12): as zonas de defesa (alto/esquerda/direita/baixo) foram tiradas de vez: o escudo só aponta para o mouse */
 // indicador em volta do personagem: as quatro direções, a ativa acesa
 // sinais minimalistas sobre os NPCs: moedinha nas vendas, ✓ nas entregas
 function drawTradeFx(ctx, now) {
@@ -2367,7 +2369,6 @@ function drawBlockHud(ctx, now) {
     ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineCap = 'round'; ctx.lineWidth = 4.4 + 2.4 * k; ctx.strokeStyle = 'rgba(40,24,8,0.6)'; ctx.stroke();   // contorno escuro (aparece no chão claro)
     ctx.lineWidth = 2.2 + 2.4 * k; ctx.strokeStyle = 'rgba(' + (sh ? '255,214,120' : '235,240,250') + ',' + (0.85 + 0.15 * k) + ')'; ctx.stroke(); ctx.restore(); }
   ctx.save();
-  if (false) for (const z of ['top', 'L', 'R', 'low']) { const [x, y] = spots[z], on = G.pz === z; ctx.beginPath(); ctx.arc(x, y, on ? 5.5 : 3.5, 0, 7); ctx.fillStyle = on ? (sh ? 'rgba(240,210,120,0.95)' : 'rgba(220,220,230,0.9)') : 'rgba(30,24,16,0.45)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = on ? 'rgba(80,50,10,0.9)' : 'rgba(240,226,190,0.5)'; ctx.stroke(); }
   if (sh) { const hp = me.shp ?? 100; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(cx - 14, cy + 34, 28, 3); ctx.fillStyle = hp > 50 ? '#c8a050' : hp > 20 ? '#d8803a' : '#d84a3a'; ctx.fillRect(cx - 14, cy + 34, 28 * hp / 100, 3); }
   ctx.restore();
 }
