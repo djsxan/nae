@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.211.0';
+const VERSION = 'v1.211.1';
 const VERSION_NAME = 'Nae · A Travessia';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -309,7 +309,7 @@ const LEG_SPEED = [1, 0.85, 0.62, 0.38], ARM_DMG = [1, 0.85, 0.6, 0.35];
 // ===== combate corpo a corpo direcional (estilo Chivalry) =====
 // arma corpo a corpo de cada vocação: alcance, dano e velocidade (multiplicadores)
 // armas do cavaleiro: espada (curta, mais dano, rápida) e alabarda (longa, menos dano, mais lenta, duas mãos)
-const WEAPONS = { sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0 }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85 } };
+const WEAPONS = { dagger: { n: 'Adaga', reach: 0.72, dmg: 0.62, spd: 0.82, arc: 0.8 }, sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0 }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85 } };
 // uniformes de trabalho (código 1–7): o personagem veste ao começar um turno/bico e tira ao terminar; os funcionários NPC usam os mesmos
 const UNIFORMS = {
   1: { n: 'avental de couro', body: '#5a4030', b2: '#8a6a48', trim: '#2a1a10' },          // forja, serraria, carpintaria

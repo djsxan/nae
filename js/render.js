@@ -369,7 +369,7 @@ function heroPoseFor(e, now) {
   if (e.skin === 'weaver') { P.walk = -1; P.run = 0; }
   if (!e.isNpc && ((e === G.me && G.me.buffs && G.me.buffs.tipsy > now) || (e.stb & 1048576))) P.gait = 'drunk';   // tonto de cerveja (todos veem)
   P.uni = ((e.stb || 0) >> 7) & 7 || undefined; P.cloak = ((e.stb || 0) >> 16) & 15 || undefined;
-  P.wpn = e.cls === 'knight' && ((e === G.me ? e.wpn === 'halberd' : (e.stb & 64))) ? 'halberd' : undefined;
+  P.wpn = e.cls === 'knight' && ((e === G.me ? e.wpn === 'halberd' : (e.stb & 64))) ? 'halberd' : e.cls === 'knight' && ((e === G.me ? e.wpn === 'dagger' : (e.stb & 33554432))) ? 'dagger' : undefined;   /* 01/12: a adaga de pescador do plebeu */
   if (e === G.me && G.melee && !e.anim) { const k = G.melee.k, held = now - G.melee.t0; P.act = { k: 'atk_' + k, f: Math.min(4, Math.floor(held / 60)) }; }
   if (e.anim && e.anim.tool && actProg(e.anim, now) >= 0) P.tool = e.anim.tool;
   if (e.anim) { const t = actProg(e.anim, now); if (e.anim.a === 'adore' && (e.anim.ms || 0) > 3000) { if (now - e.anim.t0 < e.anim.ms) P.act = { k: 'adore', f: Math.min(9, Math.floor((now - e.anim.t0) / 80)) }; } else if (t >= 0 && ACTS[e.anim.a]) P.act = { k: e.anim.a, f: Math.min(11, Math.floor(t * 12)) }; }
