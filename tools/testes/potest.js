@@ -10,7 +10,7 @@ code += `
   const mk = (id, x, y) => S.players[id] = { id, name: id, cls: 'knight', x, y, z: 0, fl: 0, fb: -1, dir: 0, lvl: 10, xp: 0, hp: 300, maxHp: 300, mp: 50, maxMp: 50, gold: 0, buffs: {}, cds: {}, pots: { hp: 0, mp: 0, band: 0 }, inv: {}, food: 50, water: 50 };
   initNpcs(); estateLoad(); Net.myId = 'HOST';
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), say = id => (sent.filter(m => m._to === id && m.t === 'npc').slice(-1)[0] || {}).text || '';
-  const P = BUILDINGS.filter(b => b.cult === 'por'); ok(P.length === 12 && ['taverna', 'capitania', 'alfandega', 'peixe', 'estaleiro'].every(k => P.some(b => b.vk === k)), 'Bairro do Porto: 12 predios com os 5 marcos');
+  const P = BUILDINGS.filter(b => b.cult === 'por' && !b.gaiv); ok(P.length === 12 && ['taverna', 'capitania', 'alfandega', 'peixe', 'estaleiro'].every(k => P.some(b => b.vk === k)), 'Bairro do Porto: 12 predios com os 5 marcos');
   ok(P.every(b => WORLD.bld[b.y * MAP_W + b.x] === BUILDINGS.indexOf(b)), 'predios do porto marcados no mapa');
   ok(WORLD.ground[(HARBOR.yq + 5) * MAP_W + 600] === T.WATER && WORLD.ground[(HARBOR.yq + 5) * MAP_W + 574] === T.BRIDGE, 'agua funda no cais e pier de madeira');
   ok(WORLD.obj.some(o => o === O.BOAT) && WORLD.obj.some(o => o === O.SHIP) && WORLD.obj.some(o => o === O.HULL), 'barcos atracados, navio e casco no estaleiro');

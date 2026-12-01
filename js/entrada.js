@@ -29,6 +29,7 @@
 #ent .ecard small{display:block;font-size:15px;color:rgba(226,214,188,.62);margin-top:2px}
 #ent .ecard.novo{border-style:dashed;text-align:left}
 #ent .ecard.novo b{font-size:18px;color:rgba(241,230,204,.86)}
+#ent .epular{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:rgba(241,230,204,.8);cursor:pointer}#ent .epular input{accent-color:#c9a24a;width:16px;height:16px}
 #ent .eact{display:flex;align-items:center;gap:16px;margin-top:18px;flex-wrap:wrap}
 #ent .ego{all:unset;cursor:pointer;font-family:'IM Fell English SC',Cinzel,serif;font-size:22px;letter-spacing:.14em;color:#f1e6cc;padding:10px 26px;border:1px solid rgba(200,64,46,.75);background:rgba(140,30,20,.55);border-radius:2px;transition:background .2s}
 #ent .ego:hover{background:rgba(170,40,26,.8)}
@@ -117,7 +118,7 @@ body.ent-on #title-menu,body.ent-on #lobby .scroll{visibility:hidden}
         + '<div class="eact"><button class="ego" id="ent-go">Jogar</button><button class="elink perigo" id="ent-del">Apagar herói</button></div><div class="emsg" id="ent-msg"></div>';
       const box = $e('ent-l');
       L.forEach(([key, ch]) => { const b = document.createElement('button'); b.className = 'ecard' + (ENT.sel && ch.name === ENT.sel.name && ch.cls === ENT.sel.cls ? ' on' : ''); b.innerHTML = '<b>' + esc(ch.name) + '</b><small>' + esc(subDe(ch)) + '</small>'; b.onclick = () => { ENT.sel = ch; mostra('lista'); }; b.ondblclick = () => { ENT.sel = ch; reino(); }; b.dataset.k = key; box.appendChild(b); });
-      const nv = document.createElement('button'); nv.className = 'ecard novo'; nv.innerHTML = '<b>+ Novo plebeu</b><small>Todo herói começa do zero na cidade</small>'; nv.onclick = () => novo(); box.appendChild(nv);
+      const nv = document.createElement('button'); nv.className = 'ecard novo'; nv.innerHTML = '<b>+ Novo plebeu</b><small>Todo herói chega a Nae pelo mar, com a roupa do corpo</small>'; nv.onclick = () => novo(); box.appendChild(nv);
       $e('ent-menu').onclick = fecha; $e('ent-go').onclick = () => reino();
       $e('ent-del').onclick = ev => { const ch = ENT.sel; if (!ch) return; const bt = ev.currentTarget; if (!bt.dataset.sure) { bt.dataset.sure = 1; bt.textContent = 'Apagar ' + ch.name + ' para sempre? Clique de novo'; return; }
         const A = loadChars(), k = charKey(ch.name, ch.cls); delete A[k]; try { localStorage.setItem(SAVE_KEY, JSON.stringify(A)); } catch (e) { } if (typeof renderSavedChars === 'function') renderSavedChars(); ENT.sel = null; mostra(lista().length ? 'lista' : 'novo'); };
@@ -128,6 +129,7 @@ body.ent-on #title-menu,body.ent-on #lobby .scroll{visibility:hidden}
       add('Nome', $e('name')); add('Corpo', $e('bodysel')); add('Roupa e cores', $e('rp-lobby')); add('Cor do brasão', $e('swatches'));
       const bc = $e('bodycfg'); if (bc) { const dt = document.createElement('details'); dt.innerHTML = '<summary>Ajuste do corpo</summary>'; dt.appendChild(bc); f.appendChild(dt); }
       $e('name').oninput = () => { rotulo(); if (typeof updateSavedInfo === 'function') updateSavedInfo(); };
+      if (lista().length) { const lb = document.createElement('label'); lb.className = 'epular'; lb.innerHTML = '<input type="checkbox" id="ent-pular"> Pular a Travessia e começar no Bairro do Porto'; f.appendChild(lb); }   /* só quem já tem herói pode pular a chegada pelo mar */
       $e('ent-menu').onclick = () => lista().length ? mostra('lista') : fecha(); $e('ent-go').onclick = () => criar();
       setTimeout(() => $e('name').focus(), 50);
     } else if (m === 'reino') {
@@ -143,7 +145,7 @@ body.ent-on #title-menu,body.ent-on #lobby .scroll{visibility:hidden}
     if (typeof selectClass === 'function') selectClass('knight'); if (typeof updateSavedInfo === 'function') updateSavedInfo(); ENT.sel = null; mostra('novo'); }
   function criar() { const nm = ($e('name').value || '').trim(), msg = $e('ent-msg'); if (!nm) { msg.textContent = 'Dê um nome ao seu herói.'; $e('name').focus(); return; }
     if (lista().some(([, c]) => c.name.trim().toLowerCase() === nm.toLowerCase())) { msg.textContent = 'Você já tem um herói chamado ' + nm + '. Escolha outro nome.'; return; }
-    if (typeof selectClass === 'function') selectClass('knight'); ENT.volta = 'novo'; mostra('reino'); }
+    G.travPular = !!($e('ent-pular') && $e('ent-pular').checked); if (typeof selectClass === 'function') selectClass('knight'); ENT.volta = 'novo'; mostra('reino'); }
   function reino() { monta(); if ($e('ent').classList.contains('hidden')) { document.body.classList.add('ent-on'); $e('ent').classList.remove('hidden'); }
     if (ENT.modo !== 'novo') { if (!ENT.sel) { const L = lista(); if (!L.length) { mostra('novo'); return; } const nm0 = ($e('name').value || '').trim().toLowerCase(), m0 = L.find(([, c]) => c.name.trim().toLowerCase() === nm0); ENT.sel = (m0 || L[0])[1]; }   /* Atualizar e reabrir: fica o herói que já estava no nome */ if (typeof pickChar === 'function') pickChar(ENT.sel); ENT.volta = 'lista'; }
     if (!($e('name').value || '').trim()) { mostra('novo'); return; } mostra('reino'); }

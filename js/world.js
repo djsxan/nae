@@ -528,6 +528,7 @@ function interiorLayoutBase(b, fl = 0) {
     else if (vk === 'cha') { put('counter', 0, 0, { w: 2 }); put('kakejiku', 3, 0, { block: false }); put('andon', w - 1, 0, { block: false }); put('table', 1, 2); put('chair', 0, 2, { seat: 1 }); put('chair', 2, 2, { seat: 5 }); put('table', w - 2, 3); put('chair', w - 1, 3, { seat: 5 }); put('byobu', w - 1, 1, { block: false }); put('ikebana', 0, h - 2, { block: false }); npcAt(1, 1); }
     else if (vk === 'igreja') { put('altar', dc - 1, 0, { w: 3 }); put('candles', 0, 0); put('candles', w - 1, 0); put('pew', 0, 2, { w: 2, seat: 3 }); put('pew', w - 2, 2, { w: 2, seat: 3 }); put('pew', 0, 4, { w: 2, seat: 3 }); put('pew', w - 2, 4, { w: 2, seat: 3 }); npcAt(dc, 1); }
     else if (vk === 'celeiro') { put('hay', 0, 0); put('hay', 1, 0); put('hay', 0, 1); put('baskets', w - 1, 0); put('crate', w - 2, 0); put('crate', w - 1, 1); put('barrel', 0, h - 2); put('barrel', w - 1, h - 2); put('baskets', 2, 0, { v: 1 }); npcAt(dc, 2); }
+    else if (vk === 'defumadouro') { put('rack', 0, 0); put('rack', 1, 0); put('rack', 3, 0); put('hearth', w - 1, 0); put('barrel', 0, h - 1); put('barrel', w - 1, h - 1); put('baskets', 1, h - 1); put('crate', w - 2, 1); }   /* defumadouro: varais de peixe, braseiro e barris de sal */
     else if (vk === 'taverna') { put('counter', 1, 0, { w: 3 }); put('barrel', 0, 0); put('barrel', 4, 0); put('barrel', w - 1, 0); put('fireplace', w - 2, 0); put('table', 1, 3); put('chair', 0, 3, { seat: 1 }); put('chair', 2, 3, { seat: 5 }); put('table', 4, 3); put('chair', 5, 3, { seat: 5 }); put('chair', 4, 4, { seat: 3 }); put('table', 1, h - 1); put('chair', 2, h - 1, { seat: 5 }); put('crate', 0, h - 1); put('candles', w - 1, h - 1); npcAt(2, 1); }   /* Taverna da Âncora: balcão, barris de rum, lareira e mesas */
     else if (vk === 'capitania') { put('desk', 2, 1, { w: 2 }); put('chair', 3, 0, { seat: 7 }); put('shelf', 0, 0); put('shelf', 1, 0); put('chest', w - 1, 0); put('table', w - 3, 3, { w: 2 }); put('chair', w - 3, 4, { seat: 3 }); put('rug', 2, 3, { w: 2, block: false }); put('crate', 0, h - 1); put('candles', w - 1, h - 1); npcAt(3, 0); }   /* Capitania: escrivaninha do capitão, cartas náuticas na mesa e o baú dos registros */
     else if (vk === 'alfandega') { put('desk', 2, 1, { w: 3 }); put('shelf', 0, 0); put('filing', 1, 0); put('chest', w - 1, 0); put('crate', w - 1, 3); put('crate', w - 2, 4); put('barrel', w - 1, h - 1); put('barrel', w - 2, h - 1); put('pew', 0, h - 2, { w: 2, seat: 3 }); npcAt(3, 0); }   /* Alfândega: o fiscal atrás do balcão, mercadoria apreendida no canto */
@@ -941,13 +942,14 @@ const ARR = {
   falls: [{ x: 396, y: 70, kind: 'serra' }, { x: 222, y: 273, kind: 'ledge' }],
   lake: { x: 148, y: 236, rx: 30, ry: 18 },
   roads: [[[385,300],[404,250],[420,160],[452,118]],[[560,385],[610,388],[652,392]],[[386,520],[440,560],[500,604],[560,640],[598,662]],[[480,420],[520,450],[540,462]],[[318,386],[280,300],[240,250],[180,210],[60,226]],[[318,386],[230,420],[110,436],[52,436]]],
-  farms: [[330,252],[470,262],[580,330],[190,300],[170,470],[320,560],[430,600],[556,580]] };
+  farms: [[330,252],[470,262],[580,330],[190,300],[170,470],[320,560],[430,600],[598,556]] };
 function arrPoly(P, x, y) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
 function arrJit(x, y, a) { return [x + (vnoise(x / 9, y / 9, 71) - 0.5) * a, y + (vnoise(x / 9, y / 9, 72) - 0.5) * a]; }
 function arrRegion(x, y) { const [jx, jy] = arrJit(x, y, 12); for (const R of ARR.regions) { if (R.circ ? Math.hypot(jx - R.circ[0], jy - R.circ[1]) < R.circ[2] : arrPoly(R.poly, jx, jy)) return R.id; } return null; }
 function arrSeaAt(x, y) { const [jx, jy] = arrJit(x, y, 9); return arrPoly(ARR.sea, jx, jy); }
 /* 0 = água, 1 = praia, 2 = terra */
-function arrSeaK(x, y) { if (x < 2 || y < 2 || x > MAP_W - 3 || y > MAP_H - 3) return arrSeaAt(x, y) ? 0 : 2; if (arrSeaAt(x, y)) return 0; for (const [dx, dy] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (arrSeaAt(x + dx, y + dy)) return 1; return 2; }
+function arrSeaK(x, y) { if (typeof GAIVOTAS !== 'undefined' && MAP_W >= 768) { const [cx, cy] = arrJit(x, y, 5); if (arrPoly(GAIVOTAS.cape, cx, cy)) return 2; }   /* o cabo da Ponta das Gaivotas */
+  if (x < 2 || y < 2 || x > MAP_W - 3 || y > MAP_H - 3) return arrSeaAt(x, y) ? 0 : 2; if (arrSeaAt(x, y)) return 0; for (const [dx, dy] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (arrSeaAt(x + dx, y + dy)) return 1; return 2; }
 function arrWallDist(x, y) { return Math.hypot(Math.max(CASTLE.x0 - x, 0, x - CITY_X1), Math.max(CASTLE.y0 - y, 0, y - CASTLE.y1)); }
 function arrZone(x, y) { const dw = arrWallDist(x, y) + (vnoise(x / 12, y / 12, 55) - 0.5) * 8; if (dw < 20) return Z.OUTSKIRTS;
   switch (arrRegion(x, y)) { case 'olival': return Z.OLIVE; case 'oeste': return x < 104 ? Z.ORCS : Z.FIELDS; case 'trigais': case 'pastos': case 'hortas': return dw < 118 ? Z.FIELDS : Z.WILD; case 'pinhal': return Z.FOREST; case 'sobreiros': return Z.CORK; case 'salinas': return Z.SWAMP; case 'colinas': return Z.BONES; case 'serra': return Z.MOUNT; case 'mata': return Z.OLD; case 'vulcao': return Z.WILD; }
@@ -989,6 +991,26 @@ function arrHarbor(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, 
   for (const [x, y, o] of [[566, 433, O.CRATE], [567, 433, O.CRATE], [569, 433, O.BARREL], [582, 433, O.BARREL], [583, 434, O.CRATE], [598, 433, O.CART], [605, 431, O.STALL], [609, 431, O.STALL], [613, 431, O.STALL], [606, 433, O.FRUITCRATE], [610, 433, O.FRUITCRATE], [614, 433, O.FRUITCRATE], [624, 434, O.BARREL], [625, 434, O.BARREL], [627, 433, O.CRATE], [640, 433, O.LOG], [641, 435, O.LOG], [642, 433, O.CRATE]]) { const i = idx(x, y); if (ground[i] !== T.WATER && !rdir[i]) obj[i] = o; else if (ground[i] !== T.WATER) { obj[i] = o; rdir[i] = 0; } }
   for (const [x, y, v] of HARBOR_BOATS) { const i = idx(x, y); if (ground[i] === T.WATER) obj[i] = O.BOAT; }   /* barcos de pesca atracados */
   { const i = idx(612, H.yq + 9); if (ground[i] === T.WATER) obj[i] = O.SHIP; }   /* navio dos viajantes junto ao píer grande */ }
+/* Ponta das Gaivotas (A Travessia, 30/11): cabo de terra na costa sudeste, vila de pescadores com praça, defumadouro, o píer onde o Andorinha-do-Mar ancora,
+   o Farol da Falésia na ponta, frutas silvestres na trilha e a estrada até o Bairro do Porto, cruzando o Canal do Porto na Ponte da Guarda */
+const GAIVOTAS = { cape: [[564,624],[596,596],[620,608],[638,628],[644,652],[632,674],[608,684],[584,672],[570,650]], sq: [600, 640, 614, 647], pier: [620, 674, 690], ship: [627, 698], farol: [639, 651], bridge: [536, 457], ben: [604, 638],
+  road: [[606, 648], [606, 628], [602, 600], [598, 572], [585, 540], [566, 512], [548, 488], [538, 470], [536, 457], [542, 440], [552, 424], [558, 419]], berries: [[618, 640], [624, 645], [628, 640], [631, 648], [622, 652], [615, 656], [610, 612], [596, 590], [604, 584]] };
+function arrGaivotas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, G0 = GAIVOTAS; if (MAP_W < 768) return;
+  for (let y = 590; y <= 690; y++) for (let x = 560; x <= 650; x++) { const [cx, cy] = arrJit(x, y, 5); if (!arrPoly(G0.cape, cx, cy)) continue; const i = idx(x, y); if (ground[i] === T.WATER || ground[i] === T.SAND) continue; zone[i] = Z.VILLAGE; if (ground[i] === T.FOREST) ground[i] = T.GRASS;   /* o cabo é aberto, de capim e vento: poucas árvores */
+    if ([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE, O.MUSHROOM, O.STUMP, O.LOG].includes(obj[i])) { const h = hash2(x, y, 4711); obj[i] = h < 0.07 ? O.PINE : h < 0.25 ? O.BUSH : h < 0.6 ? O.TALLGRASS : O.NONE; } }
+  for (let y = G0.sq[1]; y <= G0.sq[3]; y++) for (let x = G0.sq[0]; x <= G0.sq[2]; x++) { const i = idx(x, y); if (ground[i] === T.WATER) continue; ground[i] = (x + y) % 4 ? T.DIRT : T.STONE; obj[i] = O.NONE; rdir[i] = 1; }   /* pracinha de terra batida */
+  for (let y = G0.sq[1] - 12; y <= G0.sq[3] + 12; y++) for (let x = G0.sq[0] - 10; x <= G0.sq[2] + 12; x++) { if (!inb(x, y)) continue; const i = idx(x, y); if (ground[i] !== T.WATER && ground[i] !== T.SAND) { zone[i] = Z.VILLAGE; if ([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.BOULDER, O.DEADTREE].includes(obj[i])) obj[i] = O.NONE; } }
+  const [px, py0, py1] = G0.pier; for (let y = py0; y <= py1; y++) for (const x of [px, px + 1]) { const i = idx(x, y); ground[i] = ground[i] === T.WATER || ground[i] === T.SHALLOW ? T.BRIDGE : T.DIRT; obj[i] = O.NONE; rdir[i] = 2; }   /* píer comprido até a água funda */
+  for (let x = px - 2; x <= px + 3; x++) { const i = idx(x, py1); ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = 1; }
+  { const [sx, sy] = G0.ship, i = idx(sx, sy); for (let y = sy - 3; y <= sy + 3; y++) for (let x = sx - 3; x <= sx + 3; x++) { const j = idx(x, y); if (inb(x, y) && (Math.abs(x - px) > 1 || y > py1) && ground[j] !== T.BRIDGE) { ground[j] = T.WATER; obj[j] = O.NONE; } } obj[i] = O.SHIP; }   /* o Andorinha-do-Mar ancorado */
+  { const [fx, fy] = G0.farol; for (let y = fy - 2; y <= fy + 2; y++) for (let x = fx - 2; x <= fx + 2; x++) { const i = idx(x, y); if (!inb(x, y) || ground[i] === T.WATER) continue; obj[i] = O.NONE; ground[i] = Math.hypot(x - fx, y - fy) < 2.2 ? T.STONE : ground[i]; } obj[idx(fx, fy)] = O.LIGHTHOUSE; }
+  const lane = (a, b2) => { const n = Math.ceil(Math.hypot(b2[0] - a[0], b2[1] - a[1]) * 2); for (let k = 0; k <= n; k++) { const x = Math.round(a[0] + (b2[0] - a[0]) * k / n), y = Math.round(a[1] + (b2[1] - a[1]) * k / n), dir = Math.abs(b2[0] - a[0]) >= Math.abs(b2[1] - a[1]) ? 1 : 2;
+    for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]]) { const i = idx(x + ox, y + oy); if (!inb(x + ox, y + oy)) continue; if (ground[i] === T.WATER || ground[i] === T.SHALLOW) ground[i] = T.BRIDGE; else if (ground[i] !== T.BRIDGE && ground[i] !== T.COBBLE && ground[i] !== T.FLOORSTONE) ground[i] = T.DIRT; if (obj[i] !== O.LIGHTHOUSE && obj[i] !== O.SHIP) obj[i] = O.NONE; rdir[i] = dir; river[i] = ground[i] === T.BRIDGE ? 0 : river[i]; } } };
+  for (let k = 0; k < G0.road.length - 1; k++) lane(G0.road[k], G0.road[k + 1]);   /* estrada da vila até o portão oeste do Bairro do Porto */
+  lane([614, 644], G0.farol); lane([606, 660], [px, py0]);   /* trilha do farol e caminho até o píer */
+  for (const [x, y] of G0.berries) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i]) obj[i] = O.BERRY; }   /* frutas silvestres na trilha */
+  { const [bx, by] = G0.bridge; for (const [dx, dy, o] of [[-3, -2, O.BANNER], [3, -2, O.LAMP], [-3, 2, O.LAMP], [4, 1, O.BARREL]]) { const i = idx(bx + dx, by + dy); if (inb(bx + dx, by + dy) && ground[i] !== T.WATER && ground[i] !== T.BRIDGE) obj[i] = o; } }
+  for (const [x, y, o] of [[608, 664, O.CRATE], [609, 664, O.BARREL], [612, 666, O.CRATE], [598, 657, O.HAY], [616, 638, O.WELL], [601, 649, O.LOG], [602, 650, O.LOG]]) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i]) obj[i] = o; } }
 function arrPort(W) { const { ground, obj, idx, inb, C } = W; let y = MAP_W >= 768 ? MAP_H + 20 : W.y1 + 1;   /* mapa 768: o cais do fim da estrada sul deu lugar ao Bairro do Porto */ while (y < MAP_H - 2 && ground[idx(C, y)] !== T.WATER) y++; const y0 = y;
   for (let k = 0; k < 9; k++) for (let w = -1; w <= 1; w++) { const i = idx(C + w, y0 + k); if (inb(C + w, y0 + k) && ground[i] === T.WATER) { ground[i] = T.BRIDGE; obj[i] = O.NONE; W.rdir[i] = 2; } }
   for (let w = -4; w <= 4; w++) for (let k = 9; k <= 10; k++) { const i = idx(C + w, y0 + k); if (inb(C + w, y0 + k) && ground[i] === T.WATER) { ground[i] = T.BRIDGE; obj[i] = O.NONE; W.rdir[i] = 1; } }
@@ -1372,7 +1394,8 @@ function generateWorld() {
   for (let x = x0 - RG; x < x0; x++) for (let y = C + 5; y <= C + 8; y++) road(x, y, 1, 1);
   if (ARRON) for (const P of ARR.roads) { const pts = arrCurve(P); for (let k = 0; k < pts.length; k++) { const [px, py] = pts[k], n = pts[Math.min(pts.length - 1, k + 1)], dir = Math.abs(n[0] - px) >= Math.abs(n[1] - py) ? 1 : 2; for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]]) road(Math.round(px) + ox, Math.round(py) + oy, dir); } }   /* trilhas: à mina, à enseada, ao lago e à necrópole */
   if (ARRON) arrPort({ ground, obj, rdir, idx, inb, C, y1 });
-  if (ARRON) arrHarbor({ ground, obj, rdir, zone, river, idx, inb });   /* Bairro do Porto na baía (mapa 768) */   /* Porto de Nae (cais no fim da estrada sul) e o Farol do Cabo */
+  if (ARRON) arrHarbor({ ground, obj, rdir, zone, river, idx, inb });
+  if (ARRON) arrGaivotas({ ground, obj, rdir, zone, river, idx, inb });   /* Ponta das Gaivotas e a estrada da Travessia */   /* Bairro do Porto na baía (mapa 768) */   /* Porto de Nae (cais no fim da estrada sul) e o Farol do Cabo */
 
   // chão da cidade: calçamento com canteiros de grama
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, vnoise(x / 5, y / 5, 610) > 0.7 ? T.GRASS : T.COBBLE, O.NONE);
@@ -1668,6 +1691,13 @@ function generateWorld() {
     { x: 572, y: 422, ...BH('house', 4, 4, 2.4, 1.2, '', { v: 0, door: 'N', cult: 'por', ham: 1, floors: 1 }) },
     { x: 622, y: 401, ...BH('house', 4, 4, 2.4, 1.2, '', { v: 2, door: 'S', cult: 'por', ham: 1, floors: 1 }) },
     { x: 630, y: 401, ...BH('house', 4, 4, 2.4, 1.2, '', { v: 0, door: 'S', cult: 'por', ham: 1, floors: 1 }) });
+  if (!TEST3D && MAP_W >= 768) BUILDINGS.push(   /* Ponta das Gaivotas (A Travessia, 30/11): a vila de pescadores onde o jogador novo desembarca, no fim da lista */
+    { x: 594, y: 632, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 1, door: 'S', cult: 'por', floors: 1, gaiv: 1 }) },
+    { x: 602, y: 632, ...BH('house', 4, 4, 2.4, 1.2, 'Casa da Ti Benta', { v: 0, door: 'S', cult: 'por', floors: 1, gaiv: 1 }) },
+    { x: 610, y: 632, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 2, door: 'S', cult: 'por', floors: 1, gaiv: 1 }) },
+    { x: 596, y: 650, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 0, door: 'N', cult: 'por', floors: 1, gaiv: 1 }) },
+    { x: 604, y: 650, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 1, door: 'N', cult: 'por', floors: 1, gaiv: 1 }) },
+    { x: 612, y: 650, ...BH('vila', 5, 4, 2.6, 1.0, 'Defumadouro', { door: 'N', cult: 'por', vk: 'defumadouro', floors: 1, gaiv: 1 }) });
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
     if (b.lot) { const [dx, dy] = doorTile(b); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; used[i] = 1; rdir[i] = 0; } return; }
@@ -2081,14 +2111,14 @@ function seasonNow(t) { const day = Math.floor((t ?? gameNow()) / ESTATE_DAY_MS)
 const PROPS = [], PROPS_BY = {};
 (function buildProps() {
   if (TEST3D) return;
-  const district = b => { const x = b.x + b.w / 2 - C, y = b.y + b.h / 2 - C; return x < -45 ? 'Vila do Oeste' : y < -14 ? 'Alto da Catedral' : x > 12 ? (y > 12 ? 'Bairro da Guarda' : 'Bairro Nobre') : y > 12 ? 'Rua do Mercado' : x < -12 ? 'Rua Nova' : 'Centro'; };
+  const district = b => { if (b.cult === 'por') return 'Bairro do Porto'; const x = b.x + b.w / 2 - C, y = b.y + b.h / 2 - C; return x < -45 ? 'Vila do Oeste' : y < -14 ? 'Alto da Catedral' : x > 12 ? (y > 12 ? 'Bairro da Guarda' : 'Bairro Nobre') : y > 12 ? 'Rua do Mercado' : x < -12 ? 'Rua Nova' : 'Centro'; };
   const ownerOf = b => { const n = NPCS.find(q => !q.role && q.x >= b.x - 0.5 && q.x < b.x + b.w - 0.5 && q.y >= b.y - 0.5 && q.y < b.y + b.h - 0.5); return n ? n.name.split(',')[0] : null; };
   let n = 0;
   BUILDINGS.forEach((b, bi) => {
     const fl = b.floors || 1, area = b.w * b.h, base = { bi, area, w: b.w, h: b.h, floors: fl, district: district(b) };
     let P = null;
     if (b.kind === 'house' || b.kind === 'dojo') n++;   // conta o escritório (e o prédio do dojô, que era a Casa 12) também: os números das outras casas não mudam
-    if (b.kind === 'house' && !b.office) { P = { ...base, id: 'h' + bi, kind: 'house', name: 'Casa ' + n, rent: (4 + Math.round(area * 0.3) + (fl - 1) * 4) * 2 }; }   // casas 2x mais caras: a pousada é o começo
+    if (b.kind === 'house' && !b.office && !b.gaiv) { P = { ...base, id: 'h' + bi, kind: 'house', name: 'Casa ' + n, rent: (4 + Math.round(area * 0.3) + (fl - 1) * 4) * 2 }; }   // casas 2x mais caras: a pousada é o começo
     else if (b.kind === 'manor' && !b.seat) P = { ...base, id: 'm' + bi, kind: 'house', manor: true, name: b.name || 'Casarão', rent: Math.round((4 + Math.round(area * 0.3) + (fl - 1) * 4) * 2 * 1.4) };   // casarões do bairro nobre: aluguel e venda
     else if (b.kind === 'tavern') P = { ...base, id: 's' + bi, kind: 'workshop', wk: 'tavern', name: b.name, npcOwner: 'Brom', rent: 20 + Math.round(area * 0.8) };
     else if (b.kind === 'baths' || b.kind === 'club') P = { ...base, id: 'w' + bi, kind: 'workshop', wk: b.kind, name: b.name, rent: 30 + Math.round(area * 0.8) };   /* 30/11: Termas e Clube compráveis */
