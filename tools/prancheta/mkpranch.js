@@ -23,7 +23,7 @@ const WDATA = JSON.parse(run(`(() => { const R = ARR.regions.map(r => { let cx, 
   const places = [{ n: 'Nae', x: CENTER + 20, y: CENTER - 4, k: 'city' }, { n: 'Vila dos Viajantes', x: CENTER - 84, y: CENTER, k: 'vila' }];
   ARR.farms.forEach((f, k) => places.push({ n: FN[k] || 'Fazenda', x: f[0], y: f[1], k: 'farm' }));
   if (typeof HARBOR !== 'undefined') places.push({ n: 'Bairro do Porto', x: (HARBOR.x0 + HARBOR.x1) / 2, y: HARBOR.y0 + 18, k: 'vila' });
-  if (typeof GAIVOTAS !== 'undefined') { places.push({ n: 'Ponta das Gaivotas', x: 607, y: 643, k: 'vila' }, { n: 'Farol da Falésia', x: GAIVOTAS.farol[0], y: GAIVOTAS.farol[1] - 3, k: 'poi' }, { n: 'Ponte da Guarda', x: GAIVOTAS.bridge[0], y: GAIVOTAS.bridge[1] - 3, k: 'poi' }); }
+  if (typeof GAIVOTAS !== 'undefined') { places.push({ n: 'Baía da Caveira', x: 607, y: 650, k: 'vila' }, { n: 'Farol da Falésia', x: GAIVOTAS.farol[0], y: GAIVOTAS.farol[1] - 3, k: 'poi' }, { n: 'Ponte da Guarda', x: GAIVOTAS.bridge[0], y: GAIVOTAS.bridge[1] - 3, k: 'poi' }); }
   places.push({ n: 'Lago do Espelho', x: ARR.lake.x, y: ARR.lake.y, k: 'river' });
   for (const r of ARR.rivers) { const p = r.pts[Math.floor(r.pts.length / 2)]; places.push({ n: r.name, x: p[0], y: p[1], k: 'river' }); }
   for (let i = 0; i < WORLD.obj.length; i++) if (WORLD.obj[i] === O.LIGHTHOUSE) { const x = i % MAP_W, y = (i / MAP_W) | 0; if (!places.some(p => Math.hypot(p.x - x, p.y - y) < 8)) places.push({ n: 'Farol do Cabo', x, y: y - 3, k: 'poi' }); }
