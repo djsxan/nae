@@ -26,9 +26,9 @@ code += `
   goTo(p, 'tv_ze'); npcAction(p, { n: 'tv_ze', a: 'tvbarril' }); ok(!T.carr, 'sem comer o Ze nao da barril');
   talk(p, 'tv_benta'); ok(T.benta && p.inv.caldeirada === 1, 'Ti Benta da a caldeirada no Caldeirao');
   useItem(p, 'caldeirada'); ok(T.ate, 'comer conta');
-  for (let k = 0; k < 3; k++) { goTo(p, 'tv_ze'); npcAction(p, { n: 'tv_ze', a: 'tvbarril' }); if (k === 0) ok(T.carr && p.lifted === O.BARREL, 'barril no ombro'); const [ax, ay] = tvArm(); Object.assign(p, { x: ax, y: ay }); tick(); }
+  const g0 = p.gold; for (let k = 0; k < 3; k++) { goTo(p, 'tv_ze'); npcAction(p, { n: 'tv_ze', a: 'tvbarril' }); if (k === 0) ok(T.carr && p.lifted === O.BARREL, 'barril no ombro'); const [ax, ay] = tvArm(); Object.assign(p, { x: ax, y: ay }); tick(); }
   ok(T.rum === 3 && !T.carr && !p.lifted, 'tres barris no Armazem do Rum');
-  const g0 = p.gold; goTo(p, 'tv_ze'); npcAction(p, { n: 'tv_ze', a: 'tvbarril' }); ok(T.s === 3 && p.gold > g0, '2 praia: o Ze paga as primeiras moedas (' + (p.gold - g0) + ')');
+  ok(T.s === 3 && p.gold > g0, '2 praia: o terceiro barril ja paga e passa de etapa, sem voltar ao Ze (' + (p.gold - g0) + ')');
   goTo(p, 'cv_dario'); npcAction(p, { n: 'cv_dario', a: 'cvsell' }); ok(!p.inv.tv_colher && p.inv.tv_adaga === 1, 'feira compra a colher e nao leva a adaga'); tick(); ok(T.s === 3 && T.vendeu, 'venda conta');
   p.gold += 20; npcAction(p, { n: 'cv_dario', a: 'cvodre' }); tick(); ok(p.hasSkin && T.s === 4, '3 feira: odre comprado');
   ok(T.w && T.w.length === 2 && T.w.every(id => S.monsters[id] && S.monsters[id].type === 'slime' && dist(S.monsters[id].x, S.monsters[id].y, CAVEIRA.careen[0], CAVEIRA.careen[1]) < 9), '4 carenagem: dois lodos perto do casco');
