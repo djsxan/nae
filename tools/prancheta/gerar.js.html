@@ -1,0 +1,103 @@
+<script>
+/* ===== PRANCHETA DO MAPA INTEIRO + ✨ GERAR (01/12) =====
+   Fundo: o mapa de 768x768 (mapa768.png, 1 casa = 1 pixel), com a cidade em detalhe por cima, no mesmo quadro da Prancheta antiga.
+   Camadas: zonas de perigo e redutos, nomes dos lugares, grade com as coordenadas do jogo, pedidos anteriores.
+   ✨ Gerar: retângulo, laço, pincel ou clicar num prédio/lugar; tipo (estética, natureza, prédios, estradas e pontes), texto e
+   imagens; o pedido vai ao Claude (db: geracao/<id>). Natureza e ajustes pequenos o Claude aplica direto e mostra a foto;
+   prédios e estética voltam com opções fotografadas para escolher. */
+(function () {
+  const WD = __WDATA__;
+  const OFFX = WD.C + MAP.ox, OFFY = WD.C + MAP.oy, P2W = (x, y) => [x + OFFX, y + OFFY], W2P = (x, y) => [x - OFFX, y - OFFY];
+  const KINDS = [['estetica', 'Estética de uma área', 'bairro, estilo e ambiente'], ['natureza', 'Natureza', 'tirar, adensar ou trocar vegetação, pedras, água'], ['predios', 'Conjunto de prédios', 'vila, fazenda, acampamento, ruínas, quarteirão'], ['estradas', 'Estradas e pontes', 'estradas, trilhas, pontes e muros']];
+  const KN = Object.fromEntries(KINDS.map(k => [k[0], k[1]]));
+  const ST_N = { pedido: 'Pedido enviado', fazendo: 'O Claude está fazendo', opcoes: 'Opções prontas: escolha uma', escolhido: 'Escolhido: o Claude vai pôr no jogo', feito: 'No jogo', aplicado: 'Aplicado no jogo' };
+  const ST_C = { pedido: '#c8902a', fazendo: '#2c7ac8', opcoes: '#a83ac8', escolhido: '#2c7ac8', feito: '#3a8a3a', aplicado: '#3a8a3a' };
+  const LAY = { zonas: false, grade: false, pedidos: true }; let gMode = 'rect', gBrush = 3, gSel = null, gDraw = null, gReqs = [], gImgs = [], gAssets = null;
+  const img = new Image(); img.onload = () => draw(); img.src = 'mapa768.png';
+  HINT.gen = 'Escolha como marcar (retângulo, laço, pincel ou clicar) e marque no mapa. Depois diga o que quer ali. Botão do meio ou direito arrasta o mapa.';
+  /* --- botões --- */
+  { const tl = $('tools'), del = tl.querySelector('[data-t="del"]'), b = document.createElement('button'); b.dataset.t = 'gen'; b.textContent = '✨ Gerar'; b.title = 'Marque uma área e peça ao Claude'; del.after(b); b.onclick = () => { setTool('gen'); panel(); };
+    const z = $('zfit'), w = document.createElement('button'); w.id = 'zworld'; w.textContent = '🗺'; w.title = 'Mapa inteiro'; z.title = 'Só a cidade'; z.after(w); w.onclick = fitWorld;
+    const H = $('names'); for (const [k, n] of [['zonas', 'Zonas e redutos'], ['grade', 'Grade'], ['pedidos', 'Pedidos']]) { const bt = document.createElement('button'); bt.textContent = n; bt.classList.toggle('on', LAY[k]); bt.onclick = () => { LAY[k] = !LAY[k]; bt.classList.toggle('on', LAY[k]); draw(); }; H.after(bt); } }
+  function fitWorld() { const r = $('cv').getBoundingClientRect(), s = Math.min(r.width, r.height) / 768; view.s = s; const [px, py] = W2P(0, 0); view.x = (r.width - 768 * s) / 2 - px * s; view.y = (r.height - 768 * s) / 2 - py * s; draw(); }
+  /* --- fundo (chamado pelo draw da Prancheta logo depois de pintar o mar) --- */
+  window.preDraw = () => { if (!img.complete || !img.naturalWidth) return; const s = view.s, [px, py] = W2P(0, 0); ctx.imageSmoothingEnabled = s < 1.5; ctx.drawImage(img, view.x + px * s, view.y + py * s, 768 * s, 768 * s); ctx.imageSmoothingEnabled = true; };
+  const WX = (x, y) => { const [px, py] = W2P(x, y); return [view.x + px * view.s, view.y + py * view.s]; };
+  function poly(P) { ctx.beginPath(); P.forEach(([x, y], k) => { const [a, b] = WX(x, y); k ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.closePath(); }
+  function tag(t, x, y, c, f, bg) { ctx.font = '600 ' + (f || 13) + 'px "EB Garamond",Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = bg || 'rgba(250,244,230,.9)'; ctx.strokeText(t, x, y); ctx.fillStyle = c || '#2a1c10'; ctx.fillText(t, x, y); }
+  /* --- camadas --- */
+  function layers() { const s = view.s, W = cv.width / (devicePixelRatio || 1), H = cv.height / (devicePixelRatio || 1);
+    if (LAY.zonas) { for (const R of WD.regions) { ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = R.c; if (R.circ) { const [a, b] = WX(R.circ[0], R.circ[1]); ctx.beginPath(); ctx.arc(a, b, R.circ[2] * s, 0, 7); } else poly(R.poly); ctx.fill(); ctx.globalAlpha = 0.8; ctx.strokeStyle = R.c; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        const [cx, cy] = WX(R.cx, R.cy); tag(R.n + (R.st ? ' ' + '★'.repeat(R.st) : ''), cx, cy, '#2a1c10', Math.max(11, Math.min(18, s * 6))); }
+      for (const B of WD.bast) { const [a, b] = WX(B.x, B.y), r = Math.max(5, s * 2.5); ctx.fillStyle = '#9a2a1c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a, b - r); ctx.lineTo(a + r, b); ctx.lineTo(a, b + r); ctx.lineTo(a - r, b); ctx.closePath(); ctx.fill(); ctx.stroke(); tag(B.n + (B.st ? ' ' + '★'.repeat(B.st) : ''), a, b - r - 9, '#7a1a10', 12); } }
+    if (showNames) for (const P of WD.places) { if ((P.k === 'farm' || P.k === 'poi') && s < 1.6) continue; const [a, b] = WX(P.x, P.y); if (a < -80 || b < -20 || a > W + 80 || b > H + 20) continue; tag(P.n, a, b, P.k === 'river' ? '#1e4a6a' : P.k === 'farm' ? '#5a3a1a' : '#2a1c10', P.k === 'city' ? 17 : P.k === 'river' ? 12 : 13); }
+    if (LAY.grade) { const step = s < 1.5 ? 64 : s < 4 ? 16 : s < 12 ? 8 : 4; ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.font = '11px ui-monospace,monospace'; ctx.fillStyle = '#2a1c10';
+      for (let x = 0; x <= 768; x += step) { const [a] = WX(x, 0); if (a < -2 || a > W + 2) continue; ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(a, H); ctx.stroke(); ctx.fillText(String(x), a + 2, 12); }
+      for (let y = 0; y <= 768; y += step) { const [, b] = WX(0, y); if (b < -2 || b > H + 2) continue; ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(W, b); ctx.stroke(); ctx.fillText(String(y), 2, b - 2); } ctx.restore(); }
+    if (LAY.pedidos) for (const r of gReqs) drawArea(r.area, ST_C[r.status] || '#888', r.status === 'feito' || r.status === 'aplicado');
+    if (gSel) drawArea(gSel, getComputedStyle(document.documentElement).getPropertyValue('--sel').trim() || '#e0a020', false, true);
+    if (gDraw) drawArea(gDraw.mode === 'rect' ? rectOf(gDraw) : gDraw.mode === 'laco' ? { t: 'laco', pts: gDraw.pts } : { t: 'pincel', r: gBrush, cells: [...gDraw.cells].map(k => k.split(',').map(Number)) }, '#e0a020', false, true); }
+  function rectOf(d) { return { t: 'rect', x0: Math.min(d.a[0], d.b[0]), y0: Math.min(d.a[1], d.b[1]), x1: Math.max(d.a[0], d.b[0]), y1: Math.max(d.a[1], d.b[1]) }; }
+  function drawArea(A, c, done, live) { if (!A) return; const s = view.s; ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = live ? 2.5 : 2; if (!live) ctx.setLineDash(done ? [] : [6, 4]);
+    if (A.t === 'rect' || A.t === 'predio') { const [a, b] = WX(A.x0, A.y0); ctx.globalAlpha = 0.14; ctx.fillRect(a, b, (A.x1 - A.x0 + 1) * s, (A.y1 - A.y0 + 1) * s); ctx.globalAlpha = 1; ctx.strokeRect(a, b, (A.x1 - A.x0 + 1) * s, (A.y1 - A.y0 + 1) * s); }
+    else if (A.t === 'laco' && A.pts && A.pts.length > 1) { poly(A.pts.map(([x, y]) => [x + 0.5, y + 0.5])); ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); }
+    else if (A.t === 'pincel' && A.cells) { ctx.globalAlpha = 0.35; for (const [x, y] of A.cells) { const [a, b] = WX(x, y); ctx.fillRect(a, b, Math.max(1, s), Math.max(1, s)); } }
+    else if (A.t === 'lugar' || A.t === 'regiao') { const [a, b] = WX(A.x, A.y); ctx.beginPath(); ctx.arc(a, b, Math.max(10, s * 4), 0, 7); ctx.stroke(); }
+    ctx.restore(); }
+  const _draw = draw; draw = function () { _draw(); try { layers(); } catch (e) { } };
+  /* --- coordenadas do jogo no canto --- */
+  cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), [mx, my] = toMap(e.clientX - r.left, e.clientY - r.top), [wx, wy] = P2W(Math.floor(mx), Math.floor(my)), el = $('coord'); if (wx < 0 || wy < 0 || wx > 767 || wy > 767) return; const z = WD.regions.find(R => R.circ ? Math.hypot(wx - R.circ[0], wy - R.circ[1]) < R.circ[2] : inPoly(R.poly, wx + 0.5, wy + 0.5));
+    el.textContent = 'casa ' + wx + ', ' + wy + (z ? ' · ' + z.n : '') + (el.textContent.includes(' · ') && !z ? ' · ' + el.textContent.split(' · ').slice(2).join(' · ') : ''); });
+  function inPoly(P, x, y) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
+  /* --- marcar a área (antes dos ouvintes da Prancheta) --- */
+  const ptW = e => { const r = cv.getBoundingClientRect(), [mx, my] = toMap(e.clientX - r.left, e.clientY - r.top); return [Math.floor(mx + OFFX), Math.floor(my + OFFY), mx, my]; };
+  const paint = (x, y) => { for (let dy = -gBrush + 1; dy < gBrush; dy++) for (let dx = -gBrush + 1; dx < gBrush; dx++) if (dx * dx + dy * dy < gBrush * gBrush && gDraw.cells.size < 6000) gDraw.cells.add((x + dx) + ',' + (y + dy)); };
+  window.addEventListener('pointerdown', e => { if (e.target !== cv || tool !== 'gen' || e.button !== 0) return; e.stopPropagation(); const [x, y, mx, my] = ptW(e);
+    if (gMode === 'clicar') { const b = bldAt(mx, my); if (b) { const [x0, y0] = P2W(b.x, b.y); gSel = { t: 'predio', bi: b.i, n: b.n, x0, y0, x1: x0 + b.w - 1, y1: y0 + b.h - 1 }; }
+      else { let best = null, bd = 9; for (const P of WD.places) { const d = Math.hypot(P.x - x, P.y - y); if (d < bd) { bd = d; best = P; } } if (best) gSel = { t: 'lugar', n: best.n, x: best.x, y: best.y, k: best.k };
+        else { const R = WD.regions.find(R => R.circ ? Math.hypot(x - R.circ[0], y - R.circ[1]) < R.circ[2] : inPoly(R.poly, x + 0.5, y + 0.5)); gSel = R ? { t: 'regiao', id: R.id, n: R.n, x: R.cx | 0, y: R.cy | 0 } : null; } }
+      gImgs = []; panel(); draw(); return; }
+    gDraw = { mode: gMode, a: [x, y], b: [x, y], pts: [[x, y]], cells: new Set() }; if (gMode === 'pincel') paint(x, y); draw(); }, true);
+  window.addEventListener('pointermove', e => { if (!gDraw) return; e.stopPropagation(); const [x, y] = ptW(e); gDraw.b = [x, y]; if (gDraw.mode === 'laco') { const L = gDraw.pts[gDraw.pts.length - 1]; if (Math.hypot(L[0] - x, L[1] - y) >= 1) gDraw.pts.push([x, y]); } if (gDraw.mode === 'pincel') paint(x, y); draw(); }, true);
+  window.addEventListener('pointerup', e => { if (!gDraw) return; e.stopPropagation(); const d = gDraw; gDraw = null;
+    if (d.mode === 'rect') gSel = rectOf(d); else if (d.mode === 'laco') gSel = d.pts.length >= 3 ? { t: 'laco', pts: d.pts } : null; else gSel = { t: 'pincel', r: gBrush, cells: [...d.cells].map(k => k.split(',').map(Number)) };
+    gImgs = []; panel(); draw(); }, true);
+  /* --- resumo da área para o pedido --- */
+  function areaInfo(A) { if (A.t === 'rect' || A.t === 'predio') return { box: [A.x0, A.y0, A.x1, A.y1], n: (A.x1 - A.x0 + 1) * (A.y1 - A.y0 + 1) };
+    const P = A.t === 'laco' ? A.pts : A.t === 'pincel' ? A.cells : [[A.x, A.y]], xs = P.map(p => p[0]), ys = P.map(p => p[1]); return { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], n: A.t === 'pincel' ? A.cells.length : null }; }
+  function areaTxt(A) { const I = areaInfo(A), bx = I.box; const nome = A.t === 'predio' ? 'prédio ' + A.n : A.t === 'lugar' ? A.n : A.t === 'regiao' ? 'região ' + A.n : A.t === 'laco' ? 'laço' : A.t === 'pincel' ? 'pincel (' + A.cells.length + ' casas)' : 'retângulo ' + (bx[2] - bx[0] + 1) + ' × ' + (bx[3] - bx[1] + 1);
+    return nome + ' · casas ' + bx[0] + ',' + bx[1] + (bx[2] !== bx[0] || bx[3] !== bx[1] ? ' até ' + bx[2] + ',' + bx[3] : ''); }
+  /* --- painel --- */
+  const esc2 = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const _panel = panel; panel = function () { if (tool !== 'gen') return _panel(); const P = $('panel');
+    const modes = [['rect', '▭ Retângulo'], ['laco', '◌ Laço'], ['pincel', '🖌 Pincel'], ['clicar', '👆 Clicar']];
+    let h = '<h2>✨ Gerar</h2><div class="row">' + modes.map(([k, n]) => '<button data-gm="' + k + '" class="' + (gMode === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>' + (gMode === 'pincel' ? '<label>Largura do pincel: <b id="gBv">' + gBrush + '</b></label><input id="gB" type="range" min="1" max="12" value="' + gBrush + '">' : '') + '<p class="small">' + HINT.gen + '</p>';
+    if (gSel) { const def = gSel.t === 'predio' ? 'predios' : 'estetica';
+      h += '<div class="list"><b>Área marcada</b><div class="small">' + esc2(areaTxt(gSel)) + '</div><label>O que fazer</label><select id="gK">' + KINDS.map(([k, n, d]) => '<option value="' + k + '"' + (k === def ? ' selected' : '') + '>' + n + ' — ' + d + '</option>').join('') + '</select>'
+        + '<label>Descreva</label><textarea id="gT" placeholder="Ex.: tirar as árvores e deixar um prado com flores; um bairro de pescadores com casas azuis; uma ponte de pedra em arco sobre o rio; uma vila de lenhadores com serraria…"></textarea>'
+        + '<label>Imagens de referência (opcional)</label><input id="gF" type="file" accept="image/*" multiple><div id="gTh" class="row"></div>'
+        + '<div class="row"><button id="gGo" class="on">✨ Enviar ao Claude</button><button id="gX">Cancelar</button></div><div class="small" id="gMsg">Natureza e ajustes pequenos o Claude aplica direto e mostra a foto; prédios e estética voltam com opções para você escolher.</div></div>'; }
+    h += '<div class="list"><b>Pedidos</b><div id="greqs" class="small">' + reqsHtml() + '</div></div>'; P.innerHTML = h;
+    P.querySelectorAll('[data-gm]').forEach(b => b.onclick = () => { gMode = b.dataset.gm; panel(); });
+    const gB = $('gB'); if (gB) gB.oninput = () => { gBrush = +gB.value; $('gBv').textContent = gBrush; };
+    if (gSel) { $('gX').onclick = () => { gSel = null; panel(); draw(); }; $('gGo').onclick = send;
+      $('gF').onchange = async ev => { for (const f of [...ev.target.files].slice(0, 6)) { const d = await shrink(f); if (d) gImgs.push(d); } $('gTh').innerHTML = gImgs.map(d => '<img src="' + d.url + '" style="width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--ln)">').join(''); }; }
+    wireReqs(); };
+  function shrink(f) { return new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(bl => res(bl ? { blob: bl, url: URL.createObjectURL(bl), data: c.toDataURL('image/jpeg', 0.8) } : null), 'image/jpeg', 0.82); }; im.onerror = () => res(null); im.src = r.result; }; r.onerror = () => res(null); r.readAsDataURL(f); }); }
+  const gMsg = (t, ok) => { const el = $('gMsg'); if (el) { el.textContent = t; el.style.color = ok === false ? 'var(--acc)' : ok ? 'var(--ok)' : ''; } };
+  async function send() { const t = ($('gT').value || '').trim(); if (!t && !gImgs.length) { gMsg('Escreva o que quer ou anexe uma imagem.', false); return; } if (!db) { gMsg('Sem conexão com o Claude nesta visualização.', false); return; }
+    $('gGo').disabled = true; gMsg('Enviando…'); const imgs = []; for (const d of gImgs) { let u = null; if (gAssets) { try { const r = await gAssets.upload(d.blob); u = r && r.url; } catch (e) { u = null; } } imgs.push(u || (d.data.length < 180000 ? d.data : null)); }
+    const id = 'm' + Date.now().toString(36), kind = $('gK').value, A = gSel.t === 'pincel' && gSel.cells.length > 4000 ? Object.assign({}, gSel, { cells: gSel.cells.slice(0, 4000) }) : gSel;
+    const doc = { id, at: Date.now(), area: A, areaTxt: areaTxt(gSel), box: areaInfo(gSel).box, kind, kindName: KN[kind], text: t, imgs: imgs.filter(Boolean), simples: kind === 'natureza', status: 'pedido' };
+    try { await db.doc('geracao/' + id).set(doc); gSel = null; gImgs = []; await loadReqs(); panel(); draw(); status('pedido enviado ✓ — avise no chat: "tem pedido na prancheta"', 'ok'); } catch (e) { $('gGo').disabled = false; gMsg('Não deu para enviar: ' + (e.message || e.code || e), false); } }
+  function reqsHtml() { if (!gReqs.length) return 'Nenhum pedido ainda.'; return gReqs.slice(0, 15).map(r => '<div style="border-top:1px solid var(--ln);padding:6px 0"><span class="tag" style="border-color:' + (ST_C[r.status] || '#888') + '">' + esc2(ST_N[r.status] || r.status) + '</span> <b>' + esc2(r.kindName || '') + '</b> <a href="#" data-go="' + esc2(r.id) + '" class="small">ver no mapa</a><br>' + esc2((r.text || '').slice(0, 140)) + '<div class="small">' + esc2(r.areaTxt || '') + '</div>'
+    + (r.fotos && r.fotos.length ? '<div class="row">' + r.fotos.map(u => '<img src="' + esc2(u) + '" data-zoom="' + esc2(u) + '" style="width:70px;border-radius:6px;cursor:zoom-in">').join('') + '</div>' : '')
+    + (r.opcoes && r.opcoes.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:5px;margin-top:5px">' + r.opcoes.map((o, k) => '<div style="text-align:center"><img src="' + esc2(o.img) + '" data-zoom="' + esc2(o.img) + '" style="width:100%;border-radius:6px;border:2px solid ' + (r.escolha === k ? 'var(--sel)' : 'var(--ln)') + ';cursor:zoom-in"><div class="small">' + esc2(o.n || ('Opção ' + (k + 1))) + '</div>' + (r.status === 'opcoes' ? '<button data-pick="' + esc2(r.id) + '|' + k + '">Escolher</button>' : '') + '</div>').join('') + '</div>' : '') + (r.resp ? '<div class="small"><i>' + esc2(r.resp) + '</i></div>' : '') + '</div>').join(''); }
+  function wireReqs() { const el = $('greqs'); if (!el) return;
+    el.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => { const [id, k] = b.dataset.pick.split('|'); try { await db.doc('geracao/' + id).update({ escolha: +k, status: 'escolhido', escolhaAt: Date.now() }); status('escolha enviada ✓ — avise no chat', 'ok'); loadReqs(); } catch (e) { status('não deu: ' + (e.message || e), 'err'); } });
+    el.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => { const m = $('modal'), b = $('mbox'); b.innerHTML = '<img src="' + esc2(im.dataset.zoom) + '" style="width:100%;border-radius:8px"><div class="row"><button id="zX">Fechar</button></div>'; m.hidden = false; $('zX').onclick = () => { m.hidden = true; }; });
+    el.querySelectorAll('[data-go]').forEach(a => a.onclick = ev => { ev.preventDefault(); const r = gReqs.find(q => q.id === a.dataset.go); if (!r || !r.box) return; const R = $('cv').getBoundingClientRect(), [x0, y0, x1, y1] = r.box, w = x1 - x0 + 12, h = y1 - y0 + 12, s = Math.max(0.6, Math.min(30, Math.min(R.width / w, R.height / h))), [px, py] = W2P((x0 + x1) / 2, (y0 + y1) / 2); view.s = s; view.x = R.width / 2 - (px + 0.5) * s; view.y = R.height / 2 - (py + 0.5) * s; draw(); }); }
+  async function loadReqs() { if (!db) return; try { const sn = await db.collection('geracao').get(); gReqs = (sn.docs || sn || []).map(d => (typeof d.data === 'function' ? d.data() : d)).filter(Boolean).sort((x, y) => (y.at || 0) - (x.at || 0)); } catch (e) { return; } if (tool === 'gen') { const el = $('greqs'); if (el) { el.innerHTML = reqsHtml(); wireReqs(); } } draw(); }
+  (async () => { for (let k = 0; k < 60 && !db; k++) await new Promise(r => setTimeout(r, 250)); try { if (window.claude) gAssets = await window.claude.use('assets'); } catch (e) { gAssets = null; } loadReqs(); setInterval(loadReqs, 20000); })();
+})();
+</script>

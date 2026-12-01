@@ -121,7 +121,7 @@ body.ent-on #title-menu,body.ent-on #lobby .scroll{visibility:hidden}
       const nv = document.createElement('button'); nv.className = 'ecard novo'; nv.innerHTML = '<b>+ Novo plebeu</b><small>Todo herói chega a Nae pelo mar, com a roupa do corpo</small>'; nv.onclick = () => novo(); box.appendChild(nv);
       $e('ent-menu').onclick = fecha; $e('ent-go').onclick = () => reino();
       $e('ent-del').onclick = ev => { const ch = ENT.sel; if (!ch) return; const bt = ev.currentTarget; if (!bt.dataset.sure) { bt.dataset.sure = 1; bt.textContent = 'Apagar ' + ch.name + ' para sempre? Clique de novo'; return; }
-        const A = loadChars(), k = charKey(ch.name, ch.cls); delete A[k]; try { localStorage.setItem(SAVE_KEY, JSON.stringify(A)); } catch (e) { } if (typeof renderSavedChars === 'function') renderSavedChars(); ENT.sel = null; mostra(lista().length ? 'lista' : 'novo'); };
+        const A = loadChars(), ent = lista().find(([, c]) => c === ch) || lista().find(([, c]) => c.name === ch.name && c.cls === ch.cls && (c.t || 0) === (ch.t || 0)), k = ent ? ent[0] : charKey(ch.name, ch.cls); delete A[k];   /* 01/12: apaga pela chave real (cópias '~antigo' da guilda não apagavam) */ try { localStorage.setItem(SAVE_KEY, JSON.stringify(A)); } catch (e) { } if (typeof renderSavedChars === 'function') renderSavedChars(); ENT.sel = null; mostra(lista().length ? 'lista' : 'novo'); };
     } else if (m === 'novo') {
       P.innerHTML = '<button class="eback" id="ent-menu">← ' + (lista().length ? 'Seus heróis' : 'Menu') + '</button><div class="eh">Novo herói</div><h2>Plebeu</h2><div class="escroll ef" id="ent-f"></div>'
         + '<div class="eact"><button class="ego" id="ent-go">Criar e jogar</button></div><div class="emsg" id="ent-msg"></div>';
