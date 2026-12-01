@@ -30,15 +30,15 @@ code += `
   HR = 11; csSendLocks(true); const p = mk('Kael', b.x - 3, b.y + 3); const [dtx, dty] = doorTile(b), [ox, oy] = doorOutPt(bi);
   ok(seatBlocked('Kael', ox, oy, dtx, dty, S.seatL), 'sem favor: guardas barram a porta da frente');
   hFavor(p, hid, 12, 't'); csSendLocks(true); ok(!seatBlocked('Kael', ox, oy, dtx, dty, S.seatL), 'com favor 12: entra pela frente');
-  const d2 = door2Of(b); ok(seatBlocked('Kael', d2.x + 1, d2.y, d2.x, d2.y, S.seatL), 'porta dos fundos trancada');
+  const d2 = door2Of(b); ok(seatBlocked('Kael', csBackOut(b)[0], csBackOut(b)[1], d2.x, d2.y, S.seatL), 'porta dos fundos trancada');
   ok(!seatBlocked('Kael', dtx, dty, ox, oy, S.seatL), 'sair nunca e barrado');
   const q = mk('Lia', 0, 0); const [bx2, by2] = csBackOut(b); q.x = bx2; q.y = by2; csMsg(q, { a: 'pick', bi }); ok(!q.csAct && /trancada/.test(last()), 'sem gazua nao forca');
   const thug = { id: 'v_tst', kind: 'v_thug1', name: 'Zé, marginal', vtype: 'thug', transient: true, x: q.x + 1, y: q.y, z: 0, hp: 60, maxHp: 60, dead: false, downed: null, stops: [], si: 0, leaving: false, wait: getT() + 1e9 }; S.npcs[thug.id] = thug;
   q.gold = 100; csMsg(q, { a: 'buypick', id: thug.id }); ok(q.inv.lockpick === 1 && q.gold === 75, 'comprou gazua do marginal (25)'); delete S.npcs[thug.id];
   const rnd = Math.random; Math.random = () => 0.9; csMsg(q, { a: 'pick', bi }); ok(!!q.csAct, 'forcando a porta'); step(45); Math.random = rnd;
-  ok(!q.csAct && !seatBlocked('Lia', d2.x + 1, d2.y, d2.x, d2.y, S.seatL) && q.inv.lockpick === 1, 'porta dos fundos aberta para ela | ' + last());
-  ok(seatBlocked('Kael', d2.x + 1, d2.y, d2.x, d2.y, S.seatL), 'continua trancada para os outros');
-  setT(getT() + 61000); step(12); ok(seatBlocked('Lia', d2.x + 1, d2.y, d2.x, d2.y, S.seatL), 'depois de 1 minuto tranca de novo');
+  ok(!q.csAct && !seatBlocked('Lia', csBackOut(b)[0], csBackOut(b)[1], d2.x, d2.y, S.seatL) && q.inv.lockpick === 1, 'porta dos fundos aberta para ela | ' + last());
+  ok(seatBlocked('Kael', csBackOut(b)[0], csBackOut(b)[1], d2.x, d2.y, S.seatL), 'continua trancada para os outros');
+  setT(getT() + 61000); step(12); ok(seatBlocked('Lia', csBackOut(b)[0], csBackOut(b)[1], d2.x, d2.y, S.seatL), 'depois de 1 minuto tranca de novo');
   /* regra do comodo: Lia na cozinha com o criado acordado */
   HR = 14; step(1500, () => !sv.sleeping && seatRoom(b, 0, sv.x, sv.y) && seatRoom(b, 0, sv.x, sv.y).n === 'cozinha');
   const inK = seatRoom(b, 0, sv.x, sv.y); out.push('     criado em: ' + (inK ? inK.n : 'fora'));
