@@ -137,12 +137,12 @@ function realmWorlds() {
   box.querySelectorAll('[data-wdel]').forEach(b => b.onclick = e => { e.preventDefault(); if (b.dataset.sure) { worldDelete(b.dataset.wdel); realmWorlds(); } else { b.dataset.sure = 1; b.textContent = 'confirmar?'; } });
 }
 /* levar um mundo guardado para outro computador: tudo o que o anfitrião salvou daquele mundo vai num arquivo .json */
-function worldExport(id) { try { const pre = worldPre(id), ix = worldsIndex(), keys = {}; if (!pre || !ix[id]) return; for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) keys[k.slice(pre.length)] = localStorage.getItem(k);
+function worldExport(id) { const pre = worldPre(id), ix = worldsIndex(); if (!pre || !ix[id]) return; hsDump(pre, keys => worldExport2(id, ix, keys)); }   /* etapa A: lê também o IndexedDB */
+function worldExport2(id, ix, keys) { try {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ naeWorld: 1, at: Date.now(), ver: VERSION, id, meta: ix[id], keys })], { type: 'application/json' })); a.download = 'nae-mundo-' + String(ix[id].n || 'nae').replace(/[^\wÀ-ÿ-]+/g, '_') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); setStatus('Mundo exportado. Leve o arquivo e use "Importar mundo" no outro computador.'); } catch (e) { setStatus('Não foi possível exportar o mundo.', true); } }
 function worldImport(file, done) { const r = new FileReader(); r.onerror = () => done(null); r.onload = () => { try { const d = JSON.parse(r.result); if (!d || d.naeWorld !== 1 || !d.keys || !/^w[a-z0-9]+$/i.test(String(d.id || ''))) throw 0; if (worldOld({ v: d.ver })) { done(null, 'old'); return; } const pre = worldPre(d.id);
-  for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k);   /* se já existia aqui, o arquivo vale */
-  for (const k in d.keys) if (typeof d.keys[k] === 'string') localStorage.setItem(pre + k, d.keys[k]);
-  const ix = worldsIndex(), m = d.meta || {}; ix[d.id] = { n: String(m.n || 'Nae').slice(0, 28), t: Date.now(), h: String(m.h || ''), own: !!m.own, v: d.ver }; worldsSave(ix); done(ix[d.id].n); } catch (e) { done(null); } }; r.readAsText(file); }
+  hsImport(pre, d.keys, okI => { if (!okI) { done(null); return; }   /* se já existia aqui, o arquivo vale; vai para o IndexedDB (e o localStorage enquanto couber) */
+    const ix = worldsIndex(), m = d.meta || {}; ix[d.id] = { n: String(m.n || 'Nae').slice(0, 28), t: Date.now(), h: String(m.h || ''), own: !!m.own, v: d.ver }; worldsSave(ix); done(ix[d.id].n); }); } catch (e) { done(null); } }; r.readAsText(file); }
 function realmScan() {
   const box = document.getElementById('nae-rlist'); if (!box || typeof Net === 'undefined') return; box.innerHTML = '<div class="sv-empty">Procurando reinos...</div>';
   Net.scan(list => { const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

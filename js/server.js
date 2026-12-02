@@ -6,9 +6,38 @@
 // ============================================================
 const S = { players: {}, monsters: {}, nextMid: 1, nextSpawn: 0, lastRegen: 0, filled: false, lastTick: 0 };
 // ambiente do servidor: tudo o que ele usa de fora passa por aqui (permite rodar num Web Worker ou num servidor dedicado)
-const HOSTSTORE = { mem: {}, onSet: null, pre: '',   /* pre: prefixo do mundo aberto (cada mundo guardado tem o seu) */
-  get(k) { k = this.pre + k; try { if (typeof localStorage !== 'undefined') return localStorage.getItem(k); } catch (e) { } return this.mem[k] ?? null; },
-  set(k, v) { k = this.pre + k; try { if (typeof localStorage !== 'undefined') { localStorage.setItem(k, v); this.fail = 0; return; } } catch (e) { this.fail = Date.now(); } this.mem[k] = v; if (this.onSet) this.onSet(k, v); } };
+/* Etapa A da simulação (02/12): o mundo vai para o IndexedDB do navegador (centenas de MB em vez de ~5 MB divididos com
+   tudo do mesmo endereço). O localStorage continua recebendo uma cópia enquanto couber (gravação na hora ao fechar a aba);
+   ao abrir, vale a cópia mais nova das duas. Sem IndexedDB (testes, navegador sem suporte), tudo segue como antes. */
+const HOSTSTORE = { mem: {}, onSet: null, pre: '', idb: null, idbOk: false, loaded: {}, size: {}, lsFull: 0,   /* pre: prefixo do mundo aberto (cada mundo guardado tem o seu) */
+  get(k) { k = this.pre + k; if (this.idbOk && this.mem[k] != null) return this.mem[k]; try { if (typeof localStorage !== 'undefined') { const v = localStorage.getItem(k); if (v != null || !this.idbOk) return v; } } catch (e) { } return this.mem[k] ?? null; },
+  set(k, v) { k = this.pre + k; this.size[k] = v.length; const t = Date.now(); if (this.idbOk) { this.mem[k] = v; hsIdbPut(k, v, t); }
+    try { if (typeof localStorage !== 'undefined') { localStorage.setItem(k, v); try { localStorage.setItem(k + '#t', String(t)); } catch (e) { } this.fail = 0; this.lsFull = 0; return; } }
+    catch (e) { if (this.idbOk) { this.lsFull = t; this.fail = 0; try { localStorage.removeItem(k); localStorage.removeItem(k + '#t'); } catch (e2) { } return; } this.fail = Date.now(); }   /* não coube: com IndexedDB fica só nele (e a cópia velha sai para liberar espaço) */
+    this.mem[k] = v; if (this.onSet) this.onSet(k, v); },
+  ready() { return typeof indexedDB === 'undefined' || !!this.loaded[this.pre]; },
+  load(cb) { const pre = this.pre, me = this; let done = false; const fim = () => { if (done) return; done = true; me.loaded[pre] = 1; try { cb && cb(); } catch (e) { console.error(e); } };
+    if (typeof indexedDB === 'undefined') { fim(); return; } setTimeout(fim, 4000);   /* o IndexedDB não respondeu: segue só com o localStorage */
+    hsIdbOpen(db => { if (!db) { fim(); return; } try { const tx = db.transaction('kv', 'readonly'), st = tx.objectStore('kv'), rq = st.openCursor(pre ? IDBKeyRange.bound(pre, pre + '\uffff') : null);
+      rq.onsuccess = () => { const c = rq.result; if (!c) return; const k = String(c.key), r = c.value || {}; if (!pre && k.startsWith('nae-w-')) { c.continue(); return; }
+        let lsT = 0; try { lsT = +(localStorage.getItem(k + '#t') || 0); } catch (e) { } if ((r.t || 0) >= lsT && r.v != null) { me.mem[k] = r.v; me.size[k] = r.v.length; } c.continue(); };
+      tx.oncomplete = () => { me.idbOk = true; fim(); }; tx.onerror = tx.onabort = () => fim(); } catch (e) { fim(); } }); } };
+function hsIdbOpen(cb) { if (HOSTSTORE.idb) { cb(HOSTSTORE.idb); return; } try { const rq = indexedDB.open('nae-mundos', 1); rq.onupgradeneeded = () => { try { rq.result.createObjectStore('kv'); } catch (e) { } };
+  rq.onsuccess = () => { HOSTSTORE.idb = rq.result; cb(rq.result); }; rq.onerror = rq.onblocked = () => cb(null); } catch (e) { cb(null); } }
+function hsIdbPut(k, v, t) { const db = HOSTSTORE.idb; if (!db) return; try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ v, t }, k); tx.onerror = () => { HOSTSTORE.fail = Date.now(); }; } catch (e) { HOSTSTORE.fail = Date.now(); } }
+/* todas as chaves de um mundo (sem o prefixo), da cópia mais nova entre o localStorage e o IndexedDB: para exportar */
+function hsDump(pre, cb) { const out = {}, lt = {}; try { for (const k of Object.keys(localStorage)) if (k.startsWith(pre) && !k.endsWith('#t')) { out[k.slice(pre.length)] = localStorage.getItem(k); lt[k] = +(localStorage.getItem(k + '#t') || 0); } } catch (e) { }
+  if (typeof indexedDB === 'undefined') { cb(out); return; } let done = false; const fim = () => { if (!done) { done = true; cb(out); } }; setTimeout(fim, 4000);
+  hsIdbOpen(db => { if (!db) { fim(); return; } try { const tx = db.transaction('kv', 'readonly'), rq = tx.objectStore('kv').openCursor(IDBKeyRange.bound(pre, pre + '\uffff'));
+    rq.onsuccess = () => { const c = rq.result; if (!c) return; const k = String(c.key), r = c.value || {}; if (r.v != null && (r.t || 0) >= (lt[k] || 0)) out[k.slice(pre.length)] = r.v; c.continue(); }; tx.oncomplete = fim; tx.onerror = fim; } catch (e) { fim(); } }); }
+/* grava um mundo importado: IndexedDB sempre (se houver) e o localStorage enquanto couber */
+function hsImport(pre, keys, cb) { const t = Date.now(); try { for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); } catch (e) { }
+  for (const k in HOSTSTORE.mem) if (k.startsWith(pre)) delete HOSTSTORE.mem[k]; delete HOSTSTORE.loaded[pre];
+  for (const k in keys) if (typeof keys[k] === 'string') try { localStorage.setItem(pre + k, keys[k]); localStorage.setItem(pre + k + '#t', String(t)); } catch (e) { }
+  if (typeof indexedDB === 'undefined') { cb(true); return; }
+  hsIdbOpen(db => { if (!db) { cb(true); return; } try { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); st.delete(IDBKeyRange.bound(pre, pre + '\uffff')); for (const k in keys) if (typeof keys[k] === 'string') st.put({ v: keys[k], t }, pre + k);
+    tx.oncomplete = () => cb(true); tx.onerror = tx.onabort = () => cb(false); } catch (e) { cb(false); } }); }
+function hsIdbDelPrefix(pre) { if (typeof indexedDB === 'undefined' || !pre) return; hsIdbOpen(db => { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').delete(IDBKeyRange.bound(pre, pre + '\uffff')); } catch (e) { } }); for (const k in HOSTSTORE.mem) if (k.startsWith(pre)) delete HOSTSTORE.mem[k]; }
 const hsGet = k => { try { return JSON.parse(HOSTSTORE.get(k) || 'null'); } catch (e) { return null; } }, hsSet = (k, o) => HOSTSTORE.set(k, JSON.stringify(o));
 /* clareza (28/11): um pedido recusado por distância avisa em vez de calar; no máximo um aviso a cada 1,5 s */
 function naeOcupado(p, ks) { const T = { bath: p.bath && 'Saia da água primeiro.', train: p.train && 'Pare de treinar primeiro.', duel: p.duel && 'Não durante um duelo.', sleep: p.sleep != null && 'Levante-se primeiro.', carrying: p.carrying && 'Largue quem você está carregando primeiro.', lifted: p.lifted && 'Largue quem você está segurando primeiro.', bound: p.bound && 'Com as mãos amarradas, não dá.' }; let why = null; for (const k of ks.split(' ')) if (T[k]) { why = T[k]; break; }   /* clareza (28/11): só os estados que a ação já recusava; muda o aviso, não a regra */
@@ -2456,9 +2485,11 @@ function dragCleanup() {
 
 // ---------------- NPCs vulneráveis, sentinelas que agem, prisioneiros e lobos que arrastam ----------------
 const NPC_HP = { guard: 260, executioner: 220, captain: 240 };
+function npcFromDef(n) { return { id: n.id, kind: n.kind, role: n.role, bi: n.bi, home: n.home, name: n.name, route: n.route, ri: 0, patrol: n.patrol, sitting: n.sitting ? true : undefined, kneel: n.kneel ? true : undefined, pairOf: n.pairOf, pairOff: n.pairOff, x: n.x, y: n.y, z: 0, postX: n.x, postY: n.y, hp: NPC_HP[n.kind] || 90, maxHp: NPC_HP[n.kind] || 90, downed: null, dead: false }; }
 function initNpcs() {
   if (S.npcs) return; S.npcs = {};
-  for (const n of NPCS) S.npcs[n.id] = { id: n.id, kind: n.kind, role: n.role, bi: n.bi, home: n.home, name: n.name, route: n.route, ri: 0, patrol: n.patrol, sitting: n.sitting ? true : undefined, kneel: n.kneel ? true : undefined, pairOf: n.pairOf, pairOff: n.pairOff, x: n.x, y: n.y, z: 0, postX: n.x, postY: n.y, hp: NPC_HP[n.kind] || 90, maxHp: NPC_HP[n.kind] || 90, downed: null, dead: false };
+  for (const n of NPCS) S.npcs[n.id] = npcFromDef(n);
+  if (typeof simNpcsCriados === 'function') simNpcsCriados();   /* etapa A: guarda as fichas originais e tira do mapa quem morreu em outra sessão */
 }
 const npcAlive = id => { const n = S.npcs && S.npcs[id]; return !n || (!n.dead && !n.downed); };
 /* magias de área também atingem NPCs (antes só monstros). one: só o mais perto (faíscas). Devolve quantos acertou. */
@@ -2522,6 +2553,7 @@ function npcDie(n, p) {
   n.dead = true; n.downed = null; n.hp = 0; if (n.carrying) npcDropCarried(n);
   if (n.dragBy && S.players[n.dragBy]) stopDrag(S.players[n.dragBy]);
   sys(n.name + ' morreu' + (p ? ' pelas mãos de ' + p.name : '') + '. A cidade não o terá de volta tão cedo.');
+  if (typeof simMorte === 'function') simMorte(n, p);   /* etapa A: a morte fica salva; o posto recebe alguém de fora em 2 dias */
 }
 // carregar jogador (sentinelas e monstros levam nas costas)
 function entCarry(c, q, tag) { c.carrying = q.id; q.carriedBy = tag; q.revive = null; if (q.dragBy && S.players[q.dragBy]) stopDrag(S.players[q.dragBy]); }
@@ -3210,7 +3242,7 @@ function obsSnap() {
     return [P.id, P.name, P.kind, P.bi, r ? r.ownerName : (P.npcOwner || ''), st, st0 ? Math.round(Object.values(st0).reduce((a, v) => a + v, 0)) : null, B && B.today ? [Math.round(B.today.rev || 0), Math.round(B.today.cost || 0), Math.round(B.today.xfer || 0), B.today.sold || 0] : null, wait, B ? (B.staff || []).length : null, B ? Math.floor(B.cofre || 0) : null, lastH && lastH.b[P.id] ? lastH.b[P.id][4] : null]; });
   const se = S.simEv || {}, gn = gameNow();
   return { t: 'obs', at: Date.now(), clk: { rate: SIMCLK.rate, paused: SIMCLK.paused, ev: { party: se.party > gn ? Math.ceil((se.party - gn) / BIZ_HOUR_MS) : 0, short: se.short && se.short.until > gn ? [se.short.g, Math.ceil((se.short.until - gn) / BIZ_HOUR_MS)] : null } }, hour: resHour(), day: estDay() - (S.day0 ?? (S.day0 = estDay())) + 1, host: (S.players[Net.myId] || {}).name || '', npcs, players, biz, ev: (S.events || []).slice(-120),
-    tech: { long: typeof LONGT !== 'undefined' ? LONGT.filter(q => Date.now() - q[0] < 3600000) : [], tick: +(S.tickMs || 0).toFixed(2), max: +(S.tickMax || 0).toFixed(1), stalls: (S.stalls || []).filter(q => Date.now() - q[0] < 3600000), mons: Object.keys(S.monsters).length, npcN: Object.keys(S.npcs || {}).length } };
+    tech: { long: typeof LONGT !== 'undefined' ? LONGT.filter(q => Date.now() - q[0] < 3600000) : [], tick: +(S.tickMs || 0).toFixed(2), max: +(S.tickMax || 0).toFixed(1), stalls: (S.stalls || []).filter(q => Date.now() - q[0] < 3600000), mons: Object.keys(S.monsters).length, npcN: Object.keys(S.npcs || {}).length, save: typeof simSalvoInfo === 'function' ? simSalvoInfo() : null, lod: LOD.ult } };
 }
 function hostTick() {
   const now = now_();
@@ -3360,11 +3392,12 @@ function estateLoad() {
   if (MAP_W === 384 && !S.estate.map384) { estShift384(S.estate); S.estate.map384 = 1; try { hsSet(ESTATE_KEY, S.estate); } catch (e) { } }
   if (MAP_W === 768 && !S.estate.map768) { estShiftBy(S.estate, 192, 384); S.estate.map768 = 1; S.estate.map384 = 1; try { hsSet(ESTATE_KEY, S.estate); } catch (e) { } }   /* 30/11: mundo salvo no mapa de 384: tudo o que tem posição anda 192 casas (a cidade foi para o centro do mapa de 768) */   /* mundo salvo no mapa de 256: tudo o que tem posição anda 64 casas (a cidade foi para o centro do mapa de 384) */
   for (const pid in S.estate.r) bizLinkBank(S.estate.r[pid]);
+  if (typeof simMundoCarregado === 'function') simMundoCarregado(S.estate);   /* etapa A: mortes, substitutos e memórias dos NPCs */
   S.estateL = estateLocks(); return S.estate;
 }
 const BANK_CHEAT_H = 529268606;   /* impressão do código do comando de teste /banco */
 function estChestSlots(pid) { const P = PROPS_BY[pid]; return P && P.suite ? ESTATE_CHEST_SLOTS * 2 : ESTATE_CHEST_SLOTS; }   /* o armário-baú da suíte guarda o dobro */
-function estateSave() { try { hsSet(ESTATE_KEY, S.estate); } catch (e) { HOSTSTORE.fail = Date.now(); }
+function estateSave() { try { hsSet(ESTATE_KEY, S.estate); } catch (e) { HOSTSTORE.fail = Date.now(); } if (typeof simSalvoCheck === 'function') simSalvoCheck();
   if (HOSTSTORE.fail && Date.now() - (S.saveWarn || 0) > 300000) { S.saveWarn = Date.now(); try { sys('⚠ O mundo não pôde ser salvo no navegador do anfitrião (espaço cheio). Libere espaço ou o progresso deste reino pode se perder ao fechar.'); } catch (e) { } } }
 /* autosave do mundo: a cada 30 s e ao fechar a aba (o que muda sem gravar na hora também fica guardado) */
 if (typeof setInterval === 'function' && typeof addEventListener === 'function') { setInterval(() => { try { if (S.estate && typeof Net !== 'undefined' && Net.isHost) estateSave(); } catch (e) { } }, 30000); addEventListener('pagehide', () => { try { if (S.estate && typeof Net !== 'undefined' && Net.isHost) estateSave(); } catch (e) { } }); }
@@ -4087,7 +4120,7 @@ function memEvent(p, x, y, kind, victim) {
   if (!p || p.dev || !S.npcs) return; const bi = WORLD.bld[tileAt(x, y)];
   const seen = [];
   for (const n of Object.values(S.npcs)) { if (n.dead || n.sleeping || n === victim) continue; const d = dist(n.x, n.y, x, y); if (d > 9) continue; const nb = WORLD.bld[tileAt(n.x, n.y)]; if (!(nb === bi && bi >= 0) && !sightClear(n.x, n.y, x, y)) continue; memAdd(n, p, kind); seen.push(n.id); }
-  if ((kind === 'murder' || kind === 'assault') && seen.length) { const W = (S.wit = S.wit || {})[memKey(p)] = (S.wit[memKey(p)] || []).filter(w => now_() - w.t < 1800000); W.push({ kind, t: now_(), vic: victim ? victim.id : null, seen }); }
+  if ((kind === 'murder' || kind === 'assault') && seen.length) { const W = (S.wit = S.wit || {})[memKey(p)] = (S.wit[memKey(p)] || []).slice(-29); W.push({ kind, t: now_(), vic: victim ? victim.id : null, seen }); }
   if (victim) memAdd(victim, p, kind === 'assault' ? 'assault_me' : kind);
 }
 // fofoca: quem conversa passa adiante a lembrança mais forte que tem (pela metade)
@@ -4713,9 +4746,19 @@ function npcFreeSpot(tx, ty) {
   r = [tx, ty]; if (!npcStand(tx, ty, 0.24)) { let best = null, bd = 1e9; for (let rad = 0.5; rad <= 2.5 && !best; rad += 0.5) for (let a = 0; a < 16; a++) { const x = tx + Math.cos(a / 16 * Math.PI * 2) * rad, y = ty + Math.sin(a / 16 * Math.PI * 2) * rad; if (npcStand(x, y, 0.24) && WORLD.bld[tileAt(x, y)] === WORLD.bld[tileAt(tx, ty)]) { const d = Math.hypot(x - tx, y - ty); if (d < bd) { bd = d; best = [x, y]; } } } if (best) r = best; }
   if (FREE_SPOT.size > 4000) FREE_SPOT.clear(); FREE_SPOT.set(k, r); return r;
 }
+/* simulação em níveis (etapa A): "longe" = fora do quadrado que cada jogador enxerga na rede, com folga */
+const LOD = { on: true, folga: 10, desvio: 1.3, pts: null, t: 0, r: 0, n: 0, nT: 0, ult: 0 };
+function lodLonge(x, y) { const now = now_(); if (!LOD.pts || now - LOD.t > 250) { LOD.t = now; LOD.r = VIEW_RADIUS + LOD.folga; LOD.pts = []; for (const p of Object.values(S.players)) if (isFinite(p.x) && isFinite(p.y)) LOD.pts.push(p.x, p.y);
+    if (now - LOD.nT > 5000) { LOD.ult = LOD.n; LOD.n = 0; LOD.nT = now; } }
+  const P = LOD.pts, r = LOD.r; for (let i = 0; i < P.length; i += 2) if (Math.abs(P[i] - x) <= r && Math.abs(P[i + 1] - y) <= r) return false; return true; }
 function npcWalk(n, tx, ty, speed, dt) {
   const now = now_(), calm = speed < 1.8; if (calm) speed *= npcPace(n);
   if (calm && !n.fight && !n.flee) [tx, ty] = npcFreeSpot(tx, ty);   // só passeio/trabalho: perseguições continuam mirando o alvo
+  if (calm && LOD.on && !n.court && !n.emp && !n.seg && !n.siege && !n.fight && !n.flee && !n.lead && !n.carrying && !n.dragBy && !n.gripBy && lodLonge(n.x, n.y) && lodLonge(tx, ty)) {   /* etapa A: longe de todos (o NPC e o destino); corte, cortejos, cercos e empregados dos jogadores andam sempre */
+    const L = n._lod; if (!L || Math.abs(L.tx - tx) > 1.5 || Math.abs(L.ty - ty) > 1.5) n._lod = { tx, ty, at: now + Math.hypot(tx - n.x, ty - n.y) * LOD.desvio / Math.max(0.2, speed) * 1000 };
+    n.walk = false; n.path = null; n.legs = null; n.walkKey = null; n.walkT = null; LOD.n++;
+    if (now < n._lod.at) return false; n.x = tx; n.y = ty; n._lod = null; return true; }
+  n._lod = null;
   const key = Math.round(tx * 4) + ',' + Math.round(ty * 4);
   if (n.walkKey !== key) {   // alvo andando (perseguição): só refaz o caminho se ele se afastou mais de 1,5 tile ou mudou de prédio
     const far = !n.walkT || dist(n.walkT[0], n.walkT[1], tx, ty) > 1.5 || WORLD.bld[tileAt(tx, ty)] !== WORLD.bld[tileAt(n.walkT[0], n.walkT[1])] || !n.legs || !n.legs.length; n.walkKey = key;

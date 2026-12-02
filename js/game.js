@@ -1460,6 +1460,7 @@ addEventListener('load', () => { let a = null; try { a = JSON.parse(sessionStora
 // tarefas longas da página (mais de 200 ms): o desenho e o carregamento de regiões travam também o servidor e a rede
 const LONGT = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration >= 200) { LONGT.push([Date.now(), Math.round(e.duration)]); if (LONGT.length > 200) LONGT.shift(); } }).observe({ entryTypes: ['longtask'] }); } catch (e) { }
 function worldHost() {
+  if (!HOSTSTORE.ready()) { HOSTSTORE.load(worldHost); return; }   /* etapa A: lê o mundo guardado no IndexedDB antes de virar anfitrião */
   if (!WN.verOk) { WN.busy = true; liveVersion(v => { WN.busy = false; WN.verOk = true; setTimeout(() => { WN.verOk = false; }, 60000); if (v && verNum(v) > verNum(VERSION)) { updateNow(v); return; } worldHost(); }); return; }   /* confere a versão antes de cada vez que vira anfitrião */
   WN.busy = true; Net.reset(); Net.onClient = hostOnClient; Net.onServer = clientOnServer; Net.onPeerLeave = hostOnLeave;
   Net.host(WN.id, err => {
@@ -1506,16 +1507,16 @@ function worldsSave(ix) { try { localStorage.setItem(WORLDS_KEY, JSON.stringify(
 function worldPre(id) { return id === 'legacy' ? '' : 'nae-w-' + id + ':'; }
 function worldTouch(id, name, host, own) { const ix = worldsIndex(), o = ix[id] || {}; ix[id] = { n: name || o.n || 'Nae', t: Date.now(), h: host || o.h || '', own: own == null ? !!o.own : !!own || !!o.own, v: VERSION }; worldsSave(ix); }
 function worldOld(w) { return !w || !w.v || verNum(w.v) < verNum(WORLD_MIN_VER); }   /* salvo numa versão antiga (antes de WORLD_MIN_VER) */
-function worldsPurge() { try { const ix = worldsIndex(); for (const id of Object.keys(ix)) if (id === 'legacy' || worldOld(ix[id])) worldDelete(id); if (localStorage.getItem('nae-worlds-purge') !== WORLD_MIN_VER) { for (const k of Object.keys(localStorage)) if (k.startsWith('nae-world-')) localStorage.removeItem(k); localStorage.setItem('nae-worlds-purge', WORLD_MIN_VER); } } catch (e) { } }   /* nae-world-* sem prefixo: o mundo do reino único (até a v1.66); só uma vez, porque o modo sem rede também grava sem prefixo */
+function worldsPurge() { try { const ix = worldsIndex(); for (const id of Object.keys(ix)) if (id === 'legacy' || worldOld(ix[id])) worldDelete(id); if (localStorage.getItem('nae-worlds-purge') !== WORLD_MIN_VER) { for (const k of Object.keys(localStorage)) if (k.startsWith('nae-world-')) localStorage.removeItem(k); hsIdbDelPrefix('nae-world-'); localStorage.setItem('nae-worlds-purge', WORLD_MIN_VER); } } catch (e) { } }   /* nae-world-* sem prefixo: o mundo do reino único (até a v1.66); só uma vez, porque o modo sem rede também grava sem prefixo */
 function worldsList() { worldsPurge(); const ix = worldsIndex(), L = Object.entries(ix).map(([id, w]) => ({ id, ...w })); return L.sort((a, b) => b.t - a.t); }
-function worldDelete(id) { try { const pre = worldPre(id); if (pre) for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); const ix = worldsIndex(); delete ix[id]; worldsSave(ix); } catch (e) { } }
+function worldDelete(id) { try { const pre = worldPre(id); if (pre) { for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); hsIdbDelPrefix(pre); } const ix = worldsIndex(); delete ix[id]; worldsSave(ix); } catch (e) { } }
 function realmCreate(opt) {   /* opt: { name, pw, wid } — wid vazio = mundo novo */
   if (!$('name').value.trim()) { setStatus('Escolha um herói ou crie um novo.', true); return; }
   const hero = $('name').value.trim(), wid = opt.wid || ('w' + Date.now().toString(36) + randomCode().toLowerCase());
   S.wid = wid; S.wname = (opt.name || '').trim().slice(0, 28) || 'Reino de ' + hero; HOSTSTORE.pre = worldPre(wid); RLM.name = S.wname;
   S.estate = null; S.bank = null; S.obsH = null; S.heat = null; S.roomPw = opt.pw ? String(opt.pw).trim().toUpperCase().slice(0, 24) : null;
   worldTouch(wid, S.wname, hero, true);
-  liveVersion(v => { if (v && verNum(v) > verNum(VERSION)) { updateNow(v); return; } createRoom(opt.code || 'S1'); });   /* opt.code: reabrir com o mesmo código (Atualizar e reabrir) */
+  liveVersion(v => { if (v && verNum(v) > verNum(VERSION)) { updateNow(v); return; } HOSTSTORE.load(() => createRoom(opt.code || 'S1')); });   /* opt.code: reabrir com o mesmo código (Atualizar e reabrir); antes, lê o mundo guardado no IndexedDB */
 }
 function realmJoin(code) { RLM.code = String(code || '').trim().toUpperCase(); if (!RLM.code) { setStatus('Digite o código do reino.', true); return; } $('code').value = RLM.code; joinRoom(); }
 function realmLost() {

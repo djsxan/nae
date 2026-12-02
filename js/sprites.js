@@ -17,7 +17,7 @@ const NPC_HAND = k => /^(k_whisper|k_king|k_hand|k_herald|k_maester|k_coin|k_cmd
 /* quem usa uniforme e pode ter prótese: sentinelas, guardas, criados, mensageiros, gente da rua */
 const NPC_ROUGH = k => /^(guard|k_guard|hh_guard_|hh_serv_|v_|courier|smith|gardener|jailer|executioner|supplier|bankporter|st_saw|st_mine|st_carp|st_wheat|k_jailer|k_page|k_cook|crier|barefoot|cupbearer)/.test(k);
 function npcTraits(L, kind, nid) {
-  const R = npcSeedRng(npcSeedOf(kind + '|' + (nid || ''))), r = [], pick = (list, x) => list[Math.min(list.length - 1, Math.floor(x * list.length))]; for (let i = 0; i < 14; i++) r.push(R());   /* todos os sorteios de uma vez, sempre na mesma ordem */
+  const R = npcSeedRng(npcSeedOf(kind + '|' + (nid || '') + (nid && typeof G !== 'undefined' && G.nsub && G.nsub[nid] ? '~' + G.nsub[nid] : ''))),   /* ~n: o substituto de um morto (etapa A) tem outro rosto */ r = [], pick = (list, x) => list[Math.min(list.length - 1, Math.floor(x * list.length))]; for (let i = 0; i < 14; i++) r.push(R());   /* todos os sorteios de uma vez, sempre na mesma ordem */
   L.hS = 0.93 + r[0] * 0.15; L.wS = 0.9 + r[1] * r[1] * 0.36; if (L.fem) L.wS = 0.9 + r[1] * r[1] * 0.26;
   if (NPC_HAND(kind)) { L.hS = 0.97 + r[0] * 0.07; L.wS = 0.95 + r[1] * 0.12; return L; }
   const si = Math.floor(r[2] * NPC_SKINS.length); L.skin = tone(NPC_SKINS[si]);

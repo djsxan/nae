@@ -293,7 +293,7 @@ ${SITE ? '' : '<meta name="claude:viewport-fit-sides" content="cover">'}
 <p>Nae é um RPG online. <b>RPG</b> quer dizer que você vive a vida de um personagem: ele fica mais forte com o tempo, conversa com as pessoas e escolhe o próprio caminho. <b>Online</b> quer dizer que seus amigos podem estar na mesma cidade que você.</p>
 <p>A cidade não espera por você. Os moradores acordam, vão trabalhar, almoçam na taverna, fofocam, se casam, conspiram e dormem. Você chega de outra dimensão, com 30 moedas de ouro e pouco mais, e decide o que fazer.</p>
 <div class="cards">
-<div class="card"><div class="ic">🏘️</div><h4>Uma cidade viva</h4><p>Cada morador tem casa, trabalho, rotina e opinião sobre você.</p></div>
+<div class="card"><div class="ic">🏘️</div><h4>Uma cidade viva</h4><p>Cada morador tem casa, trabalho, rotina e opinião sobre você, e lembra dela mesmo quando o reino reabre. Quem morre não volta: outro chega de fora para o lugar.</p></div>
 <div class="card"><div class="ic">🧭</div><h4>Seu caminho</h4><p>Guerreiro, mercador, ladrão, nobre… ou rei. Não existe jeito errado de jogar.</p></div>
 <div class="card"><div class="ic">⚔️</div><h4>Perigo de verdade</h4><p>Lutas pedem estratégia, feridas sangram e crimes têm testemunhas.</p></div>
 </div>
