@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.219.0';
+const VERSION = 'v1.219.1';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -391,6 +391,14 @@ const COMBO_SEQ = { sword: [
   { n: 'Arco de Aço', ks: ['slash', 'slash'], fx: { multi: 3 }, d: 'dois laterais: o segundo pega até 3' },
   { n: 'Golpe do Carrasco', ks: ['slash', 'over'], fx: { sev: 2, dmg: 1.2 }, d: 'lateral e de cima: o de cima bate 20% mais e decepa com o dobro da chance' },
   { n: 'Moinho', ks: ['slash', 'slash', 'slash'], fx: { multi: 4 }, d: 'três laterais: o terceiro pega até 4' },
+], halberd: [
+  { n: 'Gancho e Golpe', ks: ['under', 'over'], fx: { knock: 1, dmg: 1.2 }, d: 'de baixo e de cima: o gancho puxa as pernas e o de cima derruba, 20% mais forte' },
+  { n: 'Varredura Longa', ks: ['slash', 'slash'], fx: { multi: 3 }, d: 'dois laterais: o segundo pega até 3' },
+  { n: 'Ponta da Alabarda', ks: ['stab', 'stab'], fx: { dmg: 1.3 }, d: 'duas estocadas: a segunda bate 30% mais' },
+], staff: [
+  { n: 'Bastão Giratório', ks: ['slash', 'slash'], fx: { multi: 3 }, d: 'dois laterais: o segundo pega até 3' },
+  { n: 'Pancada na Nuca', ks: ['slash', 'over'], fx: { stun: 1 }, d: 'lateral e de cima: o de cima sempre atordoa' },
+  { n: 'Rasteira de Bastão', ks: ['under', 'stab'], fx: { knock: 1 }, d: 'de baixo e estocada: a estocada derruba' },
 ] };
 const comboMax = p => (p.sheathed || p.shea || p.duel) ? COMBO.max : ((WEAPONS[wpnKey(p)] || {}).chain || COMBO.max);   /* a adaga encadeia 4 */
 /* combate etapa 3 (01/12): estocada correndo = avanço de até 2,5 casas (recarga 4 s); escudo erguido de frente para o mago segura metade da magia (gasta fôlego) */
