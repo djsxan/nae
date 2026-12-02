@@ -407,7 +407,8 @@ function hostOnClient(from, m) {
     }
     case 'cook': cookOrDrink(p, 'cook'); break;
     case 'carve': carve(p, String(m.k)); break;
-    case 'forjar': forjar(p, String(m.k)); break;   /* forja do jogador (02/12) */
+    case 'forjar': forjar(p, String(m.k)); break;
+    case 'exec': if (typeof execMsg === 'function') execMsg(p); break;   /* execução com X (etapa 5) */   /* forja do jogador (02/12) */
     case 'drinkw': if (isFinite(m.dir)) p.dir = m.dir | 0; if (isFinite(m.fa)) p.fa = +m.fa; cookOrDrink(p, 'drink'); break;
     case 'skin': {
       const c = S.corpses && S.corpses[m.id]; if (!c || c.looted || p.downed || dist(p.x, p.y, c.x, c.y) > 1.9) break;
@@ -1770,7 +1771,7 @@ function severPlayer(q, part, by) {
   if (part !== 'head') { q.body[part] = 0; q.bleed[part] = 2; }
   near(q.x, q.y, { t: 'sever', k: 'p', id: q.id, part, x: q.x, y: q.y, ax: by.x, ay: by.y });
   if (part === 'head') { q.decap = true; goDown(q, by); q.downed.until = now_() + 1500; tell(q, 'Você foi decapitado.'); }
-  else tell(q, 'Você perdeu ' + LOST_NAMES[part] + '! Estanque o sangue (B) ou morra.');
+  else tell(q, 'Você perdeu ' + LOST_NAMES[part] + '! Estanque o sangue (9) ou morra.');
   sendStat(q);
 }
 function knockPlayer(p, by, now) {
@@ -1884,11 +1885,11 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
   if (lethalHit(p, q, A, 'p')) return;
   q._bleedK = A.bleed || 0; q._armPen = A.armPen || 0; damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1)), { x: p.x, y: p.y, name: p.name }, 0, B.zone); q._bleedK = 0; q._armPen = 0;
   if ((A.stun || (A.stunK && Math.random() < 0.12 * A.stunK)) && !q.downed) { q.stunUntil = Math.max(q.stunUntil || 0, now + 700); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 700 }); }   /* maça: atordoa */
-  if (crit && A.k !== 'stab' && !A.noSev && !q.downed) { const part = severPart(A.k, q.lost || 0); if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
+  if (crit && A.k !== 'stab' && !A.noSev && !q.downed) { const part = severPart(A.k, q.lost || 0);   /* etapa 5: entre jogadores o decepar extra não vale (desequilibrava o PvP: Cavaleiro 83% contra o Arqueiro) */ if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
   if (((B.trip && Math.random() < B.trip) || A.knock) && !q.downed) knockPlayer(q, { x: p.x, y: p.y }, now);   // golpe de baixo pode derrubar; Joelho e Malho derruba
   if (q.atk && !q.atk.done) { q.atk = null; near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt' }); }
 }
-function resolvePlayerStrike(p, A, now) { p._melee = true; const nh0 = A.nh || 0; try { resolvePlayerStrike0(p, A, now); } finally { p._melee = false; } if ((A.nh || 0) > nh0 && A.wpn && A.wpn !== 'fist' && WEAPONS[A.wpn]) wpnWear(p, A.wpn, (A.nh || 0) - nh0); }
+function resolvePlayerStrike(p, A, now) { p._melee = true; const nh0 = A.nh || 0; try { resolvePlayerStrike0(p, A, now); } finally { p._melee = false; } if ((A.nh || 0) > nh0 && A.wpn && A.wpn !== 'fist' && WEAPONS[A.wpn]) wpnWear(p, A.wpn, (A.nh || 0) - nh0); if ((A.nh || 0) > nh0 && (A.c || 0) >= HEAVY && typeof BRUT !== 'undefined') near(p.x, p.y, { t: 'shake', s: BRUT.shake }, 6); }   /* etapa 5: o pesado que acerta treme a tela de quem está perto */
 /* desgaste da arma (02/12) */
 function wpnWear(p, k, n) { const D = p.wdur || (p.wdur = {}); const v0 = D[k] ?? 100; D[k] = Math.max(0, v0 - WPN_WEAR.hit * n); if (v0 > 25 && D[k] <= 25) tell(p, '⚒ ' + WEAPONS[k].n + ' gasta (' + Math.round(D[k]) + '%): leve ao Hrodgar, na forja, para consertar.'); if (v0 > 0 && D[k] <= 0) tell(p, '⚠ ' + WEAPONS[k].n + ' cega: bate 40% menos até o conserto.'); }
 /* combate (01/12): o golpe confere quem está no arco duas vezes, no começo do impacto (pass 1) e no meio dele (pass 2); A.hit guarda quem já levou, A.nh quantos */
@@ -1907,8 +1908,8 @@ function resolvePlayerStrike0(p, A, now) {
     }
     const emb = p.cls === 'mage' && buffOn(p, 'ember'); if (emb) p._el = 'fire';
     const { dmg, crit } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * (emb ? 1.4 * (1 + useBonus(p, 'el_fire')) : 1)); if (emb) { p._el = null; emberBurn(p, q); }
-    const heavyHead = !A.noSev && (A.c || 0) >= HEAVY && B.zone === 'head' && MON_LOOK[q.type] && !MON[q.type].big && Math.random() < 0.7;
-    const sev = A.noSev ? null : heavyHead ? 'head' : (crit || ((A.sev > 1 || A.sevK > 1) && roll(p, 1).crit)) && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;
+    const heavyHead = !A.noSev && (A.c || 0) >= HEAVY && B.zone === 'head' && MON_LOOK[q.type] && !MON[q.type].big && (Math.random() < 0.7 || dmg >= q.hp);   /* etapa 5: o pesado na cabeça que mata sempre decapita */
+    const sev = A.noSev ? null : heavyHead ? 'head' : (crit || ((A.sev > 1 || A.sevK > 1) && roll(p, 1).crit) || (typeof BRUT !== 'undefined' && Math.random() < BRUT.sevX)) && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;   /* etapa 5: decepar 1,5 vez mais */
     if (sev) { q.lost = (q.lost || 0) | LOST[sev]; near(q.x, q.y, { t: 'sever', k: 'm', id: q.id, part: sev, x: q.x, y: q.y, ax: p.x, ay: p.y }); }
     q._hz = B.zone; hitRolled(p, q, sev === 'head' ? q.hp + 9999 : dmg, crit, 0, crit ? 1 : 0); useGain(p, meleeUseOf(p), 1); if (A.bleed && S.monsters[q.id] && !MON[q.type].dragon) mobBleed(p, q, dmg, A.bleed);
     if (!S.monsters[q.id]) continue;

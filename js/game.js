@@ -96,7 +96,7 @@ function clientOnServer(m) {
   if (typeof estateEvent === 'function' && estateEvent(m)) return;
   if (typeof jobsEvent === 'function' && jobsEvent(m)) return;
   if (typeof visEvent === 'function' && visEvent(m)) return;
-  if (m.t === 'blood') { for (let k = 0; k < (m.n || 8); k++) addBlood(m.x + (Math.random() - 0.5) * 1.2, m.y + (Math.random() - 0.5) * 1.2, 0, 0.2 + Math.random() * 0.35, 120000); const w = tileW(m.x, m.y, 0); sprayBlood(w.x, w.y - 18, Math.random() - 0.5, Math.random() - 0.5, m.n || 8); return; }
+  if (m.t === 'blood') { for (let k = 0; k < (m.n || 8) * (typeof bloodK === 'function' ? bloodK() : 1); k++) addBlood(m.x + (Math.random() - 0.5) * 1.2, m.y + (Math.random() - 0.5) * 1.2, 0, 0.2 + Math.random() * 0.35, 120000); const w = tileW(m.x, m.y, 0); sprayBlood(w.x, w.y - 18, Math.random() - 0.5, Math.random() - 0.5, m.n || 8); return; }
   if (typeof lawEvent === 'function' && lawEvent(m, now)) return;
   switch (m.t) {
     case 'welcome':
@@ -1179,7 +1179,7 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat) { const d = nearestDowned(); if (d) { G.reviving = d.id; Net.send({ t: 'revive', id: d.id, on: true }); } return; }
   if (k === 'u' && !e.repeat && G.dev && !e.shiftKey) { wvAct('coins', '0', 'w', GM.lastCoins || 50); return; }
   if (k === 'g' && !e.repeat) { if (G.me && !G.me.downed && !G.dev) Net.send({ t: 'sheathe' }); return; }
-  if (k === 'x') { attackNearest(); return; }
+  if (k === 'x') { if (typeof execPerto === 'function' && execPerto()) { Net.send({ t: 'exec' }); return; } attackNearest(); return; }   /* etapa 5: X executa quem está caído ou de joelhos */
   if (k === 'o' && !e.repeat && G.me) { Net.send({ t: 'wpn' }); return; }   /* etapa 4: qualquer vocação troca de arma */
   if (k === '0' && !e.repeat) { Net.send({ t: 'use', k: 'water' }); return; }
   if (k === 'v' && !e.repeat) { if (G.me.sleep) { getUp(); return; } if (G.me.sit) standUp(); else if (!G.me.walking) sitDown(null); return; }
@@ -1809,7 +1809,7 @@ function applySettings() {
   canvas.style.filter = SET.bright !== 1 ? 'brightness(' + SET.bright + ')' : '';
   { const c = $('chat'), m = SET.chat || 'fade'; if (c) { c.classList.toggle('fade', m === 'fade'); c.classList.toggle('off', m === 'off'); } for (const b of document.querySelectorAll('#pz-chat button')) b.classList.toggle('on', b.dataset.c === m); }
   { G.intMode = SET.intMode || 'fade'; for (const b of document.querySelectorAll('#pz-int button')) b.classList.toggle('on', b.dataset.i === G.intMode); }
-  for (const b of document.querySelectorAll('#pz-blood button')) b.classList.toggle('on', b.dataset.b === (SET.blood === '0' ? '0' : '1'));
+  for (const b of document.querySelectorAll('#pz-blood button')) b.classList.toggle('on', b.dataset.b === (SET.blood === '0' ? '0' : SET.blood === '2' ? '2' : '1'));
   if (typeof S3 !== 'undefined' && S3.ok) S3.renderer.shadowMap.enabled = qLevelNow() >= 2;
   for (const b of document.querySelectorAll('#pz-quality button')) b.classList.toggle('on', b.dataset.q === SET.quality);
   $('pz-bright').value = SET.bright; $('pz-bright-v').textContent = Math.round(SET.bright * 100) + '%';
@@ -1934,7 +1934,7 @@ function updateNeeds() {
   if ($('pz-surv')) $('pz-surv').innerHTML = '<div><b>Fome</b> ' + Math.round(100 - (me.food ?? 100)) + '% · <b>Sede</b> ' + Math.round(100 - (me.water ?? 100)) + '% · <b>Frio</b> ' + Math.round(me.cold || 0) + '%</div><div><b>Infecção</b> ' + ['nenhuma', 'febre', 'grave'][me.infect || 0] + (me.sick > 0 ? ' · <b>enjoado</b>' : '') + '</div><div class="gp-note">Coma e beba, fique perto do fogo à noite, trate feridas graves com bandagem. A morte é permanente.</div>';
 }
 // ---------- sangue em jato e pedaços decepados ----------
-function sprayBlood(x, y, dx, dy, n) { if (!bloodOn()) return;
+function sprayBlood(x, y, dx, dy, n) { if (!bloodOn()) return; if (typeof bloodK === 'function' && bloodK() > 1) n = Math.round(n * 1.6);
   const sx = dx - dy, sy = (dx + dy) * 0.5, l = Math.hypot(sx, sy) || 1;
   for (let k = 0; k < n; k++) { if (G.parts.length > 400) break; const s = 0.03 + Math.random() * 0.08, sp = (Math.random() - 0.5) * 1.1, c = Math.cos(sp), si = Math.sin(sp), ux = (sx / l) * c - (sy / l) * si, uy = (sx / l) * si + (sy / l) * c, big = Math.random();
     G.parts.push({ kind: 'blood', x: x - G.view.ox + (Math.random() - 0.5) * 3, y: y - G.view.oy + (Math.random() - 0.5) * 3, vx: ux * s, vy: uy * s - 0.03 - Math.random() * 0.04, t0: performance.now(), life: 650 + Math.random() * 450, seed: Math.random() * 100, sz: big < 0.5 ? 1.6 + Math.random() : big < 0.85 ? 2.6 + Math.random() * 1.2 : 4 + Math.random() * 1.5 }); }
@@ -1995,7 +1995,7 @@ function liftOrThrow() {
 // ---------- sangue no chão: respingos, pingos de quem sangra e rastro de quem se arrasta caído (5 min) ----------
 const NO_BLOOD = new Set(['skeleton', 'cryptlord', 'slime', 'elderslime', 'wisp', 'spider']);   // aranhas e insetos não sangram
 const bloodOn = () => SET.blood !== '0';   /* opção de desligar o sangue: manchas, respingos e feridas */
-function addBlood(x, y, z, r, ms) { if (!bloodOn()) return; G.blood.push({ x, y, z, r, t0: performance.now(), until: performance.now() + ms, seed: Math.random() * 1000 }); if (G.blood.length > 1500) G.blood.shift(); }
+function addBlood(x, y, z, r, ms) { if (!bloodOn()) return; const fk = typeof bloodK === 'function' ? bloodK() : 1; G.blood.push({ x, y, z, r: r * (fk > 1 ? 1.25 : 1), t0: performance.now(), until: performance.now() + ms * (fk > 1 ? 3 : 1), seed: Math.random() * 1000 });   /* sangue forte: maior e 3x mais tempo */ if (G.blood.length > 1500) G.blood.shift(); }
 function bleed(e, now) {
   if (!e.visible) return;
   const bleedingNow = e === G.me ? (e.bleed && BODY_PARTS.some(k => e.bleed[k] > 0)) : e.bleeding;
