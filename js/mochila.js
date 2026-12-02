@@ -1,0 +1,107 @@
+// ============================================================
+//  MOCHILA (02/12, aprovada na página "Mochilas de Nae"): o inventário é a mochila nas costas. Ela é um objeto à parte:
+//  qualquer personagem (jogador ou NPC) usa qualquer mochila, inclusive a dos outros. Sem mochila, ficam os 4 bolsos.
+//  B tira e põe (perto de mesa, vai para a mesa); B perto da mochila de outro, segurando, pega (na cidade, a guarda vendo,
+//  é furto); I abre a mochila largada perto. Sair do jogo com a mochila no chão: ela volta às costas.
+//  Peso: tudo o que se carrega pesa; acima de 50/80/100% da carga máxima o herói fica mais lento.
+//  Modelos e estilos em js/mochila3d.js.
+// ============================================================
+const PACK = { poc: 4, grabMs: 1500, animMs: 1500, dropAt: 1350, near: 1.6, abandon: 180000 };
+const PACK_INFO = { cinto: { slots: 8, kg: 0.5, price: 30 }, saco: { slots: 12, kg: 0.5, price: 20 }, couro: { slots: 18, kg: 1.5, price: 90 }, viajante: { slots: 24, kg: 2.5, price: 160 }, armacao: { slots: 32, kg: 5, price: 260, carry: 10 } };
+const LOAD_BANDS = [{ n: 'leve', sp: 1, run: 1 }, { n: 'carregado', sp: 0.9, run: 1.25 }, { n: 'pesado', sp: 0.75, run: 1.6 }, { n: 'sobrecarregado', sp: 0.5, run: 9 }];
+/* mochilas dobradas (item do inventário, à venda): usar põe nas costas ou troca pela que está nas costas */
+if (typeof LOOT !== 'undefined' && typeof PACK_SIZES !== 'undefined') for (const sz in PACK_INFO) for (const sk in PACK_STYLES) {
+  const I = PACK_INFO[sz], rus = sk === 'rustico'; LOOT['pk_' + sz + '_' + sk] = { name: PACK_SIZES[sz].n + (rus ? '' : ' ' + PACK_STYLES[sk].n.toLowerCase()), price: Math.round(I.price * (rus ? 1 : 1.2)), icon: '🎒', color: PACK_STYLES[sk].main,
+    desc: 'Mochila dobrada: ' + I.slots + ' espaços, pesa ' + String(I.kg).replace('.', ',') + ' kg' + (I.carry ? ', aguenta ' + I.carry + ' kg a mais de carga' : '') + '. Use para pôr nas costas (o que está na mochila de agora passa para ela).', pack: { sz, sk }, kg: I.kg }; }
+/* peso de cada coisa (kg) */
+const ITEM_KG = { wp_dagger: 0.5, wp_sword: 1.5, wp_staff: 2, wp_halberd: 3.5, axe: 1.5, pickaxe: 1.5, sickle: 1.5, ore: 2, stone: 2, coal: 1, log: 3, firewood: 3, hardwood: 3, plank: 2, pelt: 1, leather: 1, flaxraw: 0.5, cloth: 0.5, wheat: 0.5, venison: 0.8, pork: 0.8, cookedmeat: 0.5, fish: 0.5, stew: 0.6, pie: 0.4, bread: 0.3, apple: 0.2, berries: 0.2, herb: 0.1, silverleaf: 0.1, gem: 0.1, rope: 0.5, lockpick: 0.1, map: 0.1 };
+const WPN_KG = { dagger: 0.5, sword: 1.5, staff: 2, halberd: 3.5 };
+function itemKg(k) { const L = typeof LOOT !== 'undefined' && LOOT[k]; if (L && L.kg != null) return L.kg; if (ITEM_KG[k] != null) return ITEM_KG[k]; if (L && L.tool) return 1.5; if (/wand/.test(k)) return 0.3; return 0.4; }
+const pocKeys = p => ((p && p.poc) || []).filter(k => p.inv && p.inv[k] > 0).slice(0, PACK.poc);
+const invCap = p => (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].slots : 0) + PACK.poc;
+function loadOf(p) { if (!p) return 0; let kg = 0; for (const k in p.inv || {}) kg += itemKg(k) * (p.inv[k] || 0); if (p.pk && PACK_INFO[p.pk.sz]) kg += PACK_INFO[p.pk.sz].kg;
+  if (p.voc !== 0 && typeof wpnKey === 'function') { const w = wpnKey(p); if (WEAPONS[w] && !(p.inv && p.inv[WEAPONS[w].k] > 0)) kg += WPN_KG[w] || 1; } return kg; }
+const carryMax = p => (25 + 0.5 * ((p && p.lvl) || 1)) * (p && p.cls === 'knight' && p.voc !== 0 ? 1.2 : 1) + (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].carry || 0 : 0);
+function loadBand(p) { const r = loadOf(p) / Math.max(1, carryMax(p)); return r > 1 ? 3 : r > 0.8 ? 2 : r > 0.5 ? 1 : 0; }
+const packRunK = p => LOAD_BANDS[loadBand(p)].run;
+/* quanto a mochila nas costas está cheia (0..4), para a aparência */
+function packFill(p) { if (!p || !p.pk || !PACK_INFO[p.pk.sz]) return 0; const pc = pocKeys(p), n = Object.keys(p.inv || {}).filter(k => p.inv[k] > 0 && !pc.includes(k)).length, r = n / PACK_INFO[p.pk.sz].slots; return r < 0.2 ? 0 : r < 0.4 ? 1 : r < 0.6 ? 2 : r < 0.85 ? 3 : 4; }
+const packCodeOf = p => p && p.pk && typeof packCode === 'function' ? packCode(p.pk.sz, p.pk.sk, packFill(p)) : 0;
+
+// ---------------- SERVIDOR ----------------
+const packsS = () => (S.packs || (S.packs = {}));
+if (typeof CRIME_MS !== 'undefined') { CRIME_MS.theft = 120000; CRIME_TXT.theft = 'furto de mochila'; }
+/* mochila de quem acabou de entrar: a guardada; herói antigo (sem o campo) ganha a de viajante, a de hoje; herói novo, o saco */
+function packFromHello(m) { const v = m && m.pk; if (v && PACK_INFO[v.sz]) return { sz: v.sz, sk: PACK_STYLES[v.sk] ? v.sk : 'rustico' }; if (v === undefined) return m && m.lvl ? { sz: 'viajante', sk: 'rustico' } : { sz: 'saco', sk: 'rustico' }; return null; }
+function packMine(p, P) { return !!(p && P && P.own === estOwner(p)); }
+function packNear(p, r) { let best = null, bd = r; for (const P of Object.values(packsS())) { if ((P.fl || 0) !== (p.fl || 0) || Math.abs((P.z || 0) - (p.z || 0)) > 0.6) continue; const d = dist(P.x, P.y, p.x, p.y); if (d <= bd) { bd = d; best = P; } } return best; }
+function packPrivate(p, x, y) { const bi = WORLD.bld[tileAt(x, y)]; if (!(bi >= 0) || !S.estate) return false;
+  try { const pids = (typeof recsOf === 'function' ? recsOf(p) : []).concat(typeof rentalOf === 'function' && rentalOf(p) ? [rentalOf(p)] : []); if (pids.some(pid => PROPS_BY[pid] && PROPS_BY[pid].bi === bi)) return true;
+    if (BUILDINGS[bi] && BUILDINGS[bi].kind === 'hotel' && typeof hotelRoomOf === 'function' && hotelRoomOf(p) >= 0) return true; } catch (e) { } return false; }
+function packTable(p, x, y) { if ((p.fl || 0) !== 0) return null; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy; if (WORLD.obj[ty * MAP_W + tx] === O.TABLE && dist(tx + 0.5, ty + 0.5, p.x, p.y) < 1.7) return [tx + 0.5, ty + 0.5]; } return null; }
+function packStat(p) { const own = estOwner(p), D = Object.values(packsS()).find(P => P.own === own);
+  return { pk: p.pk || null, poc: pocKeys(p), cap: invCap(p), kg: Math.round(loadOf(p) * 10) / 10, kgx: Math.round(carryMax(p) * 10) / 10, lb: loadBand(p), pkd: D ? { sz: D.sz, sk: D.sk, inv: D.inv } : null }; }
+function packMsg(p) { const now = now_(); if (!p || p.downed || p.bound || p.lifted || p.carrying || p.sleep != null || p.dev && false || now < (p.pkBusy || 0)) return;
+  if (p.pk) { p.pkBusy = now + PACK.animMs; p.pkGrab = null; anim('p', p, 'packoff', p.x, p.y, { ms: PACK.animMs }); setTimeout(() => packDrop(p), PACK.dropAt); return; }
+  const P = packNear(p, PACK.near); if (!P) { tell(p, 'Você está sem mochila: só os bolsos (' + PACK.poc + '). Chegue perto de uma mochila e aperte B.'); return; }
+  if (packMine(p, P)) { packWear(p, P); return; }
+  if (P.priv) { tell(p, 'Essa mochila está na casa de ' + P.ownName + ': só o dono mexe nela.'); return; }
+  p.pkGrab = { id: P.id, t0: now }; tell(p, 'Pegando a mochila de ' + P.ownName + '… (fique perto)'); }
+function packDrop(p) { if (!p || !S.players[p.id] || !p.pk) return; const now = now_(), a = isFinite(p.fa) ? p.fa : 0; let x = p.x + Math.cos(a) * 0.55, y = p.y + Math.sin(a) * 0.55;
+  const tb = packTable(p, x, y); if (tb) [x, y] = tb; else if (typeof canStand === 'function' && !canStand(x, y, p.z || 0, 0.15)) { x = p.x; y = p.y + 0.2; }
+  const keep = pocKeys(p), inv = {}; for (const k in p.inv) if (!keep.includes(k)) { inv[k] = p.inv[k]; delete p.inv[k]; }
+  S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN; packsS()[id] = { id, sz: p.pk.sz, sk: p.pk.sk, inv, x, y, z: p.z || 0, fl: p.fl || 0, fb: p.fb ?? -1, own: estOwner(p), ownName: p.name, t: now, table: !!tb, priv: packPrivate(p, x, y) };
+  p.pk = null; if (typeof tvPackEvt === 'function') tvPackEvt(p, 'off'); tell(p, 'Mochila ' + (tb ? 'na mesa' : 'no chão') + '. Ficam os bolsos (' + keep.length + ' de ' + PACK.poc + '). B perto dela para pôr de volta; I para abrir.'); sendStat(p); }
+function packWear(p, P) { const now = now_(); if (p.pk) { packOpen(p, P); return; } if (!packsS()[P.id]) return;
+  const stolen = !packMine(p, P); delete packsS()[P.id]; p.pkGrab = null; p.pk = { sz: P.sz, sk: P.sk }; for (const k in P.inv) p.inv[k] = (p.inv[k] || 0) + P.inv[k];
+  p.pkBusy = now + PACK.animMs; anim('p', p, 'packon', p.x, p.y, { ms: PACK.animMs });
+  if (stolen) { if (typeof witnessCrime === 'function') witnessCrime(p, p.x, p.y, 'theft'); tell(p, 'Você pôs nas costas a mochila de ' + P.ownName + '.'); const o = Object.values(S.players).find(q => estOwner(q) === P.own); if (o) { tell(o, '⚠ ' + p.name + ' levou a sua mochila!'); sendStat(o); } }
+  else if (typeof tvPackEvt === 'function') tvPackEvt(p, 'on');
+  sendStat(p); }
+function packOpen(p, P) { if (!P) P = packNear(p, PACK.near); if (!P) return; if (P.priv && !packMine(p, P)) { tell(p, 'Essa mochila está na casa de ' + P.ownName + ': só o dono mexe nela.'); return; }
+  Net.toOne(p.id, { t: 'pkinv', id: P.id, sz: P.sz, sk: P.sk, inv: P.inv, own: P.ownName, mine: packMine(p, P) }); }
+function packXfer(p, m) { const P = packsS()[m.id], k = String(m.k || ''); if (!P || !LOOT[k] || dist(P.x, P.y, p.x, p.y) > PACK.near + 0.4 || (P.fl || 0) !== (p.fl || 0)) return; if (P.priv && !packMine(p, P)) return;
+  if (m.dir === 'take') { const n = Math.min(P.inv[k] || 0, Math.max(1, m.n | 0)); if (!n) return; if (!p.inv[k] && Object.keys(p.inv).length >= invCap(p)) { tell(p, 'Sem espaço: ' + invCap(p) + ' de ' + invCap(p) + '.'); return; }
+    P.inv[k] -= n; if (P.inv[k] <= 0) delete P.inv[k]; p.inv[k] = (p.inv[k] || 0) + n; if (!packMine(p, P) && typeof witnessCrime === 'function') witnessCrime(p, p.x, p.y, 'theft'); }
+  else { const n = Math.min(p.inv[k] || 0, Math.max(1, m.n | 0)); if (!n) return; if (!P.inv[k] && Object.keys(P.inv).length >= PACK_INFO[P.sz].slots) { tell(p, 'A mochila está cheia (' + PACK_INFO[P.sz].slots + ').'); return; }
+    p.inv[k] -= n; if (p.inv[k] <= 0) delete p.inv[k]; P.inv[k] = (P.inv[k] || 0) + n; }
+  packOpen(p, P); sendStat(p); }
+function packPoc(p, m) { const k = String(m.k || ''); if (!p.inv[k]) return; p.poc = (p.poc || []).filter(x => p.inv[x] > 0); const i = p.poc.indexOf(k);
+  if (i >= 0) p.poc.splice(i, 1); else { if (p.poc.length >= PACK.poc) { tell(p, 'Os ' + PACK.poc + ' bolsos estão cheios.'); return; } p.poc.push(k); } sendStat(p); }
+/* usar a mochila dobrada: põe nas costas, ou troca (o conteúdo passa para a nova, se couber; a velha volta dobrada) */
+function packUseFolded(p, k) { const D = LOOT[k] && LOOT[k].pack; if (!D || !p.inv[k]) return; const take = () => { if (--p.inv[k] <= 0) delete p.inv[k]; };
+  if (!p.pk) { take(); p.pk = { sz: D.sz, sk: D.sk }; anim('p', p, 'packon', p.x, p.y, { ms: PACK.animMs }); tell(p, '🎒 ' + LOOT[k].name + ' nas costas: ' + invCap(p) + ' espaços com os bolsos.'); sendStat(p); return; }
+  if (p.pk.sz === D.sz && p.pk.sk === D.sk) { tell(p, 'Você já está com uma igual nas costas.'); return; }
+  const pc = pocKeys(p), inside = Object.keys(p.inv).filter(x => x !== k && !pc.includes(x)).length + 1;
+  if (inside > PACK_INFO[D.sz].slots) { tell(p, 'Não cabe: a nova tem ' + PACK_INFO[D.sz].slots + ' espaços e você leva ' + inside + ' coisas (contando a mochila velha dobrada).'); return; }
+  const old = 'pk_' + p.pk.sz + '_' + p.pk.sk; take(); p.inv[old] = (p.inv[old] || 0) + 1; p.pk = { sz: D.sz, sk: D.sk }; anim('p', p, 'packon', p.x, p.y, { ms: PACK.animMs }); tell(p, '🎒 Trocou de mochila: ' + LOOT[k].name + '. A velha foi dobrada para dentro.'); sendStat(p); }
+/* quem sai do jogo leva a mochila largada (volta às costas na próxima entrada) */
+function packLeave(p) { if (!p) return; const own = estOwner(p); for (const id in packsS()) if (packsS()[id].own === own) delete packsS()[id]; }
+/* mochilas dos NPCs: viajantes e mensageiros andam com uma; quem passa por uma mochila largada há muito tempo leva */
+const NPC_PACK_KINDS = { courier: 'saco', messenger: 'saco', farmer: 'saco', hunter: 'couro', merchant: 'viajante', peddler: 'armacao' };
+function npcPackOf(n) { if (n.pk !== undefined) return n.pk; let h = 0; for (const ch of String(n.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; h = Math.abs(h); const sz = NPC_PACK_KINDS[n.kind] || (n.transient && h % 10 < 6 ? PACK_SZ_K[1 + h % 4] : null);
+  n.pk = sz ? { sz, sk: PACK_SK_K[(h >> 3) % PACK_SK_K.length], fb: 1 + h % 4 } : null; return n.pk; }
+const npcPackCode = n => { const k = npcPackOf(n); return k && typeof packCode === 'function' ? packCode(k.sz, k.sk, k.fb) : 0; };
+function packTick(now) { if (!S.packs && !Object.values(S.players).some(p => p.pkGrab)) return;
+  for (const p of Object.values(S.players)) { const G0 = p.pkGrab; if (!G0) continue; const P = packsS()[G0.id]; if (!P || p.downed || dist(P.x, P.y, p.x, p.y) > PACK.near + 0.3 || (P.fl || 0) !== (p.fl || 0)) { p.pkGrab = null; tell(p, 'Você largou a mochila.'); continue; } if (now - G0.t0 >= PACK.grabMs) packWear(p, P); }
+  if (now - (S._pkT || 0) < 2000) return; S._pkT = now;
+  for (const P of Object.values(packsS())) { if (P.priv || now - P.t < PACK.abandon || Object.values(S.players).some(q => q.fl === P.fl && dist(q.x, q.y, P.x, P.y) < 8)) continue;
+    const n = Object.values(S.npcs || {}).find(q => !q.dead && !q.downed && !q.pkInv && (q.fl || 0) === (P.fl || 0) && q.kind !== 'guard' && !q.role && dist(q.x, q.y, P.x, P.y) < 1.3);
+    if (n && Math.random() < 0.3) { n.pk = { sz: P.sz, sk: P.sk, fb: 2 }; n.pkInv = P.inv; n.pkOwn = P.own; n.pkOwnName = P.ownName; delete packsS()[P.id]; if (typeof sfx === 'function') sfx(n.x, n.y, 'Uma mochila largada? Agora é minha.', '#e8d8a0', 0); const o = Object.values(S.players).find(q => estOwner(q) === P.own); if (o) sendStat(o); } }
+  for (const n of Object.values(S.npcs || {})) if (n.pkInv && (n.downed || n.dead)) { S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN; packsS()[id] = { id, sz: n.pk.sz, sk: n.pk.sk, inv: n.pkInv, x: n.x + 0.3, y: n.y, z: 0, fl: n.fl || 0, fb: n.fb ?? -1, own: n.pkOwn, ownName: n.pkOwnName || 'alguém', t: now, table: false, priv: false }; n.pk = null; n.pkInv = null; }
+}
+function packRows(r) { const rows = []; for (const P of Object.values(S.packs || {})) { if (Math.abs(P.x - r.x) > VIEW_RADIUS || Math.abs(P.y - r.y) > VIEW_RADIUS) continue; const n = Object.keys(P.inv).length, fb = Math.min(4, Math.floor(n / Math.max(1, PACK_INFO[P.sz].slots) * 5));
+  rows.push([P.id, Math.round(P.x * 100), Math.round(P.y * 100), Math.round((P.z || 0) * 100), P.fl || 0, packCode(P.sz, P.sk, fb), packMine(r, P) ? 1 : 0, P.table ? 1 : 0, P.ownName]); } return rows; }
+
+// ---------------- CLIENTE ----------------
+function packMergeInv(a, b) { const o = Object.assign({}, a || {}); for (const k in b || {}) o[k] = (o[k] || 0) + b[k]; return o; }
+function packPanel(m) { if (typeof document === 'undefined') return; let d = document.getElementById('pkpanel'); if (!d) { d = document.createElement('div'); d.id = 'pkpanel'; d.className = 'gpanel'; d.style.cssText = 'position:fixed;right:18px;top:90px;width:300px;max-height:70vh;overflow:auto;z-index:40;padding:12px'; document.body.appendChild(d); }
+  G.pkOpen = m; const me = G.me, row = (k, n, dir) => { const it = LOOT[k] || { name: k, icon: '?' }; return '<div style="display:flex;gap:8px;align-items:center;padding:3px 0"><span style="width:22px">' + it.icon + '</span><span style="flex:1">' + it.name + ' ×' + n + '</span><button data-k="' + k + '" data-d="' + dir + '">' + (dir === 'take' ? 'Pegar' : 'Guardar') + '</button></div>'; };
+  const inP = Object.keys(m.inv || {}).map(k => row(k, m.inv[k], 'take')).join('') || '<div class="gp-note">Vazia.</div>';
+  const mine = Object.keys((me && me.inv) || {}).filter(k => me.inv[k] > 0).map(k => row(k, me.inv[k], 'put')).join('') || '<div class="gp-note">Nada com você.</div>';
+  d.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🎒 ' + (PACK_SIZES[m.sz] || {}).n + ' ' + (m.mine ? '(sua)' : 'de ' + m.own) + '</b><button id="pkx">✕</button></div>' + (m.mine ? '' : '<div class="gp-note" style="color:#e0805a">Mexer na mochila dos outros na cidade, com a guarda vendo, é furto.</div>') + '<div class="gp-note" style="margin-top:6px">Na mochila (' + Object.keys(m.inv || {}).length + ' de ' + PACK_INFO[m.sz].slots + ')</div>' + inP + '<div class="gp-note" style="margin-top:8px">Com você (' + Object.keys((me && me.inv) || {}).length + ' de ' + ((me && me.cap) || PACK.poc) + ')</div>' + mine;
+  d.hidden = false; d.querySelector('#pkx').onclick = () => { d.hidden = true; G.pkOpen = null; }; d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => Net.send({ t: 'pkx', id: m.id, k: b.dataset.k, dir: b.dataset.d, n: 1 })); }
+function packNearClient(r) { const me = G.me; if (!me || !G.packs) return null; let best = null, bd = r; for (const P of G.packs) { if ((P.fl || 0) !== (me.fl || 0)) continue; const d = Math.hypot(P.x - me.x, P.y - me.y); if (d < bd) { bd = d; best = P; } } return best; }
+if (typeof document !== 'undefined') setInterval(() => { try { const me = G && G.me; if (!G.started || !me) return; let el = document.getElementById('loadico'); if (!el) { el = document.createElement('div'); el.id = 'loadico'; el.style.cssText = 'position:fixed;left:14px;bottom:150px;font:600 13px Georgia,serif;padding:3px 8px;border-radius:7px;background:rgba(20,14,8,.62);pointer-events:none;z-index:30'; document.body.appendChild(el); }
+  const lb = me.lb | 0; el.textContent = (me.pk ? '🎒 ' : '👝 ') + String(me.kg ?? 0).replace('.', ',') + ' / ' + String(me.kgx ?? 25).replace('.', ',') + ' kg' + (lb ? ' · ' + LOAD_BANDS[lb].n : ''); el.style.color = ['#d8e8c0', '#f0d880', '#f0a060', '#f06050'][lb];
+  if (G.pkOpen && (!packNearClient(PACK.near + 0.6) || !G.packs.some(P => P.id === G.pkOpen.id))) { const d = document.getElementById('pkpanel'); if (d) d.hidden = true; G.pkOpen = null; } } catch (e) { } }, 500);

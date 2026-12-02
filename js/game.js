@@ -111,6 +111,7 @@ function clientOnServer(m) {
       break;
     case 'pinfo': { const e = G.players[m.p.id]; if (e) Object.assign(e, m.p); else G.players[m.p.id] = mkEnt({ ...m.p }); break; }
     case 'pleave': delete G.players[m.id]; break;
+    case 'pkinv': if (typeof packPanel === 'function') packPanel(m); break;
     case 's': applySnapshot(m, now); break;
     case 'pay': G.payFx = { v: m.v, own: !!m.own, t0: now }; break;
     case 'scene': G.shopScene = { k: m.k, t0: now, txt: m.txt || '' }; if (G.me) { G.me.say = m.k === 'wand' ? 'Hmm... vamos ver qual varinha escolhe você.' : 'Suba no banquinho, por favor. Vamos tirar as medidas.'; G.me.sayUntil = now + 2200; } break;
@@ -122,6 +123,7 @@ function clientOnServer(m) {
       if (m.knock) G.knockUntil = now + m.knock;
       G.cst = m.cst ?? CST_MAX; G.cstMax = m.cstMax || CST_MAX; if (G.stam == null || Math.abs(G.stam - G.cst) > 25 || G.cst < 1) G.stam = G.cst; /* a estamina segue o servidor (defesa e esquiva também gastam) */ e.arw = m.arw || []; e.esc = m.esc || 0; e.chk = m.chk || 0; e.bnd = m.bnd || ''; e.bndE = m.bndE || 0; e.jl = m.jl || 0; e.cell = m.cell ?? -1; if (m.tree) e.tree = m.tree; if (m.use) e.use = m.use; if (typeof onProgStat === 'function') onProgStat(); G.stunUntil = now + (m.stun || 0); G.ripUntil = now + (m.rip || 0);
       Object.assign(e, { hp: m.hp, maxHp: m.maxHp, mp: m.mp, maxMp: m.maxMp, lvl: m.lvl, xp: m.xp, gold: m.gold, pots: m.pots, food: m.food, water: m.water, cold: m.cold, infect: m.infect, sick: m.sick, hasSkin: m.hasSkin, body: m.body, bleed: m.bleed, lost: m.lost || 0, pro: m.pro || 0, inv: m.inv || {}, combat: m.combat, quests: m.quests, qdone: m.qdone });
+      if ('pk' in m) Object.assign(e, { pk: m.pk, poc: m.poc || [], cap: m.cap, kg: m.kg, kgx: m.kgx, lb: m.lb | 0, pkd: m.pkd || null });   /* mochila (02/12) */
       setBuffs(e, m.buffs); if (m.wpn) e.wpn = m.wpn; e.shea = !!m.shea; e.hroom = m.hroom ?? -1; e.shp = m.shp ?? 100; e.freeLimb = !!m.freeLimb; if (m.rep != null) e.rep = m.rep; if (m.feats) e.feats = m.feats; if (m.prof) e.prof = m.prof; if ('job' in m && typeof jobsTracker === 'function') { G.job = m.job; jobsTracker(); }
       G.cdEnd = m.cds.map(r => now + r);
       e.downed = m.downed > 0; e.downUntil = now + m.downed;
@@ -277,15 +279,16 @@ function clientOnServer(m) {
 
 function applySnapshot(m, now) {
   G.chests = (m.ch || []).map(c => ({ id: c[0], x: c[1] / 100, y: c[2] / 100, open: !!c[3], mine: !!c[4] }));
+  if (m.pk) G.packs = m.pk.map(c => ({ id: c[0], x: c[1] / 100, y: c[2] / 100, z: c[3] / 100, fl: c[4], code: c[5], mine: !!c[6], table: !!c[7], own: c[8] }));   /* mochilas largadas */
   if (m.co) G.corpses = (m.co || []).map(c => ({ id: c[0], type: MON_TYPES[c[1]], x: c[2] / 100, y: c[3] / 100, z: c[4], looted: !!c[5], ix: c[6] / 10, iy: c[7] / 10, lost: c[8] || 0, onBack: c[9] || null })); if (m.co && G.corpseDecals && G.corpseDecals.length) { const t = performance.now(); G.corpseDecals = G.corpseDecals.filter(d => d.until > t); G.corpses = G.corpses.concat(G.corpseDecals); }   /* corpos que viraram só desenho (js/lista14.js) */
   const seenP = new Set();
-  for (let [id, x100, y100, z, dir, fl, hpPct, carrying, lifted, bb, lp, tow, stb, flx] of m.p) {
+  for (let [id, x100, y100, z, dir, fl, hpPct, carrying, lifted, bb, lp, tow, stb, flx, aff, pkc] of m.p) {
     seenP.add(id);
     let e = G.players[id];
     if (!e) e = G.players[id] = mkEnt({ id, name: '...', cls: 'knight', skin: 'iron', color: '#888888', lvl: 1 });
     const x = x100 / 100, y = y100 / 100;
     e.flags = fl; e.visible = true; e.carrying = carrying || null; e.lifted = lifted || 0; if (id !== G.myId) { e.lost = (lp || 0) & 31; e.pro = ((lp || 0) >> 5) & 31; } e.parrying = !!((bb || 0) & 32); e.stunned = !!((bb || 0) & 64); e.duel = !!((bb || 0) & 128); e.limp = (bb || 0) & 3; e.armWeak = !!((bb || 0) & 4); e.dizzy = !!((bb || 0) & 8); e.bleeding = !!((bb || 0) & 16); e.carriedBy = !!(fl & 4); z = z / 100;
-    e.stb = stb || 0; e.sheaS = !!(e.stb & 2048); e.tow = tow || null; e.tied = !!(fl & 16777216); e.dragged = !!(fl & 131072); e.prone = !!(fl & 262144); e.gripped = !!(fl & 8388608);
+    e.stb = stb || 0; e.pkc = pkc || 0; e.sheaS = !!(e.stb & 2048); e.tow = tow || null; e.tied = !!(fl & 16777216); e.dragged = !!(fl & 131072); e.prone = !!(fl & 262144); e.gripped = !!(fl & 8388608);
     e.dragMode = fl & 524288 ? 'arms' : fl & 1048576 ? 'foot' : fl & 2097152 ? 'back' : fl & 4194304 ? 'grip' : null;
     if (e === G.me && e.dragged) { e.cx = x; e.cy = y; if (e.rx == null || Math.hypot(x - e.rx, y - e.ry) > 4) { e.x = e.rx = x; e.y = e.ry = y; } G.path = null; }
     e.bound = !!(fl & 1073741824); e.jailed = !!(fl & 536870912); e.choked = !!(fl & 33554432); e.choking = !!(fl & 67108864); e.escorted = !!(fl & 134217728); e.pullHelp = !!(fl & 268435456);   // sendo puxado/agarrado: a posição vem do servidor
@@ -398,15 +401,15 @@ function updateLocal(now, dt) {
   if (G.glide) { const kg = Math.min(1, (now - G.glide.t0) / G.glide.ms), e2 = kg * kg * (3 - 2 * kg); me.x = G.glide.x0 + (G.glide.x1 - G.glide.x0) * e2; me.y = G.glide.y0 + (G.glide.y1 - G.glide.y0) * e2; v = null; if (kg >= 1) G.glide = null; }   /* planando: por cima de muros e rios */
   if (G.dodge) { const kd = (now - G.dodge.t0) / (G.dodge.ms || DODGE.ms); if (kd >= 1 && !(G.dodge.dist && (G.dodge.k || 0) < 1)) G.dodge = null; else v = G.dodge.v; }   /* o Passo do Vento termina o trajeto mesmo com poucos quadros */
   if (G.push) { const kp = (now - G.push.t0) / 260; if (kp >= 1) G.push = null; else v = G.push.v; }
-  const running = !!v && !kneel && !((me.lost || 0) & 24) && !(me.body && Math.max(PART_STATE(me.body.legL), PART_STATE(me.body.legR)) >= 3) && G.keys.has('shift') && !crouchKey && !G.tired && !me.downed && !me.carrying && G.stam > 0;
-  if (running) { G.stam = Math.max(0, G.stam - STAM_DRAIN * dt); G.stamT = now; if (G.stam <= 0) G.tired = true; }
+  const running = !!v && !kneel && !((me.lost || 0) & 24) && !(me.body && Math.max(PART_STATE(me.body.legL), PART_STATE(me.body.legR)) >= 3) && G.keys.has('shift') && !crouchKey && !G.tired && !((me.lb | 0) >= 3) && !me.downed && !me.carrying && G.stam > 0;
+  if (running) { G.stam = Math.max(0, G.stam - STAM_DRAIN * dt * (typeof LOAD_BANDS !== 'undefined' ? Math.min(2, LOAD_BANDS[me.lb | 0].run) : 1)); G.stamT = now; if (G.stam <= 0) G.tired = true; }
   else if (now - G.stamT > STAM_DELAY) G.stam = Math.min(stamMax(), G.stam + STAM_REGEN * dt * (v ? 0.6 : me.sit ? 2.5 : 1) * ((me.food ?? 100) < 30 ? 0.6 : 1) * ((me.water ?? 100) < 30 ? 0.7 : 1) * ((me.cold || 0) > 50 ? 0.6 : 1) * (me.buffs && me.buffs.love > now ? 1.15 : 1));
   revealFog(me.x, me.y);
   if (G.tired && G.stam >= stamMax() * 0.3) G.tired = false;
   me.running = running;
   let moved = 0;
   if (v) {
-    let sp = PLAYER_SPEED * (typeof speedMul === 'function' ? speedMul() : 1);
+    let sp = PLAYER_SPEED * (typeof speedMul === 'function' ? speedMul() : 1) * (typeof LOAD_BANDS !== 'undefined' ? LOAD_BANDS[me.lb | 0].sp : 1);   /* peso da mochila (02/12) */
     if (me.buffs && me.buffs.agile > now) sp *= 1.6;
     if (running) sp *= RUN_MUL * (healthState(me) === 1 ? 0.75 : 1);   // cansado corre pesado e mais devagar
     if (me.crouch) sp *= CROUCH_MUL;
@@ -594,7 +597,7 @@ function saveChar() {
   const me = G.me;
   try {
     const all = loadChars();
-    all[charKey(me.name, me.cls)] = { slots: G.slotTree || undefined, uid: G.myUid || undefined, wandInfo: me.wi || undefined, cloak: me.ck || 0, name: me.name, cls: me.cls, skin: me.skin, color: me.color, lvl: me.lvl, xp: me.xp, gold: me.gold, pots: me.pots, food: me.food, water: me.water, infect: me.infect, hasSkin: me.hasSkin, tree: me.tree, prof: me.prof, feats: me.feats, freeLimb: me.freeLimb, shieldHp: me.shp, use: me.use, jailLeft: me.jl || 0, body: me.body, bleed: me.bleed, lost: (me.lost || 0) & 30, pro: me.pro || 0, inv: me.inv, quests: me.quests, qdone: me.qdone, t: Date.now() };
+    all[charKey(me.name, me.cls)] = { slots: G.slotTree || undefined, uid: G.myUid || undefined, wandInfo: me.wi || undefined, cloak: me.ck || 0, name: me.name, cls: me.cls, skin: me.skin, color: me.color, lvl: me.lvl, xp: me.xp, gold: me.gold, pots: me.pots, food: me.food, water: me.water, infect: me.infect, hasSkin: me.hasSkin, tree: me.tree, prof: me.prof, feats: me.feats, freeLimb: me.freeLimb, shieldHp: me.shp, use: me.use, jailLeft: me.jl || 0, body: me.body, bleed: me.bleed, lost: (me.lost || 0) & 30, pro: me.pro || 0, inv: me.pkd && typeof packMergeInv === 'function' ? packMergeInv(me.inv, me.pkd.inv) : me.inv, pk: me.pkd ? { sz: me.pkd.sz, sk: me.pkd.sk } : (me.pk || null), poc: me.poc || [], quests: me.quests, qdone: me.qdone, t: Date.now() };
     localStorage.setItem(SAVE_KEY, JSON.stringify(all));
   } catch (e) { }
 }
@@ -698,12 +701,16 @@ function updateInv() {
   if (me.pots && me.pots.mp) list.push({ k: 'mp', n: me.pots.mp, name: ITEMS.mp.name, icon: '🧪', color: '#5a8ae8', desc: ITEMS.mp.desc + ' Clique para beber (E).', use: () => drinkPot('mp') });
   for (const k in (me.inv || {})) { const it = LOOT[k]; if (it && me.inv[k] > 0) list.push({ k, n: me.inv[k], name: it.name, icon: it.icon, color: it.color, desc: it.desc + (WANDS[k] && me.wi && me.wi.k === k ? ' A sua: ' + me.wi.w + ', ' + me.wi.c + ', ' + me.wi.len + ' cm, ' + me.wi.feel + ' (dano ' + (me.wi.dmg >= 0 ? '+' : '') + Math.round(me.wi.dmg * 100) + '%, mana ' + (me.wi.mp >= 0 ? '+' : '') + me.wi.mp + ').' : '') + (CLOAK_BY_ITEM[k] && me.ck === CLOAK_BY_ITEM[k] ? ' (vestida)' : '') + ' Vale ' + it.price + ' de ouro cada no Empório.', use: FOOD[k] || k === 'ale' || k === 'firemead' || k === 'salve' || CLOAK_BY_ITEM[k] || k === 'ointment' || k === 'firewood' || k === 'herb' || (typeof INV_TOYS !== 'undefined' && INV_TOYS[k]) ? () => Net.send({ t: 'use', k }) : null }); }
   grid.innerHTML = '';
-  for (let i = 0; i < INV_SLOTS; i++) {
+  const nPot = list.filter(x => !LOOT[x.k]).length, CAP = (me.cap || INV_SLOTS) + nPot, poc = me.poc || []; if (typeof PACK !== 'undefined') list.sort((a, b) => (poc.includes(b.k) ? 1 : 0) - (poc.includes(a.k) ? 1 : 0));
+  if (typeof PACK !== 'undefined') { let h = $('inv-pack'); if (!h) { h = document.createElement('div'); h.id = 'inv-pack'; h.className = 'gp-note'; h.style.margin = '4px 0 6px'; grid.parentNode.insertBefore(h, grid); } const P = me.pk && PACK_SIZES[me.pk.sz]; h.innerHTML = (P ? '🎒 <b>' + P.n + '</b> ' + (PACK_STYLES[me.pk.sk] || {}).n.toLowerCase() + ' · ' : '👝 <b>Sem mochila</b> (só os bolsos) · ') + Object.keys(me.inv || {}).length + ' de ' + (me.cap || PACK.poc) + ' espaços · bolsos ' + poc.filter(k => (me.inv || {})[k] > 0).length + '/' + PACK.poc + ' · ' + String(me.kg ?? 0).replace('.', ',') + '/' + String(me.kgx ?? 25).replace('.', ',') + ' kg' + ((me.lb | 0) ? ' (' + LOAD_BANDS[me.lb].n + ')' : '') + '<br><span style="opacity:.8">Botão direito num item: pôr ou tirar do bolso (fica com você sem a mochila). B tira/põe a mochila.</span>'; }
+  for (let i = 0; i < CAP; i++) {
     const s = document.createElement('div'), it = list[i]; s.className = 'inv-slot';
     if (it) {
       s.classList.add('full'); if (G.newLoot === it.k) s.classList.add('new');
       s.innerHTML = `<span style="color:${it.color};filter:${it.k === 'mp' ? 'hue-rotate(55deg) saturate(1.4)' : it.k === 'hp' ? 'hue-rotate(195deg) saturate(1.6)' : 'none'}">${it.icon}</span><span class="n">${it.n}</span>`;
-      s.onmouseenter = () => { $('inv-info').innerHTML = `<b>${it.name}</b> ×${it.n}<br>${it.desc}`; };
+      if (poc.includes(it.k)) { s.style.outline = '2px solid #c8a060'; s.title = 'No bolso'; }
+      if (LOOT[it.k]) s.oncontextmenu = ev => { ev.preventDefault(); Net.send({ t: 'poc', k: it.k }); setTimeout(updateInv, 300); };
+      s.onmouseenter = () => { $('inv-info').innerHTML = `<b>${it.name}</b> ×${it.n}${poc.includes(it.k) ? ' · no bolso' : ''} · ${typeof itemKg === 'function' ? String(Math.round(itemKg(it.k) * (+it.n || 1) * 10) / 10).replace('.', ',') : '?'} kg<br>${it.desc}`; };
       if (it.use || LOOT[it.k]) s.onclick = (ev) => { if (ev.shiftKey && LOOT[it.k] && typeof giveToPrisoner === 'function' && giveToPrisoner(it.k)) { setTimeout(updateInv, 300); return; } if (it.use) { it.use(); setTimeout(updateInv, 300); } };
     }
     grid.appendChild(s);
@@ -733,7 +740,7 @@ function updateBodyDoll() {
   for (const k of BODY_PARTS) { const st = PART_STATE(me.body[k]), bl = (me.bleed && me.bleed[k]) > 0; if (st || bl) hurt = true; if (bl) bleeding = true; for (const el of document.querySelectorAll('.bd-' + k)) { el.style.fill = col[st]; el.classList.toggle('bleed', bl); } }
   $('bodydoll').classList.toggle('hidden', !hurt); $('bodydoll').classList.toggle('bleeding', bleeding);
   const lines = BODY_PARTS.map(k => '<div><b>' + BODY_NAMES[k] + '</b> ' + PART_STATE_NAMES[PART_STATE(me.body[k])] + ((me.bleed && me.bleed[k]) > 0 ? ' · <span class="bd-bl">sangrando</span>' : '') + '</div>').join('');
-  if ($('pz-body')) $('pz-body').innerHTML = lines + '<div class="gp-note">B: bandagem (' + ((me.pots && me.pots.band) || 0) + ') · sem bandagem, perto do fogo, cauteriza · a sacerdotisa trata tudo</div>';
+  if ($('pz-body')) $('pz-body').innerHTML = lines + '<div class="gp-note">9: bandagem (' + ((me.pots && me.pots.band) || 0) + ') · sem bandagem, perto do fogo, cauteriza · a sacerdotisa trata tudo</div>';
   document.body.classList.toggle('dizzy', PART_STATE(me.body.head) >= 2);
 }
 function updateHealthFx() {
@@ -1174,8 +1181,9 @@ window.addEventListener('keydown', e => {
   if (k === 'o' && !e.repeat && G.me) { Net.send({ t: 'wpn' }); return; }   /* etapa 4: qualquer vocação troca de arma */
   if (k === '0' && !e.repeat) { Net.send({ t: 'use', k: 'water' }); return; }
   if (k === 'v' && !e.repeat) { if (G.me.sleep) { getUp(); return; } if (G.me.sit) standUp(); else if (!G.me.walking) sitDown(null); return; }
-  if (k === 'i' && !e.repeat) { togglePanel('inv'); return; }
-  if (k === 'b' && !e.repeat) { Net.send({ t: 'band' }); return; }
+  if (k === 'i' && !e.repeat) { togglePanel('inv'); if (typeof packNearClient === 'function' && packNearClient(PACK.near)) Net.send({ t: 'pkopen' }); return; }
+  if (k === 'b' && !e.repeat) { Net.send({ t: 'pack' }); return; }   /* mochila (02/12): B tira e põe; a bandagem foi para o 9 */
+  if (k === '9' && !e.repeat) { Net.send({ t: 'band' }); return; }
   if (k === 'f2' && (G.dev || G.devTools)) { e.preventDefault(); $('devpanel').classList.toggle('hidden'); return; }
   if (k === 'escape' && G.devPlace) { G.devPlace = null; showToast('Colocação cancelada.'); return; }
   if (k === 'j' && !e.repeat) { togglePanel('journal'); return; }

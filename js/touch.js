@@ -39,7 +39,7 @@ function touchBuild() {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
   /* magias e poções: tocar = tecla (segurar a 1 mantém as Chamas do mago) */
-  const skKey = { slot0: '1', slot1: '2', slot2: '3', slot3: '4', slot4: '5', 'pot-hp': 'q', 'pot-mp': 'e', 'pot-band': 'b' };
+  const skKey = { slot0: '1', slot1: '2', slot2: '3', slot3: '4', slot4: '5', 'pot-hp': 'q', 'pot-mp': 'e', 'pot-band': '9' };
   for (const id in skKey) { const el = document.getElementById(id); if (!el) continue; el.style.pointerEvents = 'auto';
     el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el._tDown = 1; tKey(skKey[id], true); }, true);
     const up = e => { if (!el._tDown) return; el._tDown = 0; tKey(skKey[id], false); }; el.addEventListener('pointerup', up, true); el.addEventListener('pointercancel', up, true);

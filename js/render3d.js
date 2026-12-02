@@ -201,9 +201,9 @@ function buildHumanoid(L, opts = {}) {
     R.cape = cape; R.capeBase = Float32Array.from(cg.attributes.position.array);
   }
   // aljava
-  if (L.quiver) {
-    const q = mesh(cylG(0.06 * S, 0.05 * S, 0.5 * S), mat('#5a3a22', 'leather'), 0.08 * S, 0, -0.16 * S); q.rotation.z = -0.35; chest.add(q);
-    for (let k = 0; k < 5; k++) { const ar = mesh(cylG(0.006 * S, 0.006 * S, 0.12 * S, 5), mat('#e8e2d0', 'cloth'), 0.15 * S + (k - 2) * 0.012 * S, 0.27 * S, -0.16 * S + (k % 2) * 0.02 * S); ar.rotation.z = -0.35; chest.add(ar); const fl = mesh(boxG(0.025 * S, 0.04 * S, 0.004 * S), mat('#a83226', 'cloth'), 0.16 * S + (k - 2) * 0.012 * S, 0.32 * S, -0.16 * S + (k % 2) * 0.02 * S); fl.rotation.z = -0.35; chest.add(fl); }
+  if (L.quiver) { const QV = new THREE.Group(); chest.add(QV); R.qv = QV;   /* grupo: com mochila grande a aljava desce para o quadril */
+    const q = mesh(cylG(0.06 * S, 0.05 * S, 0.5 * S), mat('#5a3a22', 'leather'), 0.08 * S, 0, -0.16 * S); q.rotation.z = -0.35; QV.add(q);
+    for (let k = 0; k < 5; k++) { const ar = mesh(cylG(0.006 * S, 0.006 * S, 0.12 * S, 5), mat('#e8e2d0', 'cloth'), 0.15 * S + (k - 2) * 0.012 * S, 0.27 * S, -0.16 * S + (k % 2) * 0.02 * S); ar.rotation.z = -0.35; QV.add(ar); const fl = mesh(boxG(0.025 * S, 0.04 * S, 0.004 * S), mat('#a83226', 'cloth'), 0.16 * S + (k - 2) * 0.012 * S, 0.32 * S, -0.16 * S + (k % 2) * 0.02 * S); fl.rotation.z = -0.35; QV.add(fl); }
   }
   // arma e escudo
   R.weapon = buildWeapon(L, S, trimM);
@@ -671,16 +671,16 @@ function tatDraw(x, id) {
     case 'm_faith': x.beginPath(); x.arc(48, 62, 22, Math.PI, 0); x.fill(); x.lineWidth = 6; L(6, 64, 90, 64); for (let q = 0; q < 7; q++) { const a = Math.PI + q / 6 * Math.PI; L(48 + Math.cos(a) * 30, 62 + Math.sin(a) * 30, 48 + Math.cos(a) * 44, 62 + Math.sin(a) * 44); } break;
     default: O(48, 48, 20); }
 }
-function pose3Key(P) { return (P.dir | 0) + '|' + (P.ride ? 'rd' : '') + (P.med ? 'md' + P.med + (P.medEl || '') : '') + (P.bed ? 'bd' : '') + (P.shea ? 'S' : '') + (P.shb ? 'B' : '') + (P.tool ? 'T' + P.tool : '') + (P.gait ? 'g' + P.gait : '') + (P.hold ? 'o' + P.hold + (P.sip ? P.sip : '') : '') + (P.walk >= 0 ? (P.run ? 'r' : 'w') + P.walk : '') + (P.act ? P.act.k + P.act.f : '') + (P.idle ? P.idle.k + P.idle.f : '') + (P.sit ? 's' + P.sit + (P.sv || '') : '') + (P.smk != null ? 'k' + Math.floor(P.smk * 8) + (P.cig ? 'cg' : '') : '') + (P.eat != null ? 'e' + Math.floor(P.eat * 8) : '') + (P.carry ? 'c' : '') + (P.down ? 'd' + (P.prone ? 'p' : '') : '') + (P.nowp ? 'nw' : '') + (P.wpn === 'halberd' ? 'hb' : '') + (P.crawl ? 'cw' + P.crawl : '') + (P.drag ? 'D' + P.drag : '') + (P.tied ? 'T' + P.tied : '') + (P.surr ? 'U' : '') + (P.led ? 'L' : '') + (P.held ? 'H' + P.held + (P.held === 2 ? Math.floor(Date.now() / 90) % 4 : '') : '') + (P.cr ? 'K' : '') + (P.sl ? 'L' : '') + (P.hs ? 'h' + P.hs : '') + (P.br != null ? 'b' + P.br : '') + (P.limp ? 'm' + P.limp : '') + (P.armw ? 'W' : '') + (P.lost ? 'X' + P.lost + '_' + (P.pro || 0) : ''); }
+function pose3Key(P) { return (P.dir | 0) + '|' + (P.pk ? 'k' + P.pk : '') + (P.pkA ? 'A' + P.pkA.k + P.pkA.t : '') + (P.ride ? 'rd' : '') + (P.med ? 'md' + P.med + (P.medEl || '') : '') + (P.bed ? 'bd' : '') + (P.shea ? 'S' : '') + (P.shb ? 'B' : '') + (P.tool ? 'T' + P.tool : '') + (P.gait ? 'g' + P.gait : '') + (P.hold ? 'o' + P.hold + (P.sip ? P.sip : '') : '') + (P.walk >= 0 ? (P.run ? 'r' : 'w') + P.walk : '') + (P.act ? P.act.k + P.act.f : '') + (P.idle ? P.idle.k + P.idle.f : '') + (P.sit ? 's' + P.sit + (P.sv || '') : '') + (P.smk != null ? 'k' + Math.floor(P.smk * 8) + (P.cig ? 'cg' : '') : '') + (P.eat != null ? 'e' + Math.floor(P.eat * 8) : '') + (P.carry ? 'c' : '') + (P.down ? 'd' + (P.prone ? 'p' : '') : '') + (P.nowp ? 'nw' : '') + (P.wpn === 'halberd' ? 'hb' : '') + (P.crawl ? 'cw' + P.crawl : '') + (P.drag ? 'D' + P.drag : '') + (P.tied ? 'T' + P.tied : '') + (P.surr ? 'U' : '') + (P.led ? 'L' : '') + (P.held ? 'H' + P.held + (P.held === 2 ? Math.floor(Date.now() / 90) % 4 : '') : '') + (P.cr ? 'K' : '') + (P.sl ? 'L' : '') + (P.hs ? 'h' + P.hs : '') + (P.br != null ? 'b' + P.br : '') + (P.limp ? 'm' + P.limp : '') + (P.armw ? 'W' : '') + (P.lost ? 'X' + P.lost + '_' + (P.pro || 0) : ''); }
 function heroSprite3D(cls, skin, color, P) {
   const lk = cls + ':' + skin + ':' + color + (P.wpn && !P.uni ? ':w' + P.wpn : '') + (P.uni ? ':u' + P.uni : '') + (P.cloak && !P.uni ? ':k' + P.cloak : '');
   return cache3('h3|' + lk + '|' + pose3Key(P) , () => {
     const L = lookFor(lk, () => { const L0 = skin === 'weaver' ? WEAVER_LOOK() : heroLook(cls, skin, color); if (P.uni) return uniformLook(L0, P.uni); if (P.wpn && WEAPONS[P.wpn]) { L0.weapon = P.wpn; if (WEAPONS[P.wpn].two || cls !== 'knight') L0.shield = null; }   /* etapa 4: qualquer arma em qualquer vocação */ if (P.cloak) cloakLook(L0, P.cloak); return L0; });
     let R = _rigs.get(lk); if (!R) { R = buildHumanoid(L, skin === 'weaver' ? { scale: 1.12 } : undefined); if (skin === 'weaver') weaverExtras(R); else epicHero(R, L, 1, String(skin).split('~')[0]); _rigs.set(lk, R); }
-    const Q = buildPose(cls, P);
+    const Q = buildPose(cls, P); if (P.pkA && typeof packPoseQ === 'function') packPoseQ(Q, P.pkA);
     applyLost(R, P.lost || 0, P.pro || 0);
     applyPose(R, Q, P, P.walk >= 0 ? P.walk / 12 * Math.PI * 2 : 0);
-    return shoot3D(R, P.dir | 0, P.down ? (P.prone ? Math.PI / 2 : -Math.PI / 2) : P.med && P.medEl === 'wind' ? -Math.PI / 2 * 0.9 : 0, P.sit === 'g' && !(P.med && P.medEl !== 'earth' && P.medEl !== 'fire'));   /* Ar: deitado no ar */
+    const PG = P.pk && typeof packAttach === 'function' ? packAttach(R, P.pk, P) : null; try { return shoot3D(R, P.dir | 0, P.down ? (P.prone ? Math.PI / 2 : -Math.PI / 2) : P.med && P.medEl === 'wind' ? -Math.PI / 2 * 0.9 : 0, P.sit === 'g' && !(P.med && P.medEl !== 'earth' && P.medEl !== 'fire')); } finally { if (PG) packDetach(R, PG); }   /* Ar: deitado no ar */
   }, 'h|' + lk + (P.down ? 'd' + (P.prone ? 'p' : '') : '') + (P.drag ? 'D' + P.drag : '') + (P.tied ? 'T' + P.tied : '') + (P.surr ? 'U' : '') + (P.led ? 'L' : '') + (P.held ? 'H' + P.held + (P.held === 2 ? Math.floor(Date.now() / 90) % 4 : '') : '') + (P.dir | 0), lk);
 }
 function npcSprite3D(kind, P) {
@@ -693,7 +693,7 @@ function npcSprite3D(kind, P) {
     else if (L.hS && !R._stocky) { R._stocky = 1; R.root.scale.set(L.wS, L.hS, L.wS); if (L.lost && typeof applyLost === 'function') applyLost(R, L.lost, L.lost); }   /* altura, peso e prótese de cada um */
     const Q = buildPose(NPC_CLS[kind] || 'knight', P);
     applyPose(R, Q, P, 0);
-    return shoot3D(R, P.dir | 0, P.down ? -Math.PI / 2 : 0);
+    const PG = P.pk && typeof packAttach === 'function' ? packAttach(R, P.pk, P) : null; try { return shoot3D(R, P.dir | 0, P.down ? -Math.PI / 2 : 0); } finally { if (PG) packDetach(R, PG); }   /* mochila do NPC */
   }, 'n|' + vk + (P.dir | 0), 'npc:' + vk);
 }
 

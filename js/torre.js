@@ -46,7 +46,7 @@ function sxKey(p) { return String(p.name || '').trim().toLowerCase(); }
 function sxNear(p) { const n = S.npcs && S.npcs.sxan; return !!n && (p.fl || 0) === (n.fl || 0) && dist(p.x, p.y, n.x, n.y) < 4.5; }
 function sxHas(p, need) { for (const k in need) if ((p.inv[k] || 0) < need[k]) return false; return true; }
 function sxTake(p, need) { for (const k in need) { p.inv[k] -= need[k]; if (p.inv[k] <= 0) delete p.inv[k]; } }
-function sxGive(p, k, n = 1) { if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) return false; p.inv[k] = (p.inv[k] || 0) + n; return true; }
+function sxGive(p, k, n = 1) { if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) return false; p.inv[k] = (p.inv[k] || 0) + n; return true; }
 function sxNeedTxt(need) { return Object.entries(need).map(([k, n]) => n + ' ' + (LOOT[k] ? LOOT[k].name : k)).join(', '); }
 function sxSend(p) { const X = sxState(), K = sxKey(p), M = X.mis[K];
   Net.toOne(p.id, { t: 'sxst', orders: (X.orders[K] || []).map(o => ({ k: o.k, ready: o.ready })), day: estDay(), mis: M ? { id: M.id, st: M.st } : null, cool: X.last[K] === estDay(), fix: !!X.ev.fixDay && X.ev.fixDay >= estDay() - 1 }); }

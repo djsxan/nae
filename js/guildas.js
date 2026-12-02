@@ -38,7 +38,7 @@ if (typeof hostOnClient === 'function' && typeof S !== 'undefined') { const _hoG
 /* compra da arma básica (forja e arcanos) e matrícula com o mestre */
 if (typeof npcAction === 'function' && typeof S !== 'undefined') { const _naGd = npcAction; npcAction = function (p, m) {
   if (m && m.a === 'gdbuy') { const k = String(m.item || ''), sn = S.npcs[m.n]; if (!['arm_sword', 'arm_bow', 'arm_staff'].includes(k) || !sn || naeLonge(p, dist(p.x, p.y, sn.x, sn.y) > 4, sn)) return; const say = text => Net.toOne(p.id, { t: 'npc', n: m.n, text });
-    if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { say('Sua mochila está cheia.'); return; } if (!canPay(p, GUILD.arm)) { say('Custa ' + GUILD.arm + ' de ouro. Junte com uns biscates e volte.'); return; }
+    if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { say('Sua mochila está cheia.'); return; } if (!canPay(p, GUILD.arm)) { say('Custa ' + GUILD.arm + ' de ouro. Junte com uns biscates e volte.'); return; }
     payCity(p, GUILD.arm); p.inv[k] = (p.inv[k] || 0) + 1; sendStat(p); say(LOOT[k].icon + ' ' + LOOT[k].name + '. Agora leve ao mestre da guilda, com a matrícula.'); return; }
   const cls = m && Object.keys(GUILD.g).find(c => GUILD.g[c].id === m.n); if (!cls) return _naGd.apply(this, arguments);
   const G0 = GUILD.g[cls], sn = S.npcs[G0.id]; if (!sn || sn.dead || sn.downed) return; if (dist(p.x, p.y, sn.x, sn.y) > 3.5) { tell(p, 'Chegue mais perto para conversar.'); return; } const say = text => Net.toOne(p.id, { t: 'npc', n: G0.id, text });

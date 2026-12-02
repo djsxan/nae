@@ -100,7 +100,7 @@ function empMsg(p, m) {
   if (m.a === 'give' || m.a === 'take') {
     if (!close) { tell(p, 'Chegue perto de ' + r.n + '.'); return; } const k = String(m.k);
     if (m.a === 'give') { const q2 = Math.min(p.inv[k] || 0, Math.max(1, m.q | 0)); if (!q2 || !LOOT[k]) return; if (!r.inv[k] && Object.keys(r.inv).length >= empCap(r)) { tell(p, 'A mochila de ' + r.n + ' está cheia (' + empCap(r) + ' espaços).'); return; } p.inv[k] -= q2; if (!p.inv[k]) delete p.inv[k]; r.inv[k] = (r.inv[k] || 0) + q2; }
-    else { const q2 = Math.min(r.inv[k] || 0, Math.max(1, m.q | 0)); if (!q2) return; if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); return; } r.inv[k] -= q2; if (!r.inv[k]) delete r.inv[k]; p.inv[k] = (p.inv[k] || 0) + q2; }
+    else { const q2 = Math.min(r.inv[k] || 0, Math.max(1, m.q | 0)); if (!q2) return; if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } r.inv[k] -= q2; if (!r.inv[k]) delete r.inv[k]; p.inv[k] = (p.inv[k] || 0) + q2; }
     sendStat(p); empSend(r, key); estateSave(); }
 }
 function empSmoke(n, ms, armed) { n.smoking = ms ? now_() + ms : 0; near(n.x, n.y, { t: 'npcsmoke', id: n.id, on: ms ? 1 : 0, ms, nowp: armed ? 1 : 0 }); if (ms) empSay(n, ['Hora de um cigarrinho.', 'Uma pausa rápida…', 'Que vista bonita daqui.'][Math.floor(Math.random() * 3)]); }
@@ -620,7 +620,7 @@ function segJobTick(n, r, q, now, dt) {
         else if (rec) { const ch = rec.chest || {}; for (const k of Object.keys(ch).slice(0, 3)) { const t2 = Math.max(1, Math.floor(ch[k] * 0.3)); ch[k] -= t2; if (ch[k] <= 0) delete ch[k]; items.push([k, t2]); } }
         else if (N) { gold = Math.min(120, Math.floor((N.cofre || 0) * 0.3)); N.cofre -= gold; if (N.log) npcbLog(N, 'Arrombaram a porta à noite e levaram ' + gold + ' de ouro.'); }
         else gold = 5 + Math.floor(Math.random() * 20);
-        if (q) { if (gold) q.gold = (q.gold || 0) + gold; for (const [k, t2] of items) { if (!q.inv[k] && Object.keys(q.inv).length >= INV_SLOTS) { (E.lost[n.seg] = E.lost[n.seg] || {})[k] = ((E.lost[n.seg] || {})[k] || 0) + t2; continue; } q.inv[k] = (q.inv[k] || 0) + t2; } sendStat(q); }
+        if (q) { if (gold) q.gold = (q.gold || 0) + gold; for (const [k, t2] of items) { if (!q.inv[k] && Object.keys(q.inv).length >= invCapOf(q)) { (E.lost[n.seg] = E.lost[n.seg] || {})[k] = ((E.lost[n.seg] || {})[k] || 0) + t2; continue; } q.inv[k] = (q.inv[k] || 0) + t2; } sendStat(q); }
         if (rec) { const vic = Object.values(S.players).find(x => estOwner(x) === rec.owner); if (vic) tell(vic, 'Arrombaram ' + PP.name + ' durante a noite!'); }
         estateSave(); segJobEnd(n, r, q, r.n + ' roubou ' + T.nm + ': ' + (gold ? gold + ' de ouro' : '') + (items.length ? (gold ? ' e ' : '') + items.map(([k, t2]) => t2 + ' ' + LOOT[k].name.toLowerCase()).join(', ') : '') + (!gold && !items.length ? 'não havia nada de valor' : '') + '.', 'Serviço feito.'); return; }
       const B = rec && rec.biz; let lost = 0; const ruin = st => { if (!st) return; for (const g of Object.keys(st)) { const t2 = Math.floor(st[g] * 0.3); st[g] -= t2; lost += t2; if (st[g] <= 0) delete st[g]; } };

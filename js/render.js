@@ -370,6 +370,8 @@ function heroPoseFor(e, now) {
   if (!e.isNpc && ((e === G.me && G.me.buffs && G.me.buffs.tipsy > now) || (e.stb & 1048576))) P.gait = 'drunk';   // tonto de cerveja (todos veem)
   P.uni = ((e.stb || 0) >> 7) & 7 || undefined; P.cloak = ((e.stb || 0) >> 16) & 15 || undefined;
   { const wk = e === G.me ? e.wpn : WPN_CODE[(e.stb >>> 26) & 15] || ((e.stb & 64) ? 'halberd' : (e.stb & 33554432) ? 'dagger' : ''); P.wpn = wk && WEAPONS[wk] && wk !== WPN_DEF[e.cls] ? wk : undefined; }   /* etapa 4: a arma na mão de qualquer vocação (a da própria vocação é o visual de sempre) */   /* 01/12: a adaga de pescador do plebeu */
+  P.pk = (e === G.me ? (typeof packCodeOf === 'function' ? packCodeOf(e) : 0) : e.pkc) || undefined;   /* mochila (02/12) */
+  if (e.anim && (e.anim.a === 'packoff' || e.anim.a === 'packon')) { const t = (now - e.anim.t0) / (e.anim.ms || 1500); if (t >= 0 && t < 1) P.pkA = { k: e.anim.a === 'packoff' ? 'off' : 'on', t: Math.round(t * 12) / 12 }; }
   if (e === G.me && G.melee && !e.anim) { const k = G.melee.k, held = now - G.melee.t0; P.act = { k: 'atk_' + k, f: Math.min(4, Math.floor(held / 60)) }; }
   if (e.anim && e.anim.tool && actProg(e.anim, now) >= 0) P.tool = e.anim.tool;
   if (e.anim) { const t = actProg(e.anim, now); if (e.anim.a === 'adore' && (e.anim.ms || 0) > 3000) { if (now - e.anim.t0 < e.anim.ms) P.act = { k: 'adore', f: Math.min(9, Math.floor((now - e.anim.t0) / 80)) }; } else if (t >= 0 && ACTS[e.anim.a]) P.act = { k: e.anim.a, f: Math.min(11, Math.floor(t * 12)) }; }
@@ -981,6 +983,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   for (const c of (G.started && G.corpses) || []) { const p = iso(c.x, c.y); const it = { d: c.x + c.y - 0.35, k: 0, corpse: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX }; (c.z ? upper : items).push(it); }
   if (typeof estSignItems === 'function') estSignItems(items, ox, oy);
   for (const c of (G.started && G.chests) || []) { const p = iso(c.x, c.y); items.push({ d: c.x + c.y, k: 0, chest: c, sx: p.sx + ox, sy: p.sy + oy }); }
+  for (const c of (G.started && G.packs) || []) { if ((c.fl || 0) !== ((G.me && G.me.fl) || 0)) continue; const p = iso(c.x, c.y); items.push({ d: c.x + c.y, k: 0, pack: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX - (c.table ? 9 : 0) }); }   /* mochilas largadas */
   if (G.falls && G.falls.length) { G.falls = G.falls.filter(f => now - f.t0 < (f.tree ? 2800 : 450)); for (const f of G.falls) { const p = iso(f.x, f.y); items.push({ d: f.x + f.y + (f.tree ? 0.6 : 0.01), k: 9, f, sx: p.sx + ox, sy: p.sy + oy }); } }
   for (const id in (G.started && G.coins) || {}) { const c = G.coins[id], p = iso(c.x, c.y); items.push({ d: c.x + c.y - 0.05, k: 8, coin: c, sx: p.sx + ox, sy: p.sy + oy }); }
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
@@ -1110,6 +1113,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
     if (it.rsign) { drawRentSign(ctx, it.sx, it.sy, now, it.rsign); return; }
     if (it.wsign) { drawWallSign(ctx, it.sx, it.sy, it.wsign, it.along, it.price); return; }
+    if (it.pack) { const s = typeof packSprite === 'function' ? packSprite(it.pack.code) : null; if (s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, it.sx, it.sy); } if (G.me && Math.hypot(it.pack.x - G.me.x, it.pack.y - G.me.y) < 3) { ctx.font = '600 4.2px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(20,14,8,.75)'; ctx.fillText(it.pack.mine ? 'sua mochila · B' : 'mochila de ' + it.pack.own + ' · I abre', it.sx + 0.4, it.sy - 19.6); ctx.fillStyle = it.pack.mine ? '#e8d8a0' : '#f0b080'; ctx.fillText(it.pack.mine ? 'sua mochila · B' : 'mochila de ' + it.pack.own + ' · I abre', it.sx, it.sy - 20); } return; }
     if (it.chest) {
       const c = it.chest, s = smallSprite('chest', c.open ? 1 : 0); ctx.imageSmoothingEnabled = true; if (s) pblit(ctx, s, it.sx, it.sy);
       if (c.mine && !c.open) { G.lights.push({ x: it.sx, y: it.sy - 10, r: 40, c: '255,220,120', a: 0.7 }); const t = now / 300; for (let k = 0; k < 3; k++) dab(ctx, it.sx + Math.cos(t + k * 2.1) * 12, it.sy - 22 + Math.sin(t * 1.3 + k) * 6, 2, 2, '#ffe890'); }

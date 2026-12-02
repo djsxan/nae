@@ -12,13 +12,13 @@
   const KN = Object.fromEntries(KINDS.map(k => [k[0], k[1]]));
   const ST_N = { pedido: 'Pedido enviado', fazendo: 'O Claude está fazendo', opcoes: 'Opções prontas: escolha uma', escolhido: 'Escolhido: o Claude vai pôr no jogo', feito: 'No jogo', aplicado: 'Aplicado no jogo' };
   const ST_C = { pedido: '#c8902a', fazendo: '#2c7ac8', opcoes: '#a83ac8', escolhido: '#2c7ac8', feito: '#3a8a3a', aplicado: '#3a8a3a' };
-  const LAY = { zonas: false, grade: false, pedidos: true }; let gMode = 'rect', gBrush = 3, gSel = null, gDraw = null, gReqs = [], gImgs = [], gAssets = null;
+  const LAY = { zonas: false, grade: false, pedidos: true, feitos: false };   /* 02/12: pedidos já no jogo ficam numa camada própria, desligada */ let gMode = 'rect', gBrush = 3, gSel = null, gDraw = null, gReqs = [], gImgs = [], gAssets = null;
   const img = new Image(); img.onload = () => draw(); img.src = 'mapa768.png';
   HINT.gen = 'Escolha como marcar (retângulo, laço, pincel ou clicar) e marque no mapa. Depois diga o que quer ali. Botão do meio ou direito arrasta o mapa.';
   /* --- botões --- */
   { const tl = $('tools'), del = tl.querySelector('[data-t="del"]'), b = document.createElement('button'); b.dataset.t = 'gen'; b.textContent = '✨ Gerar'; b.title = 'Marque uma área e peça ao Claude'; del.after(b); b.onclick = () => { setTool('gen'); panel(); };
     const z = $('zfit'), w = document.createElement('button'); w.id = 'zworld'; w.textContent = '🗺'; w.title = 'Mapa inteiro'; z.title = 'Só a cidade'; z.after(w); w.onclick = fitWorld;
-    const H = $('names'); for (const [k, n] of [['zonas', 'Zonas e redutos'], ['grade', 'Grade'], ['pedidos', 'Pedidos']]) { const bt = document.createElement('button'); bt.textContent = n; bt.classList.toggle('on', LAY[k]); bt.onclick = () => { LAY[k] = !LAY[k]; bt.classList.toggle('on', LAY[k]); draw(); }; H.after(bt); } }
+    const H = $('names'); for (const [k, n] of [['zonas', 'Zonas e redutos'], ['grade', 'Grade'], ['pedidos', 'Pedidos'], ['feitos', 'Concluídos']]) { const bt = document.createElement('button'); bt.textContent = n; bt.classList.toggle('on', LAY[k]); bt.onclick = () => { LAY[k] = !LAY[k]; bt.classList.toggle('on', LAY[k]); draw(); }; H.after(bt); } }
   function fitWorld() { const r = $('cv').getBoundingClientRect(), s = Math.min(r.width, r.height) / 768; view.s = s; const [px, py] = W2P(0, 0); view.x = (r.width - 768 * s) / 2 - px * s; view.y = (r.height - 768 * s) / 2 - py * s; draw(); }
   /* --- fundo (chamado pelo draw da Prancheta logo depois de pintar o mar) --- */
   window.preDraw = () => { if (!img.complete || !img.naturalWidth) return; const s = view.s, [px, py] = W2P(0, 0); ctx.imageSmoothingEnabled = s < 1.5; ctx.drawImage(img, view.x + px * s, view.y + py * s, 768 * s, 768 * s); ctx.imageSmoothingEnabled = true; };
@@ -34,7 +34,7 @@
     if (LAY.grade) { const step = s < 1.5 ? 64 : s < 4 ? 16 : s < 12 ? 8 : 4; ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.font = '11px ui-monospace,monospace'; ctx.fillStyle = '#2a1c10';
       for (let x = 0; x <= 768; x += step) { const [a] = WX(x, 0); if (a < -2 || a > W + 2) continue; ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(a, H); ctx.stroke(); ctx.fillText(String(x), a + 2, 12); }
       for (let y = 0; y <= 768; y += step) { const [, b] = WX(0, y); if (b < -2 || b > H + 2) continue; ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(W, b); ctx.stroke(); ctx.fillText(String(y), 2, b - 2); } ctx.restore(); }
-    if (LAY.pedidos) for (const r of gReqs) drawArea(r.area, ST_C[r.status] || '#888', r.status === 'feito' || r.status === 'aplicado');
+    for (const r of gReqs) { const done = r.status === 'feito' || r.status === 'aplicado'; if (done ? LAY.feitos : LAY.pedidos) drawArea(r.area, ST_C[r.status] || '#888', done); }
     if (gSel) drawArea(gSel, getComputedStyle(document.documentElement).getPropertyValue('--sel').trim() || '#e0a020', false, true);
     if (gDraw) drawArea(gDraw.mode === 'rect' ? rectOf(gDraw) : gDraw.mode === 'laco' ? { t: 'laco', pts: gDraw.pts } : { t: 'pincel', r: gBrush, cells: [...gDraw.cells].map(k => k.split(',').map(Number)) }, '#e0a020', false, true); }
   function rectOf(d) { return { t: 'rect', x0: Math.min(d.a[0], d.b[0]), y0: Math.min(d.a[1], d.b[1]), x1: Math.max(d.a[0], d.b[0]), y1: Math.max(d.a[1], d.b[1]) }; }

@@ -46,7 +46,7 @@ function fullStat(p) {
   if (wandOf(p) && !wandBonus(p)) p.wandInfo = wandRoll(wandOf(p));   // varinha nova na mão (achada, entalhada ou de save antigo): ela escolhe a madeira e o núcleo
   if (p.cloak && !(CLOAKS[p.cloak] && p.inv[CLOAKS[p.cloak].k] > 0)) p.cloak = 0;   // vendeu ou perdeu a capa: tira
   return {
-    t: 'pstat', id: p.id, wi: p.wandInfo || null, ck: p.cloak || 0, hroom: typeof hotelRoomOf === 'function' && S.estate ? hotelRoomOf(p) : -1, shp: Math.round(p.shieldHp ?? 100), shea: p.sheathed ? 1 : 0, freeLimb: p.freeLimb ? 1 : 0, rep: repOf(p), feats: p.feats || {}, wpn: wpnKey(p), prof: p.prof || {}, job: p.job ? jobView(p) : null, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lvl: p.lvl, xp: p.xp, gold: p.gold,
+    t: 'pstat', id: p.id, ...(typeof packStat === 'function' ? packStat(p) : {}), wi: p.wandInfo || null, ck: p.cloak || 0, hroom: typeof hotelRoomOf === 'function' && S.estate ? hotelRoomOf(p) : -1, shp: Math.round(p.shieldHp ?? 100), shea: p.sheathed ? 1 : 0, freeLimb: p.freeLimb ? 1 : 0, rep: repOf(p), feats: p.feats || {}, wpn: wpnKey(p), prof: p.prof || {}, job: p.job ? jobView(p) : null, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lvl: p.lvl, xp: p.xp, gold: p.gold,
     pots: { hp: p.pots.hp, mp: p.pots.mp, band: p.pots.band || 0 }, body: p.body, bleed: p.bleed, food: Math.round(p.food ?? 100), water: Math.round(p.water ?? 100), cold: Math.round(p.cold || 0), infect: p.infect || 0, sick: Math.max(0, (p.sickUntil || 0) - now), hasSkin: !!p.hasSkin, lost: p.lost || 0, pro: p.pro || 0, knock: Math.max(0, (p.knockUntil || 0) - now), inv: { ...p.inv }, quests: { ...p.quests }, qdone: { ...p.qdone },
     buffs: Object.entries(p.buffs).filter(([, u]) => u > now).map(([k, u]) => [k, u - now]),
     cds: [0, 1, 2, 3, 4].map(i => Math.max(0, (p.cds[i] || 0) - now)),
@@ -192,6 +192,7 @@ function hostOnClient(from, m) {
       downed: null, carriedBy: null, carrying: null, revive: null, quests: {}, qdone: {}, inv: {},
     };
     if (m.inv) for (const k in LOOT) if (m.inv[k] > 0) np.inv[k] = clamp(m.inv[k] | 0, 0, 999);
+    np.pk = typeof packFromHello === 'function' ? packFromHello(m) : null; np.poc = Array.isArray(m.poc) ? m.poc.filter(k => LOOT[k]).slice(0, 4) : [];   /* mochila (02/12) */
     if (+m.jailLeft > 0) setTimeout(() => { if (S.players[np.id]) jailPlayer(np, Math.min(900000, +m.jailLeft)); }, 1500);
     np.sheathed = true;   // nasce com a arma guardada (sentinelas não implicam)
     np.freeLimb = !!m.freeLimb; np.shieldHp = isFinite(m.shieldHp) ? clamp(+m.shieldHp, 0, 100) : 100;
@@ -246,7 +247,7 @@ function hostOnClient(from, m) {
     case 'grab': startGrab(p, m); break;
     case 'estate': estateMsg(p, m); break;
     case 'biz': bizMsg(p, m); break;
-    case 'appleoffer': { const n = S.npcs && S.npcs.fruit, now = now_(); if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 5 || (p.food ?? 100) >= 45 || now < (p.appleT || 0)) break; if (!p.inv.apple && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); break; } p.appleT = now + 600000; p.inv.apple = (p.inv.apple || 0) + 1; Net.toOne(p.id, { t: 'loot', k: 'apple' }); tell(p, 'Marta te dá uma maçã vermelhinha.'); sendStat(p); break; }
+    case 'appleoffer': { const n = S.npcs && S.npcs.fruit, now = now_(); if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 5 || (p.food ?? 100) >= 45 || now < (p.appleT || 0)) break; if (!p.inv.apple && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); break; } p.appleT = now + 600000; p.inv.apple = (p.inv.apple || 0) + 1; Net.toOne(p.id, { t: 'loot', k: 'apple' }); tell(p, 'Marta te dá uma maçã vermelhinha.'); sendStat(p); break; }
     case 'pickstart': case 'pick': case 'opencell': case 'give': jailMsg(p, m); break;
     case 'surrender': if (now_() < (p.wanted || 0) && !p.downed && !p.escortBy && !(p.jailUntil > now_())) { p.surrendered = true; p.atk = null; tell(p, 'Você se rendeu. Fique parado: uma sentinela vem te buscar.'); sys(p.name + ' se rendeu às sentinelas.'); } break;
     case 'choke': p.choking = !!m.on && !!(p.drag && p.drag.mode === 'grip'); break;
@@ -292,7 +293,7 @@ function hostOnClient(from, m) {
       const q = S.players[m.to]; if (!q || q === p || p.downed || dist(p.x, p.y, q.x, q.y) > 3) { tell(p, 'Chegue mais perto para dar.'); break; }
       if (m.gold) { const wv = p.dev || p.devPowers, v = wv ? Math.min(Math.floor(+m.gold || 0), 1e9) : Math.min(Math.floor(+m.gold || 0), p.gold); if (v <= 0) break; if (!wv) p.gold -= v;   // o Tecelão tem ouro infinito
         q.gold += v; tell(p, 'Você deu ' + v + ' de ouro para ' + q.name + '.'); tell(q, p.name + ' te deu ' + v + ' de ouro.'); }
-      else { const k = String(m.k), n = Math.min(Math.floor(+m.n || 1), p.inv[k] || 0); if (!LOOT[k] || n <= 0) break; if (!q.inv[k] && Object.keys(q.inv).length >= INV_SLOTS) { tell(p, 'A mochila de ' + q.name + ' está cheia.'); break; }
+      else { const k = String(m.k), n = Math.min(Math.floor(+m.n || 1), p.inv[k] || 0); if (!LOOT[k] || n <= 0) break; if (!q.inv[k] && Object.keys(q.inv).length >= invCapOf(q)) { tell(p, 'A mochila de ' + q.name + ' está cheia.'); break; }
         p.inv[k] -= n; if (!p.inv[k]) delete p.inv[k]; q.inv[k] = (q.inv[k] || 0) + n; tell(p, 'Você deu ' + n + 'x ' + LOOT[k].name + ' para ' + q.name + '.'); tell(q, p.name + ' te deu ' + n + 'x ' + LOOT[k].name + '.'); }
       near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'offer', ms: 900, tx: q.x, ty: q.y }); sendStat(p); sendStat(q); break;
     }
@@ -386,7 +387,7 @@ function hostOnClient(from, m) {
     case 'parry': if (m.on) { if (p.atk && !p.atk.done && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; p.atk = null; } if (!p.atk && !p.downed && now_() >= (p.stunUntil || 0)) p.parry = { t0: now_(), a: +m.a || 0 }; } else p.parry = null; break;
     case 'parrya': if (p.parry && isFinite(+m.a)) p.parry.a = +m.a; break;   // virar o escudo não reinicia o tempo da defesa perfeita
     case 'sbash': shieldBash(p, +m.a || 0, now_()); break;
-    case 'dodge': { const now = now_(); const lg = (p.lost || 0) & ~(p.pro || 0) & 24; if (lg || now < (p.knockUntil || 0) || p.downed || now < (p.dodgeCd || 0) || p.cst < DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')) || now < (p.stunUntil || 0)) break; p.cst -= DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')); useGain(p, 'dodge', 1); p.dodgeCd = now + DODGE.cd; p.dodgeUntil = now + DODGE.iframe; p.dodgeAllow = now + DODGE.ms + 400; p.parry = null; if (p.atk && (!p.atk.done || now >= p.atk.t0 + p.atk.W + p.atk.R)) p.atk = null; p.atkQ = null; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'dash', ms: DODGE.ms + 120 });   /* combo: a esquiva também corta a recuperação */ sendStat(p);
+    case 'dodge': { const now = now_(); if (typeof loadBand === 'function' && loadBand(p) >= 3) { tell(p, 'Carga demais para esquivar.'); break; } const lbK = typeof loadBand === 'function' && loadBand(p) >= 2 ? 2 : 1; const lg = (p.lost || 0) & ~(p.pro || 0) & 24; if (lg || now < (p.knockUntil || 0) || p.downed || now < (p.dodgeCd || 0) || p.cst < DODGE.cost * lbK * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')) || now < (p.stunUntil || 0)) break; p.cst -= DODGE.cost * lbK * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')); useGain(p, 'dodge', 1); p.dodgeCd = now + DODGE.cd; p.dodgeUntil = now + DODGE.iframe; p.dodgeAllow = now + DODGE.ms + 400; p.parry = null; if (p.atk && (!p.atk.done || now >= p.atk.t0 + p.atk.W + p.atk.R)) p.atk = null; p.atkQ = null; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'dash', ms: DODGE.ms + 120 });   /* combo: a esquiva também corta a recuperação */ sendStat(p);
       if ((p.sheathed || p.duel) && hasMove(p, 'sweep')) dojoSweep(p, now);
       if (p.burnUntil > now) { p.burnUntil -= 3000; if (p.burnUntil <= now + 400) extinguish(p, 'Você rola no chão e apaga o fogo.'); else near(p.x, p.y, { t: 'burn', id: p.id, ms: p.burnUntil - now }); }
       break; }
@@ -395,10 +396,11 @@ function hostOnClient(from, m) {
     case 'aim': if (['head', 'torso', 'legs'].includes(m.z)) p.aim = m.z; break;
     case 'band': bandage(p); break;
     case 'use': useItem(p, String(m.k)); break;
+    case 'pack': packMsg(p); break; case 'pkopen': packOpen(p); break; case 'pkx': packXfer(p, m); break; case 'poc': packPoc(p, m); break;   /* mochila (02/12) */
     case 'harvest': {
       const i = m.i | 0, o = WORLD.obj[i], x = i % MAP_W, y = Math.floor(i / MAP_W); if (p.downed || dist(p.x, p.y, x, y) > 1.8 || (o !== O.BERRY && o !== O.HERB)) break;
       const k = o === O.BERRY ? 'berries' : 'herb', n = o === O.BERRY ? 2 + (Math.random() < 0.5 ? 1 : 0) : 1;
-      if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Inventário cheio.'); break; }
+      if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Inventário cheio.'); break; }
       p.inv[k] = (p.inv[k] || 0) + n + (Math.random() < useBonus(p, 'skin') * 2 ? 1 : 0); useGain(p, 'skin', 1); profGain(p, 'herbalista', 3); gainXp(p, 2); setObj(i, o === O.BERRY ? O.BUSH : O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now_() + (o === O.BERRY ? 240000 : 300000) });
       Net.toOne(p.id, { t: 'loot', k }); if (typeof empGather === 'function') empGather(p, k, x, y, 'gather'); sendStat(p); break;
     }
@@ -527,6 +529,7 @@ function dropCarried(p) {
 function hostOnLeave(id, quiet) {
   const p = S.players[id];
   if (!p) return;
+  if (typeof packLeave === 'function') packLeave(p);   /* a mochila largada vai com quem sai */
   if (p.carrying) dropCarried(p);
   if (p.carriedBy && S.players[p.carriedBy]) S.players[p.carriedBy].carrying = null;
   delete S.players[id];
@@ -572,7 +575,7 @@ function hitMonster(p, m, mult, delay = 0) {
 function lootCorpse(p, c, auto) {
   c.looted = true; useGain(p, 'skin', 1);
   if (c.gold) { const g = Math.round(c.gold * (1 + useBonus(p, 'skin')) * (now_() < ((p.buffs || {}).luck || 0) ? 1.15 : 1)); p.gold += g; Net.toOne(p.id, { t: 'lootgold', g }); }
-  for (const k of c.items) { if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Inventário cheio.'); c.looted = false; c.gold = 0; c.items = c.items.slice(c.items.indexOf(k)); break; } p.inv[k] = Math.min(999, (p.inv[k] || 0) + 1); Net.toOne(p.id, { t: 'loot', k }); }
+  for (const k of c.items) { if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Inventário cheio.'); c.looted = false; c.gold = 0; c.items = c.items.slice(c.items.indexOf(k)); break; } p.inv[k] = Math.min(999, (p.inv[k] || 0) + 1); Net.toOne(p.id, { t: 'loot', k }); }
   if (c.looted) c.items = [];
   if (!auto && !c.gold && !c.items.length && c.looted) tell(p, 'Nada de útil aqui.');
   sendStat(p);
@@ -694,6 +697,7 @@ function useItem(p, k) {
     if (p.cls !== 'mage') { tell(p, 'Só um mago faz a semente brotar.'); return; } if ((p.fl || 0) || WORLD.bld[tileAt(p.x, p.y)] >= 0 || inSafe(p.x, p.y)) { tell(p, 'Plante fora da cidade, em terra aberta.'); return; }
     const key = estOwner(p); if ((S.estate.saps || []).some(s => s.owner === key)) { tell(p, 'Você já tem uma muda plantada.'); return; }
     p.inv.entseed--; if (!p.inv.entseed) delete p.inv.entseed; (S.estate.saps = S.estate.saps || []).push({ id: 'sap' + now, x: Math.round(p.x), y: Math.round(p.y), owner: key, ownName: p.name, by: p.id, k: strongestEl(p, ['earth', 'water', 'wind']), t: Date.now() }); estateSave(); sapsSend(); near(p.x, p.y, { t: 'sapborn', x: Math.round(p.x), y: Math.round(p.y), k: 'earth' }); tell(p, 'A semente brotou: uma muda nova, pronta para crescer de novo.'); sendStat(p); return; }
+  if (LOOT[k] && LOOT[k].pack) { packUseFolded(p, k); return; }   /* mochila dobrada */
   if (LOOT[k] && LOOT[k].wpn) { if (p.voc === 0) { tell(p, 'Plebeu ainda não luta com arma: entre numa guilda.'); return; } wpnSwap(p, LOOT[k].wpn); return; }
   if (CLOAK_BY_ITEM[k]) { const id = CLOAK_BY_ITEM[k]; p.cloak = p.cloak === id ? 0 : id; tell(p, p.cloak ? 'Você vestiu: ' + CLOAKS[id].n + '.' : 'Você tirou: ' + CLOAKS[id].n + '.'); sendStat(p); return; }   // vestir/tirar capa ou manto
   const take = () => { if (--p.inv[k] <= 0) delete p.inv[k]; };
@@ -721,7 +725,7 @@ function cookOrDrink(p, what) {
     if (!nearFire(p, 1.9)) return; let n = 0;
     for (const k of ['venison', 'pork']) { n += p.inv[k] || 0; delete p.inv[k]; }
     if (!n) { tell(p, 'Nada para assar.'); return; }
-    if (!p.inv.cookedmeat && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Inventário cheio.'); return; }
+    if (!p.inv.cookedmeat && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Inventário cheio.'); return; }
     p.inv.cookedmeat = (p.inv.cookedmeat || 0) + n; useGain(p, 'cook', n); tell(p, n + ' carne' + (n > 1 ? 's assadas' : ' assada') + '.'); sendStat(p);
   } else if (what === 'drink') {
     let ok = false; for (let y = Math.round(p.y) - 2; y <= Math.round(p.y) + 2 && !ok; y++) for (let x = Math.round(p.x) - 2; x <= Math.round(p.x) + 2; x++) { if (!inBounds(x, y)) continue; const i = y * MAP_W + x, g = WORLD.ground[i], o = WORLD.obj[i]; if ((g === T.WATER || g === T.SHALLOW || o === O.WELL || o === O.FOUNTAIN) && dist(x, y, p.x, p.y) < (o === O.WELL || o === O.FOUNTAIN ? 2.6 : 1.9)) { ok = { x, y }; break; } }
@@ -1434,7 +1438,7 @@ function sapTick(now) {   /* a cada 2 s: bônus para quem está perto da muda */
     for (const m of Object.values(S.monsters)) { const d = MON[m.type]; if (!d || !d.beh || dist(m.x, m.y, s.x, s.y) > R + 1.5) continue; m.calmUntil = now + 2600; m.aggro = null; m.atk = null; m.flee = null; } }
 }
 function mageTick(now) {   /* brasa (animais recuam), flores (curam e acalmam) */
-  bathTick(now); flameTick(now); autoTick(now); meditTick(now); sapTick(now); lightWellTick(now); mistTick(now); comboTick(now); mobBleedTick(now); if (typeof prazTick === 'function') prazTick(now); if (typeof tatTick === 'function') tatTick(now); if (typeof velTick === 'function') velTick(now); if (typeof affTick === 'function' && S.npcs && S.estate) affTick(now); if (typeof courtTick === 'function') courtTick(now); if (typeof housesTick === 'function') housesTick(now); if (typeof infTick === 'function') infTick(now); if (typeof entTick === 'function') entTick(now); kneelTick(now); tubTick(now); if (typeof empTick === 'function') empTick(now); trainTick(now); dojoVisTick(now); dojoSenseiTick(now); duelTick(now); if (typeof affPin === 'function') affPin();
+  bathTick(now); flameTick(now); autoTick(now); meditTick(now); sapTick(now); lightWellTick(now); mistTick(now); comboTick(now); mobBleedTick(now); if (typeof packTick === 'function') packTick(now); if (typeof prazTick === 'function') prazTick(now); if (typeof tatTick === 'function') tatTick(now); if (typeof velTick === 'function') velTick(now); if (typeof affTick === 'function' && S.npcs && S.estate) affTick(now); if (typeof courtTick === 'function') courtTick(now); if (typeof housesTick === 'function') housesTick(now); if (typeof infTick === 'function') infTick(now); if (typeof entTick === 'function') entTick(now); kneelTick(now); tubTick(now); if (typeof empTick === 'function') empTick(now); trainTick(now); dojoVisTick(now); dojoSenseiTick(now); duelTick(now); if (typeof affPin === 'function') affPin();
   for (const p of Object.values(S.players)) {
     if (p.cls !== 'mage' || !buffOn(p, 'ember') || p.downed) continue;
     for (const m of Object.values(S.monsters)) { const d = MON[m.type]; if (!d || !d.beh || dist(p.x, p.y, m.x, m.y) > 3.5) continue; m.flee = { from: p.id, until: now + 1800 }; if (m.aggro === p.id) m.aggro = null; m.atk = null; }
@@ -1524,7 +1528,7 @@ function npcAction(p, m) {
   const pay = cost => { if (!canPay(p, cost)) { say('Você não tem ouro suficiente (banco + bolsa).'); return false; } payCity(p, cost); { const NB = !npcBiz(S.npcs && S.npcs[n.id]) && npcbOfNpc(S.npcs && S.npcs[n.id]); if (NB) { NB.cofre += cost; NB.today.rev += cost; NB.today.sold++; NB.today.pl = (NB.today.pl || 0) + cost; } } const rb = npcBiz(S.npcs && S.npcs[n.id]); if (rb && rb.owner !== estOwner(p)) { rb.biz.cofre += cost; rb.biz.today.rev += cost; bizLog(rb.biz, p.name + ' pagou ' + cost + ' de ouro a ' + n.name.split(',')[0] + '.'); } return true; };
   const now = now_();
   if (m.a === 'buyl' && LOOT[m.item] && ((n.id === 'merchant' && ['bread', 'ointment', 'firewood', 'rope', 'lockpick', 'axe', 'pickaxe', 'sickle'].includes(m.item)) || (n.id === 'fruit' && ['apple', 'berries'].includes(m.item)))) {
-    const qty = m.qty === 5 ? 5 : 1; if (!p.inv[m.item] && Object.keys(p.inv).length >= INV_SLOTS) { say('Sua mochila está cheia.'); return; }
+    const qty = m.qty === 5 ? 5 : 1; if (!p.inv[m.item] && Object.keys(p.inv).length >= invCapOf(p)) { say('Sua mochila está cheia.'); return; }
     if (!pay(LOOT[m.item].price * qty)) return; p.inv[m.item] = (p.inv[m.item] || 0) + qty; say(qty + 'x ' + LOOT[m.item].name + '. Bom proveito.');
   } else if (n.id === 'priest' && m.a === 'treset') {
     if (!treePts(p)) { say('Você ainda não aprendeu nenhum talento.'); return; }
@@ -1581,7 +1585,7 @@ function npcAction(p, m) {
   } else if (n.id === 'st_apoth' && m.a === 'pickup') {
     const E = estateLoad(), O = E.apoth || (E.apoth = {}), key = estOwner(p), J = O[key]; if (!J) { say('Não tenho nenhuma encomenda sua.'); return; }
     if (gameNow() < J.at) { say('Ainda está no alambique: falta mais ou menos ' + Math.max(1, Math.ceil((J.at - gameNow()) / BIZ_HOUR_MS)) + ' hora(s) do jogo.'); return; }
-    if (J.k === 'salve') { if (!p.inv.salve && Object.keys(p.inv).length >= INV_SLOTS) { say('Sua mochila está cheia.'); return; } p.inv.salve = (p.inv.salve || 0) + J.q; } else p.pots.hp = (p.pots.hp || 0) + J.q;
+    if (J.k === 'salve') { if (!p.inv.salve && Object.keys(p.inv).length >= invCapOf(p)) { say('Sua mochila está cheia.'); return; } p.inv.salve = (p.inv.salve || 0) + J.q; } else p.pots.hp = (p.pots.hp || 0) + J.q;
     delete O[key]; estateSave(); sendStat(p); say('Aqui está: ' + J.q + ' ' + J.n + '. Use com sabedoria!');
   } else if (n.id === 'innkeeper' && (m.a === 'mead' || m.a === 'firemead')) {
     if (!pay(12)) return; fireMead(p, now);
@@ -1929,7 +1933,7 @@ function playerKick(p, a, now) {
 function combatTick(p, now, dt) {
   if (p.atk) { const A = p.atk; if (!A.done && now >= A.t0 + A.W) { A.done = true; A.pass = 1; resolvePlayerStrike(p, A, now); } if (p.atk === A && A.pass === 1 && now >= A.t0 + A.W + A.R * 0.5) { A.pass = 2; resolvePlayerStrike(p, A, now); }
     const Q = p.atkQ; if (Q) { if (p.atk !== Q.P || A.nochain) p.atkQ = null; else if (now >= A.t0 + A.W + A.R * (1 - COMBO.win)) { p.atkQ = null; playerStrike(p, Q.k, Q.a, now, Q.c); } }   /* combo guardado sai quando a janela abre */ if (p.atk === A && now >= A.t0 + A.W + A.R + A.C) p.atk = null; }
-  if (p.running && p.walking && !p.dev) { const runK = p.sheathed ? 0.5 : (wpnKey(p) === 'halberd' || (p.cls === 'knight' && p.shield === 'tower')) ? 1.15 : 1; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - STAM_DRAIN * runK * dt); p.cstT = now; }   /* lista 9: desarmado cansa a metade; alabarda e escudo grande um pouco mais */   // correr gasta a mesma estamina do combate
+  if (p.running && p.walking && !p.dev) { const runK = p.sheathed ? 0.5 : (wpnKey(p) === 'halberd' || (p.cls === 'knight' && p.shield === 'tower')) ? 1.15 : 1; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - STAM_DRAIN * runK * (typeof packRunK === 'function' ? packRunK(p) : 1) * dt); p.cstT = now; }   /* lista 9: desarmado cansa a metade; alabarda e escudo grande um pouco mais */   // correr gasta a mesma estamina do combate
   if (now - (p._stT || 0) > 700 && ((p.running && p.walking) || (p.cst ?? 0) < cstMaxOf(p) - 1)) { p._stT = now; sendStat(p); }   // a barra no cliente acompanha
   if (!p.atk && !p.parry && now - (p.cstT || 0) > 900) p.cst = Math.min(cstMaxOf(p), (p.cst ?? cstMaxOf(p)) + CST_REGEN * dt * survFactor(p) * (1 + useBonus(p, 'breath')));
   if (p.parry) p.cst = Math.max(0, p.cst - 2 * dt);
@@ -2756,7 +2760,7 @@ function jailPlayer(q, ms, opt = {}) {
   if (st[i].who && S.players[st[i].who] && st[i].who !== q.id) releasePlayer(S.players[st[i].who], 'A cela foi esvaziada para um novo preso.');
   st[i].who = q.id; st[i].locked = true; st[i].open = 0; q.cell = i; q.jailUntil = now + Math.max(30000, ms); if (!opt.noTp) { q.x = c.spot[0]; q.y = c.spot[1]; } q.z = 0; q.fl = 0; q.fb = -1; q.bound = null; q.dragBy = null; if (q.condemned) condemn(q, false);
   q.wanted = 0; q.sentence = 0; q.crimes = []; q.surrendered = false; Net.toAll({ t: 'wanted', id: q.id, ms: 0 });
-  if (!q.inv.bread && Object.keys(q.inv).length < INV_SLOTS) q.inv.bread = 1;
+  if (!q.inv.bread && Object.keys(q.inv).length < invCapOf(q)) q.inv.bread = 1;
   if (!opt.noTp) Net.toOne(q.id, { t: 'tp', x: q.x, y: q.y, z: 0, fl: 0, fb: -1 });
   tell(q, 'Você está preso por ' + Math.ceil((q.jailUntil - now) / 60000) + ' min. Dormir no catre faz o tempo passar 2x mais rápido; fale com o carcereiro para pagar fiança; F na porta da cela tenta arrombar.'); sendStat(q); return true;
 }
@@ -2797,7 +2801,7 @@ function jailMsg(p, m) {
   }
   if (m.t === 'give') {   // passar item pelas grades
     const q = S.players[m.to], k = String(m.k); if (!q || q === p || !(q.jailUntil > now) || dist(p.x, p.y, q.x, q.y) > 2.2 || !LOOT[k] || !(p.inv[k] > 0)) return;
-    if (!q.inv[k] && Object.keys(q.inv).length >= INV_SLOTS) { tell(p, 'A mochila do preso está cheia.'); return; }
+    if (!q.inv[k] && Object.keys(q.inv).length >= invCapOf(q)) { tell(p, 'A mochila do preso está cheia.'); return; }
     p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; q.inv[k] = (q.inv[k] || 0) + 1; tell(p, 'Você passou ' + LOOT[k].name + ' pelas grades.'); tell(q, p.name + ' te passou ' + LOOT[k].name + '.'); sendStat(p); sendStat(q);
   }
 }
@@ -3290,7 +3294,7 @@ function hostTick() {
       if (p.devHidden && p.id !== r.id) continue;
       let fl = (p.walking ? 1 : 0) | (p.downed ? 2 : 0) | (p.carriedBy ? 4 : 0) | (p.carrying ? 8 : 0) | (p.running && p.walking ? 256 : 0) | (p.sit ? 512 : 0) | (p.sit === 'c' ? 1024 : 0) | (p.sleep != null ? 32768 : 0) | (p.drawT ? 65536 : 0) | (p.dragBy ? 131072 : 0) | (p.dragMode === 'foot' ? 262144 : 0) | (p.drag && p.drag.mode === 'arms' ? 524288 : 0) | (p.drag && p.drag.mode === 'foot' ? 1048576 : 0) | (p.drag && p.drag.mode === 'back' ? 2097152 : 0) | (p.drag && p.drag.mode === 'grip' ? 4194304 : 0) | (p.gripBy ? 8388608 : 0) | (p.tied ? 16777216 : 0) | (p.choked ? 33554432 : 0) | (p.choking ? 67108864 : 0) | (p.escortBy || p.surrendered ? 134217728 : 0) | (p.jailUntil > now ? 536870912 : 0) | (p.bound ? 1073741824 : 0) | (p.drag && (p.drag.helper || ((dragTarget(p.drag.k, p.drag.id) || {}).dragBy2)) ? 268435456 : 0) | ((((p.fl || 0) + 1) & 3) << 11) | (p.crouch ? 8192 : 0) | (p.slide ? 16384 : 0);
       for (const b in BUFF_BITS) if (buffOn(p, b)) fl |= BUFF_BITS[b];
-      pl.push([p.id, Math.round(p.x * 100), Math.round(p.y * 100), Math.round(p.z * 100), p.dir | 0, fl, Math.round(p.hp / p.maxHp * 100), p.carrying || 0, p.lifted || 0, bodyBits(p), (p.lost || 0) | ((p.pro || 0) << 5), p.drag ? p.drag.k + ':' + p.drag.id : 0, (p.surrendered ? 1 : 0) | (p.bound && p.bound.kind === 'rope' ? 2 : 0) | (p.bound && p.bound.kind === 'cuffs' ? 4 : 0) | (p.dragBy && (/^(n:|m:)/.test(String(p.dragBy)) || p.dragMode === 'lead') && !p.downed ? 8 : 0) | (p.pkg ? 16 : 0) | (p.shift ? 32 : 0) | (wpnKey(p) === 'halberd' ? 64 : 0) | (wpnKey(p) === 'dagger' ? 33554432 : 0) | (Math.max(0, WPN_CODE.indexOf(wpnKey(p))) << 26) | ((p.uni || 0) << 7) | (((p.cloak || 0) & 15) << 16) | (p.inMenu ? 1024 : 0) | (p.sheathed ? 2048 : 0) | (p.parry ? 1 << 12 : 0) | ((p.shieldHp ?? 100) <= 0 && p.cls === 'knight' ? 32768 : 0) | (p.buffs && p.buffs.tipsy > now_() ? 1048576 : 0) | (p.outfit === 'cas' ? 2097152 : 0) | (p.helmOff ? 4194304 : 0) | ((p.pkg ? ({ water: 1, crates: 2, sacks: 3 })[(p.job || {}).type] || 0 : 0) << 23), p.fl || 0, typeof affRow === 'function' ? affRow(p) : 0]);   /* andar exato no fim (o campo de bits só cabe até o 2º andar) */
+      pl.push([p.id, Math.round(p.x * 100), Math.round(p.y * 100), Math.round(p.z * 100), p.dir | 0, fl, Math.round(p.hp / p.maxHp * 100), p.carrying || 0, p.lifted || 0, bodyBits(p), (p.lost || 0) | ((p.pro || 0) << 5), p.drag ? p.drag.k + ':' + p.drag.id : 0, (p.surrendered ? 1 : 0) | (p.bound && p.bound.kind === 'rope' ? 2 : 0) | (p.bound && p.bound.kind === 'cuffs' ? 4 : 0) | (p.dragBy && (/^(n:|m:)/.test(String(p.dragBy)) || p.dragMode === 'lead') && !p.downed ? 8 : 0) | (p.pkg ? 16 : 0) | (p.shift ? 32 : 0) | (wpnKey(p) === 'halberd' ? 64 : 0) | (wpnKey(p) === 'dagger' ? 33554432 : 0) | (Math.max(0, WPN_CODE.indexOf(wpnKey(p))) << 26) | ((p.uni || 0) << 7) | (((p.cloak || 0) & 15) << 16) | (p.inMenu ? 1024 : 0) | (p.sheathed ? 2048 : 0) | (p.parry ? 1 << 12 : 0) | ((p.shieldHp ?? 100) <= 0 && p.cls === 'knight' ? 32768 : 0) | (p.buffs && p.buffs.tipsy > now_() ? 1048576 : 0) | (p.outfit === 'cas' ? 2097152 : 0) | (p.helmOff ? 4194304 : 0) | ((p.pkg ? ({ water: 1, crates: 2, sacks: 3 })[(p.job || {}).type] || 0 : 0) << 23), p.fl || 0, typeof affRow === 'function' ? affRow(p) : 0, typeof packCodeOf === 'function' ? packCodeOf(p) : 0]);   /* andar exato no fim (o campo de bits só cabe até o 2º andar) */
     }
     for (const m of mons) {
       if (Math.abs(m.x - r.x) > VIEW_RADIUS || Math.abs(m.y - r.y) > VIEW_RADIUS) continue;
@@ -3299,10 +3303,10 @@ function hostTick() {
     const ch = []; for (const id in S.chests) { const c = S.chests[id]; if (Math.abs(c.x - r.x) <= VIEW_RADIUS && Math.abs(c.y - r.y) <= VIEW_RADIUS) ch.push([c.id, Math.round(c.x * 100), Math.round(c.y * 100), c.opened.has(r.id) ? 1 : 0, c.who.has(r.id) ? 1 : 0]); }
     const co = []; for (const id in S.corpses || {}) { const c = S.corpses[id]; if (Math.abs(c.x - r.x) <= VIEW_RADIUS && Math.abs(c.y - r.y) <= VIEW_RADIUS) co.push([c.id, MON_TYPES.indexOf(c.type), Math.round(c.x * 100), Math.round(c.y * 100), c.z, c.looted ? 1 : 0, Math.round(c.ix * 10), Math.round(c.iy * 10), c.lost || 0, c.onBack || 0]); }
     const np = [], NS = S.npSent || (S.npSent = {}), sent = NS[r.id] || (NS[r.id] = { k: 0, m: {} }), sm0 = sent.m; let ni = 0; sent.k++;   /* NPCs: só vai a linha que mudou (duas vezes, porque o canal rápido pode perder pacote) e um reenvio de segurança a cada 2 s */
-    for (const n of Object.values(S.npcs || {})) { if (Math.abs(n.x - r.x) > VIEW_RADIUS + 4 || Math.abs(n.y - r.y) > VIEW_RADIUS + 4) continue; ni++; const row = [n.id, Math.round(n.x * 100), Math.round(n.y * 100), (n.downed ? 1 : 0) | (n.dead ? 2 : 0) | (n.dragBy && n.dragMode !== 'back' ? 4 : 0) | (n.dragMode === 'foot' ? 8 : 0) | (n.walk && n.faceT == null ? 32 : 0) | (n.lead && n.lead.phase === 'walk' ? 64 : 0) | (n.crawl ? 128 : 0) | (n.sleeping ? 256 : 0) | (n.job && n.job.st === 'levando' ? 512 : 0) | (n.drunkT > now ? 1024 : 0) | (n.arrest || n.aggro || n.fight || n.threat || n.chaseNpc || n.goFetch ? 2048 : 0) | (n.sitting ? 4096 : 0) | (n.sitting && n.doze ? 8192 : 0), n.onBack || 0, n.carrying || 0, n.fl || 0, n.fl ? n.fb : -1];
+    for (const n of Object.values(S.npcs || {})) { if (Math.abs(n.x - r.x) > VIEW_RADIUS + 4 || Math.abs(n.y - r.y) > VIEW_RADIUS + 4) continue; ni++; const row = [n.id, Math.round(n.x * 100), Math.round(n.y * 100), (n.downed ? 1 : 0) | (n.dead ? 2 : 0) | (n.dragBy && n.dragMode !== 'back' ? 4 : 0) | (n.dragMode === 'foot' ? 8 : 0) | (n.walk && n.faceT == null ? 32 : 0) | (n.lead && n.lead.phase === 'walk' ? 64 : 0) | (n.crawl ? 128 : 0) | (n.sleeping ? 256 : 0) | (n.job && n.job.st === 'levando' ? 512 : 0) | (n.drunkT > now ? 1024 : 0) | (n.arrest || n.aggro || n.fight || n.threat || n.chaseNpc || n.goFetch ? 2048 : 0) | (n.sitting ? 4096 : 0) | (n.sitting && n.doze ? 8192 : 0), n.onBack || 0, n.carrying || 0, n.fl || 0, n.fl ? n.fb : -1, typeof npcPackCode === 'function' ? npcPackCode(n) : 0];
       const key = row.join(','), q = sm0[n.id]; if (!q || q.k !== key) { sm0[n.id] = { k: key, c: 1 }; np.push(row); } else if (q.c < 2) { q.c++; np.push(row); } else if ((sent.k + ni) % 20 === 0) np.push(row); }
     const coK = co.map(c => c[0] + ':' + c[5] + ':' + c[9]).join(','), CS = S.coSent || (S.coSent = {}), cs = CS[r.id], coSend = !cs || cs.k !== coK || Date.now() - cs.t > 3000; if (coSend) CS[r.id] = { k: coK, t: Date.now() };   /* corpos: só quando muda (e um reenvio a cada 3 s) */
-    const sm = { t: 's', p: pl, m: ml, ch, co: coSend ? co : undefined, np, jc: (S.cells || []).map(c => c.open ? 1 : 0) }; S.bw = S.bw || {}; if (r.id !== Net.myId && Date.now() - ((S.bw[r.id] || {}).t || 0) > 2000) S.bw[r.id] = { t: Date.now(), kb: JSON.stringify(sm).length * 10 / 1024 };
+    const sm = { t: 's', p: pl, m: ml, ch, co: coSend ? co : undefined, np, pk: typeof packRows === 'function' ? packRows(r) : undefined, jc: (S.cells || []).map(c => c.open ? 1 : 0) }; S.bw = S.bw || {}; if (r.id !== Net.myId && Date.now() - ((S.bw[r.id] || {}).t || 0) > 2000) S.bw[r.id] = { t: Date.now(), kb: JSON.stringify(sm).length * 10 / 1024 };
     Net.toOne(r.id, sm, true);
   }
 }
@@ -3387,7 +3391,7 @@ function estHomeSpot(P) {   // tile livre dentro da casa mais perto da cama (ou 
 }
 function estGive(p, items) {   // devolve itens; o que não cabe fica guardado no corretor
   const left = {};
-  for (const k in items) { if (!LOOT[k] || !(items[k] > 0)) continue; if (p.inv[k] || Object.keys(p.inv).length < INV_SLOTS) p.inv[k] = (p.inv[k] || 0) + items[k]; else left[k] = items[k]; }
+  for (const k in items) { if (!LOOT[k] || !(items[k] > 0)) continue; if (p.inv[k] || Object.keys(p.inv).length < invCapOf(p)) p.inv[k] = (p.inv[k] || 0) + items[k]; else left[k] = items[k]; }
   return left;
 }
 function ownerOnline(r) { return Object.values(S.players).find(o => estOwner(o) === r.owner) || null; }
@@ -3619,7 +3623,7 @@ function estateMsg(p, m) {
       else if (WORLD.bld[tileAt(p.x, p.y)] !== PP.bi) { tell(p, 'O baú fica dentro da sua casa.'); return; }
       if (!LOOT[k]) return;
       if (m.a === 'put') { const q = Math.min(p.inv[k] || 0, Math.max(1, m.q | 0)); if (!q) return; if (!r.chest[k] && Object.keys(r.chest).length >= estChestSlots(pid)) { tell(p, 'O baú está cheio (' + estChestSlots(pid) + ' tipos de item).'); return; } p.inv[k] -= q; if (!p.inv[k]) delete p.inv[k]; r.chest[k] = (r.chest[k] || 0) + q; }
-      else { const q = Math.min(r.chest[k] || 0, Math.max(1, m.q | 0)); if (!q) return; if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); return; } r.chest[k] -= q; if (!r.chest[k]) delete r.chest[k]; p.inv[k] = (p.inv[k] || 0) + q; }
+      else { const q = Math.min(r.chest[k] || 0, Math.max(1, m.q | 0)); if (!q) return; if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } r.chest[k] -= q; if (!r.chest[k]) delete r.chest[k]; p.inv[k] = (p.inv[k] || 0) + q; }
       estateSave(); sendStat(p); estateSend(p); return;
     }
   }
@@ -3658,7 +3662,7 @@ function bizMsg(p, m) {
       if (!atBiz(p, P)) { tell(p, 'Para pegar do depósito, venha até o negócio.'); return; }
       const g = String(m.g), it = GOOD_TAKE[g], st = P.kind === 'shop' ? B.stock : B.store; if (!it || !st) { tell(p, 'Isso não dá para levar na mochila.'); return; }
       let n = Math.min(clamp(m.n | 0, 1, 99), Math.floor(st[g] || 0)); if (n <= 0) return;
-      if (it === 'pot_hp') p.pots.hp = (p.pots.hp || 0) + n; else { if (!p.inv[it] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); return; } p.inv[it] = (p.inv[it] || 0) + n; }
+      if (it === 'pot_hp') p.pots.hp = (p.pots.hp || 0) + n; else { if (!p.inv[it] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } p.inv[it] = (p.inv[it] || 0) + n; }
       st[g] -= n; if (st[g] <= 0) delete st[g]; bizLog(B, p.name + ' pegou ' + n + ' ' + GOODS[g].n + (P.kind === 'shop' ? ' das prateleiras.' : ' do depósito.')); tell(p, 'Você pegou ' + n + ' ' + GOODS[g].n + '.'); sendStat(p); break;
     }
     case 'rs': { if (P.kind !== 'shop') return; const g = String(m.g); if (!(SHOP_GOODS[P.shopType] || []).includes(g)) return; B.rs = B.rs || {}; const mn = clamp(m.mn | 0, 0, 200), mx = clamp(m.mx | 0, mn + 1, 300); B.rs[g] = [mn, mx]; break; }
@@ -3702,7 +3706,7 @@ function counterMsg(p, m, E, pid) {
     const g = String(m.g), have = Math.floor(B.stock[g] || 0), q = Math.min(have, clamp(m.q | 0, 1, 20)), it = GOOD_ITEM[g]; if (!q || !it) return;
     const each = own ? Math.ceil(GOODS[g].p) : counterPrice(B, g, mul), cost = each * q; if (B.closed && !own) { tell(p, 'A loja está fechada (sem salário para o balconista).'); return; }
     if (!canPay(p, cost)) { tell(p, 'Você precisa de ' + cost + ' de ouro.'); return; }
-    if (it.loot && !p.inv[it.loot] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); return; }
+    if (it.loot && !p.inv[it.loot] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; }
     payCity(p, cost); B.stock[g] -= q; if (!B.stock[g]) delete B.stock[g];
     if (it.pot) p.pots[it.pot] = (p.pots[it.pot] || 0) + q; else p.inv[it.loot] = (p.inv[it.loot] || 0) + q;
     if (own) { B.cofre += cost; bizLog(B, 'Você tirou ' + q + ' ' + GOODS[g].n + ' a preço de custo (' + cost + ' ouro no cofre).'); }
@@ -4096,7 +4100,7 @@ function memMeet(n, now) {
     if (p.dev || dist(n.x, n.y, p.x, p.y) > 3.2) continue; const v = opOf(n, p), key = n.id + '|' + memKey(p); S.meetT = S.meetT || {};
     if (now - (S.meetT[key] || 0) < 120000) continue;
     if (v >= 15) { S.meetT[key] = now; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt: (v >= 50 ? ['Olá, ', 'Que bom te ver, ', 'Salve, ', 'Ei, '] : ['Bom dia, ', 'Olá, ']).sort(() => Math.random() - 0.5)[0] + p.name + '!', ms: 1 });
-      if (v >= 50 && Math.random() < 0.15 && (p.inv.apple || Object.keys(p.inv).length < INV_SLOTS)) { const it = Math.random() < 0.5 ? 'apple' : 'bread'; if (p.inv[it] || Object.keys(p.inv).length < INV_SLOTS) { p.inv[it] = (p.inv[it] || 0) + 1; tell(p, n.name.split(',')[0] + ' te deu ' + (it === 'apple' ? 'uma maçã' : 'um pão') + ', de presente.'); sendStat(p); } } }
+      if (v >= 50 && Math.random() < 0.15 && (p.inv.apple || Object.keys(p.inv).length < invCapOf(p))) { const it = Math.random() < 0.5 ? 'apple' : 'bread'; if (p.inv[it] || Object.keys(p.inv).length < invCapOf(p)) { p.inv[it] = (p.inv[it] || 0) + 1; tell(p, n.name.split(',')[0] + ' te deu ' + (it === 'apple' ? 'uma maçã' : 'um pão') + ', de presente.'); sendStat(p); } } }
     else if (v <= -50) { S.meetT[key] = now; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'shout', txt: 'É ele! Guardas!', ms: 1 }); const g = Object.values(S.npcs).filter(q => q.kind === 'guard' && !q.dead && !q.downed && !q.lead && !q.carrying).sort((a, b) => dist(a.x, a.y, n.x, n.y) - dist(b.x, b.y, n.x, n.y))[0]; if (g && dist(g.x, g.y, n.x, n.y) < 35) g.alert = { x: p.x, y: p.y, until: now + 15000 }; }
     else if (v <= -15 && Math.random() < 0.3) { S.meetT[key] = now; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt: ['Hmpf.', 'Fique longe.', 'Já ouvi falar de você.'][Math.floor(Math.random() * 3)], ms: 1 }); }
   }
@@ -4117,7 +4121,7 @@ function carve(p, k) {
   setTimeout(() => {
     if (!S.players[p.id] || p.downed) return;
     for (const g in R.need) if ((p.inv[g] || 0) < R.need[g]) return;
-    if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); return; }
+    if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; }
     for (const g in R.need) { p.inv[g] -= R.need[g]; if (!p.inv[g]) delete p.inv[g]; }
     p.inv[k] = (p.inv[k] || 0) + 1; profGain(p, 'artesao', 8 + R.lv * 2); gainXp(p, 2 + R.lv);
     Net.toOne(p.id, { t: 'loot', k }); tell(p, 'Você entalhou: ' + LOOT[k].name + '.'); sendStat(p);
@@ -4131,7 +4135,7 @@ function gather(p, m) {
   if (!p.inv[G0.tool]) return stop('Você precisa de ' + LOOT[G0.tool].name.toLowerCase() + ' (Empório do Borin).');
   const lv = profLv((p.prof || {})[G0.prof]); if (lv < G0.min) return stop('Precisa de ' + PROFS[G0.prof] + ' nível ' + G0.min + ' para isso.');
   const rare = Math.random() < (G0.rp + lv * 0.012) * (buffOn(p, 'hypno') ? 1.25 : 1), item = rare ? G0.rare : G0.item, n = 1 + (lv >= 5 && Math.random() < 0.3 ? 1 : 0);
-  if (!p.inv[item] && Object.keys(p.inv).length >= INV_SLOTS) return stop('Sua mochila está cheia.');
+  if (!p.inv[item] && Object.keys(p.inv).length >= invCapOf(p)) return stop('Sua mochila está cheia.');
   if ((p.cst ?? 0) < COLETA.cst) return stop('Cansado demais: descanse um pouco antes de continuar.');   /* economia (29/11): coletar cansa, gasta a ferramenta e nem todo golpe rende */
   p.cst -= COLETA.cst; p.cstT = now; p.food = Math.max(0, (p.food ?? 100) - COLETA.fome);
   p.toolUse = p.toolUse || {}; p.toolUse[G0.tool] = (p.toolUse[G0.tool] || 0) + 1; if (p.toolUse[G0.tool] >= COLETA.usos) { p.toolUse[G0.tool] = 0; p.inv[G0.tool]--; if (p.inv[G0.tool] <= 0) delete p.inv[G0.tool]; tell(p, 'Seu ' + LOOT[G0.tool].name.toLowerCase() + ' quebrou de tanto uso. Há outro no Empório do Borin.'); }
@@ -4905,7 +4909,7 @@ function hotelMsg(p, m) {
   if (dist(p.x, p.y, R.chest.x, R.chest.y) > 2.2) { tell(p, 'Chegue perto do baú da sua cabine.'); return; }
   const it = H.rooms[k].items = H.rooms[k].items || {}, key = String(m.k);
   if (m.a === 'put') { if (!LOOT[key] || !(p.inv[key] > 0)) return; if (!it[key] && Object.keys(it).length >= HOTEL_SLOTS) { tell(p, 'O baú da cabine só tem 4 espaços.'); return; } const n = Math.min(p.inv[key], Math.max(1, m.n | 0)); p.inv[key] -= n; if (!p.inv[key]) delete p.inv[key]; it[key] = (it[key] || 0) + n; }
-  else if (m.a === 'take') { if (!(it[key] > 0)) return; if (!p.inv[key] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Mochila cheia.'); return; } const n = Math.min(it[key], Math.max(1, m.n | 0)); it[key] -= n; if (!it[key]) delete it[key]; p.inv[key] = (p.inv[key] || 0) + n; }
+  else if (m.a === 'take') { if (!(it[key] > 0)) return; if (!p.inv[key] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Mochila cheia.'); return; } const n = Math.min(it[key], Math.max(1, m.n | 0)); it[key] -= n; if (!it[key]) delete it[key]; p.inv[key] = (p.inv[key] || 0) + n; }
   estateSave(); sendStat(p); Net.toOne(p.id, hotelView(p));
 }
 // viajantes e visitantes que estão na cidade à noite se hospedam (pagam a diária ao dono) e vão embora de manhã
@@ -4969,7 +4973,7 @@ function guardFightMonster(n, now, dt) {
 // ============================================================
 const FOODS = ['bread', 'cookedmeat', 'ointment', 'firewood', 'berries', 'herb', 'apple', 'stew', 'pie', 'tea', 'venison', 'pork'];
 const TRADE = {
-  merchant: { sell: { bread: 20, ointment: 6, firewood: 15, rope: 6, lockpick: 4, axe: 3, pickaxe: 3, sickle: 3, pot_hp: 10, pot_mp: 8, pot_band: 15 }, buys: 'all' },
+  merchant: { sell: { bread: 20, ointment: 6, firewood: 15, rope: 6, lockpick: 4, axe: 3, pickaxe: 3, sickle: 3, pot_hp: 10, pot_mp: 8, pot_band: 15, pk_saco_rustico: 3, pk_viajante_rustico: 2, pk_armacao_rustico: 1, pk_saco_mar: 1, pk_armacao_brasao: 1 }, buys: 'all' },
   innkeeper: { sell: { ale: 30, firemead: 12, bread: 15, cookedmeat: 10, stew: 6, pie: 4, tea: 8 }, buys: ['venison', 'pork', 'berries', 'apple', 'herb', 'cookedmeat'] },
   fruit: { sell: { apple: 20, berries: 20 }, buys: ['apple', 'berries', 'herb'] },
   smith: { sell: { axe: 4, pickaxe: 4, sickle: 4, lockpick: 3, wp_dagger: 3, wp_sword: 2, wp_halberd: 1, wp_staff: 2 }, buys: ['ore', 'gem', 'hardwood', 'log', 'wp_dagger', 'wp_sword', 'wp_halberd', 'wp_staff'] },
@@ -4977,7 +4981,7 @@ const TRADE = {
   st_bakery: { sell: { bread: 12, pie: 4 }, buys: ['wheat', 'apple', 'berries'] },
   st_witch: { fast: 1, sell: { elixir_breath: 6, elixir_warm: 8, elixir_swift: 6, amulet_luck: 2, pot_mp: 12, pot_hp: 12, silverleaf: 8 }, buys: ['herb', 'silverleaf', 'gem', 'goo', 'toadskin', 'wispdust', 'slimecore', 'trollheart', 'dragonscale', 'rattail', 'bone'] },
   st_arcane: { sell: { wand: 4, wand_fine: 2, gem: 3, pot_mp: 8 }, buys: ['gem', 'hardwood', 'silverleaf', 'log', 'wand', 'wand_fine', 'wand_arcane'] },
-  st_tailor: { sell: { pot_band: 15, rope: 5, cape_plum: 3, cape_night: 3, cape_emerald: 3, cape_crimson: 3, cape_ivory: 2, robe_star: 2, robe_plum: 2, robe_forest: 2 }, buys: ['flaxraw', 'pelt'] },
+  st_tailor: { sell: { pk_cinto_rustico: 3, pk_couro_rustico: 2, pk_cinto_brasao: 1, pk_couro_brasao: 1, pk_couro_mata: 1, pk_viajante_mata: 1, pk_cinto_estrela: 1, pk_viajante_estrela: 1, pk_couro_mar: 1, pk_viajante_brasao: 1, pot_band: 15, rope: 5, cape_plum: 3, cape_night: 3, cape_emerald: 3, cape_crimson: 3, cape_ivory: 2, robe_star: 2, robe_plum: 2, robe_forest: 2 }, buys: ['flaxraw', 'pelt'] },
   st_scroll: { sell: { map: 6 }, buys: ['log', 'hardwood'] },
 };
 const TRADER_POOL = ['gem', 'silverleaf', 'hardwood', 'wand', 'map', 'lockpick', 'ointment', 'pot_hp', 'pot_mp'];
@@ -5012,7 +5016,7 @@ function tradeMsg(p, m) {
     { const NB = npcbOfNpc(n); if (NB && NB.closed) { tell(p, n.name.split(',')[0] + ': estamos fechados por dívidas. Volte em alguns dias.'); return; } }
     if (!(T.stock[k] > 0)) { tell(p, 'Acabou. Volte mais tarde.'); return; } const n2 = Math.min(q, T.stock[k]), cost = tSellPrice(n, p, k) * n2;
     if (!canPay(p, cost)) { tell(p, 'Você precisa de ' + cost + ' de ouro.'); return; }
-    if (k.startsWith('pot_')) p.pots[k.slice(4)] = (p.pots[k.slice(4)] || 0) + n2; else { if (!p.inv[k] && Object.keys(p.inv).length >= INV_SLOTS) { tell(p, 'Sua mochila está cheia.'); return; } p.inv[k] = (p.inv[k] || 0) + n2; }
+    if (k.startsWith('pot_')) p.pots[k.slice(4)] = (p.pots[k.slice(4)] || 0) + n2; else { if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } p.inv[k] = (p.inv[k] || 0) + n2; }
     payCity(p, cost); T.stock[k] -= n2; if (!T.stock[k] && !(tradeCat(n).sell && k in tradeCat(n).sell)) delete T.stock[k]; memAdd(n, p, 'buy');
     if (n.kind === 'st_arcane' && WANDS[k]) { if (wandOf(p) === k) p.wandInfo = wandRoll(k); const I = wandOf(p) === k ? p.wandInfo : wandRoll(k); Net.toOne(p.id, { t: 'scene', k: 'wand', txt: wandTxt(I) }); setTimeout(() => { if (S.players[p.id]) tell(p, 'A varinha escolheu você: ' + wandTxt(I) + '.'); }, 3300); }   // a escolha da varinha
     if (n.kind === 'st_tailor' && CLOAK_BY_ITEM[k]) { Net.toOne(p.id, { t: 'scene', k: 'fit' }); setTimeout(() => { if (S.players[p.id]) tell(p, 'Medidas tiradas e ajustes feitos: ' + LOOT[k].name + ' cai perfeitamente. Clique nela no inventário para vestir.'); }, 2800); }   // prova de roupa
