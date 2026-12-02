@@ -30,6 +30,7 @@ J.run(`(function () {
       const [A, B] = ordem.map(c => P[c]); Object.assign(A, { x: X, y: Y }); Object.assign(B, { x: X + 6, y: Y });
       for (const c of ordem) { const p = P[c], q = P[c === ca ? cb : ca]; Object.assign(p, { z: 0, fl: 0, fb: -1, sheathed: false, lastCombat: 0 }); p.hp = p.maxHp; p.cst = cstMaxOf(p); p.mp = p.maxMp; p.pots = { hp: 0, mp: 0, band: 0 };
         if (c === 'knightNS') { p.shield = null; p.shieldHp = 0; }
+        if (${JSON.stringify(process.env.ARMA || '')} && c.startsWith('knight') && typeof WEAPONS !== 'undefined' && WEAPONS[${JSON.stringify(process.env.ARMA || '')}]) { p.inv[WEAPONS[${JSON.stringify(process.env.ARMA || '')}].k] = 1; p.wpn = ${JSON.stringify(process.env.ARMA || '')}; }   /* ARMA=waraxe etc. */
         if (!c.startsWith('knight')) { p.pTgt = { k: 'p', id: q.id }; try { hostOnClient(p.id, { t: 'auto', on: 1 }); } catch (e) { } p.pplAuto = 1; p.autoAtk = 1; } }
       const t0 = getT(); let fim = null;
       for (let k = 0; k < 900 && !fim; k++) {

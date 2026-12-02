@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.218.0';
+const VERSION = 'v1.219.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -211,6 +211,10 @@ const LOOT = {
   wp_dagger: { name: 'Adaga', price: 60, icon: '🗡️', color: '#c0c4cc', desc: 'Curta, rápida e cortante: encadeia 4 golpes e faz sangrar mais. Use para empunhar (ou O troca de arma).', wpn: 'dagger' },
   wp_sword: { name: 'Espada', price: 120, icon: '⚔️', color: '#c8ccd4', desc: 'A arma equilibrada; deixa usar escudo (Cavaleiro). Use para empunhar (ou O troca de arma).', wpn: 'sword' },
   wp_halberd: { name: 'Alabarda', price: 180, icon: '🔱', color: '#a8acb4', desc: 'Longa, de duas mãos (sem escudo). Use para empunhar (ou O troca de arma).', wpn: 'halberd' },
+  wp_waraxe: { name: 'Machado de guerra', price: 140, icon: '🪓', color: '#a8a29a', desc: 'Pesado e cortante: bate 25% mais, decepa com o dobro da chance e gasta o escudo de quem defende 3 vezes mais. Uma mão.', wpn: 'waraxe' },
+  wp_mace: { name: 'Maça', price: 130, icon: '🔨', color: '#8a8c92', desc: 'Esmaga em vez de cortar: fura 30% da armadura e atordoa o dobro, mas não decepa. Uma mão.', wpn: 'mace' },
+  wp_spear: { name: 'Lança', price: 110, icon: '🏹', color: '#b89a68', desc: 'A estocada vai quase o dobro mais longe (1,8x); os outros golpes são estreitos e batem um pouco menos. Uma mão.', wpn: 'spear' },
+  wp_greatsword: { name: 'Espadão', price: 220, icon: '⚔️', color: '#d0d4dc', desc: 'De duas mãos (sem escudo): bate 35% mais, com arco largo, mas é lento.', wpn: 'greatsword' },
   wp_staff: { name: 'Cajado', price: 90, icon: '🪄', color: '#8a6a4a', desc: 'Comprido, de duas mãos; no Mago, aumenta a magia. Use para empunhar (ou O troca de arma).', wpn: 'staff' },
   axe:      { name: 'Machado de lenhador', price: 25, icon: '🪓', color: '#b8b0a0', desc: 'Para cortar árvores (segure F perto de uma). Não gasta.', tool: 1 },
   pickaxe:  { name: 'Picareta',          price: 25, icon: '⛏', color: '#a8a8b0', desc: 'Para quebrar pedras (segure F perto de uma). Não gasta.', tool: 1 },
@@ -315,10 +319,21 @@ const LEG_SPEED = [1, 0.85, 0.62, 0.38], ARM_DMG = [1, 0.85, 0.6, 0.35];
 // arma corpo a corpo de cada vocação: alcance, dano e velocidade (multiplicadores)
 // armas do cavaleiro: espada (curta, mais dano, rápida) e alabarda (longa, menos dano, mais lenta, duas mãos)
 /* combate etapa 4 (02/12): armas de verdade, qualquer vocação usa qualquer uma; o dano da vocação (MELEE.dmg: Cavaleiro 1, Atirador 0,7, Mago 0,6) vale por cima. two = duas mãos (sem escudo); chain = elos do combo; bleed = sangramento x; k = item no inventário (Forja do Hrodgar) */
-const WEAPONS = { dagger: { n: 'Adaga', reach: 0.72, dmg: 0.62, spd: 0.75, arc: 0.8, chain: 4, bleed: 1.5, k: 'wp_dagger', price: 60, icon: '🗡️' }, sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0, k: 'wp_sword', price: 120, icon: '⚔️' }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85, two: 1, k: 'wp_halberd', price: 180, icon: '🔱' }, staff: { n: 'Cajado', reach: 1.15, dmg: 1.0, spd: 1.1, arc: 1.0, two: 1, k: 'wp_staff', price: 90, icon: '🪄' } };
-const WPN_START = { knight: ['sword', 'halberd'], archer: ['dagger'], mage: ['staff'] }, WPN_DEF = { knight: 'sword', archer: 'dagger', mage: 'staff' }, WPN_CODE = ['', 'sword', 'halberd', 'dagger', 'staff'];
+const WEAPONS = { dagger: { n: 'Adaga', reach: 0.72, dmg: 0.62, spd: 0.75, arc: 0.8, chain: 4, bleed: 1.5, k: 'wp_dagger', price: 60, icon: '🗡️' }, sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0, k: 'wp_sword', price: 120, icon: '⚔️' }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85, two: 1, k: 'wp_halberd', price: 180, icon: '🔱' }, staff: { n: 'Cajado', reach: 1.15, dmg: 1.0, spd: 1.1, arc: 1.0, two: 1, k: 'wp_staff', price: 90, icon: '🪄' },
+  /* parte 2: sevK = chance de decepar x; shK = desgaste do escudo de quem defende x; armPen = fura a armadura (Pele de Aço); stunK = atordoa x; noSev = não decepa; stabR = alcance da estocada x; model = modelo 3D */
+  waraxe: { n: 'Machado de guerra', reach: 0.95, dmg: 1.12, spd: 1.2, arc: 0.9, k: 'wp_waraxe', price: 140, icon: '🪓', sevK: 2, shK: 3, model: 'axe' },
+  mace: { n: 'Maça', reach: 0.9, dmg: 1.1, spd: 1.05, arc: 0.85, k: 'wp_mace', price: 130, icon: '🔨', armPen: 0.3, stunK: 2, noSev: 1, model: 'mace' },
+  spear: { n: 'Lança', reach: 1.0, dmg: 0.9, spd: 1.0, arc: 0.6, k: 'wp_spear', price: 110, icon: '🏹', stabR: 1.8, model: 'spear' },
+  greatsword: { n: 'Espadão', reach: 1.05, dmg: 1.15, spd: 1.32, arc: 1.2, two: 1, k: 'wp_greatsword', price: 220, icon: '⚔️', model: 'greatsword' } };
+const WPN_START = { knight: ['sword', 'halberd'], archer: ['dagger'], mage: ['staff'] }, WPN_DEF = { knight: 'sword', archer: 'dagger', mage: 'staff' }, WPN_CODE = ['', 'sword', 'halberd', 'dagger', 'staff', 'waraxe', 'mace', 'spear', 'greatsword'];
 /* tem a arma: a da vocação (plebeu não tem nenhuma), o item comprado, ou a adaga da Travessia. No cliente (sem inventário no objeto) vale o que o anfitrião mandou */
-function wpnHas(p, k) { const W = WEAPONS[k]; if (!p || !W) return false; if (!p.inv) return true; return (p.voc !== 0 && (WPN_START[p.cls] || []).includes(k)) || (p.inv[W.k] > 0) || (k === 'dagger' && p.inv.tv_adaga > 0); }
+/* qualidade (02/12): comum, boa, fina, obra-prima; cada uma é um item (wp_sword, wp_sword_q1, …). Fina e obra-prima só saem da forja de um jogador ferreiro */
+const WPN_Q = [{ n: 'comum', dmg: 0 }, { n: 'boa', dmg: 0.08, price: 1.4 }, { n: 'fina', dmg: 0.15, price: 2.2 }, { n: 'obra-prima', dmg: 0.25, price: 3.5 }];
+const wpnItem = (k, q) => WEAPONS[k] ? WEAPONS[k].k + (q ? '_q' + q : '') : null;
+function wpnQual(p, k) { if (!p || !p.inv) return 0; for (let q = 3; q >= 1; q--) if (p.inv[wpnItem(k, q)] > 0) return q; return 0; }
+function wpnHas(p, k) { const W = WEAPONS[k]; if (!p || !W) return false; if (!p.inv) return true; return (p.voc !== 0 && (WPN_START[p.cls] || []).includes(k)) || (p.inv[W.k] > 0) || [1, 2, 3].some(q => p.inv[wpnItem(k, q)] > 0) || (k === 'dagger' && p.inv.tv_adaga > 0); }
+/* desgaste: cada acerto gasta a arma na mão; gasta (0) bate 40% menos até o conserto */
+const WPN_WEAR = { hit: 0.35, blunt: 0.6 };
 function wpnKey(p) { const k = p && p.wpn; return k && WEAPONS[k] && wpnHas(p, k) ? k : (WPN_DEF[p && p.cls] || 'sword'); }
 // uniformes de trabalho (código 1–7): o personagem veste ao começar um turno/bico e tira ao terminar; os funcionários NPC usam os mesmos
 const UNIFORMS = {
@@ -360,6 +375,22 @@ const COMBO_SEQ = { sword: [
   { n: 'Mil Cortes', ks: ['slash', 'slash', 'slash', 'stab'], fx: { dmg: 1.4, bleed: 2 }, d: 'três laterais e estocada: a estocada bate 40% mais e o sangramento dobra' },
   { n: 'Corte na Artéria', ks: ['under', 'slash'], fx: { bleed: 2.5 }, d: 'de baixo e lateral: sangramento 2,5 vezes mais forte' },
   { n: 'Ponta Dupla', ks: ['stab', 'stab'], fx: { dmg: 1.3 }, d: 'duas estocadas: a segunda bate 30% mais' },
+], waraxe: [
+  { n: 'Racha-Escudo', ks: ['over', 'over'], fx: { dmg: 1.3, shK: 2 }, d: 'de cima duas vezes: o segundo bate 30% mais e gasta o escudo o dobro' },
+  { n: 'Corte do Lenhador', ks: ['slash', 'over'], fx: { sev: 2 }, d: 'lateral e de cima: o de cima decepa com o dobro da chance' },
+  { n: 'Rodopio', ks: ['slash', 'slash'], fx: { multi: 3 }, d: 'dois laterais: o segundo pega até 3' },
+], mace: [
+  { n: 'Martelo Duplo', ks: ['over', 'over'], fx: { stun: 1 }, d: 'de cima duas vezes: o segundo sempre atordoa' },
+  { n: 'Quebra-Joelho', ks: ['under', 'over'], fx: { knock: 1 }, d: 'de baixo e de cima: o de cima derruba' },
+  { n: 'Sino', ks: ['slash', 'over'], fx: { dmg: 1.25 }, d: 'lateral e de cima: o de cima bate 25% mais' },
+], spear: [
+  { n: 'Ponta Firme', ks: ['stab', 'stab'], fx: { dmg: 1.3 }, d: 'duas estocadas: a segunda bate 30% mais' },
+  { n: 'Varredura', ks: ['under', 'slash'], fx: { knock: 1, multi: 3 }, d: 'de baixo e lateral: o lateral derruba e pega até 3' },
+  { n: 'Muralha de Pontas', ks: ['stab', 'stab', 'stab'], fx: { dmg: 1.45 }, d: 'três estocadas: a terceira bate 45% mais' },
+], greatsword: [
+  { n: 'Arco de Aço', ks: ['slash', 'slash'], fx: { multi: 3 }, d: 'dois laterais: o segundo pega até 3' },
+  { n: 'Golpe do Carrasco', ks: ['slash', 'over'], fx: { sev: 2, dmg: 1.2 }, d: 'lateral e de cima: o de cima bate 20% mais e decepa com o dobro da chance' },
+  { n: 'Moinho', ks: ['slash', 'slash', 'slash'], fx: { multi: 4 }, d: 'três laterais: o terceiro pega até 4' },
 ] };
 const comboMax = p => (p.sheathed || p.shea || p.duel) ? COMBO.max : ((WEAPONS[wpnKey(p)] || {}).chain || COMBO.max);   /* a adaga encadeia 4 */
 /* combate etapa 3 (01/12): estocada correndo = avanço de até 2,5 casas (recarga 4 s); escudo erguido de frente para o mago segura metade da magia (gasta fôlego) */
@@ -505,6 +536,10 @@ const USE = {
   halberd: { name: 'Alabarda', cat: 'Armas', K: 450, desc: 'Golpes de alabarda: mais dano com a arma longa.' },
   dagger: { name: 'Adaga', cat: 'Armas', K: 450, desc: 'Golpes de adaga: mais dano corpo a corpo.' },
   staff:  { name: 'Cajado', cat: 'Armas', K: 450, desc: 'Golpes de cajado: mais dano corpo a corpo.' },
+  waraxe: { name: 'Machado de guerra', cat: 'Armas', K: 450, desc: 'Golpes de machado de guerra: mais dano corpo a corpo.' },
+  mace:   { name: 'Maça', cat: 'Armas', K: 450, desc: 'Golpes de maça: mais dano corpo a corpo.' },
+  spear:  { name: 'Lança', cat: 'Armas', K: 450, desc: 'Golpes de lança: mais dano corpo a corpo.' },
+  greatsword: { name: 'Espadão', cat: 'Armas', K: 450, desc: 'Golpes de espadão: mais dano corpo a corpo.' },
   bow:    { name: 'Arco', cat: 'Armas', K: 500, desc: 'Flechas disparadas: mais dano à distância.' },
   magic:  { name: 'Magia', cat: 'Armas', K: 500, desc: 'Feitiços lançados: mais dano das magias.' },
   el_fire:  { name: 'Fogo', cat: 'Magias', K: 300, desc: 'Chamas: mais alcance e mais dano do fogo.' },

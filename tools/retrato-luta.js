@@ -27,7 +27,7 @@ J.run(`(function () {
   for (const cls of ['knight', 'archer', 'mage']) for (const L of LUTAS) { const R = [];
    for (let tt = 0; tt < TENT; tt++) {
     const lvl = nivel(L[0]), id = 'L' + (++n); try { hostOnClient(id, { t: 'hello', name: 'Teste' + n, cls, lvl, skin: '', ver: VERSION }); } catch (e) { out.push('hello erro ' + e.message); continue; }
-    const p = S.players[id]; if (!p) continue;
+    const p = S.players[id]; if (!p) continue; if (${JSON.stringify(process.env.ARMA || '')} && cls === 'knight' && typeof WEAPONS !== 'undefined' && WEAPONS[${JSON.stringify(process.env.ARMA || '')}]) { const W0 = WEAPONS[${JSON.stringify(process.env.ARMA || '')}]; p.inv[W0.k] = 1; p.wpn = ${JSON.stringify(process.env.ARMA || '')}; }   /* ARMA=waraxe etc.: o Cavaleiro luta com essa arma */
     for (const mid in S.monsters) delete S.monsters[mid];
     const ang = tt * 1.3; Object.assign(p, { x: X, y: Y, z: 0, fl: 0, fb: -1, sheathed: false, lastCombat: 0 }); p.hp = p.maxHp; p.cst = cstMaxOf(p); p.pots = { hp: 0, mp: 0, band: 0 };
     try { hostOnClient(id, { t: 'auto', on: 1 }); } catch (e) { }

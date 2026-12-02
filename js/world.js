@@ -50,7 +50,7 @@ const JAILCELLS = [];   // celas da cadeia: { door:[x,y], spot:[x,y], tiles:Set(
 const FRUIT_STOOL = { x: -1, y: -1 };
 const NOTICE = { x: -1, y: -1 };
 // ---------- ofícios e coleta ----------
-const PROFS = { lenhador: 'Lenhador', minerador: 'Minerador', herbalista: 'Herbalista', artesao: 'Artesão', comerciante: 'Comerciante', mensageiro: 'Mensageiro', biscateiro: 'Biscateiro' };
+const PROFS = { lenhador: 'Lenhador', minerador: 'Minerador', herbalista: 'Herbalista', artesao: 'Artesão', ferreiro: 'Ferreiro', comerciante: 'Comerciante', mensageiro: 'Mensageiro', biscateiro: 'Biscateiro' };
 const profLv = xp => Math.min(10, 1 + Math.floor(Math.sqrt((xp || 0) / 25)));
 // o que cada coisa do mapa dá: ferramenta, ofício, item, nível mínimo, chance de raro
 const GATHER = {};

@@ -353,6 +353,13 @@ function buildWeapon(L, S, trimM) {
     const shp = new THREE.Shape(); shp.moveTo(0, 0.12); shp.quadraticCurveTo(0.2, 0.1, 0.24, -0.02); shp.quadraticCurveTo(0.2, -0.16, 0, -0.14); shp.closePath();
     const ag = geo('axe' + S, () => { const g2 = new THREE.ExtrudeGeometry(shp, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.01, bevelSegments: 1 }); g2.scale(S, S, S); return g2; });
     const blade = mesh(ag, mat('#6a5a4a', 'darkmetal'), 0.02 * S, -0.6 * S, -0.01 * S); blade.rotation.y = Math.PI / 2; obj.add(blade);
+  } else if (k === 'mace') {   /* maça (02/12): cabo de madeira, cabeça de ferro com flanges */
+    obj.add(mesh(cylG(0.018 * S, 0.02 * S, 0.62 * S, 8), mat('#4a3020', 'wood'), 0, -0.2 * S, 0)); const hm = mat('#6a6c72', 'darkmetal');
+    obj.add(mesh(sphG(0.075 * S), hm, 0, -0.52 * S, 0)); for (let i = 0; i < 6; i++) { const fl = mesh(boxG(0.016 * S, 0.16 * S, 0.07 * S), hm, Math.cos(i / 6 * 6.283) * 0.07 * S, -0.52 * S, Math.sin(i / 6 * 6.283) * 0.07 * S); fl.rotation.y = -i / 6 * 6.283; obj.add(fl); }
+    obj.add(mesh(coneG(0.02 * S, 0.05 * S, 6), hm, 0, -0.6 * S, 0));
+  } else if (k === 'greatsword') {   /* espadão (02/12): lâmina longa, guarda larga, cabo para duas mãos */
+    const len = 1.15 * S, bm = mat('#d0d4dc', 'metal'); obj.add(mesh(cylG(0.018 * S, 0.02 * S, 0.26 * S, 8), mat('#3a2414', 'leather'), 0, 0.1 * S, 0)); obj.add(mesh(sphG(0.03 * S), mat('#8a7040', 'gold'), 0, 0.24 * S, 0));
+    obj.add(mesh(boxG(0.3 * S, 0.03 * S, 0.04 * S), mat('#8a8c92', 'metal'), 0, -0.04 * S, 0)); obj.add(mesh(boxG(0.065 * S, len, 0.014 * S), bm, 0, -0.06 * S - len / 2, 0)); const tp = mesh(coneG(0.033 * S, 0.08 * S, 4), bm, 0, -0.1 * S - len, 0); tp.rotation.y = Math.PI / 4; tp.scale.set(1, 1, 0.22); tp.rotation.x = Math.PI; obj.add(tp);
   } else if (k === 'club') {
     const cl = mesh(cylG(0.09 * S, 0.035 * S, 0.9 * S, 10), mat('#5a3e26', 'wood'), 0, -0.4 * S, 0); obj.add(cl);
     for (let i = 0; i < 8; i++) { const sp = mesh(coneG(0.018 * S, 0.07 * S, 5), mat('#a8a29e', 'bone'), Math.cos(i) * 0.08 * S, (-0.62 - (i % 3) * 0.08) * S, Math.sin(i) * 0.08 * S); sp.rotation.z = -Math.cos(i) * 1.4; sp.rotation.x = Math.sin(i) * 1.4; obj.add(sp); }
@@ -675,7 +682,7 @@ function pose3Key(P) { return (P.dir | 0) + '|' + (P.pk ? 'k' + P.pk : '') + (P.
 function heroSprite3D(cls, skin, color, P) {
   const lk = cls + ':' + skin + ':' + color + (P.wpn && !P.uni ? ':w' + P.wpn : '') + (P.uni ? ':u' + P.uni : '') + (P.cloak && !P.uni ? ':k' + P.cloak : '');
   return cache3('h3|' + lk + '|' + pose3Key(P) , () => {
-    const L = lookFor(lk, () => { const L0 = skin === 'weaver' ? WEAVER_LOOK() : heroLook(cls, skin, color); if (P.uni) return uniformLook(L0, P.uni); if (P.wpn && WEAPONS[P.wpn]) { L0.weapon = P.wpn; if (WEAPONS[P.wpn].two || cls !== 'knight') L0.shield = null; }   /* etapa 4: qualquer arma em qualquer vocação */ if (P.cloak) cloakLook(L0, P.cloak); return L0; });
+    const L = lookFor(lk, () => { const L0 = skin === 'weaver' ? WEAVER_LOOK() : heroLook(cls, skin, color); if (P.uni) return uniformLook(L0, P.uni); if (P.wpn && WEAPONS[P.wpn]) { L0.weapon = WEAPONS[P.wpn].model || P.wpn; if (WEAPONS[P.wpn].two || cls !== 'knight') L0.shield = null; }   /* etapa 4: qualquer arma em qualquer vocação */ if (P.cloak) cloakLook(L0, P.cloak); return L0; });
     let R = _rigs.get(lk); if (!R) { R = buildHumanoid(L, skin === 'weaver' ? { scale: 1.12 } : undefined); if (skin === 'weaver') weaverExtras(R); else epicHero(R, L, 1, String(skin).split('~')[0]); _rigs.set(lk, R); }
     const Q = buildPose(cls, P); if (P.pkA && typeof packPoseQ === 'function') packPoseQ(Q, P.pkA);
     applyLost(R, P.lost || 0, P.pro || 0);

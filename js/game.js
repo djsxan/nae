@@ -112,6 +112,7 @@ function clientOnServer(m) {
     case 'pinfo': { const e = G.players[m.p.id]; if (e) Object.assign(e, m.p); else G.players[m.p.id] = mkEnt({ ...m.p }); break; }
     case 'pleave': delete G.players[m.id]; break;
     case 'pkinv': if (typeof packPanel === 'function') packPanel(m); break;
+    case 'forja': if (typeof forjaUI === 'function') forjaUI(m); break;
     case 's': applySnapshot(m, now); break;
     case 'pay': G.payFx = { v: m.v, own: !!m.own, t0: now }; break;
     case 'scene': G.shopScene = { k: m.k, t0: now, txt: m.txt || '' }; if (G.me) { G.me.say = m.k === 'wand' ? 'Hmm... vamos ver qual varinha escolhe você.' : 'Suba no banquinho, por favor. Vamos tirar as medidas.'; G.me.sayUntil = now + 2200; } break;
@@ -123,6 +124,7 @@ function clientOnServer(m) {
       if (m.knock) G.knockUntil = now + m.knock;
       G.cst = m.cst ?? CST_MAX; G.cstMax = m.cstMax || CST_MAX; if (G.stam == null || Math.abs(G.stam - G.cst) > 25 || G.cst < 1) G.stam = G.cst; /* a estamina segue o servidor (defesa e esquiva também gastam) */ e.arw = m.arw || []; e.esc = m.esc || 0; e.chk = m.chk || 0; e.bnd = m.bnd || ''; e.bndE = m.bndE || 0; e.jl = m.jl || 0; e.cell = m.cell ?? -1; if (m.tree) e.tree = m.tree; if (m.use) e.use = m.use; if (typeof onProgStat === 'function') onProgStat(); G.stunUntil = now + (m.stun || 0); G.ripUntil = now + (m.rip || 0);
       Object.assign(e, { hp: m.hp, maxHp: m.maxHp, mp: m.mp, maxMp: m.maxMp, lvl: m.lvl, xp: m.xp, gold: m.gold, pots: m.pots, food: m.food, water: m.water, cold: m.cold, infect: m.infect, sick: m.sick, hasSkin: m.hasSkin, body: m.body, bleed: m.bleed, lost: m.lost || 0, pro: m.pro || 0, inv: m.inv || {}, combat: m.combat, quests: m.quests, qdone: m.qdone });
+      if ('wd' in m) Object.assign(e, { wq: m.wq | 0, wd: m.wd, wdur: m.wdur || {} });   /* qualidade e desgaste da arma (02/12) */
       if ('pk' in m) Object.assign(e, { pk: m.pk, poc: m.poc || [], cap: m.cap, kg: m.kg, kgx: m.kgx, lb: m.lb | 0, pkd: m.pkd || null });   /* mochila (02/12) */
       setBuffs(e, m.buffs); if (m.wpn) e.wpn = m.wpn; e.shea = !!m.shea; e.hroom = m.hroom ?? -1; e.shp = m.shp ?? 100; e.freeLimb = !!m.freeLimb; if (m.rep != null) e.rep = m.rep; if (m.feats) e.feats = m.feats; if (m.prof) e.prof = m.prof; if ('job' in m && typeof jobsTracker === 'function') { G.job = m.job; jobsTracker(); }
       G.cdEnd = m.cds.map(r => now + r);
@@ -597,7 +599,7 @@ function saveChar() {
   const me = G.me;
   try {
     const all = loadChars();
-    all[charKey(me.name, me.cls)] = { slots: G.slotTree || undefined, uid: G.myUid || undefined, wandInfo: me.wi || undefined, cloak: me.ck || 0, name: me.name, cls: me.cls, skin: me.skin, color: me.color, lvl: me.lvl, xp: me.xp, gold: me.gold, pots: me.pots, food: me.food, water: me.water, infect: me.infect, hasSkin: me.hasSkin, tree: me.tree, prof: me.prof, feats: me.feats, freeLimb: me.freeLimb, shieldHp: me.shp, use: me.use, jailLeft: me.jl || 0, body: me.body, bleed: me.bleed, lost: (me.lost || 0) & 30, pro: me.pro || 0, inv: me.pkd && typeof packMergeInv === 'function' ? packMergeInv(me.inv, me.pkd.inv) : me.inv, pk: me.pkd ? { sz: me.pkd.sz, sk: me.pkd.sk } : (me.pk || null), poc: me.poc || [], quests: me.quests, qdone: me.qdone, t: Date.now() };
+    all[charKey(me.name, me.cls)] = { slots: G.slotTree || undefined, uid: G.myUid || undefined, wandInfo: me.wi || undefined, cloak: me.ck || 0, name: me.name, cls: me.cls, skin: me.skin, color: me.color, lvl: me.lvl, xp: me.xp, gold: me.gold, pots: me.pots, food: me.food, water: me.water, infect: me.infect, hasSkin: me.hasSkin, tree: me.tree, prof: me.prof, feats: me.feats, freeLimb: me.freeLimb, shieldHp: me.shp, use: me.use, jailLeft: me.jl || 0, body: me.body, bleed: me.bleed, lost: (me.lost || 0) & 30, pro: me.pro || 0, wdur: me.wdur || undefined, inv: me.pkd && typeof packMergeInv === 'function' ? packMergeInv(me.inv, me.pkd.inv) : me.inv, pk: me.pkd ? { sz: me.pkd.sz, sk: me.pkd.sk } : (me.pk || null), poc: me.poc || [], quests: me.quests, qdone: me.qdone, t: Date.now() };
     localStorage.setItem(SAVE_KEY, JSON.stringify(all));
   } catch (e) { }
 }
@@ -890,7 +892,7 @@ const NPC_DIALOG = {
     ['🏆 Ver o quadro de campeões', { a: 'champs' }], ['🐉 A lenda do dragão', { a: 'legend' }], ['Ouvir as conversas da taverna', { a: 'rumor' }]] },
   tavmaid: { greet: 'Oi! Sou a Lina, levo as canecas. Se quiser beber, pede ao Brom no balcão, que ele é ciumento das torneiras!', opts: [['Como é o Desafio do Tonel?', { local: 'A cada rodada o Brom serve uma caneca para cada um. Quem cair primeiro perde! Contra ele, é aguentar cinco. Quem vence vai para o quadro na parede.' }]] },
   guard: { greet: 'Fique atento lá fora. Quanto mais longe da cidadela, mais o mundo tenta te matar.', opts: [['Quais são as regiões?', { local: GUARD_TEXT }]] },
-  smith: { greet: 'Hrodgar. Ferreiro da cidadela. Se a lâmina está cega, eu resolvo.', opts: [['Afiar a arma — 25 ouro (+15% de dano por 4 min)', { a: 'whet' }], ['Consertar o escudo — 15 ouro', { a: 'repair' }], ['Prótese (perna de pau / gancho) — 30 ouro', { a: 'prosth' }], ['Conversar', { a: 'talk' }]] },
+  smith: { greet: 'Hrodgar. Ferreiro da cidadela. Se a lâmina está cega, eu resolvo.', opts: [['Consertar a arma na mão (desgaste)', { a: 'repwpn' }], ['⚒ Forjar uma arma na bigorna (você mesmo)', { a: 'forjar' }], ['Afiar a arma — 25 ouro (+15% de dano por 4 min)', { a: 'whet' }], ['Consertar o escudo — 15 ouro', { a: 'repair' }], ['Prótese (perna de pau / gancho) — 30 ouro', { a: 'prosth' }], ['Conversar', { a: 'talk' }]] },
   captain: { greet: 'Sou a Capitã Varn. Temos poucos braços e muitas ameaças. Aceite um contrato e eu pago pelo serviço.', opts: [] },
 };
 function npcUnderMouse(mx, my) {
@@ -1107,7 +1109,7 @@ function predictStrike(me, k, a, c) {
   const M = MELEE[me.cls] || MELEE.knight, WP = fist ? FIST : WEAPONS[me.wpn] || WEAPONS[WPN_DEF[me.cls]] || WEAPONS.sword;
   const W = Math.round(B.W * M.spd * WP.spd * (c > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), C = Math.round(B.C * M.spd * WP.spd), ms = W + B.R + C, an = fist ? 'punch' : 'atk_' + k;
   G.predAtk = { k, a: an, t0: now, W, R: B.R, n, end: now + ms, prev: P && now - P.t0 < 1500 ? P.a : '' };
-  me.anim = { a: an, t0: now, ms, W, ang: a, reach: B.reach * M.reach * WP.reach, arc: B.arc, tx: me.x + Math.cos(a), ty: me.y + Math.sin(a) }; me.emote = null;
+  me.anim = { a: an, t0: now, ms, W, ang: a, reach: B.reach * M.reach * WP.reach * (k === 'stab' && WP.stabR ? WP.stabR : 1), arc: B.arc, tx: me.x + Math.cos(a), ty: me.y + Math.sin(a) }; me.emote = null;
 }
 /* combate (01/12): Shift parado + golpe = golpe carregado (solta o Shift para golpear; mesma carga do clique segurado). Correndo, o Shift continua sendo correr. No celular o Shift é o botão de correr: lá carrega segurando o botão do golpe. */
 function meleeKey(k) { if (G.keys.has('shift') && !G.walkNow && !G.melee && !document.body.classList.contains('touch')) { G.melee = { k, t0: performance.now(), shift: 1 }; return; } strike(k); }

@@ -46,7 +46,7 @@ function fullStat(p) {
   if (wandOf(p) && !wandBonus(p)) p.wandInfo = wandRoll(wandOf(p));   // varinha nova na mão (achada, entalhada ou de save antigo): ela escolhe a madeira e o núcleo
   if (p.cloak && !(CLOAKS[p.cloak] && p.inv[CLOAKS[p.cloak].k] > 0)) p.cloak = 0;   // vendeu ou perdeu a capa: tira
   return {
-    t: 'pstat', id: p.id, ...(typeof packStat === 'function' ? packStat(p) : {}), wi: p.wandInfo || null, ck: p.cloak || 0, hroom: typeof hotelRoomOf === 'function' && S.estate ? hotelRoomOf(p) : -1, shp: Math.round(p.shieldHp ?? 100), shea: p.sheathed ? 1 : 0, freeLimb: p.freeLimb ? 1 : 0, rep: repOf(p), feats: p.feats || {}, wpn: wpnKey(p), prof: p.prof || {}, job: p.job ? jobView(p) : null, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lvl: p.lvl, xp: p.xp, gold: p.gold,
+    t: 'pstat', id: p.id, ...(typeof packStat === 'function' ? packStat(p) : {}), wi: p.wandInfo || null, ck: p.cloak || 0, hroom: typeof hotelRoomOf === 'function' && S.estate ? hotelRoomOf(p) : -1, shp: Math.round(p.shieldHp ?? 100), shea: p.sheathed ? 1 : 0, freeLimb: p.freeLimb ? 1 : 0, rep: repOf(p), feats: p.feats || {}, wpn: wpnKey(p), wq: wpnQual(p, wpnKey(p)), wd: Math.round((p.wdur || {})[wpnKey(p)] ?? 100), wdur: p.wdur || {}, prof: p.prof || {}, job: p.job ? jobView(p) : null, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lvl: p.lvl, xp: p.xp, gold: p.gold,
     pots: { hp: p.pots.hp, mp: p.pots.mp, band: p.pots.band || 0 }, body: p.body, bleed: p.bleed, food: Math.round(p.food ?? 100), water: Math.round(p.water ?? 100), cold: Math.round(p.cold || 0), infect: p.infect || 0, sick: Math.max(0, (p.sickUntil || 0) - now), hasSkin: !!p.hasSkin, lost: p.lost || 0, pro: p.pro || 0, knock: Math.max(0, (p.knockUntil || 0) - now), inv: { ...p.inv }, quests: { ...p.quests }, qdone: { ...p.qdone },
     buffs: Object.entries(p.buffs).filter(([, u]) => u > now).map(([k, u]) => [k, u - now]),
     cds: [0, 1, 2, 3, 4].map(i => Math.max(0, (p.cds[i] || 0) - now)),
@@ -192,6 +192,7 @@ function hostOnClient(from, m) {
       downed: null, carriedBy: null, carrying: null, revive: null, quests: {}, qdone: {}, inv: {},
     };
     if (m.inv) for (const k in LOOT) if (m.inv[k] > 0) np.inv[k] = clamp(m.inv[k] | 0, 0, 999);
+    if (m.wdur && typeof m.wdur === 'object') { np.wdur = {}; for (const k in m.wdur) if (WEAPONS[k] && isFinite(m.wdur[k])) np.wdur[k] = clamp(+m.wdur[k], 0, 100); }   /* desgaste das armas */
     np.pk = typeof packFromHello === 'function' ? packFromHello(m) : null; np.poc = Array.isArray(m.poc) ? m.poc.filter(k => LOOT[k]).slice(0, 4) : [];   /* mochila (02/12) */
     if (+m.jailLeft > 0) setTimeout(() => { if (S.players[np.id]) jailPlayer(np, Math.min(900000, +m.jailLeft)); }, 1500);
     np.sheathed = true;   // nasce com a arma guardada (sentinelas não implicam)
@@ -406,6 +407,7 @@ function hostOnClient(from, m) {
     }
     case 'cook': cookOrDrink(p, 'cook'); break;
     case 'carve': carve(p, String(m.k)); break;
+    case 'forjar': forjar(p, String(m.k)); break;   /* forja do jogador (02/12) */
     case 'drinkw': if (isFinite(m.dir)) p.dir = m.dir | 0; if (isFinite(m.fa)) p.fa = +m.fa; cookOrDrink(p, 'drink'); break;
     case 'skin': {
       const c = S.corpses && S.corpses[m.id]; if (!c || c.looted || p.downed || dist(p.x, p.y, c.x, c.y) > 1.9) break;
@@ -782,7 +784,7 @@ function damagePlayer(p, raw, m, delay = 0, zone = null, exactPart = null) {
     return;
   }
   const c = CLASSES[p.cls];
-  let mult = 1 - (p.outfit === 'cas' ? 0 : c.armor);   /* roupa casual: a armadura de vocação não protege */
+  let mult = 1 - (p.outfit === 'cas' ? 0 : c.armor) * (1 - (p._armPen || 0));   /* roupa casual: a armadura de vocação não protege; a maça fura 30% dela */
   if (buffOn(p, 'wall')) mult *= 0.4;
   if (buffOn(p, 'warcry')) mult *= 0.8;
   if (buffOn(p, 'bless')) mult *= 0.9;
@@ -1549,6 +1551,10 @@ function npcAction(p, m) {
     say(`Fechado: ${n2} ${n2 > 1 ? 'itens' : 'item'} por ${total} de ouro. Traga mais quando puder.`);
   } else if (n.id === 'priest' && m.a === 'donate') {
     if (!pay(25)) return; repAdd(p, 'cidade', 3, 'doou à capela'); repAdd(p, 'nobres', 1); say('Que a Aurora retribua sua bondade. A cidade não esquece quem ajuda.');
+  } else if (n.id === 'smith' && m.a === 'repwpn') {   /* conserto da arma na mão (02/12) */
+    const k = wpnKey(p), d = (p.wdur || {})[k] ?? 100; if (d >= 99) { say('Essa lâmina está inteira. Volte quando ela apanhar.'); return; } const q = wpnQual(p, k), cost = Math.max(3, Math.ceil(WEAPONS[k].price * 0.15 * (1 + q * 0.5) * (1 - d / 100)));
+    if (!pay(cost)) return; p.wdur[k] = 100; say('Afiada, desempenada e com cabo novo: ' + WEAPONS[k].n.toLowerCase() + ' pronta. ' + cost + ' de ouro.');
+  } else if (n.id === 'smith' && m.a === 'forjar') { forjaPanel(p, n.id);
   } else if (n.id === 'smith' && m.a === 'repair') {
     if ((p.shieldHp ?? 100) >= 100) { say('Esse escudo está inteiro. Volte quando ele apanhar.'); return; }
     if (!pay(15)) return; p.shieldHp = 100; say('Tábuas novas, rebites no lugar e o aro desamassado. Pronto para mais.');
@@ -1838,7 +1844,7 @@ function playerStrike(p, k, a, now, c = 0) {
     if (d >= 0.5) { p.dashT = now + DASH.cd; Net.toOne(p.id, { t: 'push', a, d }); p.x += Math.cos(a) * d; p.y += Math.sin(a) * d; p.dashed = now; }
   }
   const W = Math.round(B.W * M.spd * WP.spd * (rip ? 0.55 : 1) * (ch > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), R = B.R, C = Math.round(B.C * M.spd * WP.spd);   // o golpe carregado já foi preparado segurando o botão
-  p.atk = { k, t0: now, a: isFinite(a) ? a : 0, W, R, C, reach: B.reach * M.reach * WP.reach, arc: B.arc * WP.arc, rip, c: comboHit ? Math.max(ch, HEAVY) : ch, wdmg: WP.dmg * (COMBO.dmg[n - 1] || 1) * (fx.dmg || 1), wpn: fist ? 'fist' : WK, n, ks, mx: fx.multi || 0, sev: fx.sev || 0, knock: fx.knock || 0, seq: seq ? seq.n : '', bleed: fist ? 0 : (WP.bleed || 0) * (fx.bleed || 1) }; p.parry = null; p.ripUntil = 0; p.lastCombat = now;
+  p.atk = { k, t0: now, a: isFinite(a) ? a : 0, W, R, C, reach: B.reach * M.reach * WP.reach * (k === 'stab' && WP.stabR ? WP.stabR : 1), arc: B.arc * WP.arc, rip, c: comboHit ? Math.max(ch, HEAVY) : ch, wdmg: WP.dmg * (COMBO.dmg[n - 1] || 1) * (fx.dmg || 1) * (fist ? 1 : (1 + WPN_Q[wpnQual(p, WK)].dmg) * (((p.wdur || {})[WK] ?? 100) > 0 ? 1 : WPN_WEAR.blunt)), wpn: fist ? 'fist' : WK, n, ks, mx: fx.multi || 0, sev: fx.sev || 0, knock: fx.knock || 0, seq: seq ? seq.n : '', bleed: fist ? 0 : (WP.bleed || 0) * (fx.bleed || 1), sevK: fist ? 0 : WP.sevK || 0, shK: fist ? 1 : (WP.shK || 1) * (fx.shK || 1), armPen: fist ? 0 : WP.armPen || 0, stunK: fist ? 0 : WP.stunK || 0, stun: fx.stun || 0, noSev: fist ? 0 : WP.noSev || 0 }; p.parry = null; p.ripUntil = 0; p.lastCombat = now;
   anim('p', p, fist ? 'punch' : 'atk_' + k, p.x + Math.cos(p.atk.a), p.y + Math.sin(p.atk.a), { ms: W + R + C, W, ang: p.atk.a, reach: p.atk.reach, arc: B.arc });
   sendStat(p);
 }
@@ -1866,22 +1872,25 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
   if (BK && BK.okZ && !BK.shield && (A.c || 0) >= HEAVY && !BK.perfect) { guardBreak(q, now); near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); }   // sem escudo, golpe carregado fora do tempo quebra a guarda
   else if (BK && BK.okZ) {
     if (p.atk === A) { A.nochain = 1; A.C += COMBO.brk; }   /* combo: golpe defendido quebra a cadeia */
-    if (BK.shield) shieldWear(q, (A.c || 0) >= HEAVY ? 8 : 3);
+    if (BK.shield) shieldWear(q, ((A.c || 0) >= HEAVY ? 8 : 3) * (A.shK || 1));
     if (BK.perfect && q.sheathed && hasMove(q, 'kamae')) { const d = Math.max(1, Math.min(rint(4, 8), Math.floor(p.hp) - 1)); damagePlayer(p, d, { x: q.x, y: q.y, name: q.name }, 120, 'torso'); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'punch', tx: p.x, ty: p.y, ms: 520 }); sfx(q.x, q.y, 'Contragolpe!', '#f0c060', 0); }
     if (BK.perfect) { p.stunUntil = now + 750; q.ripUntil = now + RIPOSTE_MS; q.cst = Math.min(cstMaxOf(q), q.cst + 5); near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, perfect: 1 }); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt', ms: 750 }); sendStat(p); }
-    else { q.cst -= BK.shield ? 6 : 14; near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); if (q.cst <= 0) guardBreak(q, now); }
+    else { q.cst -= (BK.shield ? 6 : 14) * ((A.shK || 1) > 1 ? 1.5 : 1); near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); if (q.cst <= 0) guardBreak(q, now); }
     sendStat(q); return;
   }
   const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * (A.wpn === 'fist' ? PVP_FIST_K : PVP_MELEE_K));   /* combate (29/11): peso do golpe entre jogadores */
-  const crit = roll(p, 1).crit || (A.sev > 1 && roll(p, 1).crit);   /* Corte em X: dobro da chance de decepar */
+  const crit = roll(p, 1).crit || ((A.sev > 1 || A.sevK > 1) && roll(p, 1).crit);   /* Corte em X, machado: dobro da chance de decepar */
   if (A.wpn === 'fist') { const d = Math.min(Math.round(dmg), Math.max(0, Math.floor(q.hp) - 1)); if (d > 0) damagePlayer(q, d, { x: p.x, y: p.y, name: p.name }, 0, B.zone); if (q.hp <= 1.5 || A.c >= HEAVY) { q.stunUntil = Math.max(q.stunUntil || 0, now + 1400); knockPlayer(q, { x: p.x, y: p.y }, now); } sendStat(q); return; }
   if (lethalHit(p, q, A, 'p')) return;
-  q._bleedK = A.bleed || 0; damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1)), { x: p.x, y: p.y, name: p.name }, 0, B.zone); q._bleedK = 0;
-  if (crit && A.k !== 'stab' && !q.downed) { const part = severPart(A.k, q.lost || 0); if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
+  q._bleedK = A.bleed || 0; q._armPen = A.armPen || 0; damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1)), { x: p.x, y: p.y, name: p.name }, 0, B.zone); q._bleedK = 0; q._armPen = 0;
+  if ((A.stun || (A.stunK && Math.random() < 0.12 * A.stunK)) && !q.downed) { q.stunUntil = Math.max(q.stunUntil || 0, now + 700); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 700 }); }   /* maça: atordoa */
+  if (crit && A.k !== 'stab' && !A.noSev && !q.downed) { const part = severPart(A.k, q.lost || 0); if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
   if (((B.trip && Math.random() < B.trip) || A.knock) && !q.downed) knockPlayer(q, { x: p.x, y: p.y }, now);   // golpe de baixo pode derrubar; Joelho e Malho derruba
   if (q.atk && !q.atk.done) { q.atk = null; near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt' }); }
 }
-function resolvePlayerStrike(p, A, now) { p._melee = true; try { resolvePlayerStrike0(p, A, now); } finally { p._melee = false; } }
+function resolvePlayerStrike(p, A, now) { p._melee = true; const nh0 = A.nh || 0; try { resolvePlayerStrike0(p, A, now); } finally { p._melee = false; } if ((A.nh || 0) > nh0 && A.wpn && A.wpn !== 'fist' && WEAPONS[A.wpn]) wpnWear(p, A.wpn, (A.nh || 0) - nh0); }
+/* desgaste da arma (02/12) */
+function wpnWear(p, k, n) { const D = p.wdur || (p.wdur = {}); const v0 = D[k] ?? 100; D[k] = Math.max(0, v0 - WPN_WEAR.hit * n); if (v0 > 25 && D[k] <= 25) tell(p, '⚒ ' + WEAPONS[k].n + ' gasta (' + Math.round(D[k]) + '%): leve ao Hrodgar, na forja, para consertar.'); if (v0 > 0 && D[k] <= 0) tell(p, '⚠ ' + WEAPONS[k].n + ' cega: bate 40% menos até o conserto.'); }
 /* combate (01/12): o golpe confere quem está no arco duas vezes, no começo do impacto (pass 1) e no meio dele (pass 2); A.hit guarda quem já levou, A.nh quantos */
 function resolvePlayerStrike0(p, A, now) {
   const H = A.hit || (A.hit = new Set()); A.nh = A.nh || 0; const MX = A.mx || STRIKES[A.k].multi || 1; if (A.nh >= MX) return;
@@ -1898,15 +1907,15 @@ function resolvePlayerStrike0(p, A, now) {
     }
     const emb = p.cls === 'mage' && buffOn(p, 'ember'); if (emb) p._el = 'fire';
     const { dmg, crit } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * (emb ? 1.4 * (1 + useBonus(p, 'el_fire')) : 1)); if (emb) { p._el = null; emberBurn(p, q); }
-    const heavyHead = (A.c || 0) >= HEAVY && B.zone === 'head' && MON_LOOK[q.type] && !MON[q.type].big && Math.random() < 0.7;
-    const sev = heavyHead ? 'head' : (crit || (A.sev > 1 && roll(p, 1).crit)) && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;
+    const heavyHead = !A.noSev && (A.c || 0) >= HEAVY && B.zone === 'head' && MON_LOOK[q.type] && !MON[q.type].big && Math.random() < 0.7;
+    const sev = A.noSev ? null : heavyHead ? 'head' : (crit || ((A.sev > 1 || A.sevK > 1) && roll(p, 1).crit)) && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;
     if (sev) { q.lost = (q.lost || 0) | LOST[sev]; near(q.x, q.y, { t: 'sever', k: 'm', id: q.id, part: sev, x: q.x, y: q.y, ax: p.x, ay: p.y }); }
     q._hz = B.zone; hitRolled(p, q, sev === 'head' ? q.hp + 9999 : dmg, crit, 0, crit ? 1 : 0); useGain(p, meleeUseOf(p), 1); if (A.bleed && S.monsters[q.id] && !MON[q.type].dragon) mobBleed(p, q, dmg, A.bleed);
     if (!S.monsters[q.id]) continue;
     if (sev && sev.startsWith('arm')) q.flee = { from: p.id, until: now + 7000 };
     if ((A.knock || (crit && A.k === 'over' && !sev)) && !MON[q.type].big) knockMon(q, p, now);
     if (q.atk && !q.atk.done && A.k !== 'stab' && now >= (q.poiseUntil || 0)) { q.atk = null; q.nextAtk = now + 600; q.poiseUntil = now + 1800; }   // golpe pesado interrompe o inimigo; combate (29/11): depois disso, 1,8 s em que ele não é interrompido de novo (quem só bate apanha)
-    if (A.k === 'over' && Math.random() < 0.18) q.stunUntil = Math.max(q.stunUntil, now + 650);
+    if (A.stun || (A.k === 'over' && Math.random() < 0.18 * Math.max(1, A.stunK || 0)) || (A.stunK && Math.random() < 0.1 * A.stunK)) q.stunUntil = Math.max(q.stunUntil, now + 650);   /* maça: atordoa o dobro */
     if (A.k === 'under') { q.slowUntil = Math.max(q.slowUntil, now + 2500); if (!MON[q.type].big && Math.random() < (STRIKES.under.trip || 0)) knockMon(q, p, now); }
   }
   if (A.pass === 2 && !A.nh) near(p.x, p.y, { t: 'swoosh', id: p.id });
@@ -4534,7 +4543,7 @@ function thiefCaught(n, by) {
 // ============================================================
 function lethalHit(p, q, A, k) {
   if ((A.c || 0) < HEAVY && !A.rip) return false;
-  const B = STRIKES[A.k], blade = A.wpn === 'sword' || A.wpn === 'halberd' || A.wpn === 'dagger', armor = q.cls === 'knight' ? 0.5 : 1;
+  const B = STRIKES[A.k], blade = ['sword', 'halberd', 'dagger', 'waraxe', 'greatsword'].includes(A.wpn), armor = q.cls === 'knight' ? 0.5 : 1;
   let part = B.zone === 'head' ? 'head' : B.zone === 'legs' ? (Math.random() < 0.5 ? 'legL' : 'legR') : (A.k !== 'stab' && Math.random() < 0.3 ? (Math.random() < 0.5 ? 'armA' : 'armB') : 'torso');
   const who = { x: p.x, y: p.y, name: p.name };
   if (part === 'head') {
@@ -4976,7 +4985,7 @@ const TRADE = {
   merchant: { sell: { bread: 20, ointment: 6, firewood: 15, rope: 6, lockpick: 4, axe: 3, pickaxe: 3, sickle: 3, pot_hp: 10, pot_mp: 8, pot_band: 15, pk_saco_rustico: 3, pk_viajante_rustico: 2, pk_armacao_rustico: 1, pk_saco_mar: 1, pk_armacao_brasao: 1 }, buys: 'all' },
   innkeeper: { sell: { ale: 30, firemead: 12, bread: 15, cookedmeat: 10, stew: 6, pie: 4, tea: 8 }, buys: ['venison', 'pork', 'berries', 'apple', 'herb', 'cookedmeat'] },
   fruit: { sell: { apple: 20, berries: 20 }, buys: ['apple', 'berries', 'herb'] },
-  smith: { sell: { axe: 4, pickaxe: 4, sickle: 4, lockpick: 3, wp_dagger: 3, wp_sword: 2, wp_halberd: 1, wp_staff: 2 }, buys: ['ore', 'gem', 'hardwood', 'log', 'wp_dagger', 'wp_sword', 'wp_halberd', 'wp_staff'] },
+  smith: { sell: { axe: 4, pickaxe: 4, sickle: 4, lockpick: 3, wp_dagger: 3, wp_sword: 2, wp_halberd: 1, wp_staff: 2, wp_waraxe: 1, wp_mace: 1, wp_spear: 2, wp_greatsword: 1, wp_dagger_q1: 1, wp_sword_q1: 1, wp_waraxe_q1: 1, wp_mace_q1: 1 }, buys: ['ore', 'gem', 'hardwood', 'log', 'wp_dagger', 'wp_sword', 'wp_halberd', 'wp_staff', 'wp_waraxe', 'wp_mace', 'wp_spear', 'wp_greatsword'] },
   st_apoth: { sell: { pot_hp: 8, pot_band: 12, herb: 12, ointment: 5, tea: 6 }, buys: ['herb', 'silverleaf', 'flaxraw'] },
   st_bakery: { sell: { bread: 12, pie: 4 }, buys: ['wheat', 'apple', 'berries'] },
   st_witch: { fast: 1, sell: { elixir_breath: 6, elixir_warm: 8, elixir_swift: 6, amulet_luck: 2, pot_mp: 12, pot_hp: 12, silverleaf: 8 }, buys: ['herb', 'silverleaf', 'gem', 'goo', 'toadskin', 'wispdust', 'slimecore', 'trollheart', 'dragonscale', 'rattail', 'bone'] },
@@ -5051,6 +5060,17 @@ function wpnSwap(p, k) { if (!p || p.atk || p.downed || p.voc === 0 && !(p.inv &
 /* etapa 4: sangramento dos monstros (adaga): perde vida a cada segundo enquanto sangra; o crédito é de quem cortou */
 function mobBleed(p, q, dmg, k) { if (!q || !S.monsters[q.id] || !(k > 0)) return; const now = now_(); q.bleedT = now + 3000; q.bleedBy = p.id; q.bleedD = Math.max(q.bleedT > now + 100 ? (q.bleedD || 0) : 0, dmg * 0.1 * k); q.bleedN = q.bleedN && q.bleedN > now ? q.bleedN : now + 1000; }
 function mobBleedTick(now) { for (const q of Object.values(S.monsters)) { if (!(q.bleedT > now) || now < (q.bleedN || 0)) continue; q.bleedN = now + 1000; const p = S.players[q.bleedBy]; if (!p) { q.bleedT = 0; continue; } near(q.x, q.y, { t: 'blood', x: q.x, y: q.y, n: 3 }); hitRolled(p, q, Math.max(1, Math.round(q.bleedD || 1)), false, 0, 0); } }
+/* forja do jogador (02/12): na bigorna da forja, com minério e madeira; a qualidade sai pelo nível de Ferreiro */
+const FORJA = { dagger: { ore: 1, log: 1 }, sword: { ore: 3, log: 1 }, spear: { ore: 2, log: 2 }, mace: { ore: 4, log: 1 }, waraxe: { ore: 3, hardwood: 1 }, halberd: { ore: 3, hardwood: 2 }, greatsword: { ore: 5, hardwood: 1 }, staff: { hardwood: 2, gem: 1 } };
+function forjaPerto(p) { if (!p || (p.fl || 0) !== 0) return false; const tx = Math.floor(p.x), ty = Math.floor(p.y); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (WORLD.obj[(ty + dy) * MAP_W + tx + dx] === O.ANVIL) return true; const bi = WORLD.bld[tileAt(p.x, p.y)]; return bi >= 0 && BUILDINGS[bi] && (BUILDINGS[bi].kind === 'smith' || /forja/i.test(BUILDINGS[bi].name || '')); }
+function forjaPanel(p, nid) { const lv = profLv((p.prof || {}).ferreiro); Net.toOne(p.id, { t: 'forja', lv, xp: (p.prof || {}).ferreiro || 0, ch: forjaQ(lv), list: Object.keys(FORJA).map(k => ({ k, n: WEAPONS[k].n, need: FORJA[k], tem: Object.keys(FORJA[k]).every(g => (p.inv[g] || 0) >= FORJA[k][g]) })) }); }
+function forjaQ(lv) { const q3 = lv * 0.02, q2 = lv * 0.03, q1 = 0.2 + lv * 0.03; return [Math.round((1 - q1 - q2 - q3) * 100), Math.round(q1 * 100), Math.round(q2 * 100), Math.round(q3 * 100)]; }
+function forjar(p, k) { const R = FORJA[k], now = now_(); if (!R || p.downed || p.bound || now < (p.carveT || 0)) return; if (!forjaPerto(p)) { tell(p, 'Para forjar, fique junto da bigorna de uma forja.'); return; }
+  for (const g in R) if ((p.inv[g] || 0) < R[g]) { tell(p, 'Falta ' + (R[g] - (p.inv[g] || 0)) + 'x ' + LOOT[g].name.toLowerCase() + '.'); return; }
+  p.carveT = now + 4200; sheatheToggle(p, true, true); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'gather', ms: 4000 }); sfx(p.x, p.y, '⚒', '#e0a050', 0);
+  setTimeout(() => { if (!S.players[p.id] || p.downed) return; for (const g in R) if ((p.inv[g] || 0) < R[g]) return; const lv = profLv((p.prof || {}).ferreiro), ch = forjaQ(lv), r = Math.random() * 100; const q = r < ch[3] ? 3 : r < ch[3] + ch[2] ? 2 : r < ch[3] + ch[2] + ch[1] ? 1 : 0, it = wpnItem(k, q);
+    if (!p.inv[it] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } for (const g in R) { p.inv[g] -= R[g]; if (!p.inv[g]) delete p.inv[g]; } p.inv[it] = (p.inv[it] || 0) + 1;
+    profGain(p, 'ferreiro', 10 + Object.values(R).reduce((a, b) => a + b, 0) * 3); gainXp(p, 4); Net.toOne(p.id, { t: 'loot', k: it }); tell(p, '⚒ Você forjou: ' + LOOT[it].name + (q >= 2 ? '! Uma peça de respeito.' : '.')); sendStat(p); forjaPanel(p); }, 4000); }
 function shieldWear(p, n) { if (!hasShield(p)) return; p.shieldHp = Math.max(0, (p.shieldHp ?? 100) - n); if (p.shieldHp <= 0) { tell(p, 'Seu escudo rachou e não segura mais! Hrodgar, na forja, conserta por 15 de ouro.'); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt', ms: 500 }); } }
 // empurrão de escudo (R): empurra e desequilibra quem está na frente
 function shieldBash(p, a, now) {
