@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.216.1';
+const VERSION = 'v1.217.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -208,6 +208,10 @@ const ITEMS = {
 const DYING_HP = 0.25, KNEEL_HP = 0.15, KNEEL_MUL = 0.5, AID_MS = 2000, AID_HEAL = 0.2;
 const CROUCH_MUL = 0.5, SLIDE_MS = 600, SLIDE_COST = 22;
 const LOOT = {
+  wp_dagger: { name: 'Adaga', price: 60, icon: '🗡️', color: '#c0c4cc', desc: 'Curta, rápida e cortante: encadeia 4 golpes e faz sangrar mais. Use para empunhar (ou O troca de arma).', wpn: 'dagger' },
+  wp_sword: { name: 'Espada', price: 120, icon: '⚔️', color: '#c8ccd4', desc: 'A arma equilibrada; deixa usar escudo (Cavaleiro). Use para empunhar (ou O troca de arma).', wpn: 'sword' },
+  wp_halberd: { name: 'Alabarda', price: 180, icon: '🔱', color: '#a8acb4', desc: 'Longa, de duas mãos (sem escudo). Use para empunhar (ou O troca de arma).', wpn: 'halberd' },
+  wp_staff: { name: 'Cajado', price: 90, icon: '🪄', color: '#8a6a4a', desc: 'Comprido, de duas mãos; no Mago, aumenta a magia. Use para empunhar (ou O troca de arma).', wpn: 'staff' },
   axe:      { name: 'Machado de lenhador', price: 25, icon: '🪓', color: '#b8b0a0', desc: 'Para cortar árvores (segure F perto de uma). Não gasta.', tool: 1 },
   pickaxe:  { name: 'Picareta',          price: 25, icon: '⛏', color: '#a8a8b0', desc: 'Para quebrar pedras (segure F perto de uma). Não gasta.', tool: 1 },
   sickle:   { name: 'Foice',             price: 25, icon: '🌙', color: '#c8c0a8', desc: 'Para colher linho e plantas no mato alto (segure F). Não gasta.', tool: 1 },
@@ -309,7 +313,12 @@ const LEG_SPEED = [1, 0.85, 0.62, 0.38], ARM_DMG = [1, 0.85, 0.6, 0.35];
 // ===== combate corpo a corpo direcional (estilo Chivalry) =====
 // arma corpo a corpo de cada vocação: alcance, dano e velocidade (multiplicadores)
 // armas do cavaleiro: espada (curta, mais dano, rápida) e alabarda (longa, menos dano, mais lenta, duas mãos)
-const WEAPONS = { dagger: { n: 'Adaga', reach: 0.72, dmg: 0.62, spd: 0.82, arc: 0.8 }, sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0 }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85 } };
+/* combate etapa 4 (02/12): armas de verdade, qualquer vocação usa qualquer uma; o dano da vocação (MELEE.dmg: Cavaleiro 1, Atirador 0,7, Mago 0,6) vale por cima. two = duas mãos (sem escudo); chain = elos do combo; bleed = sangramento x; k = item no inventário (Forja do Hrodgar) */
+const WEAPONS = { dagger: { n: 'Adaga', reach: 0.72, dmg: 0.62, spd: 0.75, arc: 0.8, chain: 4, bleed: 1.5, k: 'wp_dagger', price: 60, icon: '🗡️' }, sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0, k: 'wp_sword', price: 120, icon: '⚔️' }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85, two: 1, k: 'wp_halberd', price: 180, icon: '🔱' }, staff: { n: 'Cajado', reach: 1.15, dmg: 1.0, spd: 1.1, arc: 1.0, two: 1, k: 'wp_staff', price: 90, icon: '🪄' } };
+const WPN_START = { knight: ['sword', 'halberd'], archer: ['dagger'], mage: ['staff'] }, WPN_DEF = { knight: 'sword', archer: 'dagger', mage: 'staff' }, WPN_CODE = ['', 'sword', 'halberd', 'dagger', 'staff'];
+/* tem a arma: a da vocação (plebeu não tem nenhuma), o item comprado, ou a adaga da Travessia. No cliente (sem inventário no objeto) vale o que o anfitrião mandou */
+function wpnHas(p, k) { const W = WEAPONS[k]; if (!p || !W) return false; if (!p.inv) return true; return (p.voc !== 0 && (WPN_START[p.cls] || []).includes(k)) || (p.inv[W.k] > 0) || (k === 'dagger' && p.inv.tv_adaga > 0); }
+function wpnKey(p) { const k = p && p.wpn; return k && WEAPONS[k] && wpnHas(p, k) ? k : (WPN_DEF[p && p.cls] || 'sword'); }
 // uniformes de trabalho (código 1–7): o personagem veste ao começar um turno/bico e tira ao terminar; os funcionários NPC usam os mesmos
 const UNIFORMS = {
   1: { n: 'avental de couro', body: '#5a4030', b2: '#8a6a48', trim: '#2a1a10' },          // forja, serraria, carpintaria
@@ -321,7 +330,7 @@ const UNIFORMS = {
   7: { n: 'roupa de trabalho', body: '#7a6a4a', b2: '#c8b890', trim: '#3a2a1a' },          // horta, mina, carga
 };
 const HEAVY = 0.7;   // carga a partir da qual o golpe é "forte" (letal em parte vital)
-const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, archer: { wpn: 'adaga', reach: 0.8, dmg: 0.7, spd: 0.82 }, mage: { wpn: 'cajado', reach: 1.15, dmg: 0.6, spd: 1.1 } };
+const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, archer: { wpn: 'adaga', reach: 1.0, dmg: 0.7, spd: 1.0 }, mage: { wpn: 'cajado', reach: 1.0, dmg: 0.6, spd: 1.0 } };   /* etapa 4: alcance e velocidade vêm da arma (WEAPONS); a vocação só pesa no dano */
 // golpes: W preparação, R impacto, C recuperação (ms); alcance (tiles); arco (meio-ângulo, rad); dano; parte do corpo; fôlego
 const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 3.0), PVP_FLAME_K = +(globalThis.__PF || 1.15), PVP_MELEE_K = +(globalThis.__PM || 0.85), PVP_FIST_K = 1.1;   /* os punhos ficam com o peso de antes (a briga de rua não muda) */   /* combate etapa 3 (01/12): com combos e avanço, retrato COMBO=1 N=20: todos os pares entre 40 e 60% */   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
 const COLETA = { ms: 2500, rende: { axe: 0.39, sickle: 0.39, pickaxe: 0.22 }, cst: 15, fome: 0.3, usos: 60 };   /* economia (29/11): coleta = espera entre golpes, chance de render, fôlego e fome por golpe, usos até a ferramenta quebrar (meta: 1,3 a 1,5 vez o turno) */
@@ -346,8 +355,12 @@ const COMBO_SEQ = { sword: [
   { n: 'Corte em X', ks: ['slash', 'slash', 'over'], fx: { sev: 2 }, d: 'lateral, lateral e de cima: o de cima decepa com o dobro da chance' },
   { n: 'Ponta e Fio', ks: ['stab', 'slash'], fx: { multi: 3, dmg: 1.15 }, d: 'estocada e lateral: o lateral pega até 3 e bate 15% mais' },
   { n: 'Joelho e Malho', ks: ['under', 'over'], fx: { knock: 1 }, d: 'de baixo e de cima: o de cima derruba (menos os grandes)' },
+], dagger: [
+  { n: 'Mil Cortes', ks: ['slash', 'slash', 'slash', 'stab'], fx: { dmg: 1.4, bleed: 2 }, d: 'três laterais e estocada: a estocada bate 40% mais e o sangramento dobra' },
+  { n: 'Corte na Artéria', ks: ['under', 'slash'], fx: { bleed: 2.5 }, d: 'de baixo e lateral: sangramento 2,5 vezes mais forte' },
+  { n: 'Ponta Dupla', ks: ['stab', 'stab'], fx: { dmg: 1.3 }, d: 'duas estocadas: a segunda bate 30% mais' },
 ] };
-const comboMax = p => COMBO.max;
+const comboMax = p => (p.sheathed || p.shea || p.duel) ? COMBO.max : ((WEAPONS[wpnKey(p)] || {}).chain || COMBO.max);   /* a adaga encadeia 4 */
 /* combate etapa 3 (01/12): estocada correndo = avanço de até 2,5 casas (recarga 4 s); escudo erguido de frente para o mago segura metade da magia (gasta fôlego) */
 const DASH = { d: 2.5, cd: 4000 }, MSHIELD = 0.5;
 const comboKey = k => k === 'slashL' || k === 'slashR' ? 'slash' : k;
@@ -519,7 +532,7 @@ const SENSEI_MOVES = {
 const hasMove = (p, k) => !!(p && p.feats && p.feats.mv && p.feats.mv[k]);
 const useLvl = (p, k) => Math.floor(100 * (1 - Math.exp(-((p.use && p.use[k]) || 0) / USE[k].K)));
 const useBonus = (p, k) => useLvl(p, k) / 100 * USE_MAX_BONUS;
-const meleeUseOf = p => p.cls === 'knight' && p.wpn === 'halberd' ? 'halberd' : MELEE_USE[p.cls];   /* a alabarda tem a sua própria perícia */
+const meleeUseOf = p => wpnKey(p);   /* etapa 4: a perícia é a da arma na mão (espada, alabarda, adaga, cajado) */
 const MELEE_USE = { knight: 'sword', archer: 'dagger', mage: 'staff' }, RANGED_USE = { knight: 'sword', archer: 'bow', mage: 'magic' };
 const maxHpOf = p => Math.floor(maxHpFor(p.cls, p.lvl) * (1 + treeEff(p, 'hp') + useBonus(p, 'vigor')));
 // varinhas: o mago usa sozinho a melhor que carregar

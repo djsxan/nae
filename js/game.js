@@ -1097,7 +1097,7 @@ function predictStrike(me, k, a, c) {
     else return;
   }
   const fist = !!me.shea, st = B.st * (fist ? FIST.st : 1); if (n === 1 && (!P || now >= P.end)) { if (G.cst != null && G.cst < st) return; }
-  const M = MELEE[me.cls] || MELEE.knight, WP = fist ? FIST : me.cls === 'knight' && me.wpn === 'halberd' ? WEAPONS.halberd : WEAPONS.sword;
+  const M = MELEE[me.cls] || MELEE.knight, WP = fist ? FIST : WEAPONS[me.wpn] || WEAPONS[WPN_DEF[me.cls]] || WEAPONS.sword;
   const W = Math.round(B.W * M.spd * WP.spd * (c > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), C = Math.round(B.C * M.spd * WP.spd), ms = W + B.R + C, an = fist ? 'punch' : 'atk_' + k;
   G.predAtk = { k, a: an, t0: now, W, R: B.R, n, end: now + ms, prev: P && now - P.t0 < 1500 ? P.a : '' };
   me.anim = { a: an, t0: now, ms, W, ang: a, reach: B.reach * M.reach * WP.reach, arc: B.arc, tx: me.x + Math.cos(a), ty: me.y + Math.sin(a) }; me.emote = null;
@@ -1171,7 +1171,7 @@ window.addEventListener('keydown', e => {
   if (k === 'u' && !e.repeat && G.dev && !e.shiftKey) { wvAct('coins', '0', 'w', GM.lastCoins || 50); return; }
   if (k === 'g' && !e.repeat) { if (G.me && !G.me.downed && !G.dev) Net.send({ t: 'sheathe' }); return; }
   if (k === 'x') { attackNearest(); return; }
-  if (k === 'o' && !e.repeat && G.me && G.me.cls === 'knight') { Net.send({ t: 'wpn' }); return; }
+  if (k === 'o' && !e.repeat && G.me) { Net.send({ t: 'wpn' }); return; }   /* etapa 4: qualquer vocação troca de arma */
   if (k === '0' && !e.repeat) { Net.send({ t: 'use', k: 'water' }); return; }
   if (k === 'v' && !e.repeat) { if (G.me.sleep) { getUp(); return; } if (G.me.sit) standUp(); else if (!G.me.walking) sitDown(null); return; }
   if (k === 'i' && !e.repeat) { togglePanel('inv'); return; }
@@ -2365,7 +2365,7 @@ function drawBlockHud(ctx, now) {
   drawTradeFx(ctx, now); drawShopScene(ctx, now); if (typeof drawFlameFx === 'function') drawFlameFx(ctx, now); if (typeof drawEntFx === 'function') drawEntFx(ctx, now); if (typeof drawEvoFx === 'function') drawEvoFx(ctx, now); if (G.me) { const un = !!(G.me.shea || G.training || G.me.bathing || G.me.downed || G.me.medit); if (un !== G._unarmed) { G._unarmed = un; document.body.classList.toggle('unarmed', un); } } if (typeof staffFrame === 'function') staffFrame(now);
   if (G.tradeAt) { const tp = $('tradep'); if (!tp || tp.classList.contains('hidden')) { G.tradeAt = null; G.trade = null; } else if (dist(G.me.x, G.me.y, G.tradeAt.x, G.tradeAt.y) > 4) { tp.classList.add('hidden'); G.tradeAt = null; G.trade = null; } }   // longe do vendedor: fecha a troca
   const me = G.me; if (!me || !G.parrying) return; const ox = G.view.ox, oy = G.view.oy, P = iso(me.rx, me.ry), cx = P.sx + ox, cy = P.sy + oy - 26, f = me.fa ?? 0;
-  const sh = me.cls === 'knight' && (me.shp ?? 100) > 0 && me.wpn !== 'halberd' && !me.shea;
+  const sh = me.cls === 'knight' && (me.shp ?? 100) > 0 && !(WEAPONS[me.wpn] || {}).two && !me.shea;
   // arco no chão na direção do escudo; nos primeiros instantes (janela da defesa perfeita) ele brilha forte
   { const k = Math.max(0, 1 - (now - (G.parryT0 || 0)) / (PARRY_PERFECT + 120)), gx = P.sx + ox, gy = P.sy + oy, pts = [];
     for (let i = 0; i <= 16; i++) { const a = f - PARRY_ARC + i / 16 * PARRY_ARC * 2, q = iso(me.rx + Math.cos(a) * 1.05, me.ry + Math.sin(a) * 1.05); pts.push([q.sx + ox, q.sy + oy]); }

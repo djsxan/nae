@@ -57,7 +57,7 @@ function tvAdaga(p) { if (p.inv.tv_adaga || p.voc !== 0) return false; p.inv.tv_
 if (typeof killMonster === 'function' && typeof S !== 'undefined') { const _kmTV = killMonster; killMonster = function (m, p) { try { const o = m && m.trav ? S.players[m.trav] : null, F = tvCar();
   const conta = q => { if (q && tvOn(q) && q.feats.trav.s === 4 && q.feats.trav.w && q.feats.trav.w.length) { q.feats.trav.k = (q.feats.trav.k || 0) + 1; q._tvK = null; } };
   if (o) conta(o); else if (p && m.type === TRAV.bicho && dist(m.x, m.y, F[0], F[1]) < 14) conta(p); } catch (e) { } return _kmTV.apply(this, arguments); }; }
-function tvCheck(p) { if (p.voc !== 0 && p.wpn === 'dagger') delete p.wpn; const T = p.feats.trav;
+function tvCheck(p) { if (p.voc !== 0 && p.wpn === 'dagger' && !(p.inv && p.inv.wp_dagger > 0) && !(WPN_START[p.cls] || []).includes('dagger')) delete p.wpn; const T = p.feats.trav;
   if (T.s === 2 && T.carr) { if (p.lifted !== O.BARREL) { T.carr = 0; p._tvK = null; tell(p, 'O barril caiu! Pegue outro com o Zé, no píer.'); }
     else { const [ax, ay] = tvArm(); if (dist(p.x, p.y, ax, ay) < 2.6) { p.lifted = null; T.carr = 0; T.rum = (T.rum || 0) + 1; p._tvK = null; if (typeof gainXp === 'function') gainXp(p, 3); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'kneelput', ms: 1200 }); if (T.rum >= TRAV.barris) tvNext(p, 'Três barris no armazém! O Zé vem correndo e conta as moedas: "Tome, as suas primeiras. Agora a feira: o Dário compra qualquer coisa, até colher roubada."'); else tell(p, 'Barril no armazém (' + T.rum + ' de ' + TRAV.barris + '). Pegue outro com o Zé.'); } } }
   if (T.s === 3 && p._cvColher && !T.vendeu) { T.vendeu = 1; p._tvK = null; }

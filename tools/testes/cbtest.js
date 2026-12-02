@@ -15,7 +15,7 @@ J.run(`(function () {
 
   /* 1: mago de cajado guardado luta de punhos (antes batia de cajado) */
   const M = novo('M', 'mage'); M.sheathed = true; playerStrike(M, 'slashL', 0, getT()); ok(M.atk && M.atk.wpn === 'fist', 'mago de cajado guardado: golpe de punhos (' + (M.atk && M.atk.wpn) + ')');
-  M.atk = null; M.sheathed = false; M.cst = cstMaxOf(M); playerStrike(M, 'slashL', 0, getT()); ok(M.atk && M.atk.wpn === 'other', 'mago de cajado na mão: golpe de cajado');
+  M.atk = null; M.sheathed = false; M.cst = cstMaxOf(M); playerStrike(M, 'slashL', 0, getT()); ok(M.atk && M.atk.wpn === 'staff', 'mago de cajado na mão: golpe de cajado');
   delete S.players.M;
 
   /* 2: acerto em dois momentos do impacto */
