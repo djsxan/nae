@@ -43,6 +43,8 @@ J.run(`(function () {
   ok(sem && !sem.perfect && com && com.perfect, 'janela perfeita: 0,47 s fora sem ping, dentro com ping 200 (+0,1 s)');
   D.ping = 5000; D.parry.t0 = getT() - 560; ok(!blockEval(D, 'slashL', D.x - 1, D.y, 0, getT(), 400).perfect, 'o bônus do ping para em 0,15 s');
   ok(blockEval(D, 'stab', D.x - 1, D.y, 0, getT(), 400) && blockEval(D, 'under', D.x - 1, D.y, 0, getT(), 400), 'zonas desligadas: estocada e golpe de baixo são defendidos de frente');
+  /* 01/12 (v1.216.1): o ciclo do anfitrião (estado dos jogadores) não pode quebrar com escudo erguido, golpe, esquiva, arma guardada ou correndo */
+  { let err = null; const st = [() => { D.parry = { t0: getT(), a: 0 }; }, () => { D.parry = null; playerStrike(D, 'slashL', 0, getT()); }, () => { D.dodgeUntil = getT() + 300; }, () => { D.sheathed = true; }, () => { D.sheathed = false; D.running = true; D.walking = true; }]; for (const f of st) { f(); for (let k = 0; k < 3; k++) { setT(getT() + 100); try { hostTick(); } catch (e) { err = err || e.message; } } } ok(!err, 'ciclo do anfitrião não quebra com escudo erguido, golpe, esquiva, arma guardada e correndo (' + err + ')'); D.running = false; D.walking = false; }
   delete S.players.D;
 
   /* 4: golpe de cima carregado (pesado) na cabeça decapita monstro que não é grande */
