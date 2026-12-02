@@ -951,7 +951,7 @@ function flameTick(now) {
         if (!(m._burnT > now) && S.monsters[m.id]) { m._burnT = now + 3000; emberBurn(p, m); }   /* fica ardendo */
         if (d0.beh === 'flee' || d0.beh === 'pred' || d0.beh === 'retal') { m.flee = { from: p.id, until: now + 2500 }; if (m.aggro === p.id) m.aggro = null; m.atk = null; } }   /* animais fogem do fogo */
       if (p.pplAuto) { const inJet = q => { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; return al > 0.2 && al < st.R + 0.3 && Math.abs(-dx * sa + dy * ca) < 0.55 + al * 0.18; };
-        for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel) || !inJet(q)) continue; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now }; damagePlayer(q, Math.max(1, Math.round(roll(p, 0.5 * PVP_FLAME_K).dmg))   /* combate (29/11): era 0,35 x 0,6; contra jogadores, 0,5 x PVP_FLAME_K */, { x: p.x, y: p.y, name: p.name }, 0, null, null); if (!(q.burnUntil > now)) q.burnUntil = now + 2500; sendStat(q); }
+        for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel) || !inJet(q)) continue; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now }; damagePlayer(q, Math.max(1, Math.round(roll(p, 0.5 * PVP_FLAME_K).dmg * mShield(q, p, 1.5)))   /* combate (29/11): era 0,35 x 0,6; contra jogadores, 0,5 x PVP_FLAME_K */, { x: p.x, y: p.y, name: p.name }, 0, null, null); if (!(q.burnUntil > now)) q.burnUntil = now + 2500; sendStat(q); }
         for (const q of Object.values(S.npcs)) { if (q.dead || q.downed || q.entOf || (q.fl || 0) !== (p.fl || 0) || !inJet(q)) continue; npcDamage(q, Math.max(1, Math.round(roll(p, 0.35).dmg * 0.6)), p); near(q.x, q.y, { t: 'mburn', id: q.id, npc: 1, ms: 1500 }); } }
       for (const d of (S.doused || []).slice()) { const ddx = d.x - p.x, ddy = d.y - p.y, al = ddx * ca + ddy * sa; if (al > 0 && al < st.R && Math.abs(-ddx * sa + ddy * ca) < 0.7 && WORLD.obj[d.i] === O.NONE) { setObj(d.i, O.CAMPFIRE); (S.objBack = S.objBack || []).push({ i: d.i, o: O.NONE, at: now + 180000 }); S.doused.splice(S.doused.indexOf(d), 1); tell(p, 'As chamas acenderam a fogueira.'); } }
       if (Math.random() < 0.35) { const tx = p.x + ca * st.R * 0.9, ty = p.y + sa * st.R * 0.9, list = []; igniteTile(tx, ty, now, list, false); if (list.length) near(tx, ty, { t: 'fires', l: list }); }   /* o mato pode pegar fogo */
@@ -1056,7 +1056,7 @@ function mageEvo(p, nd, msg, now) {
     spellNpcs(p, n => dist(n.x, n.y, p.x, p.y) <= R, 1.8, 'earth');
     for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const d = dist(m.x, m.y, p.x, p.y); if (d > R + (MON[m.type].rad || 0)) continue; const big = MON[m.type] && MON[m.type].big, ms = big ? 1000 : 2000;
       p._el = 'earth'; hitMonster(p, m, 1.8 * (1 + B) * (1 - Math.min(1, d / R) * 0.4), 0); p._el = null; if (!S.monsters[m.id]) continue; if (!big) knockMon(m, p, now); m.stunUntil = Math.max(m.stunUntil || 0, now + ms); m.atk = null; m.nextAtk = Math.max(m.nextAtk || 0, now + ms + 200); n++; }
-    for (const q of Object.values(S.players)) { if (q === p || q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || dist(q.x, q.y, p.x, p.y) > R) continue; if (pvpOk(p, q)) { if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, Math.round(p.lvl * 1.5 + 10), { x: p.x, y: p.y, name: p.name }, 0, 'legL'); sendStat(q); } }
+    for (const q of Object.values(S.players)) { if (q === p || q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || dist(q.x, q.y, p.x, p.y) > R) continue; if (pvpOk(p, q)) { if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, Math.round((p.lvl * 1.5 + 10) * mShield(q, p, 6)), { x: p.x, y: p.y, name: p.name }, 0, 'legL'); sendStat(q); } }
     anim('p', p, 'castup', p.x, p.y, shout); near(p.x, p.y, { t: 'shake', s: 12 }, R + 10); evoFx(p, { k: 'quake', r: R, ms: 2600 }); useGain(p, 'el_earth', 3 + Math.min(3, n)); return true; }
   /* evoluções do Fogo */
   if (nd.id === 'w_sparks') { const B = useBonus(p, 'el_fire'), R = 7 + B * 2, N = 5 + Math.round(B * 2), ends = []; let n = 0;
@@ -1827,6 +1827,10 @@ function playerStrike(p, k, a, now, c = 0) {
   const wk = fist ? 'fist' : p.cls === 'knight' ? (p.wpn || 'sword') : 'other', seq = n > 1 ? comboSeqOf(wk, ks) : null, fx = seq ? seq.fx : {};
   let comboHit = false; if (fist && n === 3 && hasMove(p, 'combo')) { comboHit = true; sfx(p.x, p.y, 'Sequência!', '#f0c060', 200, true); }   /* dojô: o terceiro soco encadeado sai pesado */
   if (seq) sfx(p.x, p.y, seq.n + '!', '#f0c060', 150, true); else if (link) sfx(p.x, p.y, n + 'x', '#e8d8a0', 0);
+  if (k === 'stab' && !P && !fist && p.running && p.walking && now >= (p.dashT || 0) && isFinite(a)) {   /* etapa 3: estocada correndo = avanço */
+    let d = 0; for (let s = 0.25; s <= DASH.d + 1e-6; s += 0.25) { if (!canStand(p.x + Math.cos(a) * s, p.y + Math.sin(a) * s, p.z || 0, 0.25)) break; d = s; }
+    if (d >= 0.5) { p.dashT = now + DASH.cd; Net.toOne(p.id, { t: 'push', a, d }); p.x += Math.cos(a) * d; p.y += Math.sin(a) * d; p.dashed = now; }
+  }
   const W = Math.round(B.W * M.spd * WP.spd * (rip ? 0.55 : 1) * (ch > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), R = B.R, C = Math.round(B.C * M.spd * WP.spd);   // o golpe carregado já foi preparado segurando o botão
   p.atk = { k, t0: now, a: isFinite(a) ? a : 0, W, R, C, reach: B.reach * M.reach * WP.reach, arc: B.arc * WP.arc, rip, c: comboHit ? Math.max(ch, HEAVY) : ch, wdmg: WP.dmg * (COMBO.dmg[n - 1] || 1) * (fx.dmg || 1), wpn: fist ? 'fist' : p.cls === 'knight' ? (p.wpn || 'sword') : 'other', n, ks, mx: fx.multi || 0, sev: fx.sev || 0, knock: fx.knock || 0, seq: seq ? seq.n : '' }; p.parry = null; p.ripUntil = 0; p.lastCombat = now;
   anim('p', p, fist ? 'punch' : 'atk_' + k, p.x + Math.cos(p.atk.a), p.y + Math.sin(p.atk.a), { ms: W + R + C, W, ang: p.atk.a, reach: p.atk.reach, arc: B.arc });
@@ -1862,7 +1866,7 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
     else { q.cst -= BK.shield ? 6 : 14; near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); if (q.cst <= 0) guardBreak(q, now); }
     sendStat(q); return;
   }
-  const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * PVP_MELEE_K);   /* combate (29/11): peso do golpe entre jogadores */
+  const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * (A.wpn === 'fist' ? PVP_FIST_K : PVP_MELEE_K));   /* combate (29/11): peso do golpe entre jogadores */
   const crit = roll(p, 1).crit || (A.sev > 1 && roll(p, 1).crit);   /* Corte em X: dobro da chance de decepar */
   if (A.wpn === 'fist') { const d = Math.min(Math.round(dmg), Math.max(0, Math.floor(q.hp) - 1)); if (d > 0) damagePlayer(q, d, { x: p.x, y: p.y, name: p.name }, 0, B.zone); if (q.hp <= 1.5 || A.c >= HEAVY) { q.stunUntil = Math.max(q.stunUntil || 0, now + 1400); knockPlayer(q, { x: p.x, y: p.y }, now); } sendStat(q); return; }
   if (lethalHit(p, q, A, 'p')) return;
@@ -2948,7 +2952,7 @@ function fireballBoom(p, x, y, skipId) {
     const f = 1 - Math.min(1, d / BOOM_R) * 0.6; p._el = 'fire'; hitMonster(p, q, 1.5 * f, 0); p._el = null; if (S.monsters[q.id] && !MON[q.type].big) knockMon(q, { x, y }, now); }
   for (const q of Object.values(S.players)) { if (q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || Math.abs((q.z || 0) - (p.z || 0)) > 0.5) continue; const d = dist(q.x, q.y, x, y); if (d > BOOM_R) continue;
     const f = 1 - d / BOOM_R * 0.6, raw = Math.round((p.lvl * 2.2 + 12) * f * (q === p ? 0.6 : 1)); if (q !== p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y);
-    damagePlayer(q, raw, { x, y, name: p.name }, 0, 'torso'); if (S.players[q.id] && !q.downed) { const a = Math.atan2(q.y - y, q.x - x) || 0; Net.toOne(q.id, { t: 'push', a, d: 1.2 * f + 0.4 }); } sendStat(q); }
+    damagePlayer(q, Math.round(raw * mShield(q, p, 10)), { x, y, name: p.name }, 0, 'torso'); if (S.players[q.id] && !q.downed) { const a = Math.atan2(q.y - y, q.x - x) || 0; Net.toOne(q.id, { t: 'push', a, d: 1.2 * f + 0.4 }); } sendStat(q); }
   const z = addZone(p, 'burn', x, y, 0, 3000); z.t = now + 300;
 }
 /* Bola de Fogo Maior: explosão grande, derruba os menores, chão queimando por 6 s */
@@ -2960,7 +2964,7 @@ function bigFireBoom(p, x, y, R) {
     const f = 1 - Math.min(1, d / R) * 0.5; p._el = 'fire'; hitMonster(p, q, 3.2 * f * (1 + B), 0); p._el = null; if (!S.monsters[q.id]) continue; if (!MON[q.type].big) knockMon(q, { x, y }, now); if (!(q._burnT > now)) { q._burnT = now + 3000; emberBurn(p, q); } }
   for (const q of Object.values(S.players)) { if (q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || Math.abs((q.z || 0) - (p.z || 0)) > 0.5) continue; const d = dist(q.x, q.y, x, y); if (d > R) continue;
     const f = 1 - d / R * 0.5, raw = Math.round((p.lvl * 3 + 18) * f * (q === p ? 0.5 : 1)); if (q !== p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y);
-    damagePlayer(q, raw, { x, y, name: p.name }, 0, 'torso'); if (S.players[q.id] && !q.downed) { const an = Math.atan2(q.y - y, q.x - x) || 0; Net.toOne(q.id, { t: 'push', a: an, d: 1.6 * f + 0.4 }); ignitePlayer(q, now); } sendStat(q); }
+    damagePlayer(q, Math.round(raw * mShield(q, p, 10)), { x, y, name: p.name }, 0, 'torso'); if (S.players[q.id] && !q.downed) { const an = Math.atan2(q.y - y, q.x - x) || 0; Net.toOne(q.id, { t: 'push', a: an, d: 1.6 * f + 0.4 }); ignitePlayer(q, now); } sendStat(q); }
   for (let k = 0; k < 7; k++) { const an = k / 6 * Math.PI * 2, r = k ? R * 0.5 : 0, z = addZone(p, 'burn', x + Math.cos(an) * r, y + Math.sin(an) * r, 0, 6000); z.t = now + 300; }
   { const list = []; for (let k = 0; k < 10; k++) { const an = Math.random() * 6.283, r = Math.random() * R; igniteTile(x + Math.cos(an) * r, y + Math.sin(an) * r, now, list, true); } if (list.length) near(x, y, { t: 'fires', l: list }); }
 }
@@ -2970,7 +2974,7 @@ function meteorHit(p, x, y, B) {
   aoe('boom', x, y, {}); near(x, y, { t: 'shake', s: 3 }, 12);
   spellNpcs(p, n => dist(n.x, n.y, x, y) <= 1.5, 1.3, 'fire');
   for (const q of Object.values(S.monsters)) { if (q.dead || q.hp <= 0 || dist(q.x, q.y, x, y) > 1.5 + (MON[q.type].rad || 0.3) * 0.5) continue; p._el = 'fire'; hitMonster(p, q, 1.3 * (1 + B), 0); p._el = null; if (!S.monsters[q.id]) continue; if (!MON[q.type].big) knockMon(q, { x, y }, now); if (!(q._burnT > now)) { q._burnT = now + 3000; emberBurn(p, q); } }
-  for (const q of Object.values(S.players)) { if (q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || dist(q.x, q.y, x, y) > 1.3) continue; if (q !== p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, Math.round((p.lvl * 1.4 + 8) * (q === p ? 0.5 : 1)), { x, y, name: p.name }, 0, 'torso'); if (S.players[q.id] && !q.downed) ignitePlayer(q, now); sendStat(q); }
+  for (const q of Object.values(S.players)) { if (q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || dist(q.x, q.y, x, y) > 1.3) continue; if (q !== p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, Math.round((p.lvl * 1.4 + 8) * (q === p ? 0.5 : 1) * mShield(q, p, 8)), { x, y, name: p.name }, 0, 'torso'); if (S.players[q.id] && !q.downed) ignitePlayer(q, now); sendStat(q); }
   const list = []; igniteTile(x, y, now, list, true); if (list.length) near(x, y, { t: 'fires', l: list });
 }
 function addZone(p, k, x, y, a, ms) {
@@ -5031,6 +5035,9 @@ function blockEval(def, k, ax, ay, aa, now, W) {
   const perfect = now - def.parry.t0 <= PARRY_PERFECT + (W || 400) * 0.25 + treeEff(def, 'parry') + useLvl(def, 'parry') * 0.6 + (k === 'over' ? 80 : 0) + Math.min(150, (def.ping || 0) / 2);   /* combate (01/12): + metade do ping do convidado (até 0,15 s) */
   return { okZ, shield, perfect };
 }
+/* etapa 3: escudo erguido de frente para quem lançou a magia segura MSHIELD do dano e gasta fôlego */
+function mShield(q, src, cost) { const now = now_(); if (!src || q === src || !hasShield(q) || !q.parry || (q.cst || 0) < cost || Math.abs(angDiff(q.parry.a, Math.atan2(src.y - q.y, src.x - q.x))) > PARRY_ARC) return 1;
+  q.cst -= cost; q.cstT = now; if (now - (q._mshT || 0) > 700) { q._mshT = now; near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(q.parry.a) * 0.4, y: q.y + Math.sin(q.parry.a) * 0.4 }); shieldWear(q, 1); } return MSHIELD; }
 function shieldWear(p, n) { if (!hasShield(p)) return; p.shieldHp = Math.max(0, (p.shieldHp ?? 100) - n); if (p.shieldHp <= 0) { tell(p, 'Seu escudo rachou e não segura mais! Hrodgar, na forja, conserta por 15 de ouro.'); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt', ms: 500 }); } }
 // empurrão de escudo (R): empurra e desequilibra quem está na frente
 function shieldBash(p, a, now) {

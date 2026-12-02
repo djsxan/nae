@@ -1,11 +1,13 @@
 #!/bin/bash
 # Roda todos os testes de servidor em tools/testes/ (só testes ficam nessa pasta).
 # Saídas em tools/.saida/<teste>.txt. Sai com 1 se algum teste falhar (FAIL / RUIM) ou quebrar.
-# Uso: bash tools/rodar-testes.sh [pasta-de-saida]
+# Uso: bash tools/rodar-testes.sh [pasta-de-saida]     (P=6: quantos testes ao mesmo tempo; P=1 roda um por vez)
+# 01/12: em paralelo — os testes só usam o processador (nada de navegador/placa de vídeo), então rodam juntos nos núcleos livres.
 cd "$(dirname "$0")" || exit 2
-OUT=${1:-.saida}; mkdir -p "$OUT"; rm -f "$OUT"/*.txt
-quebrou=0
-for t in testes/[!_]*.js; do n=$(basename "$t" .js); timeout 300 node "$t" > "$OUT/$n.txt" 2>&1 || { echo "QUEBROU: $n (veja $OUT/$n.txt)"; quebrou=$((quebrou+1)); }; done
+OUT=${1:-.saida}; mkdir -p "$OUT"; rm -f "$OUT"/*.txt "$OUT"/*.quebrou
+export OUT
+ls testes/[!_]*.js | xargs -P "${P:-6}" -I{} bash -c 'n=$(basename "{}" .js); timeout 600 node "{}" > "$OUT/$n.txt" 2>&1 || { echo "QUEBROU: $n (veja $OUT/$n.txt)"; touch "$OUT/$n.quebrou"; }'
+quebrou=$(ls "$OUT"/*.quebrou 2>/dev/null | wc -l); rm -f "$OUT"/*.quebrou
 ok=$(cat "$OUT"/*.txt | grep -c '^ok')
 fail=$(grep -H '^FAIL' "$OUT"/*.txt)
 ruim=$(grep -H '^RUIM' "$OUT"/*.txt)
