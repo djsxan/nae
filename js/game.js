@@ -160,7 +160,7 @@ function clientOnServer(m) {
     case 'anim': {
       const e = (m.w === 'p' ? G.players : m.w === 'n' ? G.npcs : G.monsters)[m.id];
       if (!e) break;
-      if (e === G.me && G.predAtk && m.a === G.predAtk.a && now - G.predAtk.t0 < 700) { G.predAtk.srv = 1; break; }   /* o golpe já está sendo animado desde o clique */
+      if (e === G.me && G.predAtk && (m.a === G.predAtk.a || m.a === G.predAtk.prev) && now - G.predAtk.t0 < 900) { G.predAtk.srv = 1; break; }   /* o golpe já está sendo animado desde o clique */
       if (!(m.a === 'talk' && e.anim && e.anim.a !== 'talk' && now - e.anim.t0 < (e.anim.ms || 0))) e.anim = { a: m.a, t0: now, tx: m.tx, ty: m.ty, ms: m.ms, W: m.W, ang: m.ang, reach: m.reach, arc: m.arc, tool: m.tool }; e.emote = null;   /* uma fala não interrompe a animação em andamento */
       if (m.tool && m.i) { const ti = m.i, tl = m.tool; if (m.w === 'p') e.dir = dirFromVec((ti % MAP_W) - e.rx, Math.floor(ti / MAP_W) - e.ry, e.dir); later(tl === 'sickle' ? 380 : 330, () => gatherFx(ti, tl)); }
       if (m.w === 'n') { if (m.a === 'adore' && m.ms > 3000) { e.bubble = { t: '✦', until: now + m.ms }; e.reactT = now + m.ms; if (m.tx != null) e.dir = dirFromVec(m.tx - e.rx, m.ty - e.ry, e.dir); } else if (m.a === 'look' && e.bubble && e.bubble.t === '✦') e.bubble = null; if (m.a === 'shout') { e.bubble = { t: m.txt || 'Guardas!', until: now + 2500 }; e.anim = null; } if (m.a === 'talk') { e.bubble = { t: m.txt || '...', until: now + 2600 + (m.txt || '').length * 60 }; if (!(e.anim && e.anim.a !== 'talk' && now - e.anim.t0 < (e.anim.ms || 0))) e.anim = null; } if (m.a === 'mercy') { e.bubble = { t: m.txt || 'Misericórdia!', until: now + 3000 }; e.anim = null; } }
@@ -1090,11 +1090,16 @@ function strike(k, c = 0) {
 /* combate (01/12): o cliente começa a animação do próprio golpe na hora, sem esperar o anfitrião (só visual; quem acerta continua sendo o servidor). Os tempos seguem playerStrike. */
 function predictStrike(me, k, a, c) {
   const B = STRIKES[k], now = performance.now(), P = G.predAtk; if (!B || me.casting) return;
-  if (P && now < P.end && (P.k === k || now > P.t0 + P.W)) return;   /* o servidor recusa golpe em cima de golpe (só aceita a finta na preparação) */
-  const fist = !!me.shea, st = B.st * (fist ? FIST.st : 1); if (!P || now >= P.end) { if (G.cst != null && G.cst < st) return; }
+  let n = 1;
+  if (P && now < P.end) {   /* o servidor recusa golpe em cima de golpe; aceita a finta na preparação e o combo no fim do impacto (etapa 2) */
+    if (now <= P.t0 + P.W) { if (P.k === k) return; n = P.n || 1; }
+    else if (now <= P.t0 + P.W + P.R + COMBO.late && (P.n || 1) < comboMax(me)) { const w0 = P.t0 + P.W + P.R * (1 - COMBO.win); if (now < w0) { clearTimeout(G.predQT); G.predQT = setTimeout(() => { if (G.predAtk === P) predictStrike(me, k, a, c); }, w0 - now + 5); return; } n = (P.n || 1) + 1; if (comboKey(k) === 'slash' && comboKey(P.k) === 'slash') k = P.k === 'slashL' ? 'slashR' : 'slashL'; }
+    else return;
+  }
+  const fist = !!me.shea, st = B.st * (fist ? FIST.st : 1); if (n === 1 && (!P || now >= P.end)) { if (G.cst != null && G.cst < st) return; }
   const M = MELEE[me.cls] || MELEE.knight, WP = fist ? FIST : me.cls === 'knight' && me.wpn === 'halberd' ? WEAPONS.halberd : WEAPONS.sword;
-  const W = Math.round(B.W * M.spd * WP.spd * (c > 0.05 ? 0.55 : 1)), C = Math.round(B.C * M.spd * WP.spd), ms = W + B.R + C, an = fist ? 'punch' : 'atk_' + k;
-  G.predAtk = { k, a: an, t0: now, W, end: now + ms };
+  const W = Math.round(B.W * M.spd * WP.spd * (c > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), C = Math.round(B.C * M.spd * WP.spd), ms = W + B.R + C, an = fist ? 'punch' : 'atk_' + k;
+  G.predAtk = { k, a: an, t0: now, W, R: B.R, n, end: now + ms, prev: P && now - P.t0 < 1500 ? P.a : '' };
   me.anim = { a: an, t0: now, ms, W, ang: a, reach: B.reach * M.reach * WP.reach, arc: B.arc, tx: me.x + Math.cos(a), ty: me.y + Math.sin(a) }; me.emote = null;
 }
 /* combate (01/12): Shift parado + golpe = golpe carregado (solta o Shift para golpear; mesma carga do clique segurado). Correndo, o Shift continua sendo correr. No celular o Shift é o botão de correr: lá carrega segurando o botão do golpe. */

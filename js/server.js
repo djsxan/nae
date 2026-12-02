@@ -386,7 +386,7 @@ function hostOnClient(from, m) {
     case 'parry': if (m.on) { if (p.atk && !p.atk.done && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; p.atk = null; } if (!p.atk && !p.downed && now_() >= (p.stunUntil || 0)) p.parry = { t0: now_(), a: +m.a || 0 }; } else p.parry = null; break;
     case 'parrya': if (p.parry && isFinite(+m.a)) p.parry.a = +m.a; break;   // virar o escudo não reinicia o tempo da defesa perfeita
     case 'sbash': shieldBash(p, +m.a || 0, now_()); break;
-    case 'dodge': { const now = now_(); const lg = (p.lost || 0) & ~(p.pro || 0) & 24; if (lg || now < (p.knockUntil || 0) || p.downed || now < (p.dodgeCd || 0) || p.cst < DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')) || now < (p.stunUntil || 0)) break; p.cst -= DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')); useGain(p, 'dodge', 1); p.dodgeCd = now + DODGE.cd; p.dodgeUntil = now + DODGE.iframe; p.dodgeAllow = now + DODGE.ms + 400; p.parry = null; if (p.atk && !p.atk.done) p.atk = null; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'dash', ms: DODGE.ms + 120 }); sendStat(p);
+    case 'dodge': { const now = now_(); const lg = (p.lost || 0) & ~(p.pro || 0) & 24; if (lg || now < (p.knockUntil || 0) || p.downed || now < (p.dodgeCd || 0) || p.cst < DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')) || now < (p.stunUntil || 0)) break; p.cst -= DODGE.cost * Math.max(0.4, 1 - treeEff(p, 'dodgeCost') - useBonus(p, 'dodge')); useGain(p, 'dodge', 1); p.dodgeCd = now + DODGE.cd; p.dodgeUntil = now + DODGE.iframe; p.dodgeAllow = now + DODGE.ms + 400; p.parry = null; if (p.atk && (!p.atk.done || now >= p.atk.t0 + p.atk.W + p.atk.R)) p.atk = null; p.atkQ = null; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'dash', ms: DODGE.ms + 120 });   /* combo: a esquiva também corta a recuperação */ sendStat(p);
       if ((p.sheathed || p.duel) && hasMove(p, 'sweep')) dojoSweep(p, now);
       if (p.burnUntil > now) { p.burnUntil -= 3000; if (p.burnUntil <= now + 400) extinguish(p, 'Você rola no chão e apaga o fogo.'); else near(p.x, p.y, { t: 'burn', id: p.id, ms: p.burnUntil - now }); }
       break; }
@@ -1807,18 +1807,28 @@ function guardBreak(p, now) { p.parry = null; p.cst = 0; p.stunUntil = now + 950
 // golpe do jogador: começa a preparação; o impacto é resolvido no laço principal
 function playerStrike(p, k, a, now, c = 0) {
   const B = STRIKES[k]; if (!B || k === 'bite' || p.downed || p.carrying || p.lifted || p.casting || now < (p.stunUntil || 0) || now < (p.knockUntil || 0) || (p.fl || 0) !== 0) return;
-  if (p.atk) {
-    if (!p.atk.done && now < p.atk.t0 + p.atk.W && p.atk.k !== k && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; }   // finta: troca de golpe no meio da preparação
+  const P = p.atk; let link = 0, feint = false;
+  if (P) {
+    if (!P.done && now < P.t0 + P.W && P.k !== k && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; feint = true; }   // finta: troca de golpe no meio da preparação
+    else if (P.done && !P.nochain && (P.n || 1) < comboMax(p) && now <= P.t0 + P.W + P.R + COMBO.late) {   /* combo: encadeia no fim do impacto; cedo demais fica guardado até a janela abrir */
+      if (now < P.t0 + P.W + P.R * (1 - COMBO.win)) { p.atkQ = { k, a, c, P }; return; }
+      const st = B.st * (p.sheathed || p.duel ? FIST.st : 1) * COMBO.st; if (p.cst < st) { tell(p, 'Sem fôlego.'); return; } p.cst -= st; useGain(p, 'breath', st / 10); link = (P.n || 1) + 1;
+      if (comboKey(k) === 'slash' && comboKey(P.k) === 'slash') k = P.k === 'slashL' ? 'slashR' : 'slashL';   /* o lateral alterna de lado sozinho */
+    }
     else return;
   } else if (p.cst < B.st * (p.sheathed || p.duel ? FIST.st : 1)) { tell(p, 'Sem fôlego.'); return; }
   else { const st = B.st * (p.sheathed || p.duel ? FIST.st : 1); p.cst -= st; useGain(p, 'breath', st / 10); }
+  p.atkQ = null;
   if (now < (p.sheT || 0)) return;
   const fist = !!p.sheathed || !!p.duel;   /* combate (01/12): o mago de cajado guardado também luta de punhos */
   const M = MELEE[p.cls] || MELEE.knight, rip = now < (p.ripUntil || 0);
   const WP = fist ? FIST : p.cls === 'knight' ? WEAPONS[p.wpn || 'sword'] : WEAPONS.sword, ch = isFinite(c) ? clamp(c, 0, 1) : 0;
-  let comboHit = false; if (fist && hasMove(p, 'combo')) { p.combo = (p.combo || []).filter(t => now - t < 1400); p.combo.push(now); if (p.combo.length >= 3) { comboHit = true; p.combo = []; sfx(p.x, p.y, 'Sequência!', '#f0c060', 200); } }
-  const W = Math.round(B.W * M.spd * WP.spd * (rip ? 0.55 : 1) * (ch > 0.05 ? 0.55 : 1)), R = B.R, C = Math.round(B.C * M.spd * WP.spd);   // o golpe carregado já foi preparado segurando o botão
-  p.atk = { k, t0: now, a: isFinite(a) ? a : 0, W, R, C, reach: B.reach * M.reach * WP.reach, arc: B.arc * WP.arc, rip, c: comboHit ? Math.max(ch, HEAVY) : ch, wdmg: WP.dmg, wpn: fist ? 'fist' : p.cls === 'knight' ? (p.wpn || 'sword') : 'other' }; p.parry = null; p.ripUntil = 0; p.lastCombat = now;
+  const n = link || (feint ? P.n || 1 : 1), ks = link ? (P.ks || [comboKey(P.k)]).concat(comboKey(k)) : feint ? (P.ks || []).slice(0, -1).concat(comboKey(k)) : [comboKey(k)];
+  const wk = fist ? 'fist' : p.cls === 'knight' ? (p.wpn || 'sword') : 'other', seq = n > 1 ? comboSeqOf(wk, ks) : null, fx = seq ? seq.fx : {};
+  let comboHit = false; if (fist && n === 3 && hasMove(p, 'combo')) { comboHit = true; sfx(p.x, p.y, 'Sequência!', '#f0c060', 200, true); }   /* dojô: o terceiro soco encadeado sai pesado */
+  if (seq) sfx(p.x, p.y, seq.n + '!', '#f0c060', 150, true); else if (link) sfx(p.x, p.y, n + 'x', '#e8d8a0', 0);
+  const W = Math.round(B.W * M.spd * WP.spd * (rip ? 0.55 : 1) * (ch > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), R = B.R, C = Math.round(B.C * M.spd * WP.spd);   // o golpe carregado já foi preparado segurando o botão
+  p.atk = { k, t0: now, a: isFinite(a) ? a : 0, W, R, C, reach: B.reach * M.reach * WP.reach, arc: B.arc * WP.arc, rip, c: comboHit ? Math.max(ch, HEAVY) : ch, wdmg: WP.dmg * (COMBO.dmg[n - 1] || 1) * (fx.dmg || 1), wpn: fist ? 'fist' : p.cls === 'knight' ? (p.wpn || 'sword') : 'other', n, ks, mx: fx.multi || 0, sev: fx.sev || 0, knock: fx.knock || 0, seq: seq ? seq.n : '' }; p.parry = null; p.ripUntil = 0; p.lastCombat = now;
   anim('p', p, fist ? 'punch' : 'atk_' + k, p.x + Math.cos(p.atk.a), p.y + Math.sin(p.atk.a), { ms: W + R + C, W, ang: p.atk.a, reach: p.atk.reach, arc: B.arc });
   sendStat(p);
 }
@@ -1845,6 +1855,7 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
   const BK = blockEval(q, A.k, p.x, p.y, A.a, now, A.W);
   if (BK && BK.okZ && !BK.shield && (A.c || 0) >= HEAVY && !BK.perfect) { guardBreak(q, now); near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); }   // sem escudo, golpe carregado fora do tempo quebra a guarda
   else if (BK && BK.okZ) {
+    if (p.atk === A) { A.nochain = 1; A.C += COMBO.brk; }   /* combo: golpe defendido quebra a cadeia */
     if (BK.shield) shieldWear(q, (A.c || 0) >= HEAVY ? 8 : 3);
     if (BK.perfect && q.sheathed && hasMove(q, 'kamae')) { const d = Math.max(1, Math.min(rint(4, 8), Math.floor(p.hp) - 1)); damagePlayer(p, d, { x: q.x, y: q.y, name: q.name }, 120, 'torso'); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'punch', tx: p.x, ty: p.y, ms: 520 }); sfx(q.x, q.y, 'Contragolpe!', '#f0c060', 0); }
     if (BK.perfect) { p.stunUntil = now + 750; q.ripUntil = now + RIPOSTE_MS; q.cst = Math.min(cstMaxOf(q), q.cst + 5); near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, perfect: 1 }); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt', ms: 750 }); sendStat(p); }
@@ -1852,18 +1863,18 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
     sendStat(q); return;
   }
   const B = STRIKES[A.k], M = MELEE[p.cls] || MELEE.knight, { dmg } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * PVP_MELEE_K);   /* combate (29/11): peso do golpe entre jogadores */
-  const crit = roll(p, 1).crit;
+  const crit = roll(p, 1).crit || (A.sev > 1 && roll(p, 1).crit);   /* Corte em X: dobro da chance de decepar */
   if (A.wpn === 'fist') { const d = Math.min(Math.round(dmg), Math.max(0, Math.floor(q.hp) - 1)); if (d > 0) damagePlayer(q, d, { x: p.x, y: p.y, name: p.name }, 0, B.zone); if (q.hp <= 1.5 || A.c >= HEAVY) { q.stunUntil = Math.max(q.stunUntil || 0, now + 1400); knockPlayer(q, { x: p.x, y: p.y }, now); } sendStat(q); return; }
   if (lethalHit(p, q, A, 'p')) return;
   damagePlayer(q, Math.round(dmg * (crit ? 1.6 : 1)), { x: p.x, y: p.y, name: p.name }, 0, B.zone);
   if (crit && A.k !== 'stab' && !q.downed) { const part = severPart(A.k, q.lost || 0); if (!(part === 'head' && q.hp > q.maxHp * 0.25)) severPlayer(q, part, { x: p.x, y: p.y, name: p.name }); }   /* combate (29/11): entre jogadores, a cabeça só sai com o alvo abaixo de 25% da vida */
-  if (B.trip && !q.downed && Math.random() < B.trip) knockPlayer(q, { x: p.x, y: p.y }, now);   // golpe de baixo pode derrubar
+  if (((B.trip && Math.random() < B.trip) || A.knock) && !q.downed) knockPlayer(q, { x: p.x, y: p.y }, now);   // golpe de baixo pode derrubar; Joelho e Malho derruba
   if (q.atk && !q.atk.done) { q.atk = null; near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt' }); }
 }
 function resolvePlayerStrike(p, A, now) { p._melee = true; try { resolvePlayerStrike0(p, A, now); } finally { p._melee = false; } }
 /* combate (01/12): o golpe confere quem está no arco duas vezes, no começo do impacto (pass 1) e no meio dele (pass 2); A.hit guarda quem já levou, A.nh quantos */
 function resolvePlayerStrike0(p, A, now) {
-  const H = A.hit || (A.hit = new Set()); A.nh = A.nh || 0; const MX = STRIKES[A.k].multi || 1; if (A.nh >= MX) return;
+  const H = A.hit || (A.hit = new Set()); A.nh = A.nh || 0; const MX = A.mx || STRIKES[A.k].multi || 1; if (A.nh >= MX) return;
   { let n = 0; for (const q of Object.values(S.players)) { if (A.nh >= MX || H.has('p' + q.id) || !pvpOk(p, q) || !inArc(p.x, p.y, A.a, q.x, q.y, A.reach, A.arc, 0.3)) continue; H.add('p' + q.id); A.nh++; A.hitP = 1; pvpHit(p, q, A, now); n++; } if (n || A.hitP) return; }
   for (const n of Object.values(S.npcs || {})) { if (n.dead || n.onBack || n.carriedBy || H.has('n' + n.id) || !inArc(p.x, p.y, A.a, n.x, n.y, A.reach, A.arc, 0.3)) continue; if (A.hitN) break; if (!(n.duel || p.duel) || n.duel === p.duel) { H.add('n' + n.id); A.nh++; }
     if (n.duel || p.duel) { if (n.duel && n.duel === p.duel) duelNpcHit(n, p, rint(7, 12) + ((A.c || 0) >= HEAVY ? 8 : 0), A.c >= HEAVY); continue; }
@@ -1873,17 +1884,17 @@ function resolvePlayerStrike0(p, A, now) {
   for (const q of targets) {
     const MM = MON_MELEE[q.type], facing = Math.abs(angDiff(Math.atan2(p.y - q.y, p.x - q.x), q.atk ? q.atk.a : Math.atan2(p.y - q.y, p.x - q.x))) < 1.2;
     if (MM && MM.blk && !q.atk && facing && now > (q.guardBreak || 0) && now >= (q.stunUntil || 0) && Math.random() < MM.blk) {   // o inimigo bloqueou
-      near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, blockBy: q.id }); p.atk.C += 220; continue;
+      near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, blockBy: q.id }); p.atk.C += COMBO.brk; p.atk.nochain = 1; continue;
     }
     const emb = p.cls === 'mage' && buffOn(p, 'ember'); if (emb) p._el = 'fire';
     const { dmg, crit } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * (emb ? 1.4 * (1 + useBonus(p, 'el_fire')) : 1)); if (emb) { p._el = null; emberBurn(p, q); }
     const heavyHead = (A.c || 0) >= HEAVY && B.zone === 'head' && MON_LOOK[q.type] && !MON[q.type].big && Math.random() < 0.7;
-    const sev = heavyHead ? 'head' : crit && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;
+    const sev = heavyHead ? 'head' : (crit || (A.sev > 1 && roll(p, 1).crit)) && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;
     if (sev) { q.lost = (q.lost || 0) | LOST[sev]; near(q.x, q.y, { t: 'sever', k: 'm', id: q.id, part: sev, x: q.x, y: q.y, ax: p.x, ay: p.y }); }
     q._hz = B.zone; hitRolled(p, q, sev === 'head' ? q.hp + 9999 : dmg, crit, 0, crit ? 1 : 0); useGain(p, meleeUseOf(p), 1);
     if (!S.monsters[q.id]) continue;
     if (sev && sev.startsWith('arm')) q.flee = { from: p.id, until: now + 7000 };
-    if (crit && A.k === 'over' && !sev && !MON[q.type].big) knockMon(q, p, now);
+    if ((A.knock || (crit && A.k === 'over' && !sev)) && !MON[q.type].big) knockMon(q, p, now);
     if (q.atk && !q.atk.done && A.k !== 'stab' && now >= (q.poiseUntil || 0)) { q.atk = null; q.nextAtk = now + 600; q.poiseUntil = now + 1800; }   // golpe pesado interrompe o inimigo; combate (29/11): depois disso, 1,8 s em que ele não é interrompido de novo (quem só bate apanha)
     if (A.k === 'over' && Math.random() < 0.18) q.stunUntil = Math.max(q.stunUntil, now + 650);
     if (A.k === 'under') { q.slowUntil = Math.max(q.slowUntil, now + 2500); if (!MON[q.type].big && Math.random() < (STRIKES.under.trip || 0)) knockMon(q, p, now); }
@@ -1910,7 +1921,8 @@ function playerKick(p, a, now) {
   sendStat(p);
 }
 function combatTick(p, now, dt) {
-  if (p.atk) { const A = p.atk; if (!A.done && now >= A.t0 + A.W) { A.done = true; A.pass = 1; resolvePlayerStrike(p, A, now); } if (p.atk === A && A.pass === 1 && now >= A.t0 + A.W + A.R * 0.5) { A.pass = 2; resolvePlayerStrike(p, A, now); } if (p.atk && now >= A.t0 + A.W + A.R + A.C) p.atk = null; }
+  if (p.atk) { const A = p.atk; if (!A.done && now >= A.t0 + A.W) { A.done = true; A.pass = 1; resolvePlayerStrike(p, A, now); } if (p.atk === A && A.pass === 1 && now >= A.t0 + A.W + A.R * 0.5) { A.pass = 2; resolvePlayerStrike(p, A, now); }
+    const Q = p.atkQ; if (Q) { if (p.atk !== Q.P || A.nochain) p.atkQ = null; else if (now >= A.t0 + A.W + A.R * (1 - COMBO.win)) { p.atkQ = null; playerStrike(p, Q.k, Q.a, now, Q.c); } }   /* combo guardado sai quando a janela abre */ if (p.atk === A && now >= A.t0 + A.W + A.R + A.C) p.atk = null; }
   if (p.running && p.walking && !p.dev) { const runK = p.sheathed ? 0.5 : (p.cls === 'knight' && (p.wpn === 'halberd' || p.shield === 'tower')) ? 1.15 : 1; p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - STAM_DRAIN * runK * dt); p.cstT = now; }   /* lista 9: desarmado cansa a metade; alabarda e escudo grande um pouco mais */   // correr gasta a mesma estamina do combate
   if (now - (p._stT || 0) > 700 && ((p.running && p.walking) || (p.cst ?? 0) < cstMaxOf(p) - 1)) { p._stT = now; sendStat(p); }   // a barra no cliente acompanha
   if (!p.atk && !p.parry && now - (p.cstT || 0) > 900) p.cst = Math.min(cstMaxOf(p), (p.cst ?? cstMaxOf(p)) + CST_REGEN * dt * survFactor(p) * (1 + useBonus(p, 'breath')));

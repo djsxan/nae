@@ -36,7 +36,7 @@ J.run(`(function () {
     for (let k = 0; k < 2400; k++) {
       const alvo = ids.map(m => S.monsters[m]).filter(m => m && m.hp > 0).sort((a, b) => dist(p.x, p.y, a.x, a.y) - dist(p.x, p.y, b.x, b.y))[0];
       if (cls === 'knight' && alvo) { const d = dist(p.x, p.y, alvo.x, alvo.y); if (d > 1.3 && !p.atk) { p.x += (alvo.x - p.x) / d * 0.25; p.y += (alvo.y - p.y) / d * 0.25; p.walking = true; } else p.walking = false;
-        if (!p.atk && d <= 1.5 && (p.cst ?? 0) >= STRIKES.slashL.st) { p.dir = dirFromVecS(alvo.x - p.x, alvo.y - p.y); try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(alvo.y - p.y, alvo.x - p.x), getT()); } catch (e) { } } }
+        if ((!p.atk || (${process.env.COMBO ? 1 : 0} && p.atk.done)) && d <= 1.5 && (p.cst ?? 0) >= STRIKES.slashL.st) { p.dir = dirFromVecS(alvo.x - p.x, alvo.y - p.y); try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(alvo.y - p.y, alvo.x - p.x), getT()); } catch (e) { } } }
       passo(); cmin = Math.min(cmin, p.cst ?? cmin); if (cls === 'archer' && (p.nockReady || 0) !== nr0) { tiros++; nr0 = p.nockReady; }
       for (const m of ids) { const q = S.monsters[m]; const hp = q ? q.hp : 0; if (hp < last[m]) { golpes++; last[m] = hp; } }
       if (ids.every(m => !S.monsters[m] || S.monsters[m].hp <= 0)) { res = 'venceu'; break; } if (p.downed || p.hp <= 0) { res = 'CAIU'; break; }
@@ -52,7 +52,7 @@ J.run(`(function () {
   { const A = 'DA', B = 'DB'; for (const id of [A, B]) hostOnClient(id, { t: 'hello', name: id, cls: 'knight', lvl: 10, skin: '', ver: VERSION }); const a = S.players[A], b = S.players[B]; for (const mid in S.monsters) delete S.monsters[mid];
     Object.assign(a, { x: X + 25, y: Y, sheathed: false }); Object.assign(b, { x: X + 26.1, y: Y, sheathed: false });   /* longe do portão: os guardas não se metem */ for (const p of [a, b]) { p.hp = p.maxHp; p.cst = cstMaxOf(p); p.pots = { hp: 0, mp: 0, band: 0 }; }
     const t0 = getT(); let semA = null, semB = null, fim = 'tempo esgotado (60 s)', cminA = a.cst, cminB = b.cst;
-    for (let k = 0; k < 600; k++) { for (const [p, q] of [[a, b], [b, a]]) if (!p.atk && !p.downed && (p.cst ?? 0) >= STRIKES.slashL.st) { try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(q.y - p.y, q.x - p.x), getT()); } catch (e) { } }
+    for (let k = 0; k < 600; k++) { for (const [p, q] of [[a, b], [b, a]]) if ((!p.atk || (${process.env.COMBO ? 1 : 0} && p.atk.done)) && !p.downed && (p.cst ?? 0) >= STRIKES.slashL.st) { try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', Math.atan2(q.y - p.y, q.x - p.x), getT()); } catch (e) { } }
       passo(); cminA = Math.min(cminA, a.cst); cminB = Math.min(cminB, b.cst); if (semA == null && a.cst < STRIKES.slashL.st) semA = r1((getT() - t0) / 1000); if (semB == null && b.cst < STRIKES.slashL.st) semB = r1((getT() - t0) / 1000);
       if (a.downed || b.downed || a.hp <= 0 || b.hp <= 0) { fim = (a.downed || a.hp <= 0 ? 'DB' : 'DA') + ' venceu em ' + r1((getT() - t0) / 1000) + ' s'; break; } }
     out.push(''); out.push('duelo de igual para igual (2 cavaleiros nível 10, os dois só batem): ' + fim + ' · vida no fim ' + Math.round(100 * Math.max(0, a.hp) / a.maxHp) + '% x ' + Math.round(100 * Math.max(0, b.hp) / b.maxHp) + '% · ficaram sem fôlego aos ' + (semA ?? 'nunca') + ' s e ' + (semB ?? 'nunca') + ' s');

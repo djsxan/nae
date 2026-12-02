@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.214.0';
+const VERSION = 'v1.215.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -339,6 +339,17 @@ const STRIKES = {   /* combate (29/11): fôlego dos golpes 6 x (quem só ataca c
   stab:   { n: 'estocada',  W: 300, R: 120, C: 340, reach: 2.05, arc: 0.24, mult: 0.8,  zone: 'torso', st: 40, bz: 'side' },   // rápida e longa, pouco dano; fura bloqueio alto/baixo
   bite:   { n: 'mordida',   W: 340, R: 120, C: 480, reach: 1.25, arc: 0.6,  mult: 1.0,  zone: 'legs',  st: 0 },
 };
+/* combate etapa 2 (01/12): combos. Golpe dado entre os últimos 40% do impacto e 250 ms da recuperação encadeia: preparação x0,75, fôlego x0,8, dano por elo 1,0/1,1/1,25; até 3 elos. O lateral alterna de lado sozinho. Bloqueado quebra a cadeia (+220 ms); a esquiva cancela a recuperação. */
+const COMBO = { win: 0.4, late: 250, W: 0.75, st: 0.8, dmg: [1, 1.1, 1.25, 1.4], max: 3, brk: 220 };
+/* sequências com nome (por arma; a espada primeiro). ks: golpes em ordem ('slash' = qualquer lateral); fx: sev = chance de decepar x2, multi = alvos, dmg = dano extra, knock = derruba */
+const COMBO_SEQ = { sword: [
+  { n: 'Corte em X', ks: ['slash', 'slash', 'over'], fx: { sev: 2 }, d: 'lateral, lateral e de cima: o de cima decepa com o dobro da chance' },
+  { n: 'Ponta e Fio', ks: ['stab', 'slash'], fx: { multi: 3, dmg: 1.15 }, d: 'estocada e lateral: o lateral pega até 3 e bate 15% mais' },
+  { n: 'Joelho e Malho', ks: ['under', 'over'], fx: { knock: 1 }, d: 'de baixo e de cima: o de cima derruba (menos os grandes)' },
+] };
+const comboMax = p => COMBO.max;
+const comboKey = k => k === 'slashL' || k === 'slashR' ? 'slash' : k;
+function comboSeqOf(wk, ks) { for (const s of COMBO_SEQ[wk] || []) { const L = s.ks.length; if (ks.length >= L && s.ks.every((x, i) => x === ks[ks.length - L + i])) return s; } return null; }
 const PARRY_PERFECT = 300, PARRY_ARC = 1.15, RIPOSTE_MS = 1300, FEINT_COST = 10, CST_MAX = 400, CST_REGEN = 34;
 const DODGE = { dist: 1.4, ms: 230, iframe: 280, cost: 18, cd: 650 }, KICK = { reach: 1.35, arc: 0.6, W: 240, stun: 1000, cost: 12, push: 1.8 };
 // monstros com arma: golpes que usam, chance de bloquear e quanto a preparação é mais lenta (dá tempo de reagir)
@@ -498,7 +509,7 @@ const USE = {
 const USE_MAX_BONUS = 0.15;
 // golpes de mão nua ensinados pelo sensei do Dojô do Punho de Ferro (qualquer vocação, com a arma guardada)
 const SENSEI_MOVES = {
-  combo: { n: 'Soco em sequência', p: 40, req: 0, d: 'Três socos rápidos seguidos: o terceiro sai mais forte e atordoa.' },
+  combo: { n: 'Soco em sequência', p: 40, req: 0, d: 'Três socos encadeados (cada um no fim do anterior): o terceiro sai pesado e atordoa.' },
   sweep: { n: 'Rasteira', p: 60, req: 15, d: 'Esquiva (C) colado no oponente: um chute baixo que derruba.' },
   kamae: { n: 'Postura de defesa', p: 80, req: 30, d: 'Segurando o botão direito de mãos nuas: defesa perfeita mais fácil e um contragolpe quando acerta o tempo.' },
   throw: { n: 'Arremesso de quadril', p: 120, req: 45, d: 'Segurando o oponente (agarrão), aperte F: joga ele no chão por cima do quadril. No duelo basta estar colado nele.' },
