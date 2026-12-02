@@ -1809,6 +1809,7 @@ function applySettings() {
   canvas.style.filter = SET.bright !== 1 ? 'brightness(' + SET.bright + ')' : '';
   { const c = $('chat'), m = SET.chat || 'fade'; if (c) { c.classList.toggle('fade', m === 'fade'); c.classList.toggle('off', m === 'off'); } for (const b of document.querySelectorAll('#pz-chat button')) b.classList.toggle('on', b.dataset.c === m); }
   { G.intMode = SET.intMode || 'fade'; for (const b of document.querySelectorAll('#pz-int button')) b.classList.toggle('on', b.dataset.i === G.intMode); }
+  for (const b of document.querySelectorAll('#pz-dicas button')) b.classList.toggle('on', b.dataset.d === (SET.dicas === '0' ? '0' : '1'));   /* etapa 7 */
   for (const b of document.querySelectorAll('#pz-blood button')) b.classList.toggle('on', b.dataset.b === (SET.blood === '0' ? '0' : SET.blood === '2' ? '2' : '1'));
   if (typeof S3 !== 'undefined' && S3.ok) S3.renderer.shadowMap.enabled = qLevelNow() >= 2;
   for (const b of document.querySelectorAll('#pz-quality button')) b.classList.toggle('on', b.dataset.q === SET.quality);
@@ -1825,6 +1826,7 @@ for (const b of document.querySelectorAll('#pz-duel button')) b.addEventListener
 for (const b of document.querySelectorAll('#pz-phys button')) b.addEventListener('click', () => { SET.phys = b.dataset.p; saveSettings(); applySettings(); });
 for (const b of document.querySelectorAll('#pz-chat button')) b.addEventListener('click', () => { SET.chat = b.dataset.c; saveSettings(); applySettings(); });
 for (const b of document.querySelectorAll('#pz-int button')) b.addEventListener('click', () => { SET.intMode = b.dataset.i; saveSettings(); applySettings(); });
+for (const b of document.querySelectorAll('#pz-dicas button')) b.addEventListener('click', () => { SET.dicas = b.dataset.d; saveSettings(); applySettings(); });
 for (const b of document.querySelectorAll('#pz-blood button')) b.addEventListener('click', () => { SET.blood = b.dataset.b; saveSettings(); applySettings(); if (SET.blood === '0') { G.blood = []; G.parts = G.parts.filter(q => q.kind !== 'blood'); } });
 $('pz-pad').addEventListener('input', e => { SET.pad = +e.target.value; saveSettings(); applySettings(); });
 function togglePause(force) {

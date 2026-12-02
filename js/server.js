@@ -2473,7 +2473,7 @@ function spellNpcs(p, inArea, mult, el, extra, one) { if (!p || !S.npcs) return 
     p._el = el; npcDamage(n, Math.max(1, roll(p, mult).dmg), p); p._el = null; if (extra) extra(n); hit++; }
   if (one && best) { p._el = el; npcDamage(best, Math.max(1, roll(p, mult).dmg), p); p._el = null; if (extra) extra(best); hit = 1; }
   return hit; }
-function npcDamage(n, dmg, p) {
+function npcDamage(n, dmg, p) { n.hurtT = now_();   /* etapa 6: interrompe a preparação do golpe */
   if (!n || n.dead) return; const now = now_();
   if (n.transient && n.wantedT > now) { n.hp -= dmg; sfx(n.x, n.y, '-' + dmg, '#ff8a6a'); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'hurt', ms: 300 }); if (n.hp <= 0) thiefCaught(n, p); return; }
   if (p && !p.dev) { memEvent(p, n.x, n.y, n.downed ? 'murder' : 'assault', n); p._memT = now; }
@@ -2502,8 +2502,7 @@ function npcFightTick(n, now, dt) {
   const q = S.players[n.fight.id]; if (!q || q.downed || q.dev || now > n.fight.until || dist(n.x, n.y, q.x, q.y) > 14) { n.fight = null; n.goHome = true; return false; }
   const d = dist(n.x, n.y, q.x, q.y); { const [sx, sy] = attackSlot(n, q), ds = dist(n.x, n.y, sx, sy); if (d > 1.6 || (ds > 0.35 && d > 0.7 && (sx !== q.x || sy !== q.y))) { npcWalk(n, sx, sy, d > 3 ? 2.1 : 1.5, dt); if (d > 1.6) return true; } }
   n.dir = dirFromVecS(q.x - n.x, q.y - n.y);
-  if (now >= (n.nextAtk || 0)) { n.nextAtk = now + 1500; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'atk_slashR', ms: 900, tx: q.x, ty: q.y });
-    setTimeout(() => { if (n.dead || n.downed || !S.players[q.id] || q.downed || dist(n.x, n.y, q.x, q.y) > 1.8) return; if (now_() < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; } if (q.parry) { q.cst -= 10; near(q.x, q.y, { t: 'clang', x: (n.x + q.x) / 2, y: (n.y + q.y) / 2 }); sendStat(q); return; } damagePlayer(q, rint(7, 13), { x: n.x, y: n.y, name: n.name, id: n.id, npc: 1 }, 0, 'torso'); }, 480); }
+  if (now >= (n.nextAtk || 0) && now >= (n.stunUntil || 0) && !n.natk) { if (typeof npcStrike === 'function') npcStrike(n, q, now); else n.nextAtk = now + 1500; }   /* etapa 6: golpe direcional (js/brutal.js) */
   return true;
 }
 function npcFleeTick(n, now, dt) {
@@ -2607,11 +2606,7 @@ function guardThink(n, now, dt) {
   if (tgt) {
     if (tgt.downed) { if (dist(n.x, n.y, tgt.x, tgt.y) < 1.3) { if (Object.values(S.npcs).some(o => o.lead && o.lead.id === tgt.id)) return; n.aggro = null; n.arrest = null; startLead(n, tgt, tgt.murderer ? 'stage' : 'jail', now); } else npcWalk(n, tgt.x, tgt.y, 2.3, dt); return; }
     { const [sx, sy] = attackSlot(n, tgt), ds = dist(n.x, n.y, sx, sy); if (bd > 1.6 || (ds > 0.35 && bd > 0.7 && (sx !== tgt.x || sy !== tgt.y))) { npcWalk(n, sx, sy, bd > 3 ? 2.3 : 1.6, dt); if (bd > 1.6) return; } }
-    if (now >= (n.nextAtk || 0)) {
-      n.nextAtk = now + 1400; n.face = Math.atan2(tgt.y - n.y, tgt.x - n.x);
-      near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'atk_slashR', ms: 900, tx: tgt.x, ty: tgt.y });
-      setTimeout(() => { if (n.dead || n.downed || !S.players[tgt.id] || tgt.downed || dist(n.x, n.y, tgt.x, tgt.y) > 1.8) return; if (now_() < (tgt.dodgeUntil || 0)) { near(tgt.x, tgt.y, { t: 'whiff', id: tgt.id }); return; } if (tgt.parry) { tgt.cst -= 16; near(tgt.x, tgt.y, { t: 'clang', x: (n.x + tgt.x) / 2, y: (n.y + tgt.y) / 2 }); if (tgt.cst <= 0) guardBreak(tgt, now_()); sendStat(tgt); return; } damagePlayer(tgt, rint(16, 26), { x: n.x, y: n.y, name: n.name, id: n.id, npc: 1 }, 0, 'torso'); }, 480);
-    }
+    if (now >= (n.nextAtk || 0) && now >= (n.stunUntil || 0) && !n.natk) { if (typeof npcStrike === 'function') npcStrike(n, tgt, now); else n.nextAtk = now + 1400; }   /* etapa 6: golpe direcional da sentinela (js/brutal.js) */
     return;
   }
   n.aggro = null; n.goFetch = null;

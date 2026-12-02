@@ -33,6 +33,27 @@ function execFim(p, A, w) { if (!S.players[p.id] || p.downed) return; const o = 
   const m = o; if (!S.monsters[m.id] || m.hp <= 0) return; if (blade && typeof MON_LOOK !== 'undefined' && MON_LOOK[m.type] && !MON[m.type].big) { m.lost = (m.lost || 0) | LOST.head; near(m.x, m.y, { t: 'sever', k: 'm', id: m.id, part: 'head', x: m.x, y: m.y, ax: p.x, ay: p.y }); }
   p._melee = true; try { hitRolled(p, m, m.hp + 9999, true, 0, 1); } finally { p._melee = false; } }
 
+/* ---------- etapa 6: NPCs no sistema direcional ----------
+   Sentinelas, seguranças e moradores bravos golpeiam como os monstros armados: escolhem o golpe (de cima, lateral, estocada,
+   de baixo), preparam à vista (dá para ler e defender), a defesa perfeita do jogador os desequilibra e abre o contra-ataque,
+   e levar um golpe durante a preparação interrompe. A sentinela e o segurança batem como soldados; o morador, bem menos. */
+const NPC_MELEE = { guard: { s: ['over', 'slashL', 'slashR', 'stab', 'slashR'], W: 1.25, dmg: [9, 15], every: 1400 }, seg: { s: ['over', 'slashL', 'slashR', 'stab'], W: 1.2, dmg: [8, 14], every: 1450 }, morador: { s: ['slashL', 'slashR', 'over'], W: 1.45, dmg: [4, 8], every: 1700 } };
+const npcMeleeOf = n => n.kind === 'guard' ? NPC_MELEE.guard : n.seg ? NPC_MELEE.seg : NPC_MELEE.morador;
+/* começa um golpe do NPC contra o jogador q; devolve true se começou */
+function npcStrike(n, q, now) { const D = npcMeleeOf(n), k = D.s[Math.floor(Math.random() * D.s.length)], B = STRIKES[k], W = Math.round(B.W * D.W), a = Math.atan2(q.y - n.y, q.x - n.x), t0 = now;
+  n.nextAtk = now + D.every + Math.round(Math.random() * 300); n.face = a; n.natk = { k, t0, W, a };
+  near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'atk_' + k, ms: W + B.R + 300, W, tx: q.x, ty: q.y, ang: a, reach: B.reach, arc: B.arc });
+  setTimeout(() => { const A = n.natk; if (!A || A.t0 !== t0) return; n.natk = null; if (n.dead || n.downed || (n.hurtT || 0) > t0) return;   /* levou golpe na preparação: interrompido */
+    if (!S.players[q.id] || q.downed || dist(n.x, n.y, q.x, q.y) > B.reach * 1.1 + 0.3) { near(n.x, n.y, { t: 'swoosh', id: n.id, w: 'n' }); return; }
+    const t = now_(); if (t < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; }
+    const BK = typeof blockEval === 'function' ? blockEval(q, k, n.x, n.y, a, t, W) : null;
+    if (BK && BK.okZ) { if (BK.perfect) { n.nextAtk = t + 1600; n.stunUntil = t + 900; q.ripUntil = t + RIPOSTE_MS; q.cst = Math.min(cstMaxOf(q), q.cst + 5); near(q.x, q.y, { t: 'clang', x: (n.x + q.x) / 2, y: (n.y + q.y) / 2, perfect: 1 }); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'hurt', ms: 900 }); sendStat(q); return; }
+      if (BK.shield) shieldWear(q, 3); q.cst -= BK.shield ? 8 : 16; near(q.x, q.y, { t: 'clang', x: (n.x + q.x) / 2, y: (n.y + q.y) / 2 }); if (q.cst <= 0) guardBreak(q, t); sendStat(q); return; }
+    damagePlayer(q, Math.round(rint(D.dmg[0], D.dmg[1]) * B.mult), { x: n.x, y: n.y, name: n.name, id: n.id, npc: 1 }, 0, B.zone);
+    if (B.trip && !q.downed && Math.random() < B.trip * 0.6) knockPlayer(q, { x: n.x, y: n.y }, t);
+    if (q.atk && !q.atk.done) { q.atk = null; near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt' }); } }, W);
+  return true; }
+
 // ---------------- CLIENTE ----------------
 /* o X executa quando há alguém para executar perto; senão mira o inimigo mais perto (como antes) */
 function execPerto() { const me = G && G.me; if (!me) return false; const r = BRUT.execR + 0.2, perto = e => e && Math.hypot((e.rx ?? e.x) - me.x, (e.ry ?? e.y) - me.y) <= r && (e.fl || 0) === (me.fl || 0);

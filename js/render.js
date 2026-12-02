@@ -1248,6 +1248,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
   }
   if (typeof drawMeleeArc === 'function') drawMeleeArc(ctx, now);
+  if (typeof drawEnemyArcs === 'function') drawEnemyArcs(ctx, now);   /* etapa 7: golpe inimigo vindo em você */
   if (typeof drawJobsOverlay === 'function') drawJobsOverlay(ctx, now);   // barra de coleta/turno e marcador: por cima do interior
   // silhuetas: você (dourado) e amigos (azul) quando algo os esconde
   for (const q of PL) { const e = q.e; if (!e._hid || !e._spr || inside) continue; pblit(ctx, tintOf(e._spr, q.me ? '#ffd060' : '#5aa8ff'), e._sx, e._sy, 0.62); }
