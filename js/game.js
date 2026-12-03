@@ -422,6 +422,7 @@ function updateLocal(now, dt) {
     }
     if (now < (G.slowUntil || 0)) sp *= 0.5;   // rugido do dragão
     if (G.riding) { const I = G.ents && G.ents[G.riding]; sp = 2.6 * (1 + ((I && I.st) || 2) * 0.12); }   /* montado: o passo da guardiã */
+    if (G.cav && G.cav.id && typeof cavVel === 'function') sp = cavVel();   /* montado a cavalo: o passo da andadura */
     if (me.anim && /^atk_/.test(me.anim.a) && now - me.anim.t0 < (me.anim.ms || 900)) sp *= 0.45;
     if (G.parrying) sp *= 0.55;
     if (G.dodge) sp = (G.dodge.dist || DODGE.dist) / ((G.dodge.ms || DODGE.ms) / 1000);
@@ -495,7 +496,7 @@ function updateLocal(now, dt) {
   if (G.faceLock && now < G.faceLock.until && !me.sit && !me.bathing && me.sleep == null) { const a2 = G.faceLock.a != null ? G.faceLock.a : Math.atan2(G.faceLock.y - me.y, G.faceLock.x - me.x); me.fa = a2; me.dir = dirFromVec(Math.cos(a2), Math.sin(a2), me.dir); }   /* atirando ou lançando magia: de frente para o inimigo */
   if (now - me.sendT > 100 && (moved || me.walking !== me.sentWalk || stF !== me.sentSt || me.dir !== me.sentDir)) { me.sentDir = me.dir;
     me.sendT = now; me.sentWalk = me.walking; me.sentSt = stF;
-    Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round(me.z * 100) / 100, d: me.dir, w: me.walking ? 1 : 0, r: running ? 1 : 0, c: me.crouch ? 1 : 0, sl: me.slide ? 1 : 0, ti: G.tired || (G.stam ?? STAM_MAX) < stamMax() * 0.3 ? 1 : 0 }, true);
+    Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round(me.z * 100) / 100, d: me.dir, w: me.walking ? 1 : 0, r: running ? 1 : 0, c: me.crouch ? 1 : 0, sl: me.slide ? 1 : 0, ti: G.tired || (G.stam ?? STAM_MAX) < stamMax() * 0.3 ? 1 : 0, cg: G.cav && G.cav.id ? (me.walking ? cavNivelAgora() + 1 : 0) : undefined }, true);
   }
 }
 function lineFree(ax, ay, bx, by, z) {
@@ -1132,6 +1133,8 @@ window.addEventListener('keydown', e => {
   if (G.paused) { if (typeof gmKey === 'function' && gmKey(k, e)) e.preventDefault(); return; }
   if (k === 'escape') { if (G.dialog) { closeDialog(); return; } for (const id of ['forjap', 'pkpanel', 'padmapa']) { const el = $(id); if (el && !el.hidden) { el.hidden = true; if (id === 'pkpanel') G.pkOpen = null; return; } }   /* janelas da forja, da mochila largada e do controle (02/12) */ for (const id of ['chestp', 'bankp', 'biz', 'jobboard', 'counterp', 'estate', 'bizhub', 'roompw-ask', 'tradep']) { const el = $(id); if (el && !el.classList.contains('hidden') && el.parentNode === document.body && getComputedStyle(el).display !== 'none') { if (id === 'biz' && typeof bizClose === 'function') bizClose(); else if (id === 'estate') estToggle(false); else if (id === 'bizhub') hubToggle(false); else el.classList.add('hidden'); return; } } if (typeof emToggle === 'function') emToggle(); else togglePause(); return; }
   if (k === 'f' && !e.repeat && G.riding) { Net.send({ t: 'ent', a: 'unride' }); return; }   /* descer da guardiã */
+  if (k === 'f' && !e.repeat && typeof cavF === 'function' && cavF()) return;   /* cavalo: montar, descer, estábulo */
+  if (k === 'u' && !e.repeat && !G.dev && typeof cavAssobio === 'function' && cavAssobio()) return;   /* assobio */
   if (k === '1' && !G.riding && typeof flameKey === 'function' && flameKey(e)) return;   /* mago: segurar a tecla 1 = Chamas */
   if (k >= '1' && k <= '4') { castSkill(+k - 1); return; }
   if (k === '5' && G.me && SKILLS[G.me.cls].length > 4) { if (!e.repeat) castSkill(4); return; }
@@ -1210,6 +1213,7 @@ window.addEventListener('keydown', e => {
   if (k === 'tab') { e.preventDefault(); if (!e.repeat && typeof gmToggle === 'function') gmToggle(); return; }   /* TAB: painel de gameplay */
   if (k.startsWith('arrow')) e.preventDefault();
   if (k === 'shift') e.preventDefault();
+  if (k === 'shift' && !e.repeat && typeof cavShift === 'function' && cavShift()) return;   /* montado: cada toque sobe a andadura */
   G.keys.add(k);
 });
 window.addEventListener('keyup', e => {
