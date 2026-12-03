@@ -1205,6 +1205,7 @@ window.addEventListener('keydown', e => {
   if (k === ' ' && G.pick) { e.preventDefault(); if (!e.repeat) lockpickKey(); return; }
   if (k === ' ' && G.me && G.me.bound) { e.preventDefault(); if (!e.repeat) Net.send({ t: 'struggle' }); return; }
   if (k === ' ' && G.me && (G.me.gripped || G.me.tied)) { e.preventDefault(); Net.send({ t: 'struggle' }); return; }   // agarrado: martelar espaço
+  if (k === ' ' && !e.repeat && typeof cavEspaco === 'function' && cavEspaco()) { e.preventDefault(); return; }   /* montado: empinar / derrapar (vínculo) */
   if (k === ' ') { e.preventDefault(); if (!e.repeat) cycleTarget(); return; }   /* Espaço: próximo monstro mais perto */
   if (k === 'c' && inCombatZone()) { e.preventDefault(); if (!e.repeat) { const me = G.me, iv = myInput(); const v = iv || (me.fa != null ? [-Math.cos(me.fa), -Math.sin(me.fa)] : [0, 1]); G.dodge = { t0: performance.now(), v }; Net.send({ t: 'dodge' }); } return; }
   if (k === 'z' && !e.repeat && inCombatZone()) { meleeKey('under'); return; }
