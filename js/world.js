@@ -1663,7 +1663,7 @@ function generateWorld() {
       { x: C - 87, y: C - 30, ...BH('vila', 7, 6, 2.8, 1.6, 'Banhos do Pátio', { door: 'E', cult: 'and', vk: 'banhos', floors: 1 }) },
       { x: C - 89, y: C + 5, ...BH('vila', 8, 6, 2.6, 1.8, 'Bazar das Cúpulas', { door: 'E', cult: 'per', vk: 'bazar', floors: 1 }) },
       { x: C - 102, y: C - 29, ...BH('vila', 6, 7, 3.4, 3.0, 'Igreja das Cúpulas', { door: 'E', cult: 'esl', vk: 'igreja', floors: 1 }) },
-      { x: C - 102, y: C + 5, ...BH('vila', 6, 6, 3.0, 0.6, 'Celeiro de Adobe', { door: 'E', cult: 'sah', vk: 'celeiro', floors: 1 }) },
+      { x: C - 102, y: C + 5, ...BH('vila', 6, 6, 3.0, 0.6, 'Celeiro da Coroa', { door: 'E', cult: 'sah', vk: 'celeiro', floors: 1 }) },
       { x: C - 68, y: C + 5, ...BH('vila', 6, 5, 2.6, 1.6, 'Casa de Chá do Rio', { door: 'W', cult: 'chi', vk: 'cha', floors: 1 }) },
       { x: C - 65, y: C + 13, ...BH('vila', 3, 3, 5.0, 0.8, 'Pagode da Garça', { door: 'W', cult: 'chi', vk: 'pagode', floors: 1 }) });
     BUILDINGS.push(   /* Prancheta 28/11: 4ª casa da vila romana e as obras (guildas e café), no fim da lista */

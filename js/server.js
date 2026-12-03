@@ -334,7 +334,7 @@ function hostOnClient(from, m) {
     case 'op': { const n = S.npcs && S.npcs[m.id]; if (n) Net.toOne(p.id, { t: 'op', id: n.id, ...opInfo(n, p) }); break; }
     case 'gift': { const n = S.npcs && S.npcs[m.id], k = String(m.k || ''); if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 3.5 || !(p.inv[k] > 0) || !LOOT[k] || !(FOOD[k] || Object.values(REP_LIKES).some(l => l.includes(k)))) break;
       S.giftT = S.giftT || {}; const key = n.id + '|' + memKey(p); if (now_() - (S.giftT[key] || 0) < 600000) { tell(p, n.name.split(',')[0] + ' agradece, mas já ganhou presente seu há pouco.'); break; }
-      S.giftT[key] = now_(); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; memAdd(n, p, 'gift');
+      S.giftT[key] = now_(); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; memAdd(n, p, 'gift'); if (FOOD[k] && n.fome > 0 && typeof celMatarFome === 'function') celMatarFome(n, p);   /* etapa B: comida para um faminto */
       { const g = npcGroup(n.id, n.kind), liked = (REP_LIKES[n.id] || REP_LIKES[n.kind] || REP_LIKES[g] || []).includes(k); S.giftN = S.giftN || {}; const rk = n.id + '|' + memKey(p) + '|' + k, c = S.giftN[rk] = (S.giftN[rk] || 0) + 1;
         const v = Math.max(0.5, (liked ? 5 : 2) * (1 + Math.min(1, (LOOT[k].price || 5) / 40)) / c); repAdd(p, g, v, (liked ? n.name.split(',')[0] + ' adorou o presente' : 'presente para ' + n.name.split(',')[0]) + (c > 1 ? ', mas já ganhou isso antes' : '')); }
       sendStat(p); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt: ['Para mim? Obrigado!', 'Que gentileza!', 'Não precisava!'][Math.floor(Math.random() * 3)], ms: 1 }); Net.toOne(p.id, { t: 'op', id: n.id, ...opInfo(n, p) }); break; }
@@ -498,6 +498,7 @@ function hostOnClient(from, m) {
     case 'funda': if (typeof phMsg === 'function') phMsg(p, m); break;
     case 'rei': if (typeof reiMsg === 'function') reiMsg(p, m); break;
     case 'regras': if (typeof rgMsg === 'function') rgMsg(p, m); break;
+    case 'terra': if (typeof terraMsg === 'function') terraMsg(p, m); break;
     case 'linha': if (typeof lnMsg === 'function') lnMsg(p, m); break;
     case 'casar': if (typeof mrMsg === 'function') mrMsg(p, m); break;
     case 'duel': duelMsg(p, m); break;
@@ -3075,6 +3076,7 @@ function npcbOfNpc(n) { if (!n || !S.estate) return null; const bi = n.bi != nul
 function npcbLog(B, t) { B.log.unshift({ t, at: Date.now() }); if (B.log.length > 12) B.log.length = 12; }
 function npcbBuy(pid, B, g, q) {
   const N = npcbAll(); let got = 0;
+  if (typeof celVender === 'function' && CEL_GOODS.has(g) && S.estate) { got = celVender(pid, B, g, q); if (got < q) { B.shortH = (B.shortH || 0) + 1; B.shortG = g; } return got; }   /* etapa B: trigo e farinha só do Celeiro da Coroa */
   for (const sp in N) { if (sp === pid || got >= q || PROPS_BY[sp].kind !== 'workshop') continue; const X = N[sp]; if (X.closed) continue;   /* só quem produz vende para os outros negócios */ const have = Math.floor(X.store[g] || 0) - 2; if (have <= 0) continue;
     const t = Math.min(q - got, have, Math.floor(Math.max(0, B.cofre) / GOODS[g].p)); if (t <= 0) break; const v = t * GOODS[g].p;
     X.store[g] -= t; X.cofre += v; X.today.rev += v; X.today.sold += t; B.cofre -= v; B.today.cost += v; B.today.buy += v; B.store[g] = (B.store[g] || 0) + t; got += t; }
@@ -3097,12 +3099,14 @@ function npcbHour() {
       if (W.recipes) { const rk = Object.keys(W.recipes).sort((a, b) => (B.store[a] || 0) - (B.store[b] || 0))[0], rec = W.recipes[rk]; B.frac._b = (B.frac._b || 0) + k * 1.5; let nb = Math.floor(B.frac._b); B.frac._b -= nb;
         while (nb-- > 0) { if ((B.store[rk] || 0) >= (rk === 'serve' ? 20 : NPCB_KEEP)) break; for (const g in rec) { const miss = rec[g] - Math.floor(B.store[g] || 0); if (miss > 0) npcbBuy(pid, B, g, rec[g] * 3); } if (Object.keys(rec).some(g => (B.store[g] || 0) < rec[g])) break; for (const g in rec) B.store[g] -= rec[g]; B.store[rk] = (B.store[rk] || 0) + 1; B.today.mk[rk] = (B.today.mk[rk] || 0) + 1; } }
       if (P.wk === 'tavern') { const pat = Object.values(S.npcs).filter(q => !q.dead && !/^(guard|captain)/.test(q.kind) && WORLD.bld[tileAt(q.x, q.y)] === P.bi && q.role !== 'clerk' && q.kind !== 'innkeeper' && q.kind !== 'tavmaid').length, served = Math.min(pat, Math.floor(B.store.serve || 0)), v = npcbTavernTake(P) + 3 + served * 4; B.store.serve = (B.store.serve || 0) - served; if (v) { B.cofre += v; B.today.rev += v; B.today.sold += pat; } }
+      if (typeof celGuardar === 'function') celGuardar(pid, B, P);   /* etapa B: excedente de trigo e farinha vai para o celeiro */
       { const IN = S.npcbIn || (S.npcbIn = npcbInputs()); for (const g in B.store) { if (g === 'serve') continue; const fin = !IN.has(g), ex = Math.floor(B.store[g] - (fin ? 0 : NPCB_KEEP)); if (ex > 0) { const v = ex * GOODS[g].p * (fin ? 1 : SELL_K); B.store[g] -= ex; B.cofre += v; B.today.rev += v; B.today.sold += ex; } } }   /* produto final: vendido aos moradores no balcão; insumo: guarda 30 para os outros negócios e o excesso vai para as caravanas */
     } else if (P.kind === 'shop') { const GS = SHOP_GOODS[P.shopType];
       for (const g of GS) { const have = Math.floor(B.store[g] || 0); if (have < 6) npcbBuy(pid, B, g, 12 - have); }
       const vis = Object.values(S.npcs).filter(q => q.transient && !q.dead && WORLD.bld[tileAt(q.x, q.y)] === P.bi).length; B.fr = (B.fr || 0) + (NPCB_SHOP_BASE + vis * 0.8) * k; let n = Math.floor(B.fr); B.fr -= n;
       while (n-- > 0) { const gs = GS.filter(g => (B.store[g] || 0) >= 1); if (!gs.length) break; const g = gs[Math.floor(Math.random() * gs.length)], v = GOODS[g].p * NPCB_SHOP_K; B.store[g]--; B.cofre += v; B.today.rev += v; B.today.sold++; } }
   }
+  if (typeof celHora === 'function') try { celHora(); } catch (e) { console.warn('celeiro', e); }   /* etapa B: preços de mercado e escassez */
 }
 function npcbDayEnd() {
   try { aptNpcDay(); } catch (e) { console.warn('aptos', e); }
@@ -3121,6 +3125,7 @@ function npcbDayEnd() {
     if (B.closed) { if (--B.closed <= 0) { B.closed = 0; B.loss = 0; B.cofre += NPCB_LOAN; B.debt += NPCB_LOAN; npcbLog(B, 'Reabriu com um empréstimo de ' + NPCB_LOAN + ' do banco.'); sys('🔓 ' + P.name + ' reabriu as portas com um empréstimo do banco.'); } }
     else { B.loss = B.cofre < 0 ? (B.loss || 0) + 1 : 0; if (B.loss >= 3) { B.closed = 2; npcbLog(B, 'Fechou: 3 dias seguidos no vermelho.'); sys('🔒 ' + P.name + ' fechou as portas por dívidas (3 dias no vermelho).'); } }
     B.today = npcbDay(); }
+  if (typeof celDia === 'function') try { celDia(); } catch (e) { console.warn('celeiro', e); }   /* etapa B: rações, nível do celeiro e fome */
   if (typeof rkRec === 'function' && S.estate) { const R = rkRec(); if (R.tr > COROA.teto) { coroaFx().obras = Math.round(R.tr - COROA.teto); R.tr = COROA.teto; } }   /* o que passa do teto vai para as obras do reino (sai do mundo) */
 }
 // ============================================================
@@ -3130,7 +3135,7 @@ function npcbDayEnd() {
 const MOOD_SAD = ['Que fase...', 'Hoje não estou bem.', 'Nada dá certo ultimamente.', 'Ando tão cansado de tudo.', 'Preciso de uma folga.'];
 const MOOD_HAPPY = ['Que dia bonito!', 'As coisas estão indo bem!', 'Hoje eu pago a rodada!', 'Ganhei bem essa semana.'];
 const MOOD_BROKE = ['O dinheiro não dá para nada.', 'Tô sem um tostão.', 'Vou ter que comer em casa de novo.'];
-function npcMoodInit(n) { const M = (estateLoad().npcm || {})[n.id]; if (M) { n.mood = M[0]; n.gold = M[1]; } else { n.mood = 55 + Math.random() * 15; n.gold = Math.round(30 + Math.random() * 50); } }
+function npcMoodInit(n) { const M = (estateLoad().npcm || {})[n.id]; if (M) { n.mood = M[0]; n.gold = M[1]; n.fome = M[2] || 0; } else { n.mood = 55 + Math.random() * 15; n.gold = Math.round(30 + Math.random() * 50); } }
 function moodAdd(n, d) { if (!n || n.transient) return; if (n.mood == null) npcMoodInit(n); n.mood = Math.max(0, Math.min(100, n.mood + d)); }
 function npcSpend(n, kindOrWk, v) {   /* paga um negócio de NPC aberto (pelo tipo de oficina ou loja) */
   const N = npcbAll(); const pid = Object.keys(N).find(id => { const Pq = PROPS_BY[id]; return !N[id].closed && (Pq.wk === kindOrWk || Pq.shopType === kindOrWk || id === kindOrWk); }); if (!pid || (n.gold || 0) < v) return false;
@@ -3148,7 +3153,7 @@ function npcMoodHour() {   /* uma vez por hora do jogo */
     const own = n.bi != null && Object.keys(NB).find(id => PROPS_BY[id].bi === n.bi), B = own && NB[own];   /* donos e balconistas fixos: o humor segue a saúde do negócio */
     const N = n.need || { food: 60, rest: 60, social: 60 }, avg = (N.food + N.rest + N.social) / 3; let d = (n.need ? (avg - 50) / 25 : 0) + (60 - n.mood) * 0.03 + (B ? (B.closed ? -2 : B.loss ? -1 : B.cofre > 600 ? 0.4 : 0) : 0);
     if ((n.gold || 0) < 10) d -= 0.6; if (rain > 0.5 && WORLD.bld[tileAt(n.x, n.y)] < 0) d -= 0.5; if (n.downed) d -= 3;
-    n.mood = Math.max(0, Math.min(100, n.mood + d)); M[n.id] = [Math.round(n.mood), Math.round(n.gold || 0)]; }
+    n.mood = Math.max(0, Math.min(100, n.mood + d)); M[n.id] = [Math.round(n.mood), Math.round(n.gold || 0), n.fome || 0]; }
 }
 /* Tesouro da Coroa (29/11): tudo o que a Coroa paga sai daqui, e ele é abastecido por aluguéis, impostos, multas e fianças. É o mesmo tesouro do jogador rei (rei.js). */
 function coroaTr() { return S.estate && typeof rkRec === 'function' ? rkRec().tr : 0; }
@@ -3157,11 +3162,12 @@ function coroaIn(v) { if (!S.estate || !(v > 0) || typeof rkRec !== 'function') 
 function coroaPay(v) { if (!S.estate || !(v > 0) || typeof rkRec !== 'function') return 0; const R = rkRec(), q = Math.min(v, Math.max(0, Math.floor(R.tr))); R.tr -= q; coroaFx().out += q; return q; }   /* paga o que houver: tesouro vazio, salário menor */
 function npcVida() {   /* economia (29/11): o dinheiro dos moradores circula — salário, comida e aluguel, uma vez por dia */
   const N = npcbAll(), bank = Object.keys(N).find(id => PROPS_BY[id].kind === 'bank'), F = S.npcFlux = { ganho: 0, gasto: 0 };
-  for (const n of Object.values(S.npcs || {})) { if (n.transient || n.dead || /^(guard|captain)/.test(n.kind || '') || n.bizWorker || n.collector || n.court || /^vl_|^h_|^praz|^cand/.test(n.id)) continue; if (n.mood == null) npcMoodInit(n);
+  const L = Object.values(S.npcs || {}).filter(n => !(n.transient || n.dead || /^(guard|captain)/.test(n.kind || '') || n.bizWorker || n.collector || n.court || /^vl_|^h_|^praz|^cand/.test(n.id))), R = typeof celRacoes === 'function' && S.estate ? celRacoes(L) : null;   /* etapa B: quem come (a padaria alimenta um tanto por pão feito; os mais ricos primeiro) */
+  for (const n of L) { if (n.mood == null) npcMoodInit(n);
     const falta = NPC_VIDA.salFixo - (n._sal || 0); n._sal = 0;   /* a Coroa completa até o salário mínimo quem não recebeu de um negócio no dia (postos fixos, donos que moram na própria loja, mestres de guilda, inventor, fornecedor) ou recebeu menos que a comida e o aluguel (atendentes de loja a 6); negócio fechado não é completado */
     if (falta > 0) { const pg = coroaPay(falta); n.gold = (n.gold || 0) + pg; F.ganho += pg; }
     { const ex = Math.floor(((n.gold || 0) - COROA.isento) * COROA.rico); if (ex > 0) { n.gold -= ex; F.gasto += ex; coroaIn(ex); } }   /* imposto dos moradores: uma parte do que passa da faixa isenta */
-    if (!npcSpend(n, 'bakery', NPC_VIDA.comida) && !npcSpend(n, 'cafe', NPC_VIDA.comida)) moodAdd(n, -4); else F.gasto += NPC_VIDA.comida;
+    if (R) celRefeicao(n, R, F); else if (!npcSpend(n, 'bakery', NPC_VIDA.comida) && !npcSpend(n, 'cafe', NPC_VIDA.comida)) moodAdd(n, -4); else F.gasto += NPC_VIDA.comida;
     if (n.home != null) { const v = Math.min(NPC_VIDA.aluguel, Math.floor(n.gold || 0)); if (v > 0) { n.gold -= v; F.gasto += v; coroaIn(v); }   /* o aluguel dos moradores vai para o tesouro (antes ia para o cofre do Banco) */ if (v < NPC_VIDA.aluguel) moodAdd(n, -3); } } }
 function npcDayEnd() {   /* fim do dia: decisão de faltar amanhã, compras nas lojas, salário dos mensageiros */
   const today = estDay() + 0, shops = Object.keys(npcbAll()).filter(id => PROPS_BY[id].kind === 'shop');
@@ -3881,7 +3887,7 @@ function bizHour(now) {
         if (W.recipes) { B.frac._b = (B.frac._b || 0) + k; let nb = Math.floor(B.frac._b); B.frac._b -= nb;   /* todas as receitas: a que tiver menos estoque primeiro (ou só a fixada pelo dono) */
           while (nb-- > 0 && stockSum(B.store) < WS_CAP) { let made = null;
             for (const rk of bizRecipes(B, W)) { const rec = W.recipes[rk]; let ok = true;
-              for (const g in rec) if ((B.store[g] || 0) < rec[g]) { const miss = rec[g] - (B.store[g] || 0), cost = Math.ceil(GOODS[g].p * 1.2 * miss), worth = recipeGain(rk) > 0; if (B.autobuy && worth && B.cofre >= cost && !ownMaker(r.owner, g)) { B.cofre -= cost; B.today.cost += cost; B.store[g] = (B.store[g] || 0) + miss; } else { ok = false; break; } }
+              for (const g in rec) if ((B.store[g] || 0) < rec[g]) { const miss = rec[g] - (B.store[g] || 0), cost = Math.ceil(GOODS[g].p * 1.2 * miss), worth = recipeGain(rk) > 0; if (B.autobuy && worth && B.cofre >= cost && !ownMaker(r.owner, g) && (typeof celTirar !== 'function' || celTirar(g, miss, cost))) { B.cofre -= cost; B.today.cost += cost; B.store[g] = (B.store[g] || 0) + miss; } else { ok = false; break; } }
               if (!ok) continue; for (const g in rec) B.store[g] -= rec[g]; B.store[rk] = (B.store[rk] || 0) + 1; { const mk = B.today.mk || (B.today.mk = {}); mk[rk] = (mk[rk] || 0) + 1; } made = rk; break; }
             if (!made) break; } }
         if (P.wk === 'bakery') { S.trade = S.trade || {}; const give = (npc, k, g) => { const n0 = S.npcs && S.npcs[npc]; if (!n0) return; const T = tradeStock(n0), have = Math.floor(B.store[g] || 0), room = Math.max(0, 40 - (T.stock[k] || 0)), q = Math.min(have - 5, room); if (q > 0) { B.store[g] -= q; T.stock[k] = (T.stock[k] || 0) + q; const v = Math.round(q * GOODS[g].p * 0.9); B.cofre += v; B.today.rev += v; B.today.sold += q; bizLog(B, q + ' ' + GOODS[g].n + ' entregues a ' + n0.name.split(',')[0] + ' (' + v + ' ouro).'); } }; give('merchant', 'bread', 'loaves'); give('innkeeper', 'pie', 'pies'); give('innkeeper', 'bread', 'loaves'); }
@@ -5033,7 +5039,8 @@ const TRADE = {
   st_scroll: { sell: { map: 6 }, buys: ['log', 'hardwood'] },
 };
 const TRADER_POOL = ['gem', 'silverleaf', 'hardwood', 'wand', 'map', 'lockpick', 'ointment', 'pot_hp', 'pot_mp'];
-const tBase = k => k.startsWith('pot_') ? (ITEMS[k.slice(4)] || {}).price || 10 : (LOOT[k] || {}).price || 0;
+const tBase0 = k => k.startsWith('pot_') ? (ITEMS[k.slice(4)] || {}).price || 10 : (LOOT[k] || {}).price || 0;
+const tBase = k => { const b = tBase0(k); return b && typeof mktItemMul === 'function' ? Math.max(1, Math.round(b * mktItemMul(k))) : b; };   /* etapa B: preço de mercado (comida de grão pelo celeiro, matéria-prima pelo estoque) */
 const tName = k => k.startsWith('pot_') ? (ITEMS[k.slice(4)] || {}).name || k : (LOOT[k] || {}).name || k;
 function tradeCat(n) {
   if (n.trader) { if (!n.tcat) { const sell = {}; for (let i = 0; i < 4; i++) { const k = TRADER_POOL[Math.floor(Math.random() * TRADER_POOL.length)]; sell[k] = 1 + Math.floor(Math.random() * 3); } n.tcat = { sell, buys: 'all', mark: 1.3, pay: 0.7 }; } return n.tcat; }
@@ -5047,7 +5054,7 @@ function tradeStock(n) {
   return T;
 }
 const tOwnBiz = (n, p) => { const rb = npcBiz(n); return !!(rb && p && rb.owner === estOwner(p)); };   /* o dono compra do próprio negócio a preço de custo */
-const tSellPrice = (n, p, k) => { if (tOwnBiz(n, p)) return Math.max(1, Math.ceil(tBase(k))); const C = tradeCat(n), own = C.sell && k in C.sell, glut = (k === 'bread' || k === 'pie') && ((S.trade || {})[n.id] || { stock: {} }).stock[k] > 25 ? 0.75 : 1; return Math.max(1, Math.round(tBase(k) * (C.mark || 1) * (own ? 1 : 1.3) * glut * (opPriceMul(n, p) || 1))); };
+const tSellPrice = (n, p, k) => { if (tOwnBiz(n, p)) return Math.max(1, Math.ceil(tBase(k))); const C = tradeCat(n), own = C.sell && k in C.sell, glut = 1;   /* etapa B: o desconto do pão e da torta com estoque alto virou o preço de mercado */ return Math.max(1, Math.round(tBase(k) * (C.mark || 1) * (own ? 1 : 1.3) * glut * (opPriceMul(n, p) || 1))); };
 const tBuyPrice = (n, p, k) => { const C = tradeCat(n), own = C.sell && k in C.sell; return Math.max(1, Math.floor(tBase(k) * (C.pay || 1) * (own || FOODS.includes(k) ? 0.5 : C.buys === 'all' ? 1 : 0.8))); };
 function tradeView(n, p) {
   const C = tradeCat(n), T = tradeStock(n), bankG = Math.floor((bankLoad().acc[estOwner(p)] || { g: 0 }).g);

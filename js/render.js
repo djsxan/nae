@@ -938,6 +938,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   // 3b) no chão: sangue, aviso do sopro do dragão, fogo
   {
     const P = (x, y, z) => { const p = iso(x, y); return [p.sx + ox, p.sy + oy - (z || 0) * FLOOR_PX]; };
+    if (typeof drawTerras === 'function') drawTerras(ctx, P, now, vw, vh);   /* etapa C: plantação queimada */
     G.blood = G.blood.filter(b => b.until > now);
     for (const b of G.blood) {
       const [bx, by] = P(b.x, b.y, b.z); if (bx < -40 || bx > vw + 40 || by < -40 || by > vh + 40) continue;
