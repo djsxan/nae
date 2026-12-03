@@ -21,7 +21,7 @@ const hd6Carroca = H => H.obras.find(o => o.o === 'carroca');
 function hd6Pago(p, H, ouro, de) { const E = hd6Rec(); E.vendas += ouro; if (H.venda === 'cofre') { E.cofre += ouro; return 'para o cofre comum'; } p.gold = (p.gold || 0) + ouro; sendStat(p); return 'para você'; }
 function hd6Sync() { const H = hdRec(), E = hd6Rec(); Net.toAll({ t: 'hdpuxa', id: E.puxa ? (Object.values(S.players).find(q => estOwner(q) === E.puxa) || {}).id || null : null, n: hd6Tot(E.carga) }); }
 function hd6Enc(d) { const E = hd6Rec(); E.enc = E.enc.filter(e => e.ate >= d); if (E.encDia === d) return; E.encDia = d; const R = Math.random;
-  while (E.enc.length < HD6.encMax) { const B = HD6.enc[Math.floor(R() * HD6.enc.length)], k = B.k[Math.floor(R() * B.k.length)]; if (E.enc.some(e => e.k === k && e.npc === B.npc) || !LOOT[k]) { if (R() < 0.2) break; continue; }
+  for (let tent = 0; E.enc.length < HD6.encMax && tent < 30; tent++) { const B = HD6.enc[Math.floor(R() * HD6.enc.length)], k = B.k[Math.floor(R() * B.k.length)]; if (E.enc.some(e => e.k === k && e.npc === B.npc) || !LOOT[k]) continue;
     E.enc.push({ id: (E.encSeq = (E.encSeq || 0) + 1), npc: B.npc, n: B.n, k, q: B.q[0] + Math.floor(R() * (B.q[1] - B.q[0] + 1)), mult: Math.round((HD6.encMult[0] + R() * (HD6.encMult[1] - HD6.encMult[0])) * 10) / 10, ate: d + HD6.encDias[0] + Math.floor(R() * (HD6.encDias[1] - HD6.encDias[0] + 1)) }); } }
 /* vender a carga para um NPC perto */
 function hd6Vende(p, n) { const H = hdRec(), E = hd6Rec(); if (E.puxa !== estOwner(p)) return false; if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 3.5) return false;
