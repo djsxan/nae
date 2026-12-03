@@ -2268,7 +2268,8 @@ function bowLoose(p, m) {
   for (const q of Object.values(S.monsters)) { const d = dist(q.x, q.y, tx, ty); if (d < bd && (q.alt || 0) < 1.2) { bd = d; aimH = (MON_HT[q.type] || 1.6) * 0.62; } }
   for (const q of Object.values(S.players)) { if (q === p) continue; const d = dist(q.x, q.y, tx, ty); if (d < bd) { bd = d; aimH = q.downed ? 0.3 : 1.15; } }
   for (const q of Object.values(S.npcs || {})) { if (q.dead || (q.fl || 0) !== (p.fl || 0)) continue; const d = dist(q.x, q.y, tx, ty); if (d < bd) { bd = d; aimH = q.downed ? 0.3 : 1.15; } }   /* mirar em morador também */
-  const z0 = (p.z >= 0.5 ? 3.5 : 0), h0 = z0 + 1.45, dh = (groundH(tx, ty) + aimH) - h0;
+  if (typeof cvMiraAlt === 'function') { const ca = cvMiraAlt(tx, ty, bd); if (ca) aimH = ca; }   /* cavalo sob o cursor: mira no corpo */
+  const z0 = (p.z >= 0.5 ? 3.5 : 0), h0 = z0 + 1.45 + (p.cav ? 1.6 : 0), dh = (groundH(tx, ty) + aimH) - h0;
   const disc = v ** 4 - g * (g * D * D + 2 * dh * v * v);
   const th = isFinite(+m.th) ? clamp(+m.th, -0.7, 1.25) : disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * D)) : Math.PI / 4;
   const A = { id: _arrowId++, by: p.id, x: p.x + Math.cos(a) * 0.45, y: p.y + Math.sin(a) * 0.45, h: h0, vx: Math.cos(a) * v * Math.cos(th) / 2, vy: Math.sin(a) * v * Math.cos(th) / 2, vz: v * Math.sin(th), t0: now, pow, a, bi0: WORLD.bld[tileAt(p.x, p.y)], fl: p.fl || 0, fb: p.fl ? p.fb : -1 };   /* de onde saiu: dentro de um prédio a flecha voa até a parede */
@@ -2296,13 +2297,14 @@ function arrowTick(now, dt) {
       // corpos: jogadores (inclusive aliados) e monstros
       const tgts = [];
       const sameFl = q => (q.fl || 0) === (A.fl || 0) && (!(A.fl || 0) || q.fb === A.fb);
-      for (const q of Object.values(S.players)) { if (q.dev || (q.id === A.by && now - A.t0 < 250) || !sameFl(q)) continue; tgts.push({ q, k: 'p', r: 0.32, H: q.downed ? 0.45 : 1.8, base: q.z >= 0.5 ? 3.5 : 0 }); }
+      for (const q of Object.values(S.players)) { if (q.dev || (q.id === A.by && now - A.t0 < 250) || !sameFl(q)) continue; tgts.push({ q, k: 'p', r: 0.32, H: q.downed ? 0.45 : 1.8, base: q.z >= 0.5 ? 3.5 : q.cav ? 1.6 : 0 }); }
       for (const q of Object.values(S.npcs || {})) { if (q.dead || q.onBack || !sameFl(q)) continue; tgts.push({ q, k: 'n', r: 0.32, H: q.downed ? 0.45 : 1.8, base: 0 }); }
       for (const q of Object.values(S.monsters)) { if ((q.alt || 0) > 1.2 || (A.fl || 0)) continue; tgts.push({ q, k: 'm', r: Math.max(0.3, Math.min(1.6, MON[q.type].rad || 0.35)), H: MON_HT[q.type] || 1.6, base: (q.z || 0) >= 0.5 ? 3.5 : 0 }); }
+      if (typeof cvAlvos === 'function') { if (A.cavId === undefined) A.cavId = shooter && shooter.cav || null; for (const T1 of cvAlvos(A)) tgts.push(T1); }   /* cavalos (v1.233.0) */
       for (const T0 of tgts) {
         const q = T0.q, dx = A.x - q.x, dy = A.y - q.y; if (dx * dx + dy * dy > T0.r * T0.r) continue;
         const rel = (A.h - T0.base) / T0.H; if (rel < 0 || rel > 1.05) continue;
-        const lat = (-dx * Math.sin(fa) + dy * Math.cos(fa)) / T0.r, part = T0.k === 'p' && q.downed ? 'torso' : arrowPart(rel, lat);
+        const lat = (-dx * Math.sin(fa) + dy * Math.cos(fa)) / T0.r; if (T0.k === 'cv') { cvFlecha(A, shooter, T0, rel, lat); done = true; break; } const part = T0.k === 'p' && q.downed ? 'torso' : arrowPart(rel, lat);
         arrowHit(A, shooter, q, T0.k, part, A.h - T0.base, dx, dy, fa); done = true; break;
       }
       if (done) break;

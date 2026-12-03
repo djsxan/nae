@@ -24,11 +24,11 @@ function cvPatio() { if (CV_PATIO) return CV_PATIO; const st = cvEstabulo(); if 
 /* ================= SERVIDOR ================= */
 function cvRec() { const E = S.estate; if (!E) return null; if (!E.cav) E.cav = { h: {}, seq: 0 }; return E.cav; }
 S.cvR = S.cvR || {};   /* estado de cada cavalo solto no mundo (posição, andadura, quem monta) */
-const cvDe = p => Object.values(cvRec().h).filter(h => h.dono === estOwner(p));
+const cvDe = p => Object.values(cvRec().h).filter(h => h.dono === estOwner(p) && h.est !== 'morto');
 const cvSolto = p => cvDe(p).find(h => h.est === 'solto');
 function cvRt(h) { let r = S.cvR[h.id]; if (!r) r = S.cvR[h.id] = { x: h.x, y: h.y, dir: 2, n: 0, rider: null, alvo: null }; return r; }
-function cvPainel(p) { const st = cvEstabulo(); Net.toOne(p.id, { t: 'cvpainel', preco: CAVJ.preco, max: CAVJ.max, gold: p.gold | 0, pel: CV_PEL, h: cvDe(p).map(h => ({ id: h.id, nome: h.nome, pel: h.pel, est: h.est, fol: Math.round(h.fol) })), perto: !!st && dist(p.x, p.y, st.x, st.y) < 5 }); }
-function cvSync(p) { const r = p.cav && S.cvR[p.cav]; Net.toOne(p.id, { t: 'cvme', id: p.cav || null, fol: r ? Math.round(cvRec().h[p.cav].fol) : 0 }); }
+function cvPainel(p) { const st = cvEstabulo(); Net.toOne(p.id, { t: 'cvpainel', preco: CAVJ.preco, max: CAVJ.max, gold: p.gold | 0, pel: CV_PEL, cura: CVF.cura, tonico: CVF.tonico, h: cvDe(p).map(h => { cvMigra(h); const r = S.cvR[h.id]; return { id: h.id, nome: h.nome, pel: h.pel, est: h.est, fol: Math.round(h.fol), vida: Math.round(h.vida), vmax: h.vmax, fer: Object.entries(h.fer).filter(([, v]) => v > 0).map(([k, v]) => CVF.nomes[k].replace(/^n[ao] /, '') + (v >= 2 ? ' (grave)' : '')), caido: !!(r && r.st && r.st !== 'ok') }; }), perto: !!st && dist(p.x, p.y, st.x, st.y) < 5 }); }
+function cvSync(p) { const r = p.cav && S.cvR[p.cav], h = p.cav && cvRec().h[p.cav]; Net.toOne(p.id, { t: 'cvme', id: p.cav || null, fol: h ? Math.round(h.fol) : 0, manca: h ? cvManca(h) : 4 }); }
 function cvDesmonta(p, txt) { const r = p.cav && S.cvR[p.cav]; if (r) { r.rider = null; r.n = 0; } const id = p.cav; p.cav = null; p.sit = null; cvSync(p); if (id) near(p.x, p.y, { t: 'cvmonta', pid: p.id, id: null }); if (txt) tell(p, txt); }
 function cvMsg(p, m) { const L = cvRec(); if (!L || !m) return; const a = m.a, st = cvEstabulo();
   if (a === 'painel') { cvPainel(p); return; }
@@ -39,7 +39,10 @@ function cvMsg(p, m) { const L = cvRec(); if (!L || !m) return; const a = m.a, s
   const h = L.h[m.id];
   if (a === 'retirar') { if (!h || h.dono !== estOwner(p) || h.est !== 'estabulo') return; if (!st || dist(p.x, p.y, st.x, st.y) > 5) { tell(p, 'Retire no Estábulo.'); return; } const o = cvSolto(p); if (o) cvGuarda(p, o); const pt = cvPatio(); h.est = 'solto'; h.x = pt.x; h.y = pt.y; delete S.cvR[h.id]; estateSave(); cvPainel(p); return; }
   if (a === 'guardar') { if (!h || h.dono !== estOwner(p) || h.est !== 'solto') return; const r = cvRt(h), pt = cvPatio(); if (!st || (dist(r.x, r.y, st.x, st.y) > 8 && dist(r.x, r.y, pt.x, pt.y) > 6) || dist(p.x, p.y, st.x, st.y) > 5) { tell(p, 'Traga o cavalo até o Estábulo (ou o pátio dele) para guardar.'); return; } cvGuarda(p, h); estateSave(); cvPainel(p); return; }
-  if (a === 'montar') { if (p.cav) return; const hh = cvSolto(p); if (!hh || p.downed || (p.fl || 0) || p.riding || p.sit || p.sleep != null) return; const r = cvRt(hh); if (dist(p.x, p.y, r.x, r.y) > 2.2) { tell(p, 'Chegue mais perto de ' + hh.nome + '.'); return; } if (r.rider) return;
+  if (a === 'tonico') { const T = Object.values(L.h).find(q => q.est === 'solto' && S.cvR[q.id] && S.cvR[q.id].st === 'agonia' && dist(p.x, p.y, S.cvR[q.id].x, S.cvR[q.id].y) < 2.6); if (!T) return; if (!(p.inv.tonico_cav > 0)) { tell(p, 'Precisa de um Tônico de Cavalo (Estábulo).'); return; } p.inv.tonico_cav--; if (!p.inv.tonico_cav) delete p.inv.tonico_cav; const r = S.cvR[T.id]; T.vida = Math.round(T.vmax * 0.3); r.st = 'levanta'; r.q.t2 = now_(); r.q.morrendo = false; sendStat(p); estateSave(); tell(p, '🧪 ' + T.nome + ' bebeu o tônico e se levanta!'); return; }
+  if (a === 'comprartonico') { if (!st || dist(p.x, p.y, st.x, st.y) > 5) return; if ((p.gold || 0) < CVF.tonico) { tell(p, 'O tônico custa ' + CVF.tonico + '.'); return; } if (!p.inv.tonico_cav && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } p.gold -= CVF.tonico; p.inv.tonico_cav = (p.inv.tonico_cav || 0) + 1; sendStat(p); cvPainel(p); return; }
+  if (a === 'curar') { const hh = L.h[m.id]; if (!hh || hh.dono !== estOwner(p) || !st || dist(p.x, p.y, st.x, st.y) > 5) return; cvMigra(hh); const nf = Object.values(hh.fer).reduce((s, v) => s + v, 0) + (hh.vida < hh.vmax ? 1 : 0), custo = nf * CVF.cura; if (!nf) { tell(p, hh.nome + ' está inteiro.'); return; } if ((p.gold || 0) < custo) { tell(p, 'Curar ' + hh.nome + ' custa ' + custo + '.'); return; } p.gold -= custo; hh.vida = hh.vmax; for (const k in hh.fer) hh.fer[k] = 0; sendStat(p); estateSave(); cvPainel(p); tell(p, '🐴 O cavalariço tratou ' + hh.nome + ': curado.'); return; }
+  if (a === 'montar') { if (p.cav) return; const hh = cvSolto(p); if (!hh || p.downed || (p.fl || 0) || p.riding || p.sit || p.sleep != null) return; const r = cvRt(hh); if (r.st && r.st !== 'ok') { tell(p, hh.nome + ' está caído.'); return; } if (dist(p.x, p.y, r.x, r.y) > 2.2) { tell(p, 'Chegue mais perto de ' + hh.nome + '.'); return; } if (r.rider) return;
     r.rider = p.id; p.cav = hh.id; p.x = r.x; p.y = r.y; Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: 0, fb: -1 }); cvSync(p); near(p.x, p.y, { t: 'cvmonta', pid: p.id, id: hh.id }); return; }
   if (a === 'desmontar') { if (!p.cav) return; const r = S.cvR[p.cav]; cvDesmonta(p); if (r) { p.x = r.x + 0.7; p.y = r.y + 0.3; Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: 0, fb: -1 }); } return; }
   if (a === 'assobio') { const hh = cvSolto(p); near(p.x, p.y, { t: 'cvassobio', pid: p.id }); if (!hh) { tell(p, 'Você assobia... mas não tem cavalo solto. Retire um no Estábulo.'); return; } const r = cvRt(hh); if (r.rider) return;
@@ -47,7 +50,8 @@ function cvMsg(p, m) { const L = cvRec(); if (!L || !m) return; const a = m.a, s
 function cvGuarda(p, h) { const r = S.cvR[h.id]; if (r && r.rider) { const q = S.players[r.rider]; if (q) cvDesmonta(q); } h.est = 'estabulo'; delete S.cvR[h.id]; }
 /* andadura e fôlego: o cliente diz o nível; o servidor decide o fôlego e o cansaço */
 function cvTick(now) { const L = cvRec(); if (!L) return; const dt = S.cvT ? Math.min(1, (now - S.cvT) / 1000) : 0; S.cvT = now; let salva = false;
-  for (const h of Object.values(L.h)) { if (h.est !== 'solto') continue; const r = cvRt(h), q = r.rider && S.players[r.rider];
+  const dia = estDay(); if (S.cvDia !== dia) { if (S.cvDia != null) for (const h of Object.values(L.h)) { cvMigra(h); for (const k in h.fer) h.fer[k] = Math.max(0, h.fer[k] - 1); h.vida = Math.min(h.vmax, h.vida + h.vmax * 0.3); } S.cvDia = dia; }
+  for (const h of Object.values(L.h)) { if (h.est !== 'solto') continue; const r = cvRt(h); cvMigra(h); cvEstado(h, r, now_()); if (r.st && r.st !== 'ok') { r.n = 0; continue; } if (h.vida < h.vmax) h.vida = Math.min(h.vmax, h.vida + 0.05 * dt); const q = r.rider && S.players[r.rider];
     if (r.rider && (!q || q.cav !== h.id || q.downed || (q.fl || 0))) { if (q && q.cav === h.id) cvDesmonta(q); r.rider = null; r.n = 0; }
     if (q) { r.x = q.x; r.y = q.y; }
     else if (r.alvo) { const a = S.players[r.alvo]; if (!a || (a.fl || 0)) r.alvo = null; else { const dd = dist(r.x, r.y, a.x, a.y); if (dd < 1.6) { r.alvo = null; r.n = 0; } else { const sp = Math.min(dd, CAVJ.vel[dd > 8 ? 3 : 2] * dt); r.x += (a.x - r.x) / dd * sp; r.y += (a.y - r.y) / dd * sp; r.dir = dirFromVecS(a.x - r.x, a.y - r.y); r.n = dd > 8 ? 3 : 2; } } }
@@ -55,16 +59,16 @@ function cvTick(now) { const L = cvRec(); if (!L) return; const dt = S.cvT ? Mat
     h.fol = Math.max(0, Math.min(CAVJ.fol.max, h.fol + CAVJ.fol.d[r.n | 0] * dt));
     if (q && h.fol <= 0 && !r.exausto) { r.exausto = 1; if (Math.random() < CAVJ.empina) { near(r.x, r.y, { t: 'cvempina', id: h.id }); cvDesmonta(q, '🐴 ' + h.nome + ' empinou de cansaço e te derrubou!'); q.knockUntil = now_() + 1400; } else tell(q, '🐴 ' + h.nome + ' está sem fôlego: só trota até descansar.'); }
     if (h.fol >= CAVJ.cansado) r.exausto = 0;
-    if (q && ((now - (r.syncT || 0)) > 1000)) { r.syncT = now; Net.toOne(q.id, { t: 'cvme', id: h.id, fol: Math.round(h.fol), exausto: r.exausto ? 1 : 0 }); }
+    if (q && ((now - (r.syncT || 0)) > 1000)) { r.syncT = now; Net.toOne(q.id, { t: 'cvme', id: h.id, fol: Math.round(h.fol), exausto: r.exausto ? 1 : 0, manca: cvManca(h) }); }
     if (Math.abs(h.x - r.x) + Math.abs(h.y - r.y) > 0.5) { h.x = r.x; h.y = r.y; salva = true; } }
   if (salva && now - (S.cvSave || 0) > 10000) { S.cvSave = now; estateSave(); }
   if (now - (S.cvEnv || 0) < CAVJ.envio) return; S.cvEnv = now;
-  const lista = Object.values(L.h).filter(h => h.est === 'solto').map(h => { const r = cvRt(h); return [h.id, h.pel, Math.round(r.x * 10), Math.round(r.y * 10), r.dir | 0, r.n | 0, r.rider || '', h.nome, h.dono]; });
-  for (const p of Object.values(S.players)) { const eu = estOwner(p), l = lista.filter(c => Math.abs(c[2] / 10 - p.x) < CAVJ.raio && Math.abs(c[3] / 10 - p.y) < CAVJ.raio).map(c => c.slice(0, 8).concat([c[8] === eu ? 1 : 0])); if (l.length || p._cvTinha) Net.toOne(p.id, { t: 'cvs', l }); p._cvTinha = l.length > 0; } }
+  const ST = { ok: 0, cai: 1, chao: 2, levanta: 3, agonia: 4, morto: 5 }, nn = now_(); const lista = Object.values(L.h).filter(h => h.est === 'solto' || (h.est === 'morto' && S.cvR[h.id] && S.cvR[h.id].q && nn - S.cvR[h.id].q.t3 < CVF.mortoMs)).map(h => { const r = cvRt(h), s = ST[r.st || 'ok'] || 0, q = r.q || {}; const t = s === 1 ? nn - q.t0 : s === 3 ? nn - q.t2 : 0; return [h.id, h.pel, Math.round(r.x * 10), Math.round(r.y * 10), r.dir | 0, r.n | 0, r.rider || '', h.nome, h.dono, s, Math.round(t), q.perna | 0, cvManca(h)]; });
+  for (const p of Object.values(S.players)) { const eu = estOwner(p), l = lista.filter(c => Math.abs(c[2] / 10 - p.x) < CAVJ.raio && Math.abs(c[3] / 10 - p.y) < CAVJ.raio).map(c => c.slice(0, 8).concat([c[8] === eu ? 1 : 0], c.slice(9))); if (l.length || p._cvTinha) Net.toOne(p.id, { t: 'cvs', l }); p._cvTinha = l.length > 0; } }
 if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'cavalo.msgs', function (next, from, m) { const p = S.players && S.players[from];
   if (m && m.t === 'cv') { if (p) try { cvMsg(p, m); } catch (e) { console.warn('cavalo', e); } return; }
   if (m && m.t === 'mv' && p && p.cav) { const r = S.cvR[p.cav]; if (r) { const nx = +m.x, ny = +m.y; if (isFinite(nx) && isFinite(ny) && WORLD.bld[tileAt(nx, ny)] >= 0) { cvDesmonta(p, 'Cavalo não entra em prédio: você desceu na porta.'); return next(from, m); }
-      const lim = r.exausto ? 2 : 4; r.n = Math.max(0, Math.min(lim, m.cg | 0)); if (m.w && Math.hypot(nx - p.x, ny - p.y) > 0.01) r.dir = dirFromVecS(nx - p.x, ny - p.y); m.sl = 1; } }
+      const lim = Math.min(r.exausto ? 2 : 4, cvManca(cvRec().h[p.cav])); r.n = Math.max(0, Math.min(lim, m.cg | 0)); if (m.w && Math.hypot(nx - p.x, ny - p.y) > 0.01) r.dir = dirFromVecS(nx - p.x, ny - p.y); m.sl = 1; } }
   if (m && (m.t === 'sit' || m.t === 'sleep') && p && p.cav) return;
   return next(from, m); }, 35900);
 if (typeof estateTick === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estateTick', 'cavalo.tick', function (next, now) { const r = next(now); try { cvTick(Date.now()); } catch (e) { console.warn('cavalo', e); } return r; }, 35900);
@@ -72,20 +76,22 @@ if (typeof damagePlayer === 'function' && typeof Nae !== 'undefined') Nae.gancho
 
 /* ================= CLIENTE ================= */
 if (typeof G !== 'undefined') { G.cav = G.cav || { id: null, nivel: 0, toque: 0, fol: 100, exausto: 0 }; G.cvs = G.cvs || {}; if (typeof setInterval === 'function' && typeof document !== 'undefined') setInterval(() => { try { if (G.cav && G.cav.id) cavHud(); } catch (e) { } }, 250); }
-function cavVel() { const C = G.cav; return CAVJ.vel[Math.max(1, Math.min(C.exausto ? 2 : 4, C.nivel + 1))]; }
+function cavVel() { const C = G.cav; return CAVJ.vel[Math.max(1, Math.min(C.exausto ? 2 : 4, C.manca || 4, C.nivel + 1))]; }
 function cavNivelAgora() { const C = G.cav, now = performance.now(); if (C.nivel > 0 && now - C.toque > CAVJ.decai) { C.nivel--; C.toque = now; } return C.nivel; }
-function cavShift() { const C = G.cav; if (!C.id) return false; C.nivel = Math.min(C.exausto ? 1 : 3, C.nivel + 1); C.toque = performance.now(); cavHud(); return true; }
+function cavShift() { const C = G.cav; if (!C.id) return false; C.nivel = Math.min(C.exausto ? 1 : 3, (C.manca || 4) - 1, C.nivel + 1); C.toque = performance.now(); cavHud(); return true; }
 function cavPerto() { const me = G.me; let best = null, bd = 2.2; for (const id in G.cvs) { const c = G.cvs[id]; if (c.rider) continue; const dd = Math.hypot(c.x1 - me.x, c.y1 - me.y); if (dd < bd) { bd = dd; best = c; } } return best; }
 function cavF() { const me = G.me; if (!me || me.downed) return false; if (G.cav.id) { Net.send({ t: 'cv', a: 'desmontar' }); return true; }
-  const c = cavPerto(); if (c && c.meu) { Net.send({ t: 'cv', a: 'montar' }); return true; }
+  for (const id in G.cvs) { const c2 = G.cvs[id]; if (c2.st === 4 && Math.hypot(c2.x1 - me.x, c2.y1 - me.y) < 2.4) { Net.send({ t: 'cv', a: 'tonico' }); return true; } }
+  const c = cavPerto(); if (c && c.meu && !c.st) { Net.send({ t: 'cv', a: 'montar' }); return true; }
   const st = cvEstabulo(); if (st && !(me.fl || 0) && Math.hypot(me.x - st.x, me.y - st.y) < 2.6) { Net.send({ t: 'cv', a: 'painel' }); return true; } return false; }
 function cavAssobio() { if (G.dev || !G.me) return false; Net.send({ t: 'cv', a: 'assobio' }); return true; }
 function cavHud() { let d = document.getElementById('cvhud'); const C = G.cav; if (!C.id) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'cvhud'; d.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(20,16,12,.72);color:#efe6d6;padding:6px 12px;border-radius:8px;font:600 13px Alegreya Sans,sans-serif;pointer-events:none;z-index:30;text-align:center;min-width:180px'; document.body.appendChild(d); }
-  const n = G.me && G.me.walking ? cavNivelAgora() + 1 : 0; d.innerHTML = '🐴 ' + CAVJ.nomesNivel[n] + (C.exausto ? ' · <span style="color:#f88">sem fôlego</span>' : '') + '<div style="height:5px;background:#3a3026;border-radius:3px;margin-top:4px"><div style="height:5px;width:' + Math.max(0, Math.min(100, C.fol)) + '%;background:' + (C.fol < CAVJ.cansado ? '#e86a4a' : '#7cc0a4') + ';border-radius:3px"></div></div><div style="font-size:11px;opacity:.75">Shift sobe o passo · F desce</div>'; }
+  const n = G.me && G.me.walking ? cavNivelAgora() + 1 : 0; d.innerHTML = '🐴 ' + CAVJ.nomesNivel[n] + (C.exausto ? ' · <span style="color:#f88">sem fôlego</span>' : '') + ((C.manca || 4) < 4 ? ' · <span style="color:#fc8">mancando</span>' : '') + '<div style="height:5px;background:#3a3026;border-radius:3px;margin-top:4px"><div style="height:5px;width:' + Math.max(0, Math.min(100, C.fol)) + '%;background:' + (C.fol < CAVJ.cansado ? '#e86a4a' : '#7cc0a4') + ';border-radius:3px"></div></div><div style="font-size:11px;opacity:.75">Shift sobe o passo · F desce</div>'; }
 function cavPainel(m) { let d = document.getElementById('cvp'); if (d) d.remove(); d = document.createElement('div'); d.id = 'cvp'; d.className = 'gpanel';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let h = '<div class="gp-head"><span>🐴 Estábulo</span><button class="gp-x">✕</button></div><div class="gp-note">Seus cavalos (' + m.h.length + '/' + m.max + '):<br>' + (m.h.length ? m.h.map(c => '<b>' + esc(c.nome) + '</b> · ' + esc(m.pel[c.pel]) + ' · fôlego ' + c.fol + ' · ' + (c.est === 'solto' ? 'solto <button class="gp-btn sm" data-a="guardar" data-id="' + c.id + '">Guardar</button>' : 'no estábulo <button class="gp-btn sm" data-a="retirar" data-id="' + c.id + '">Retirar</button>')).join('<br>') : 'nenhum ainda') + '</div>';
+  let h = '<div class="gp-head"><span>🐴 Estábulo</span><button class="gp-x">✕</button></div><div class="gp-note">Seus cavalos (' + m.h.length + '/' + m.max + '):<br>' + (m.h.length ? m.h.map(c => '<b>' + esc(c.nome) + '</b> · ' + esc(m.pel[c.pel]) + ' · vida ' + c.vida + '/' + c.vmax + (c.fer.length ? ' · <span style="color:#e88">' + esc(c.fer.join(', ')) + '</span>' : '') + (c.caido ? ' · caído' : '') + ((c.fer.length || c.vida < c.vmax) ? ' <button class="gp-btn sm" data-a="curar" data-id="' + c.id + '">Curar (' + m.cura + ' por ferida)</button>' : '') + ' · fôlego ' + c.fol + ' · ' + (c.est === 'solto' ? 'solto <button class="gp-btn sm" data-a="guardar" data-id="' + c.id + '">Guardar</button>' : 'no estábulo <button class="gp-btn sm" data-a="retirar" data-id="' + c.id + '">Retirar</button>')).join('<br>') : 'nenhum ainda') + '</div>';
   if (m.h.length < m.max) h += '<div class="est-cost">Comprar um cavalo: <b>' + m.preco + '</b> de ouro (você tem ' + m.gold + ')</div><div class="gp-note">' + Object.entries(m.pel).map(([k, n]) => '<button class="gp-btn sm" data-a="comprar" data-pel="' + k + '">' + esc(n) + '</button>').join(' ') + '</div>';
+  h += '<div class="gp-note"><button class="gp-btn sm" data-a="comprartonico">🧪 Tônico de Cavalo: ' + m.tonico + '</button> <small>reanima um cavalo caído que agoniza</small></div>';
   h += '<div class="gp-note">Montado: Shift sobe o passo (trote, galope, disparada), sem tocar ele desacelera; a disparada cansa rápido. U assobia para o cavalo vir. F perto dele monta e desmonta.</div>';
   d.innerHTML = h; document.body.appendChild(d); d.querySelector('.gp-x').onclick = () => d.remove();
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Net.send({ t: 'cv', a: b.dataset.a, id: b.dataset.id, pel: b.dataset.pel }); }); }
@@ -95,10 +101,15 @@ function cavRig(pel) { let R = CV_RIG[pel]; if (!R) { R = CV_RIG[pel] = buildHor
 const CV_FR = { parado: 8, passo: 8, trote: 8, galope: 8, disparada: 8 };
 function cavSprite(pel, anim, fr, dir) { if (typeof scen3 !== 'function' || typeof buildHorse !== 'function') return null; return scen3('cv|' + pel + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group();
   const t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root); const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); return g; }); }
+const CV_QFR = 20;   /* quadros da queda (0 a 1,9 s) */
+function cavQuedaSprite(pel, perna, fr, dir) { return scen3('cvq|' + pel + '|' + perna + '|' + fr + '|' + dir, () => { const R = cavRig(pel), g = new THREE.Group(); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, 'galope', 0.3); cavQueda(R, 1.9 * fr / (CV_QFR - 1), { perna, vel: 5.4 }); g.add(R.root); const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); return g; }); }
+function cavQuedaSpr(c, now, dir) { const t = (now - (c.stT || now)) / 1000; let fr; if (c.st === 1) fr = Math.min(CV_QFR - 1, Math.floor(t / 1.9 * (CV_QFR - 1))); else if (c.st === 3) fr = Math.max(0, Math.floor((1 - t / 1.2) * 13)); else fr = CV_QFR - 1;
+  return cavQuedaSprite(c.pel, c.perna | 0, fr, dir) || cavQuedaSprite(c.pel, c.perna | 0, CV_QFR - 1, dir) || cavSprite(c.pel, 'parado', 0, dir); }
 function cavItems(items, ox, oy) { if (!G.me || typeof iso !== 'function') return; const now = performance.now();
   for (const id in G.cvs) { const c = G.cvs[id]; const meu = c.rider === G.myId, e = c.rider ? (meu ? G.me : G.players && G.players[c.rider]) : null; let x, y, dir, n;
     if (e) { x = e.rx ?? e.x; y = e.ry ?? e.y; dir = e.dir ?? c.dir; n = meu ? (G.me.walking ? cavNivelAgora() + 1 : 0) : c.n; }
     else { const k = Math.min(1, (now - c.t) / CAVJ.envio); x = c.x0 + (c.x1 - c.x0) * k; y = c.y0 + (c.y1 - c.y0) * k; dir = c.dir; n = c.n; }
+    if (c.st) { const s2 = cavQuedaSpr(c, now, dir & 7); if (s2) { const p2 = iso(x, y); items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p2.sx + ox, sy: p2.sy + oy, spr: s2 }); } continue; }
     const anim = CAVJ.anim[n | 0], A = CAV.andaduras[anim], fr = anim === 'parado' ? Math.floor(now / 500) % CV_FR.parado : Math.floor(now / 1000 * (A.hz || 1) * CV_FR[anim]) % CV_FR[anim];
     let s = cavSprite(c.pel, anim, fr, dir & 7) || cavSprite(c.pel, anim, 0, dir & 7) || cavSprite(c.pel, 'parado', 0, dir & 7); if (!s) continue; const p = iso(x, y);
     items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy, spr: s }); } }
@@ -107,11 +118,63 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
 if (typeof entRideLift === 'function' && typeof Nae !== 'undefined') Nae.gancho('entRideLift', 'cavalo.lombo', function (next, e) { const id = e === G.me ? G.cav.id : e.cavId; if (id) return CV_LOMBO; return next(e); }, 100);
 const CV_LOMBO = 30;   /* altura do lombo na tela (o desenho sobe CV_LOMBO × 0,62) */
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'cavalo.progEvent', function (next, m, now) {
-  if (m.t === 'cvs') { const pn = performance.now(), vivos = new Set(); for (const [id, pel, x10, y10, dir, n, rider, nome, meu] of m.l) { vivos.add(id); const c = G.cvs[id], x = x10 / 10, y = y10 / 10; if (c) { const k = Math.min(1, (pn - c.t) / CAVJ.envio); Object.assign(c, { x0: c.x0 + (c.x1 - c.x0) * k, y0: c.y0 + (c.y1 - c.y0) * k, x1: x, y1: y, t: pn, dir, n, rider: rider || null, pel, nome, meu: !!meu }); } else G.cvs[id] = { x0: x, y0: y, x1: x, y1: y, t: pn, dir, n, rider: rider || null, pel, nome, meu: !!meu };
+  if (m.t === 'cvs') { const pn = performance.now(), vivos = new Set(); for (const [id, pel, x10, y10, dir, n, rider, nome, meu, st, tq, perna, manca] of m.l) { const ex = G.cvs[id]; if (ex) { if ((st | 0) !== (ex.st | 0)) ex.stT = pn - (tq | 0); ex.st = st | 0; ex.perna = perna | 0; ex.manca = manca; } else { setTimeout(() => { const c3 = G.cvs[id]; if (c3) { c3.st = st | 0; c3.perna = perna | 0; c3.stT = pn - (tq | 0); } }, 0); } vivos.add(id); const c = G.cvs[id], x = x10 / 10, y = y10 / 10; if (c) { const k = Math.min(1, (pn - c.t) / CAVJ.envio); Object.assign(c, { x0: c.x0 + (c.x1 - c.x0) * k, y0: c.y0 + (c.y1 - c.y0) * k, x1: x, y1: y, t: pn, dir, n, rider: rider || null, pel, nome, meu: !!meu }); } else G.cvs[id] = { x0: x, y0: y, x1: x, y1: y, t: pn, dir, n, rider: rider || null, pel, nome, meu: !!meu };
       if (rider && G.players && G.players[rider]) G.players[rider].cavId = id; } for (const id in G.cvs) if (!vivos.has(id)) delete G.cvs[id]; for (const pid in G.players || {}) { const e = G.players[pid]; if (e.cavId && !(G.cvs[e.cavId] && G.cvs[e.cavId].rider === pid)) e.cavId = null; } return true; }
-  if (m.t === 'cvme') { const C = G.cav; const era = C.id; C.id = m.id; C.fol = m.fol; C.exausto = m.exausto ? 1 : 0; if (!m.id) C.nivel = 0; if (C.exausto && C.nivel > 1) C.nivel = 1; if (G.me) G.me.cavId = m.id; cavHud(); return true; }
+  if (m.t === 'cvhit') { if (typeof addBlood === 'function') for (let k = 0; k < 3; k++) addBlood(m.x + (Math.random() - 0.5) * 0.6, m.y + (Math.random() - 0.5) * 0.6, 0, 0.25, 30000); return true; }
+  if (m.t === 'cvme') { const C = G.cav; const era = C.id; C.id = m.id; C.fol = m.fol; C.manca = m.manca || 4; if (C.manca < 4 && C.nivel > C.manca - 1) C.nivel = Math.max(0, C.manca - 1); C.exausto = m.exausto ? 1 : 0; if (!m.id) C.nivel = 0; if (C.exausto && C.nivel > 1) C.nivel = 1; if (G.me) G.me.cavId = m.id; cavHud(); return true; }
   if (m.t === 'cvmonta') { const e = m.pid === G.myId ? G.me : G.players && G.players[m.pid]; if (e) e.cavId = m.id; return true; }
   if (m.t === 'cvpainel') { cavPainel(m); for (const c of m.h) if (G.cvs[c.id]) G.cvs[c.id].meu = true; G.cavMeus = new Set(m.h.map(c => c.id)); return true; }
   if (m.t === 'cvassobio') { if (typeof showToast === 'function' && m.pid === G.myId) showToast('🎵 Fiiiu!'); return true; }
   if (m.t === 'cvempina') return true;
   return next(m, now); }, 35900);
+
+// ============================================================
+//  FERIMENTOS E QUEDAS (v1.233.0): o cavalo leva dano por parte (cabeça, pescoço, corpo e cada pata) de flecha, golpe e
+//  monstro (montado, metade dos ataques ao cavaleiro acertam o cavalo). Flecha na pata a galope derruba (7 em 10; golpe,
+//  4 em 10): a perna dobra, os joelhos vão ao chão e ele tomba de lado; o cavaleiro sai voando e se fere conforme a
+//  velocidade. Caído, levanta em alguns segundos. Pata ferida manca (só trota; grave, só passo). Sem vida, agoniza:
+//  30 s para um Tônico de Cavalo (F perto dele) ou morre de vez. O Estábulo cura (30 por ferida) e vende o tônico.
+// ============================================================
+const CVF = { vmax: 150, mult: { cabeca: 1.6, pescoco: 1.3, corpo: 1, FE: 0.7, FD: 0.7, TE: 0.7, TD: 0.7 }, quedaFlecha: 0.7, quedaGolpe: 0.4, montado: 0.45, caiMs: 1900, chaoMs: 5000, levantaMs: 1200, agoniaMs: 30000, mortoMs: 120000,
+  cura: 30, tonico: 60, impacto: [0, 0, 4, 10, 18], voo: [0, 0, 1.5, 3, 4.5], regen: 0.5,
+  nomes: { cabeca: 'na cabeça', pescoco: 'no pescoço', corpo: 'no corpo', FE: 'na pata dianteira esquerda', FD: 'na pata dianteira direita', TE: 'na pata traseira esquerda', TD: 'na pata traseira direita' } };
+const CVF_PERNA = { FE: 0, FD: 1, TE: 2, TD: 3 };
+if (typeof LOOT !== 'undefined') LOOT.tonico_cav = { name: 'Tônico de Cavalo', price: CVF.tonico, icon: '🧪', color: '#c87a3a', kg: 0.3, desc: 'Do Estábulo. F perto de um cavalo caído que agoniza: ele se levanta.' };
+function cvMigra(h) { if (h.vmax == null) { h.vmax = CVF.vmax; h.vida = CVF.vmax; } h.fer = h.fer || { FE: 0, FD: 0, TE: 0, TD: 0 }; }
+const cvManca = h => { cvMigra(h); const v = Object.values(h.fer); return v.some(x => x >= 2) ? 1 : v.some(x => x >= 1) ? 2 : 4; };   /* nível máximo: 1 passo, 2 trote, 4 livre */
+function cvVetor(dir) { const th = (dir | 0) * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; }
+function cvFere(h, parte, dano, tipo, por) { cvMigra(h); const r = cvRt(h); if (r.st && r.st !== 'ok' && r.st !== 'levanta') { if (r.st === 'agonia' || r.st === 'chao') { h.vida = Math.max(0, h.vida - dano * 0.5); } return; }
+  h.vida = Math.max(0, h.vida - Math.round(dano * (CVF.mult[parte] || 1))); const pata = parte in CVF_PERNA; if (pata) h.fer[parte] = Math.min(2, h.fer[parte] + (dano >= 16 || h.fer[parte] ? 1 : 1));
+  near(r.x, r.y, { t: 'cvhit', id: h.id, parte, x: r.x, y: r.y });
+  const dono = Object.values(S.players).find(q => estOwner(q) === h.dono); if (dono) tell(dono, '🐴 ' + h.nome + ' foi ferido ' + CVF.nomes[parte] + (pata && h.fer[parte] >= 2 ? ' (grave: só anda a passo)' : pata ? ' (vai mancar)' : '') + '.');
+  if (h.vida <= 0) { cvCai(h, pata ? parte : 'TE', true); return; }
+  if (pata && (r.n | 0) >= 3 && Math.random() < (tipo === 'flecha' ? CVF.quedaFlecha : CVF.quedaGolpe)) cvCai(h, parte, false);
+  estateSave(); }
+function cvCai(h, parte, morrendo) { const r = cvRt(h), now = now_(), n = r.n | 0; r.st = 'cai'; r.q = { t0: now, perna: CVF_PERNA[parte] ?? 2, vel: CAVJ.vel[Math.max(2, n)], morrendo }; r.alvo = null;
+  const q = r.rider && S.players[r.rider]; if (q) { cvDesmonta(q, '🐴 ' + h.nome + ' caiu e você foi ao chão!'); const [ux, uy] = cvVetor(r.dir), D = CVF.voo[n] || 1; if (D > 0 && typeof flingPlayer === 'function') flingPlayer(q, q.x - ux, q.y - uy, D); else if (typeof knockPlayer === 'function') knockPlayer(q, { x: q.x - ux, y: q.y - uy }, now);
+    const imp = CVF.impacto[n] || 0; if (imp) setTimeout(() => { try { if (S.players[q.id] && !q.downed) damagePlayer(q, imp, null, 0); } catch (e) { } }, 500); }
+  r.n = 0; estateSave(); }
+function cvEstado(h, r, now) { if (!r.st || r.st === 'ok') return; const dt = now - (r.q ? r.q.t0 : now);
+  if (r.st === 'cai' && dt >= CVF.caiMs) { r.st = r.q && r.q.morrendo ? 'agonia' : 'chao'; r.q.t1 = now; if (r.st === 'agonia') { const dono = Object.values(S.players).find(q => estOwner(q) === h.dono); if (dono) tell(dono, '🐴 ' + h.nome + ' está caído e agoniza: um Tônico de Cavalo em 30 segundos (F perto dele) ou ele morre.'); } }
+  else if (r.st === 'chao' && now - r.q.t1 >= CVF.chaoMs) { r.st = 'levanta'; r.q.t2 = now; }
+  else if (r.st === 'levanta' && now - r.q.t2 >= CVF.levantaMs) { r.st = 'ok'; r.q = null; }
+  else if (r.st === 'agonia' && now - r.q.t1 >= CVF.agoniaMs) { r.st = 'morto'; r.q.t3 = now; h.est = 'morto'; h.morreu = estDay(); const dono = Object.values(S.players).find(q => estOwner(q) === h.dono); if (dono) tell(dono, '🐴 ' + h.nome + ' morreu.'); if (typeof hNews === 'function' && (h.vinc || 0) >= 3) hNews(h.nomeDono + ' perdeu ' + h.nome + ', seu cavalo.'); estateSave(); } }
+/* flechas: o cavalo como dois círculos (frente e trás); o cavaleiro fica mais alto, em cima do lombo */
+function cvAlvos(A) { const L = cvRec(); if (!L || (A.fl || 0)) return []; const out = [];
+  for (const h of Object.values(L.h)) { if (h.est !== 'solto' || A.cavId === h.id) continue; const r = cvRt(h); if (r.st === 'morto') continue; const [ux, uy] = cvVetor(r.dir), deitado = r.st && r.st !== 'ok' && r.st !== 'levanta';
+    for (const s of [1, -1]) out.push({ q: { x: r.x + ux * 0.42 * s, y: r.y + uy * 0.42 * s, cv: h, frente: s > 0 }, k: 'cv', r: 0.4, H: deitado ? 0.8 : 2.7, base: 0 }); }
+  return out; }
+function cvMiraAlt(tx, ty, bd) { const L = cvRec(); if (!L) return 0; let best = 0; for (const h of Object.values(L.h)) { if (h.est !== 'solto') continue; const r = S.cvR[h.id]; if (!r || r.st === 'morto') continue; const d = dist(r.x, r.y, tx, ty); if (d < bd) { bd = d; best = r.st && r.st !== 'ok' ? 0.4 : 1.3; } } return best; }
+function cvFlecha(A, shooter, T0, rel, lat) { const q = T0.q, h = q.cv; let parte;
+  if (rel < 0.42) parte = q.frente ? (lat < 0 ? 'FE' : 'FD') : (lat < 0 ? 'TE' : 'TD'); else if (rel < 0.72 || !q.frente) parte = 'corpo'; else parte = rel > 0.88 ? 'cabeca' : 'pescoco';
+  const dano = Math.round(10 + 16 * Math.max(0.3, Math.min(1, A.pow ?? 0.7))); cvFere(h, parte, dano, 'flecha', shooter); near(A.x, A.y, { t: 'arrowend', id: A.id }, VIEW_RADIUS + 10); }
+if (typeof resolvePlayerStrike0 === 'function' && typeof Nae !== 'undefined') Nae.gancho('resolvePlayerStrike0', 'cavalo.golpe', function (next, p, A, now) { const r0 = next(p, A, now);
+  try { const L = cvRec(); if (!L || (p.fl || 0)) return r0; const Hs = A.hit || (A.hit = new Set()), B = STRIKES[A.k] || {};
+    for (const h of Object.values(L.h)) { if (h.est !== 'solto' || p.cav === h.id || Hs.has('cv' + h.id)) continue; const r = cvRt(h); if (r.st === 'morto' || !inArc(p.x, p.y, A.a, r.x, r.y, A.reach, A.arc, 0.65)) continue; Hs.add('cv' + h.id);
+      const [ux, uy] = cvVetor(r.dir), frente = ((p.x - r.x) * ux + (p.y - r.y) * uy) > 0, lado = ((p.x - r.x) * -uy + (p.y - r.y) * ux) < 0, dano = (A.wpn === 'fist' ? rint(2, 5) : rint(8, 14)) + ((A.c || 0) >= HEAVY ? 8 : 0);
+      const parte = B.zone === 'legs' ? (frente ? (lado ? 'FE' : 'FD') : (lado ? 'TE' : 'TD')) : B.zone === 'head' && frente ? 'cabeca' : 'corpo'; cvFere(h, parte, dano, 'golpe', p); } } catch (e) { console.warn('cavalo golpe', e); }
+  return r0; }, 100);
+/* monstro atacando o cavaleiro: quase metade dos golpes acerta o cavalo */
+if (typeof damagePlayer === 'function' && typeof Nae !== 'undefined') Nae.gancho('damagePlayer', 'cavalo.monstro', function (next, p, raw, m, ...a) {
+  try { if (p && p.cav && m && m.type && typeof MON !== 'undefined' && MON[m.type] && Math.random() < CVF.montado) { const h = cvRec().h[p.cav]; if (h) { const R = Math.random(), parte = R < 0.4 ? ['FE', 'FD', 'TE', 'TD'][Math.floor(R * 10)] : R < 0.85 ? 'corpo' : 'cabeca'; cvFere(h, parte, Math.round(raw), 'golpe', null); return; } } } catch (e) { }
+  return next(p, raw, m, ...a); }, 35910);
