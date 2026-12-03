@@ -49,7 +49,8 @@ function simSubstituto(id) { const E = simRec(), def = SIM_DEF && SIM_DEF[id], M
   if (typeof sys === 'function') sys('🧳 ' + nm.split(',')[0] + ' chegou de fora para o lugar de ' + String(M.nm || 'quem morreu').split(',')[0] + '.');
   try { estateSave(); } catch (e) { } }
 function simTick(now) { if (now - (S.simT || 0) < SIMA.checkMs) return; S.simT = now; const E = simRec(); if (!E || !S.npcs) return; const gn = gameNow();
-  for (const id in E.mortos) if (gn - (E.mortos[id].t || 0) >= SIMA.subDias * ESTATE_DAY_MS) simSubstituto(id); }
+  for (const id in E.mortos) { const dt = gn - (E.mortos[id].t || 0); if (dt >= ESTATE_DAY_MS && typeof popHerdeiro === 'function' && popHerdeiro(id)) continue;   /* etapa D: o filho adulto ou o cônjuge assume */
+    if (dt >= SIMA.subDias * ESTATE_DAY_MS && (typeof popProspero !== 'function' || popProspero())) simSubstituto(id); } }   /* sem família: alguém de fora, só com a cidade próspera */
 /* tamanho do que fica salvo; aviso perto do limite */
 function simSalvoInfo() { const H = HOSTSTORE, pre = H.pre; let tot = 0; for (const k in H.size) if (k.startsWith(pre) || !pre) tot += H.size[k];
   const op = S.op ? JSON.stringify(S.op).length : 0, idb = H.idbOk, lim = idb ? SIMA.idbAviso : SIMA.lsMax;
