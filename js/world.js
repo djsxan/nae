@@ -1756,6 +1756,7 @@ function generateWorld() {
     { x: 625, y: 659, ...BH('vila', 6, 4, 2.6, 1.2, 'Casa de Dados do Olho de Vidro', { door: 'S', cult: 'cav', vk: 'dados', floors: 1, gaiv: 1 }) },
     { x: 614, y: 616, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
     { x: 593, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
+  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 624, y: 633, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1 }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
     if (b.lot) { const [dx, dy] = doorTile(b); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; used[i] = 1; rdir[i] = 0; } return; }

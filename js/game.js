@@ -1147,6 +1147,7 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat && typeof ofuroNear === 'function' && ofuroNear()) { bathEnter(); return; }
 
   if (k === 'f' && !e.repeat && typeof csF === 'function' && csF()) return;
+  if (k === 'f' && !e.repeat && typeof hdF === 'function' && hdF()) return;   /* Herdade da Baía: casa, mato, canteiros, pesca */
   if (k === 'f' && !e.repeat && typeof terraNear === 'function' && terraNear() >= 0) { Net.send({ t: 'terra', a: 'info', f: terraNear() }); return; }   /* etapa C: casa da fazenda */   /* casarões: gazua na porta dos fundos, hera da janela */
   if (k === 'f' && !e.repeat && typeof velNear === 'function' && velNear()) { Net.send({ t: 'vel', a: 'talk', id: velNear().id }); return; }   /* Clube e Casa de Veludo */
   if (k === 'f' && !e.repeat && typeof tatNear === 'function' && tatNear()) { Net.send({ t: 'tat', a: 'open' }); return; }   /* o tatuador */
