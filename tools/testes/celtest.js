@@ -6,7 +6,7 @@ J.run(`(function () {
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), msgs = [];
   Net.toOne = () => { }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
   const _sys = sys; sys = t => { msgs.push(t); };
-  initNpcs(); estateLoad(); const N = npcbAll(), C = celRec(), pidOf = wk => Object.keys(N).find(id => PROPS_BY[id].wk === wk);
+  initNpcs(); estateLoad(); S.celAbre = gameNow() - ESTATE_DAY_MS; const N = npcbAll(), C = celRec(), pidOf = wk => Object.keys(N).find(id => PROPS_BY[id].wk === wk);
   /* 1. preço de mercado no lugar do preço fixo */
   ok(GOODS.wood.p0 === 2 && GOODS.wood.p === 2, 'madeira com preço-base 2 e mercado normal');
   MKT.m.wood = 1.5; ok(GOODS.wood.p === 3, 'mercado a 1,5× deixa a madeira a 3'); MKT.m.wood = 1;
