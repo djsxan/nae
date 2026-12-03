@@ -423,6 +423,7 @@ function updateLocal(now, dt) {
     if (now < (G.slowUntil || 0)) sp *= 0.5;   // rugido do dragão
     if (G.riding) { const I = G.ents && G.ents[G.riding]; sp = 2.6 * (1 + ((I && I.st) || 2) * 0.12); }   /* montado: o passo da guardiã */
     if (G.cav && G.cav.id && typeof cavVel === 'function') sp = cavVel();   /* montado a cavalo: o passo da andadura */
+    else if (typeof cavPuxaEu === 'function' && cavPuxaEu() && !G.dev) sp *= CVC.pe;   /* puxando a carroça a pé: devagar */
     if (me.anim && /^atk_/.test(me.anim.a) && now - me.anim.t0 < (me.anim.ms || 900)) sp *= 0.45;
     if (G.parrying) sp *= 0.55;
     if (G.dodge) sp = (G.dodge.dist || DODGE.dist) / ((G.dodge.ms || DODGE.ms) / 1000);
