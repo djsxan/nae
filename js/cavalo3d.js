@@ -8,7 +8,7 @@
 //  Só desenha (protótipo): o jogo ainda não usa. Mesma câmera isométrica dos personagens, quadro maior.
 // ============================================================
 const CAV = {
-  escala: 1.25,
+  escala: 0.9,   /* v1.235.1: cernelha ~0,88 do mundo (1,6 m), sela ~1,55 m, cabeça ~2,3 m; o herói tem ~1,1 (1,9 m) */
   pelagens: { baio: { corpo: '#3e2414', crina: '#1a1410', perna: '#1e1712', focinho: '#3a2a20' }, alazao: { corpo: '#8a4220', crina: '#b0602a', perna: '#8a4220', focinho: '#5a3020' },
     preto: { corpo: '#1e1a18', crina: '#0e0c0a', perna: '#1a1614', focinho: '#2a2420' }, tordilho: { corpo: '#a8a49c', crina: '#d8d4cc', perna: '#5a5650', focinho: '#5a5450' },
     palomino: { corpo: '#d8a858', crina: '#f4ecd8', perna: '#d0a050', focinho: '#7a5a3a' }, pampa: { corpo: '#f0ece4', crina: '#2a2420', perna: '#f0ece4', focinho: '#4a3a30', manchas: '#4a2e1e' } },

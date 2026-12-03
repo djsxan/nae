@@ -102,7 +102,7 @@ function cavPainel(m) { let d = document.getElementById('cvp'); if (d) d.remove(
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Net.send({ t: 'cv', a: b.dataset.a, id: b.dataset.id, pel: b.dataset.pel }); }); }
 /* desenho: um esqueleto por pelagem, posado e fotografado pelo cenário 3D (com cache) */
 const CV_RIG = {};
-function cavSemRider(R) { for (const k in (typeof CV_RIDER !== 'undefined' ? CV_RIDER : {})) R.coluna.remove(CV_RIDER[k].R.root); }
+function cavSemRider(R) { for (const k in (typeof CV_RIDER !== 'undefined' ? CV_RIDER : {})) { const o = CV_RIDER[k].R.root; if (o.parent) o.parent.remove(o); } if (R._arreio) { for (const o of R._arreio) if (o.parent) o.parent.remove(o); R._arreio = null; } }
 function cavRig(pel) { let R = CV_RIG[pel]; if (!R) { R = CV_RIG[pel] = buildHorse(pel); R.root.traverse(o => { if (o.geometry) o.geometry.__keep = true; }); } return R; }
 const CV_FR = { parado: 8, passo: 8, trote: 8, galope: 8, disparada: 8 };
 function cavSprite(pel, anim, fr, dir) { if (typeof scen3 !== 'function' || typeof buildHorse !== 'function') return null; return scen3('cv|' + pel + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(); cavSemRider(R);
@@ -117,14 +117,15 @@ function cavItems(items, ox, oy) { if (!G.me || typeof iso !== 'function') retur
     else { const k = Math.min(1, (now - c.t) / CAVJ.envio); x = c.x0 + (c.x1 - c.x0) * k; y = c.y0 + (c.y1 - c.y0) * k; dir = c.dir; n = c.n; }
     if (c.st) { const s2 = cavQuedaSpr(c, now, dir & 7); if (s2) { const p2 = iso(x, y); items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p2.sx + ox, sy: p2.sy + oy, spr: s2 }); } continue; }
     const anim = CAVJ.anim[n | 0], A = CAV.andaduras[anim], fr = anim === 'parado' ? Math.floor(now / 500) % CV_FR.parado : Math.floor(now / 1000 * (A.hz || 1) * CV_FR[anim]) % CV_FR[anim];
-    if (c.emp && now - c.emp < CVV.empinaMs) { const fr2 = Math.min(CV_EFR - 1, Math.floor((now - c.emp) / CVV.empinaMs * CV_EFR)), rd = e && !e.downed && !e.fling ? e : null; const s3 = cavEmpinaSprite(c.pel, rd, fr2, dir & 7); if (s3) { c._comRider = !!rd; const p3 = iso(x, y); items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p3.sx + ox, sy: p3.sy + oy, spr: s3 }); continue; } }
-    let s = null; c._comRider = false; if (e && !e.downed && !e.fling) { s = cavSpriteMontado(c.pel, e, anim, fr, dir & 7) || cavSpriteMontado(c.pel, e, anim, 0, dir & 7); if (s) c._comRider = true; }
+    if (c.emp && now - c.emp < CVV.empinaMs && !(G.hdPuxa && G.hdPuxa.id === c.rider)) { const fr2 = Math.min(CV_EFR - 1, Math.floor((now - c.emp) / CVV.empinaMs * CV_EFR)), rd = e && !e.downed && !e.fling ? e : null; const s3 = cavEmpinaSprite(c.pel, rd, fr2, dir & 7); if (s3) { c._comRider = !!rd; const p3 = iso(x, y); items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p3.sx + ox, sy: p3.sy + oy, spr: s3 }); continue; } }
+    let s = null; c._comRider = false; if (e && !e.downed && !e.fling && G.hdPuxa && G.hdPuxa.id === c.rider) { s = cavSpriteCarro(c.pel, e, anim, fr, dir & 7, G.hdPuxa.n ? 1 : 0) || cavSpriteCarro(c.pel, e, anim, 0, dir & 7, G.hdPuxa.n ? 1 : 0); if (s) c._comRider = true; }
+    if (!s && e && !e.downed && !e.fling) { s = cavSpriteMontado(c.pel, e, anim, fr, dir & 7) || cavSpriteMontado(c.pel, e, anim, 0, dir & 7); if (s) c._comRider = true; }
     if (!s) s = cavSprite(c.pel, anim, fr, dir & 7) || cavSprite(c.pel, anim, 0, dir & 7) || cavSprite(c.pel, 'parado', 0, dir & 7); if (!s) continue; const p = iso(x, y);
     items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy, spr: s }); } }
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'cavalo.desenho', function (next, items, ox, oy) { next(items, ox, oy); try { cavItems(items, ox, oy); } catch (e) { } }, 35900);
 /* o cavaleiro sentado nas costas: a mesma pose de montar da guardiã, na altura do lombo */
 if (typeof entRideLift === 'function' && typeof Nae !== 'undefined') Nae.gancho('entRideLift', 'cavalo.lombo', function (next, e) { const id = e === G.me ? G.cav.id : e.cavId; if (id) return CV_LOMBO; return next(e); }, 100);
-const CV_LOMBO = 30;   /* altura do lombo na tela (o desenho sobe CV_LOMBO × 0,62) */
+const CV_LOMBO = 22;   /* altura do lombo na tela (o desenho sobe CV_LOMBO × 0,62) */
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'cavalo.progEvent', function (next, m, now) {
   if (m.t === 'cvs') { const pn = performance.now(), vivos = new Set(); for (const [id, pel, x10, y10, dir, n, rider, nome, meu, st, tq, perna, manca, susto, vinc] of m.l) { const ex = G.cvs[id]; if (ex) { if ((st | 0) !== (ex.st | 0)) ex.stT = pn - (tq | 0); ex.st = st | 0; ex.perna = perna | 0; ex.manca = manca; } else { setTimeout(() => { const c3 = G.cvs[id]; if (c3) { c3.st = st | 0; c3.perna = perna | 0; c3.stT = pn - (tq | 0); } }, 0); } vivos.add(id); if (ex) { ex.susto = !!susto; ex.vinc = vinc | 0; } const c = G.cvs[id], x = x10 / 10, y = y10 / 10; if (c) { const k = Math.min(1, (pn - c.t) / CAVJ.envio); Object.assign(c, { x0: c.x0 + (c.x1 - c.x0) * k, y0: c.y0 + (c.y1 - c.y0) * k, x1: x, y1: y, t: pn, dir, n, rider: rider || null, pel, nome, meu: !!meu }); } else G.cvs[id] = { x0: x, y0: y, x1: x, y1: y, t: pn, dir, n, rider: rider || null, pel, nome, meu: !!meu, susto: !!susto, vinc: vinc | 0 };
       if (rider && G.players && G.players[rider]) G.players[rider].cavId = id; } for (const id in G.cvs) if (!vivos.has(id)) delete G.cvs[id]; for (const pid in G.players || {}) { const e = G.players[pid]; if (e.cavId && !(G.cvs[e.cavId] && G.cvs[e.cavId].rider === pid)) e.cavId = null; } return true; }
@@ -195,7 +196,7 @@ if (typeof damagePlayer === 'function' && typeof Nae !== 'undefined') Nae.gancho
    cavalo e a pose segue a referência de equitação: linha orelha-ombro-quadril-calcanhar, quadril aberto (~110°), joelho
    ~115°, coxa e panturrilha encostadas no barril (sem joelho para fora), calcanhar embaixo do quadril, mãos baixas nas rédeas. */
 const CV_RIDER = {};
-const CVR = { coxa: 0.6, joelho: 0.72, abre: 0.4, gira: 0, pe: 0.2, tronco: 0.06, rédea: [0.55, 0.12, 1.05] };
+const CVR = { coxa: 0.6, joelho: 0.72, abre: 0.4, gira: 0, pe: 0.2, tronco: 0.06, rédea: [0.55, 0.12, 1.05], sela: 0.215, selaZ: 0.04 };
 function cavRiderRig(cls, skin, color) { const lk = cls + ':' + skin + ':' + color; let E = CV_RIDER[lk]; if (E) return E;
   if (typeof buildHumanoid !== 'function' || typeof heroLook !== 'function') return null; const L = typeof lookFor === 'function' ? lookFor(lk, () => heroLook(cls, skin, color)) : heroLook(cls, skin, color);
   const R = buildHumanoid(L); try { if (skin !== 'weaver' && typeof epicHero === 'function') epicHero(R, L, 1, String(skin).split('~')[0]); } catch (e) { }
@@ -209,8 +210,7 @@ function cavRiderPose(E, anim, t) { const R = E.R, Q = buildPose(E.cls, { dir: 0
 function cavSpriteMontado(pel, rider, anim, fr, dir) { if (typeof scen3 !== 'function') return null; const E = cavRiderRig(rider.cls, rider.skin, rider.color); if (!E) return null;
   return scen3('cvm|' + pel + '|' + E.lk + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(), t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1);
     R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root);
-    const sobe = cavRiderPose(E, anim, t), es = CAV.escala; cavSemRider(R); R.coluna.add(E.R.root); E.R.root.scale.setScalar(1 / es); E.R.root.rotation.set(0, 0, 0);
-    E.R.root.position.set(0, 0.215 + sobe * 0.6 - E.hipY / es, 0.04);   /* quadril do cavaleiro na sela, no alto do barril */
+    const sobe = cavRiderPose(E, anim, t); cavSemRider(R); cavRiderPoe(R, E, sobe);   /* quadril do cavaleiro na sela, no alto do barril */
     const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy);
     const out = new THREE.Group(); out.add(g); return out; }); }
 /* com a imagem do cavaleiro montado pronta, o personagem não é desenhado por cima */
@@ -236,7 +236,7 @@ function cvDono(h) { return Object.values(S.players).find(q => estOwner(q) === h
 function cvVinc(h, xp, p) { const a = cvNiv(h); h.vinc = (h.vinc | 0) + xp; const b = cvNiv(h); p = p || cvDono(h); if (b > a && p) { const txt = '💛 ' + h.nome + ' agora é ' + CVV.nomes[b - 1] + ' (vínculo ' + b + '): ' + CVV.sobe[b] + '.'; tell(p, txt); Net.toOne(p.id, { t: 'cvvinc', txt }); estateSave(); } }
 /* susto: monstro chegando perto ou ferida. Montado empina (e às vezes derruba); solto foge uns passos e não deixa montar até acalmar */
 function cvSusto(h, r, sx, sy, porque) { const nv = cvNiv(h), ch = CVV.susto[nv - 1]; if (!ch || r.st && r.st !== 'ok' || Math.random() >= ch) return false;
-  near(r.x, r.y, { t: 'cvempina', id: h.id }); r.n = 0; r.alvo = null; const q = r.rider && S.players[r.rider], quem = porque === 'monstro' ? ' com o monstro' : '';
+  const q = r.rider && S.players[r.rider], quem = porque === 'monstro' ? ' com o monstro' : ''; r.n = 0; r.alvo = null; if (q && cvPuxa(q)) { tell(q, '🐴 ' + h.nome + ' se assustou' + quem + ' e empacou nos varais: segure as rédeas!'); return true; } near(r.x, r.y, { t: 'cvempina', id: h.id });
   if (q) { if (Math.random() < CVV.derruba[nv - 1]) { cvDesmonta(q, '🐴 ' + h.nome + ' se assustou' + quem + ', empinou e te derrubou!'); q.knockUntil = now_() + 1400; const [ux, uy] = cvVetor(r.dir); if (typeof flingPlayer === 'function') flingPlayer(q, q.x - ux, q.y - uy, 1.2); }
     else { tell(q, '🐴 ' + h.nome + ' se assustou' + quem + ' e empinou: segure firme!'); return true; } }
   r.susto = now_() + CVV.sustoMs; r.calmo = false; const dx = r.x - sx, dy = r.y - sy, l = Math.hypot(dx, dy) || 1, fx = r.x + dx / l * 4, fy = r.y + dy / l * 4;
@@ -248,7 +248,7 @@ function cvMsgVinc(p, m, a, st) {
   if (a === 'comprarescova') { if (!st || dist(p.x, p.y, st.x, st.y) > 5) return; if (p.inv.escova) { tell(p, 'Você já tem uma escova.'); return; } if ((p.gold || 0) < CVV.escova.preco) { tell(p, 'A escova custa ' + CVV.escova.preco + '.'); return; } if (Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } p.gold -= CVV.escova.preco; p.inv.escova = 1; sendStat(p); cvPainel(p); return; }
   const h = cvSolto(p); if (!h) return; const r = cvRt(h), dia = estDay();
   if (a === 'empinar' || a === 'derrapa') { if (p.cav !== h.id) return; const nv = cvNiv(h);
-    if (a === 'empinar') { if (nv < 2) { tell(p, 'Empinar: vínculo nível 2 (' + CVV.nomes[1] + ').'); return; } if (now_() - (r.empT || 0) < 2500) return; r.empT = now_(); r.n = 0; near(r.x, r.y, { t: 'cvempina', id: h.id }); return; }
+    if (a === 'empinar') { if (cvPuxa(p)) { tell(p, 'Atrelado à carroça, ' + h.nome + ' não empina.'); return; } if (nv < 2) { tell(p, 'Empinar: vínculo nível 2 (' + CVV.nomes[1] + ').'); return; } if (now_() - (r.empT || 0) < 2500) return; r.empT = now_(); r.n = 0; near(r.x, r.y, { t: 'cvempina', id: h.id }); return; }
     if (nv < 3) { tell(p, 'Derrapar: vínculo nível 3 (' + CVV.nomes[2] + ').'); return; } r.n = 0; near(r.x, r.y, { t: 'cvderrapa', id: h.id }); return; }
   if (a !== 'escovar' && a !== 'alimentar' && a !== 'acalmar') return;
   if (p.cav) { tell(p, 'Desça do cavalo para cuidar dele.'); return; } if (r.st && r.st !== 'ok') return; if (dist(p.x, p.y, r.x, r.y) > 2.6) { tell(p, 'Chegue mais perto de ' + h.nome + '.'); return; }
@@ -265,7 +265,7 @@ function cvMsgVinc(p, m, a, st) {
 const CV_EFR = 20;
 function cavEmpinaSprite(pel, rider, fr, dir) { if (typeof scen3 !== 'function' || typeof cavEmpina !== 'function') return null; const E = rider ? cavRiderRig(rider.cls, rider.skin, rider.color) : null; if (rider && !E) return null;
   return scen3('cve|' + pel + '|' + (E ? E.lk : '-') + '|' + fr + '|' + dir, () => { const R = cavRig(pel), g = new THREE.Group(); cavSemRider(R); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavEmpina(R, CVV.empinaMs / 1000 * fr / (CV_EFR - 1)); g.add(R.root);
-    if (E) { const sobe = cavRiderPose(E, 'parado', 0), es = CAV.escala; R.coluna.add(E.R.root); E.R.root.scale.setScalar(1 / es); E.R.root.rotation.set(0, 0, 0); E.R.root.position.set(0, 0.215 + sobe * 0.6 - E.hipY / es, 0.04); if (E.R.spine) E.R.spine.rotation.x += 0.35; }
+    if (E) { const sobe = cavRiderPose(E, 'parado', 0); cavRiderPoe(R, E, sobe); if (E.R.spine) E.R.spine.rotation.x += 0.35; }
     const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); const out = new THREE.Group(); out.add(g); return out; }); }
 function cavPoeira(id) { const c = G.cvs[id]; if (!c || typeof spawnPart !== 'function' || typeof tileW !== 'function') return; const e = c.rider === G.myId ? G.me : c.rider && G.players ? G.players[c.rider] : null, x = e ? (e.rx ?? e.x) : c.x1, y = e ? (e.ry ?? e.y) : c.y1;
   for (let k = 0; k < 10; k++) { const w = tileW(x + (Math.random() - 0.5) * 1.4, y + (Math.random() - 0.5) * 1.4, 0); spawnPart('dust', w.x, w.y); } }
@@ -290,3 +290,31 @@ if (typeof G !== 'undefined' && typeof setInterval === 'function' && typeof docu
 const CVC = { max: 3, fol: 1.6, pe: 0.6 };
 function cvPuxa(q) { try { return !!(q && typeof hd6Rec === 'function' && typeof hdRec === 'function' && hdRec() && hd6Rec().puxa === estOwner(q)); } catch (e) { return false; } }
 function cavPuxaEu() { return !!(typeof G !== 'undefined' && G.hdPuxa && G.hdPuxa.id === G.myId); }
+
+/* ---- escala (v1.235.1): o herói é modelado em metros (U = 25 unidades de arte por metro) e a cena do cavalo em casas
+   (A3 = 45,25 por casa, ~1,81 m). O cavaleiro entra na cena convertido, do mesmo tamanho do herói andando a pé. ---- */
+const CV_K = (typeof U !== 'undefined' && typeof A3 !== 'undefined') ? U / A3 : 0.5525;
+function cavRiderPoe(R, E, sobe) { const es = CAV.escala, k = CV_K / es; R.coluna.add(E.R.root); E.R.root.scale.setScalar(k); E.R.root.rotation.set(0, 0, 0); E.R.root.position.set(0, CVR.sela + sobe * 0.6 * k - E.hipY * k, CVR.selaZ); }
+/* ---- carroça atrelada (v1.235.1, depois do teste do dono): numa carroça de varais de duas rodas a carroça anda presa ao
+   cavalo (os varais ficam nas alças da sela de tiro), e quem conduz vai sentado no banco, com as rédeas — não na sela.
+   Cavalo, arreio (sela de tiro, cilha e peitoral), carroça, cocheiro e rédeas saem numa cena só, com a sobreposição certa. ---- */
+const CVB = { couro: '#3a2414', fivela: '#c8a050', cocheiro: { coxa: 1.45, joelho: 1.5, ombro: 0.75, cotovelo: 0.7, tronco: 0.12 } };
+function cavArreio(R) { const M = new THREE.MeshStandardMaterial({ color: CVB.couro, roughness: 0.75 }), Mf = new THREE.MeshStandardMaterial({ color: CVB.fivela, roughness: 0.4, metalness: 0.6 }), A = new THREE.Group(), P = new THREE.Group();
+  const caixa = (g, m, w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
+  caixa(A, M, 0.26, 0.03, 0.16, 0, 0.17, 0.12); for (const x of [-0.25, 0.25]) { caixa(A, M, 0.03, 0.2, 0.05, x * 0.92, 0.08, 0.12); caixa(A, Mf, 0.05, 0.06, 0.07, x, -0.01, 0.12); }   /* sela de tiro e as alças dos varais */
+  const cilha = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.022, 6, 20), M); cilha.position.set(0, -0.0, 0.12); cilha.scale.set(0.85, 1.05, 1); A.add(cilha);   /* cilha em volta do barril */
+  const peito = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.035, 6, 18), M); peito.rotation.x = Math.PI / 2; peito.position.set(0, 0.04, 0); P.add(peito);   /* peitoral / coelheira na base do pescoço */
+  R.coluna.add(A); R.pesc1.add(P); R._arreio = [A, P]; }
+function cavCocheiroPose(E) { const R = E.R, Q = buildPose(E.cls, { dir: 0, walk: -1 }); applyPose(R, Q, { dir: 0, walk: -1 }, 0); const set = (o, x, y, z) => o.rotation.set(x, y, z, 'XZY'), C = CVB.cocheiro;
+  set(R.spine, C.tronco, 0, 0); set(R.head, -C.tronco * 0.5, 0, 0); for (const [Lg, s] of [[R.LA, -1], [R.LB, 1]]) { set(Lg.hp, -C.coxa, 0, s * 0.1); Lg.kn.rotation.x = C.joelho; Lg.ft.rotation.x = 0; }
+  set(R.A.sh, -C.ombro, 0, -0.15); R.A.el.rotation.x = -C.cotovelo; set(R.B.sh, -C.ombro, 0, 0.15); R.B.el.rotation.x = -C.cotovelo; }
+function cavRedea(g, a, b) { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, L, 4), new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 0.8 }));
+  o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(o); }
+function cavSpriteCarro(pel, rider, anim, fr, dir, cheia) { if (typeof scen3 !== 'function' || typeof mHd6Carroca !== 'function') return null; const E = cavRiderRig(rider.cls, rider.skin, rider.color); if (!E) return null;
+  return scen3('cvc|' + pel + '|' + E.lk + '|' + anim + '|' + fr + '|' + dir + '|' + cheia, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(), t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1), Q = HD6C.boleia;
+    cavSemRider(R); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root); cavArreio(R);
+    const cg = mHd6Carroca(2000 + (cheia ? 1 : 0)); cg.rotation.y = -Math.PI / 2; cg.position.z = Q.z; g.add(cg);
+    cavCocheiroPose(E); const k = CV_K; E.R.root.scale.setScalar(k); E.R.root.rotation.set(0, 0, 0); E.R.root.position.set(0, (Q.banco + 0.05) * HD6C.escala - E.hipY * k, Q.z + 0.26 * HD6C.escala); g.add(E.R.root);
+    g.updateMatrixWorld(true); const boca = new THREE.Vector3(); R.cab.getWorldPosition(boca); boca.z += 0.12; boca.y -= 0.08;
+    for (const H of [E.R.A.hand, E.R.B.hand]) if (H) { const m = new THREE.Vector3(); H.getWorldPosition(m); cavRedea(g, m, boca.clone().setX(boca.x + (m.x > 0 ? 0.05 : -0.05))); }
+    const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); const out = new THREE.Group(); out.add(g); return out; }); }

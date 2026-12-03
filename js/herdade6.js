@@ -94,21 +94,22 @@ if (typeof Nae !== 'undefined' && typeof hdPainel === 'function') Nae.gancho('hd
 /* a carroça atrás de quem puxa */
 /* v1.235.0: a carroça é um reboque — segue o ponto de engate (quem puxa a pé, ou o cavalo) a uma distância fixa e faz a curva
    por trás, sem girar presa a quem puxa. Com cavalo, varais compridos até o peito dele. */
-const HD6C = { pe: 0.95, cavalo: 2.05 };
+const HD6C = { pe: 1.15, cavalo: 2.05, escala: 1.25, boleia: { vz: 0.2, vy: 0.5, vx1: 1.3, banco: 0.6, z: -1.32 } };   /* boleia: medidas da carroça (antes da escala); z = centro dela atrás do cavalo */
 function hd6CartPos(e, P) { const montado = !!(e === G.me ? G.cav && G.cav.id : e.cavId), L = montado ? HD6C.cavalo : HD6C.pe, hx = e.rx ?? e.x, hy = e.ry ?? e.y; G.hdCarts = G.hdCarts || {}; let c = G.hdCarts[P.id];
   if (!c || Math.hypot(c.x - hx, c.y - hy) > L + 3) { const a = e.fa ?? 0; c = G.hdCarts[P.id] = { x: hx - Math.cos(a) * L, y: hy - Math.sin(a) * L }; }
   const dx = hx - c.x, dy = hy - c.y, d = Math.hypot(dx, dy) || 1; c.x = hx - dx / d * L; c.y = hy - dy / d * L; c.a = Math.atan2(dy, dx); c.m = montado; return c; }
-function hd6CartItems(items, ox, oy) { const P = G.hdPuxa; if (!P || !P.id) return; const e = P.id === G.myId ? G.me : (G.players && G.players[P.id]); if (!e || (e.fl || 0)) return; const c = hd6CartPos(e, P);
+function hd6CartItems(items, ox, oy) { const P = G.hdPuxa; if (!P || !P.id) return; const e = P.id === G.myId ? G.me : (G.players && G.players[P.id]); if (!e || (e.fl || 0)) return; if (e === G.me ? G.cav && G.cav.id : e.cavId) { if (G.hdCarts) delete G.hdCarts[P.id]; return; } const c = hd6CartPos(e, P);
   const d16 = ((Math.round(c.a / (Math.PI / 8)) % 16) + 16) % 16, s = natureSprite('hdcarroca', (P.n ? 1 : 0) + 10 * d16 + (c.m ? 1000 : 0)); if (!s) return; const p = iso(c.x, c.y), hd = (e.rx ?? e.x) + (e.ry ?? e.y), cd = c.x + c.y; items.push({ d: c.m && cd - hd < 1.2 ? Math.min(cd, hd - 0.06) : cd, k: 0, o: O.HDPROTO, x: Math.round(c.x), y: Math.round(c.y), sx: p.sx + ox, sy: p.sy + oy, spr: s }); }
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'herdade6.carroca', function (next, items, ox, oy) { next(items, ox, oy); try { hd6CartItems(items, ox, oy); } catch (e) { } }, 35870);
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'herdade6.progEvent', function (next, m, now) { if (m.t === 'hdpuxa') { G.hdPuxa = m.id ? { id: m.id, n: m.n } : null; return true; } return next(m, now); }, 35870);
 /* modelo: carroça de duas rodas, vazia ou com sacos e caixas (v = carga + 10 × direção) */
-function mHd6Carroca(v) { const g = grp(), M = HD3.M(), cheia = v % 10, longo = v >= 1000; v = v % 1000; const c = grp(); hdBox(c, M.wood, 0.9, 0.08, 0.6, 0, 0.42, 0); for (const z of [-0.3, 0.3]) hdBox(c, M.old, 0.9, 0.22, 0.04, 0, 0.55, z); hdBox(c, M.old, 0.04, 0.22, 0.6, -0.45, 0.55, 0);
+function mHd6Carroca(v) { const g = grp(), M = HD3.M(), cheia = v % 10, boleia = v >= 2000; v = v % 1000; const c = grp(); hdBox(c, M.wood, 0.9, 0.08, 0.6, 0, 0.42, 0); for (const z of [-0.3, 0.3]) hdBox(c, M.old, 0.9, 0.22, 0.04, 0, 0.55, z); hdBox(c, M.old, 0.04, 0.22, 0.6, -0.45, 0.55, 0);
   for (const z of [-0.36, 0.36]) { const w = mk(new THREE.TorusGeometry(0.26, 0.04, 6, 14), M.dwood); w.position.set(-0.05, 0.28, z); c.add(w); for (let k = 0; k < 4; k++) hdBox(c, M.dwood, 0.03, 0.5, 0.03, -0.05, 0.28, z, 0, 0, k * Math.PI / 4); }
-  if (longo) { for (const z of [-0.32, 0.32]) hdBox(c, M.dwood, 2.2, 0.05, 0.05, 1.5, 0.66, z, 0, 0, 0.17); hdBox(c, M.dwood, 0.05, 0.05, 0.68, 0.95, 0.6, 0); }   /* varais até o peito do cavalo e a travessa */
+  if (boleia) { const Q = HD6C.boleia; for (const z of [-Q.vz, Q.vz]) { hdBox(c, M.dwood, Q.vx1 - 0.3, 0.045, 0.045, (Q.vx1 + 0.3) / 2, Q.vy, z); hdBox(c, M.dwood, 0.05, Q.vy - 0.4, 0.04, 0.36, (Q.vy + 0.4) / 2, z); }   /* varais retos e nivelados, na altura das alças da sela de tiro */
+    hdBox(c, M.dwood, 0.06, 0.04, Q.vz * 2 + 0.06, 0.42, 0.47, 0); hdBox(c, M.wood, 0.16, 0.05, 0.62, 0.26, Q.banco, 0); hdBox(c, M.wood, 0.03, 0.14, 0.62, 0.18, Q.banco + 0.09, 0); for (const z of [-0.26, 0.26]) hdBox(c, M.dwood, 0.04, Q.banco - 0.44, 0.04, 0.26, (Q.banco + 0.44) / 2, z); }   /* travessa, banco do cocheiro com encosto */
   else for (const z of [-0.22, 0.22]) hdBox(c, M.dwood, 0.9, 0.05, 0.05, 0.75, 0.42, z, 0, 0, -0.15);
   if (cheia) { hdBall(c, smat('cloth', '#c8b48a'), 0.16, -0.2, 0.62, -0.12, 1, 1.1, 1); hdBall(c, smat('cloth', '#efe8d8'), 0.15, 0.05, 0.6, 0.14, 1, 1.15, 1); hdBox(c, M.wood, 0.25, 0.22, 0.25, 0.25, 0.6, -0.1); hdCyl(c, M.wood, 0.12, 0.12, 0.28, -0.3, 0.62, 0.16, 10); }
-  c.rotation.y = -Math.floor(v / 10) * Math.PI / 8; g.add(c); return g; }
+  c.rotation.y = -Math.floor(v / 10) * Math.PI / 8; c.scale.setScalar(HD6C.escala); g.add(c); return g; }
 if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdcarroca: [mHd6Carroca, 1.0] });
 if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.po_tomas) NPC_DIALOG.po_tomas.opts.unshift(['⛵ Voltar de barco à Herdade da Baía', { a: 'hdvolta' }]);
 /* painel em abas (aprovado 03/12): Casa, Lavoura, Animais, Máquinas, Escoamento */
