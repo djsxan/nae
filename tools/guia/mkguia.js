@@ -452,6 +452,7 @@ ${photo(I.pousada, 'As cabines da Pousada do Javali Magro', 'As cabines da Pousa
 <div class="card"><div class="ic">🏠</div><h4>Casa</h4><p>Aluguel por semana ou compra. Porta trancada, baú de 48 espaços e a sua cama. Fale com Mestre Anselmo, na Imobiliária.</p></div>
 <div class="card"><div class="ic">🏰</div><h4>Casarão</h4><p>No bairro nobre, pelo preço de bairro nobre. É o primeiro passo para fundar uma família.</p></div>
 </div>
+${tip('A Herdade da Baía', 'Só existe uma por reino. O primeiro herói que termina os Primeiros Passos recebe a carta de um tio-avô que morreu na Baía da Caveira: quem chega com ela herda a casa em ruína da costa, ao norte do farol. Limpe o mato, conserte o telhado, erga a cerca (a praia de dentro fica sua) e plante o primeiro trigo. Com uma vara de pesca, ' + K('F') + ' perto de qualquer água joga a linha.')}
 ${tip('Vantagem de ter casa', 'Dentro de uma casa comprada você não sente fome nem sede, e dormir na própria cama deixa você “Bem descansado”. Quem tem casa também acorda nela ao entrar no jogo, em vez de passar pelo portal.')}
 <h3>O banco</h3>
 <p>O <b>Banco de Nae</b> guarda o seu ouro, empresta dinheiro e recebe o lucro dos seus negócios e aluguéis, mesmo com você fora do jogo.</p>
