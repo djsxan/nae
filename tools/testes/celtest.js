@@ -44,7 +44,7 @@ J.run(`(function () {
   /* 10. a Fatoumata: informação e o trigo do jogador vai para o celeiro, pago pelo tesouro */
   const fa = S.npcs.vv_fatou; fa.dead = false; fa.hp = fa.maxHp; Object.assign(P, { x: fa.x + 1, y: fa.y, fl: fa.fl || 0 }); let txt = ''; Net.toOne = (id, m) => { if (m.t === 'npc') txt = m.text; };
   npcAction(P, { n: 'vv_fatou', a: 'celinfo' }); ok(/Celeiro da Coroa/.test(txt) && /dia/.test(txt), 'a Fatoumata conta como está o celeiro: ' + txt.slice(0, 90));
-  P.inv.wheat = 10; const cw = C.wheat, g0 = P.gold, trb = coroaTr(); npcAction(P, { n: 'vv_fatou', a: 'vvwheat' }); ok(C.wheat === cw + 10 && P.gold > g0 && coroaTr() < trb, 'vender trigo à Fatoumata enche o celeiro e o tesouro paga');
+  P.inv.wheat = 10; rkRec().tr = 1000; const cw = C.wheat, g0 = P.gold, trb = coroaTr(); npcAction(P, { n: 'vv_fatou', a: 'vvwheat' }); ok(C.wheat === cw + 10 && P.gold > g0 && coroaTr() < trb, 'vender trigo à Fatoumata enche o celeiro e o tesouro paga (' + txt.slice(0, 80) + ' · trigo ' + cw + ' -> ' + C.wheat + ' · tesouro ' + trb + ')');
   /* 11. a fome do morador fica salva */
   const z = vivos[0]; z.fome = 2; npcMoodHour(); ok(S.estate.npcm[z.id][2] === 2, 'os dias de fome entram no salvamento do morador');
   sys = _sys; console.log(out.join(String.fromCharCode(10)));

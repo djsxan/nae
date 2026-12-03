@@ -17,6 +17,7 @@ const CEL = { cap: 600, ini: { wheat: 200, flour: 100 }, compra: 0.8, reserva: 2
   niveis: [{ d: 8, mul: 0.5, k: 'cheio', n: 'cheio' }, { d: 3, mul: 1, k: 'normal', n: 'normal' }, { d: 1, mul: 1.5, k: 'baixo', n: 'baixo' }, { d: 0, mul: 3, k: 'vazio', n: 'vazio' }],
   cons0: 55, legit: 2, revoltaDias: 3, revoltaChance: 0.35, morteDias: 3, morteChance: 0.1, hpFome: 0.15, humorFome: -6,
   mktMin: 0.7, mktMax: 2, falta: 0.3, volta: 0.6, shopRef: 9, refK: 0.4 };   /* refK: os negócios costumam ter uns 40% do estoque máximo (medido 02/12) */
+const MKT_FIXO = new Set(['blades', 'bows', 'staves']);   /* armas: poucas e caras, o estoque oscila demais; preço fixo (medido 02/12: a armaria de jogador dava prejuízo) */
 const CEL_GOODS = new Set(['wheat', 'flour']), FOOD_GOODS = new Set(['wheat', 'flour', 'loaves', 'pies', 'cakes']);
 const FOOD_ITEMS = new Set(['bread', 'pie', 'stew', 'cakeslice', 'mooncake']);   /* itens de comida feitos de grão: seguem o preço do celeiro */
 const MKT = { m: {}, food: 1 };
@@ -79,10 +80,10 @@ function celDia() { const C = celRec(); if (!C) return;
 /* toda hora do jogo: preço de mercado de cada bem pelo estoque somado; escassez automática */
 function celHora() { const C = celRec(); if (!C) return; MKT.food = celNivel(C).mul; const N = npcbAll(), IN = S.npcbIn || (S.npcbIn = npcbInputs()), stock = {}, ref = {};
   const prod = (P, g) => { const W = WORKS[P.wk]; return !!(W && ((W.make && g in W.make) || (W.recipes && g in W.recipes))); };
-  const conta = (P, store) => { if (!P) return; for (const g in GOODS) { if (FOOD_GOODS.has(g) || g === 'serve') continue; if (P.kind === 'workshop' && prod(P, g) && IN.has(g)) ref[g] = (ref[g] || 0) + NPCB_KEEP; if (P.kind === 'shop' && (SHOP_GOODS[P.shopType] || []).includes(g)) ref[g] = (ref[g] || 0) + CEL.shopRef; }
-    for (const g in store || {}) if (!FOOD_GOODS.has(g)) stock[g] = (stock[g] || 0) + Math.max(0, store[g] || 0); };
+  const conta = (P, store) => { if (!P) return; for (const g in GOODS) { if (FOOD_GOODS.has(g) || g === 'serve' || MKT_FIXO.has(g)) continue; if (P.kind === 'workshop' && prod(P, g) && IN.has(g)) ref[g] = (ref[g] || 0) + NPCB_KEEP; if (P.kind === 'shop' && (SHOP_GOODS[P.shopType] || []).includes(g)) ref[g] = (ref[g] || 0) + CEL.shopRef; }
+    for (const g in store || {}) if (!FOOD_GOODS.has(g) && !MKT_FIXO.has(g)) stock[g] = (stock[g] || 0) + Math.max(0, store[g] || 0); };
   for (const pid in N) conta(PROPS_BY[pid], N[pid].store);
-  for (const pid in (S.estate.r || {})) { const b = S.estate.r[pid].biz; if (b) { conta(PROPS_BY[pid], b.store); for (const g in b.stock || {}) if (!FOOD_GOODS.has(g)) stock[g] = (stock[g] || 0) + Math.max(0, b.stock[g] || 0); } }
+  /* os negócios de jogador não entram: o estoque do próprio jogador derrubava o preço que ele mesmo paga e cobra */
   const m = {}, F = C.falta || (C.falta = {}), avisa = (C.horas = (C.horas || 0) + 1) > 12;   /* mundo novo: os negócios começam vazios; avisos só depois de 12 horas */
   for (const g in ref) { const ratio = (stock[g] || 0) / (ref[g] * CEL.refK), k = Math.max(CEL.mktMin, Math.min(CEL.mktMax, 2 / (1 + ratio))); m[g] = Math.round(k * 20) / 20;
     if (ratio < CEL.falta) { F[g] = (F[g] || 0) + 1; if (F[g] === 2 && avisa && typeof sys === 'function') sys('📉 Falta de ' + GOODS[g].n.toLowerCase() + ' na cidade: o preço subiu para ' + m[g].toFixed(1).replace('.', ',') + '×.'); }
