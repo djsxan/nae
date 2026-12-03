@@ -1,0 +1,107 @@
+// ============================================================
+//  HERDADE DA BAÍA, ETAPA 5 (03/12): máquinas avançadas e automação. Livros de planta: os do meio se compram na cidade
+//  (Pergaminhos & Mapas: prensa, alambique e curtume; Torre do Inventor: tear e batedeira), os da costa no Mercado de Peixe
+//  do Porto (defumador, salgadeira e salina) e os avançados (regador e ceifadeira) se acham nos baús dos chefes dos redutos.
+//  Ler o livro (clique, sendo da herdade) destrava a peça para sempre. Lavrador contratado: 7 dias por 140 de ouro, rega,
+//  cata pragas, colhe para o baú e replanta com as sementes do baú.
+// ============================================================
+Object.assign(HD4.pecas, {
+  prensa: { n: 'Prensa', forca: 4, need: { log: 8, ore: 4 }, maq: 1, mod: 'hdm_prensa', liv: 'Pergaminhos & Mapas', ms: 7000, rc: [{ need: { uva: 1 }, out: { mosto: 1 } }, { need: { apple: 1 }, out: { suco_maca: 1 } }, { need: { cana: 1 }, out: { garapa: 1 } }] },
+  alambique: { n: 'Alambique', lenha: 1, need: { ore: 12, log: 2 }, maq: 1, mod: 'hdm_alambique', liv: 'Pergaminhos & Mapas', ms: 10000, rc: [{ need: { mosto: 2 }, out: { vinho: 1 } }, { need: { garapa: 2 }, out: { rum: 1 } }, { need: { herb: 2 }, out: { tonico: 1 } }] },
+  tear: { n: 'Tear', forca: 3, need: { log: 10 }, maq: 1, mod: 'hdm_tear', liv: 'Torre do Inventor', ms: 9000, rc: [{ need: { flaxraw: 2 }, out: { pano: 1 } }, { need: { la: 2 }, out: { tecido_la: 1 } }] },
+  batedeira: { n: 'Batedeira', forca: 2, need: { log: 4 }, maq: 1, mod: 'hdm_batedeira', liv: 'Torre do Inventor', ms: 8000, rc: [{ need: { leite: 2 }, out: { manteiga: 1, queijo: 1 } }] },
+  curtume: { n: 'Curtume', forca: 2, need: { log: 6, ore: 2 }, maq: 1, mod: 'hdm_curtume', liv: 'Pergaminhos & Mapas', ms: 10000, rc: [{ need: { hide: 1 }, out: { couro: 1 } }] },
+  defumador: { n: 'Defumador', lenha: 1, need: { log: 8, ore: 2 }, maq: 1, mod: 'hdm_defumador', liv: 'Mercado de Peixe do Porto', ms: 9000, rc: [{ need: { px_sardinha: 2 }, out: { peixe_defumado: 1 } }, { need: { px_tainha: 1 }, out: { peixe_defumado: 1 } }, { need: { px_robalo: 1 }, out: { peixe_defumado: 1 } }, { need: { px_linguado: 1 }, out: { peixe_defumado: 1 } }, { need: { px_garoupa: 1 }, out: { peixe_defumado: 2 } }, { need: { pork: 1 }, out: { carne_defumada: 1 } }, { need: { venison: 1 }, out: { carne_defumada: 1 } }] },
+  salgadeira: { n: 'Salgadeira', maos: 1, need: { log: 4 }, maq: 1, mod: 'hdm_salgadeira', liv: 'Mercado de Peixe do Porto', ms: 6000, rc: [{ need: { px_sardinha: 2, sal: 1 }, out: { bacalhau: 1 } }, { need: { px_tainha: 1, sal: 1 }, out: { bacalhau: 1 } }, { need: { px_robalo: 1, sal: 1 }, out: { bacalhau: 1 } }, { need: { px_linguado: 1, sal: 1 }, out: { bacalhau: 1 } }, { need: { px_garoupa: 1, sal: 1 }, out: { bacalhau: 2 } }] },
+  salina: { n: 'Salina', areia: 1, need: { log: 2, ore: 4 }, maq: 1, mod: 'hdm_salina', liv: 'Mercado de Peixe do Porto', esp: hd5Salina },
+  regador: { n: 'Regador da roda', forca: 2, need: { log: 4, ore: 6 }, maq: 1, mod: 'hdm_regador', liv: 'baú de chefe de reduto', esp: hd5Regador },
+  ceifadeira: { n: 'Ceifadeira', forca: 6, need: { log: 8, ore: 8 }, maq: 1, mod: 'hdm_ceifadeira', liv: 'baú de chefe de reduto', esp: hd5Ceifa } });
+const HD5 = { salinaH: ESTATE_DAY_MS / 24, regaRaio: 4, ceifaRaio: 3, ceifaMs: 3000, lavrador: { dias: 7, preco: 140 }, chefe: 0.3 };
+const HD5_PL = { prensa: ['Planta da Prensa', 120], alambique: ['Planta do Alambique', 150], curtume: ['Planta do Curtume', 100], tear: ['Planta do Tear', 110], batedeira: ['Planta da Batedeira', 90], defumador: ['Planta do Defumador', 90], salgadeira: ['Planta da Salgadeira', 70], salina: ['Planta da Salina', 80], regador: ['Planta do Regador da Roda', 0], ceifadeira: ['Planta da Ceifadeira', 0] };
+Object.assign(HD4_ITEM, { uva: 7, apple: 7, cana: 6, mosto: 2, garapa: 2, suco_maca: 2, vinho: 2, rum: 2, herb: 6, tonico: 2, flaxraw: 6, la: 1, pano: 4, tecido_la: 4, leite: 2, manteiga: 3, queijo: 3, hide: 4, couro: 4, sal: 2, bacalhau: 3, peixe_defumado: 3, carne_defumada: 3, px_sardinha: 3, px_tainha: 3, px_robalo: 3, px_linguado: 3, px_garoupa: 3, pork: 3, venison: 3 });
+
+/* ---- itens ---- */
+if (typeof LOOT !== 'undefined') { Object.assign(LOOT, {
+  mosto: { name: 'Mosto', price: 4, icon: '🍷', color: '#7a2a4a', kg: 0.5, desc: 'Suco de uva da prensa. No alambique vira vinho.' },
+  suco_maca: { name: 'Suco de Maçã', price: 5, icon: '🧃', color: '#e8c050', kg: 0.4, desc: 'Da prensa. Mata a sede e a fome.' },
+  garapa: { name: 'Garapa', price: 4, icon: '🥤', color: '#c8d870', kg: 0.4, desc: 'Caldo de cana da prensa. No alambique vira rum.' },
+  vinho: { name: 'Vinho da Herdade', price: 22, icon: '🍷', color: '#8a1a3a', kg: 0.8, desc: 'Do alambique. A taverna paga bem.' },
+  rum: { name: 'Rum da Baía', price: 26, icon: '🥃', color: '#a86a2a', kg: 0.8, desc: 'Do alambique. Os piratas adoram; o Vesper também.' },
+  tonico: { name: 'Tônico de Ervas', price: 14, icon: '🧪', color: '#6aa84a', kg: 0.3, desc: 'Destilado de ervas. Cura um pouco e mata a sede.' },
+  pano: { name: 'Pano de Linho', price: 10, icon: '🧵', color: '#e8e0c8', kg: 0.3, desc: 'Do tear. A alfaiataria compra.' },
+  tecido_la: { name: 'Tecido de Lã', price: 16, icon: '🧶', color: '#d8d0c0', kg: 0.4, desc: 'Do tear. Esquenta; a alfaiataria paga bem.' },
+  manteiga: { name: 'Manteiga', price: 8, icon: '🧈', color: '#f4e070', kg: 0.3, desc: 'Da batedeira.' },
+  queijo: { name: 'Queijo de Cabra', price: 12, icon: '🧀', color: '#f4d870', kg: 0.4, desc: 'Da batedeira. Enche a barriga e dura.' },
+  couro: { name: 'Couro Curtido', price: 24, icon: '🟫', color: '#8a5a30', kg: 0.8, desc: 'Do curtume. Para correias, botas e mochilas.' },
+  sal: { name: 'Sal Marinho', price: 3, icon: '🧂', color: '#f4f4f0', kg: 0.3, desc: 'Da salina, com sol. Na salgadeira conserva o peixe.' },
+  peixe_defumado: { name: 'Peixe Defumado', price: 12, icon: '🐟', color: '#a8703a', kg: 0.4, desc: 'Do defumador: dura muito e enche a barriga.' },
+  carne_defumada: { name: 'Carne Defumada', price: 16, icon: '🥓', color: '#a8503a', kg: 0.5, desc: 'Do defumador: dura muito e enche a barriga.' },
+  hd_lavrador: { name: 'Contrato de Lavrador', price: 0, icon: '📃', color: '#d8c090', kg: 0.05, desc: 'Prova do serviço do lavrador.' } });
+  for (const [k, [n, preco]] of Object.entries(HD5_PL)) LOOT['pl_' + k] = { name: n, price: preco || 60, icon: '📐', color: '#c8b080', kg: 0.1, desc: 'Livro de planta para a Herdade da Baía. Clique para ler: destrava a peça para sempre (precisa ser da herdade).' }; }
+if (typeof FOOD !== 'undefined') Object.assign(FOOD, { suco_maca: 16, garapa: 12, tonico: 10, queijo: 30, manteiga: 12, peixe_defumado: 34, carne_defumada: 42 });
+if (typeof TRADE !== 'undefined') { if (TRADE.st_scroll && TRADE.st_scroll.sell) Object.assign(TRADE.st_scroll.sell, { pl_prensa: 1, pl_alambique: 1, pl_curtume: 1 });
+  if (TRADE.innkeeper && Array.isArray(TRADE.innkeeper.buys)) TRADE.innkeeper.buys.push('vinho', 'rum', 'queijo', 'manteiga', 'suco_maca', 'peixe_defumado', 'carne_defumada');
+  if (TRADE.st_tailor) { TRADE.st_tailor.buys = Array.isArray(TRADE.st_tailor.buys) ? TRADE.st_tailor.buys : []; TRADE.st_tailor.buys.push('pano', 'tecido_la', 'couro'); } }
+if (typeof INV_TOYS !== 'undefined' && typeof SX_SHOP !== 'undefined') { for (const k of ['tear', 'batedeira']) { INV_TOYS['pl_' + k] = { name: HD5_PL[k][0], icon: '📐', price: HD5_PL[k][1], desc: LOOT['pl_' + k].desc }; SX_SHOP.push('pl_' + k); } }
+if (typeof PO_NPCS !== 'undefined') { const ia = PO_NPCS.find(n => n.id === 'po_iara'); if (ia && Array.isArray(ia.stock)) ia.stock.push('pl_defumador', 'pl_salgadeira', 'pl_salina'); }
+if (typeof HD4 !== 'undefined') { for (const k of Object.keys(HD5_PL)) HD4_ITEM[k] = HD4_ITEM[k] ?? 7; }
+
+/* ================= SERVIDOR ================= */
+/* salina: na areia, 1 sal por hora do jogo com sol; nada com chuva */
+function hd5Salina(q, dt, X) { q.out = q.out || {}; q.hr = (q.hr || 0) + dt; const chove = typeof raining === 'function' && raining(); q.on = chove ? 0 : 1; q.ativa = false;
+  if (q.hr >= HD5.salinaH) { q.hr = 0; if (!chove && (q.out.sal || 0) < HD4.buf) { q.out.sal = (q.out.sal || 0) + 1; q.feitos = (q.feitos || 0) + 1; } }
+  if ((q.out.sal || 0) > 0 && X.entrega(q, 'sal')) { q.out.sal--; if (!q.out.sal) delete q.out.sal; } }
+/* regador da roda: com força, rega todos os canteiros num raio de 4, uma vez por dia */
+function hd5Regador(q, dt) { const H = hdRec(), d = estDay(), on = q.rede && q.rede.forca > 0; q.ativa = true; q.on = on ? 1 : 0; if (!on || q.dia === d) return; q.dia = d; const [x, y] = [q.i % MAP_W, Math.floor(q.i / MAP_W)]; let n = 0;
+  for (const c of H.cant) { const cx = c.i % MAP_W, cy = Math.floor(c.i / MAP_W); if (c.cult && !c.morto && Math.hypot(cx - x, cy - y) <= HD5.regaRaio && c.ag !== d) { c.ag = d; c.seca = 0; n++; } } q.feitos = (q.feitos || 0) + n; }
+/* ceifadeira: com força, colhe um canteiro maduro num raio de 3 a cada 3 s e solta a colheita pela frente (palha fica nela) */
+function hd5Ceifa(q, dt, X) { const H = hdRec(), on = q.rede && q.rede.forca > 0; q.out = q.out || {}; q.sub = q.sub || {}; q.ativa = true;
+  for (const k in q.out) if (q.out[k] > 0 && X.entrega(q, k)) { q.out[k]--; if (!q.out[k]) delete q.out[k]; break; }
+  if (!on) { q.on = 0; return; } const tot = Object.values(q.out).reduce((s, n) => s + n, 0); if (tot >= HD4.buf) { q.on = 0; return; } q.on = 1;
+  q.pr = (q.pr || 0) + dt * (q.rede.k || 1); if (q.pr < HD5.ceifaMs) return; q.pr = 0; const [x, y] = [q.i % MAP_W, Math.floor(q.i / MAP_W)];
+  const c = H.cant.find(c0 => hdMaduro(c0) && Math.hypot((c0.i % MAP_W) - x, Math.floor(c0.i / MAP_W) - y) <= HD5.ceifaRaio); if (!c) return; const C = HD2.cult[c.cult], mult = c.adubo ? HD2.adubo : 1;
+  Object.entries(C.colhe).forEach(([k, n], j) => { const B = j ? q.sub : q.out; B[k] = (B[k] || 0) + Math.round(n * mult); }); if (C.perene) c.prog = 0; else { c.cult = null; c.prog = 0; } c.adubo = 0; c.ag = null; hdPut(c.i, 'hdcant', hdCantV(c)); q.feitos = (q.feitos || 0) + 1; }
+/* salgadeira trabalha à mão: sem força nem lenha */
+if (typeof Nae !== 'undefined' && typeof hd4Redes === 'function') Nae.gancho('hd4Redes', 'herdade5.maos', function (next) { const r = next(); try { for (const q of hd4Rec().p) if (HD4.pecas[q.t].maos) q.rede = { forca: 1, gasto: 0, k: 1, pecas: [q] }; } catch (e) { } return r; }, 100);
+/* lavrador: rega, cata praga, arranca o seco, colhe para o baú e replanta com as sementes do baú */
+function hd5LavAntes(d) { const H = hdRec(); if (!H.lavr || H.lavr.ate < d - 1) return; for (const c of H.cant) { if (c.morto) Object.assign(c, { morto: 0, cult: c.cult, prog: 0, praga: null, seca: 0 }); if (c.praga != null) c.praga = null; if (c.cult) { c.ag = d - 1; c.seca = 0; } } }
+function hd5Lavrador(d) { const H = hdRec(); if (!H.lavr || H.lavr.ate < d) { if (H.lavr) { delete H.lavr; for (const p of Object.values(S.players)) if (hdMembro(p, H)) tell(p, '👨‍🌾 O contrato do lavrador acabou.'); } return; } let col = 0, rep = 0;
+  for (const c of H.cant) { if (c.morto) Object.assign(c, { morto: 0, cult: null, prog: 0, praga: null, ag: null, seca: 0 }); if (c.praga != null) c.praga = null;
+    if (hdMaduro(c)) { const C = HD2.cult[c.cult], ult = c.cult; for (const [k, n] of Object.entries(C.colhe)) H.bau[k] = (H.bau[k] || 0) + Math.round(n * (c.adubo ? HD2.adubo : 1)); col++; if (C.perene) c.prog = 0; else { c.cult = null; c.prog = 0; c.ult = ult; } c.adubo = 0; }
+    if (!c.cult && c.ult) { const C = HD2.cult[c.ult]; if (Object.entries(C.sem).every(([k, n]) => (H.bau[k] || 0) >= n)) { for (const [k, n] of Object.entries(C.sem)) { H.bau[k] -= n; if (!H.bau[k]) delete H.bau[k]; } Object.assign(c, { cult: c.ult, prog: 0, d0: d }); rep++; } }
+    if (c.cult) { c.ag = d; c.seca = 0; } hdPut(c.i, 'hdcant', hdCantV(c)); }
+  H.lavr.col = (H.lavr.col || 0) + col; H.lavr.rep = (H.lavr.rep || 0) + rep; }
+if (typeof Nae !== 'undefined' && typeof hdLavDia === 'function') Nae.gancho('hdLavDia', 'herdade5.lavrador', function (next, d) { try { hd5LavAntes(d); } catch (e) { } const r = next(d); try { hd5Lavrador(d); } catch (e) { console.warn('herdade5', e); } return r; }, 100);
+/* ler o livro de planta destrava; contratar o lavrador */
+if (typeof useItem === 'function' && typeof Nae !== 'undefined') Nae.gancho('useItem', 'herdade5.plantas', function (next, p, k) { const m = /^pl_([a-z]+)$/.exec(k); if (!m || !HD4.pecas[m[1]]) return next(p, k); const H = hdRec();
+  if (!H || !hdMembro(p, H)) { tell(p, 'É uma planta para a Herdade da Baía: só serve para quem é da herdade.'); return; } const Q = hd4Rec(); Q.liv = Q.liv || {}; if (Q.liv[m[1]]) { tell(p, 'A herdade já conhece essa planta.'); return; }
+  Q.liv[m[1]] = 1; p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; sendStat(p); hdSalva(); tell(p, '📐 Você estudou a ' + LOOT[k].name.toLowerCase() + ': a herdade já pode construir ' + HD4.pecas[m[1]].n.toLowerCase() + ' (painel da porta, Máquinas).'); }, 35870);
+if (typeof Nae !== 'undefined' && typeof hdLavMsg === 'function') Nae.gancho('hdLavMsg', 'herdade5.lavrador', function (next, p, m, H) { if (m && m.a === 'lavrador') { if ((H.passo | 0) < 5) return true; if (H.lavr && H.lavr.ate >= estDay()) { tell(p, 'O lavrador já está contratado até o ' + (H.lavr.ate - estDay() + 1) + 'º dia daqui.'); return true; }
+  if ((p.gold || 0) < HD5.lavrador.preco) { tell(p, 'O lavrador cobra ' + HD5.lavrador.preco + ' de ouro por 7 dias.'); return true; } p.gold -= HD5.lavrador.preco; H.lavr = { ate: estDay() + HD5.lavrador.dias - 1, de: p.name }; sendStat(p); hdSalva(); hdInfo(p);
+  tell(p, '👨‍🌾 Contratado: por 7 dias o lavrador rega, cata pragas, colhe para o baú e replanta com as sementes que estiverem no baú.'); return true; } return next(p, m, H); }, 200);
+if (typeof Nae !== 'undefined' && typeof hdLavInfo === 'function') Nae.gancho('hdLavInfo', 'herdade5.info', function (next, p) { const r = next(p); try { const H = hdRec(); r.lavr = H.lavr ? { dias: H.lavr.ate - estDay() + 1, col: H.lavr.col || 0, rep: H.lavr.rep || 0 } : null; r.lavrPreco = HD5.lavrador.preco; const Q = hd4Rec(); r.mqTrancadas = Object.entries(HD4.pecas).filter(([k, D]) => D.liv && !(Q.liv && Q.liv[k])).map(([k, D]) => D.n + ' (' + D.liv + ')'); } catch (e) { } return r; }, 200);
+/* baú de chefe de reduto: às vezes traz uma planta avançada */
+if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'herdade5.bau', function (next, from, m) { const p = S.players && S.players[from], c = m && m.t === 'open' && S.chests && S.chests[m.id], ja = c && c.opened.has(from); const r = next(from, m);
+  try { if (c && p && !ja && c.opened.has(from) && Math.random() < HD5.chefe) { const k = Math.random() < 0.5 ? 'pl_ceifadeira' : 'pl_regador'; p.inv[k] = (p.inv[k] || 0) + 1; Net.toOne(p.id, { t: 'loot', k }); tell(p, '📐 No fundo do baú, um livro de planta: ' + LOOT[k].name + '.'); sendStat(p); } } catch (e) { } return r; }, 35870);
+
+/* ================= CLIENTE ================= */
+if (typeof Nae !== 'undefined' && typeof hdPainel === 'function') Nae.gancho('hdPainel', 'herdade5.painel', function (next, m) { next(m); const d = document.getElementById('hdp'); if (!d || !m.lav) return; const L = m.lav, esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const box = document.createElement('div'); box.innerHTML = '<div class="gp-note">' + (L.mqTrancadas && L.mqTrancadas.length ? 'Faltam plantas: ' + esc(L.mqTrancadas.join(' · ')) + '<br>' : '') + (L.lavr ? '👨‍🌾 Lavrador contratado por mais ' + L.lavr.dias + ' dia(s) (colheu ' + L.lavr.col + ', replantou ' + L.lavr.rep + ')' : '<button class="gp-btn sm" data-lv="1">👨‍🌾 Contratar lavrador: 7 dias por ' + L.lavrPreco + '</button> <small>rega, cata pragas, colhe para o baú e replanta com as sementes do baú</small>') + '</div>';
+  const ref = [...d.querySelectorAll('.est-cost')].find(e => /Baú da casa/.test(e.textContent)); if (ref) d.insertBefore(box, ref); else d.appendChild(box); const b = box.querySelector('[data-lv]'); if (b) b.onclick = () => Net.send({ t: 'hd', a: 'lavrador' }); }, 200);
+/* modelos das peças novas */
+function mHd5Prensa(f) { const g = grp(), M = HD3.M(); for (const x of [-0.35, 0.35]) hdBox(g, M.dwood, 0.12, 1.1, 0.12, x, 0.55, 0); hdBox(g, M.dwood, 0.9, 0.12, 0.16, 0, 1.05, 0); hdCyl(g, M.wood, 0.32, 0.36, 0.4, 0, 0.25, 0, 14); hdCyl(g, smat(null, '#5a1a3a', { rough: 0.5 }), 0.3, 0.3, 0.02, 0, 0.44, 0, 14);
+  hdCyl(g, M.iron, 0.04, 0.04, 0.6, 0, 0.78, 0, 8); const t = grp(); t.position.y = 0.95; t.rotation.y = f * 0.8; hdBox(t, M.wood, 0.8, 0.05, 0.05, 0, 0, 0); g.add(t); hdBox(g, M.wood, 0.2, 0.05, 0.3, 0.42, 0.12, 0, 0, 0, -0.3); return g; }
+function mHd5Alambique(f, on) { const g = grp(), cobre = smat(null, '#b8683a', { metal: 0.8, rough: 0.35 }), M = HD3.M(); hdBox(g, M.stone, 0.7, 0.3, 0.7, -0.15, 0.15, 0); hdBall(g, cobre, 0.32, -0.15, 0.55, 0, 1, 0.9, 1); hdCyl(g, cobre, 0.06, 0.12, 0.3, -0.15, 0.9, 0, 10);
+  hdCyl(g, cobre, 0.03, 0.03, 0.7, 0.2, 0.95, 0, 6, 0, -1.2); hdCyl(g, M.wood, 0.18, 0.18, 0.5, 0.45, 0.25, 0, 12); hdBox(g, smat(null, on ? '#ff8a2a' : '#2a2420', { rough: 1 }), 0.3, 0.12, 0.02, -0.15, 0.15, 0.36); return g; }
+function mHd5Tear(f) { const g = grp(), M = HD3.M(); for (const x of [-0.45, 0.45]) for (const z of [-0.3, 0.3]) hdBox(g, M.dwood, 0.07, 0.9, 0.07, x, 0.45, z); hdBox(g, M.dwood, 1.0, 0.07, 0.07, 0, 0.9, -0.3); hdBox(g, M.wood, 1.0, 0.06, 0.6, 0, 0.5, 0);
+  for (let k = 0; k < 9; k++) hdBox(g, smat(null, '#e8e0c8', { rough: 1 }), 0.008, 0.38, 0.008, -0.4 + k * 0.1, 0.7, -0.3); hdBox(g, M.wood, 0.95, 0.06, 0.05, 0, 0.62 + (f % 2) * 0.12, -0.12); hdBox(g, smat('cloth', '#d8d0b8', { bump: 0.4 }), 0.8, 0.02, 0.4, 0, 0.54, 0.08); return g; }
+function mHd5Batedeira(f) { const g = grp(), M = HD3.M(); hdCyl(g, M.wood, 0.2, 0.26, 0.7, 0, 0.35, 0, 12); for (const y of [0.15, 0.55]) hdCyl(g, M.iron, 0.24, 0.24, 0.04, 0, y, 0, 12); hdCyl(g, M.dwood, 0.03, 0.03, 0.6, 0, 0.75 + (f % 2) * 0.1, 0, 6); hdBox(g, M.dwood, 0.6, 0.05, 0.05, 0.25, 1.05, 0); return g; }
+function mHd5Curtume(f) { const g = grp(), M = HD3.M(); for (const x of [-0.25, 0.25]) { hdCyl(g, M.wood, 0.22, 0.22, 0.4, x, 0.2, 0, 12); hdCyl(g, smat(null, x < 0 ? '#6a4a2a' : '#8a7040', { rough: 0.4 }), 0.2, 0.2, 0.02, x, 0.39, 0, 12); } hdBox(g, M.dwood, 0.9, 0.05, 0.05, 0, 0.9, -0.3); for (const x of [-0.4, 0.4]) hdBox(g, M.dwood, 0.05, 0.9, 0.05, x, 0.45, -0.3); hdBox(g, smat('leather', '#a87040', { bump: 0.5 }), 0.5, 0.4, 0.02, 0, 0.62, -0.3); return g; }
+function mHd5Defumador(f, on) { const g = grp(), M = HD3.M(); hdBox(g, M.old, 0.7, 0.8, 0.7, 0, 0.4, 0); for (const s of [-1, 1]) hdBox(g, M.shingle, 0.85, 0.05, 0.5, 0, 0.95, s * 0.2, s * 0.6); hdBox(g, M.dark, 0.3, 0.4, 0.02, 0, 0.3, 0.36); hdBox(g, M.stone, 0.18, 0.4, 0.18, 0.2, 1.1, -0.1);
+  if (on) for (let k = 0; k < 3; k++) hdBall(g, smat(null, '#b8b4b0', { rough: 1 }), 0.08 + k * 0.04, 0.2 + k * 0.04, 1.4 + k * 0.18, -0.1); return g; }
+function mHd5Salgadeira() { const g = grp(), M = HD3.M(); hdCyl(g, M.wood, 0.28, 0.25, 0.6, 0, 0.3, 0, 12); for (const y of [0.1, 0.5]) hdCyl(g, M.iron, 0.29, 0.29, 0.04, 0, y, 0, 12); hdCyl(g, smat(null, '#f4f4f0', { rough: 1 }), 0.26, 0.26, 0.03, 0, 0.6, 0, 12); for (let k = 0; k < 3; k++) hdBox(g, smat(null, '#9ab0c0', { rough: 0.6 }), 0.2, 0.03, 0.06, -0.08 + k * 0.08, 0.63, -0.05 + k * 0.05, 0, k); return g; }
+function mHd5Salina() { const g = grp(), M = HD3.M(); hdBox(g, M.dwood, 0.95, 0.08, 0.95, 0, 0.04, 0); for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) { hdBox(g, smat(null, '#8ab0c0', { rough: 0.1, metal: 0.1 }), 0.4, 0.02, 0.4, x, 0.09, z); hdBox(g, smat(null, '#f4f4f0', { rough: 1 }), 0.25, 0.03, 0.2, x, 0.1, z); } hdBall(g, smat(null, '#f4f4f0', { rough: 1 }), 0.12, 0.38, 0.12, 0.38, 1, 0.8, 1); return g; }
+function mHd5Regador(f) { const g = grp(), M = HD3.M(); hdCyl(g, M.wood, 0.2, 0.25, 0.4, 0, 0.2, 0, 10); hdCyl(g, M.iron, 0.04, 0.04, 0.9, 0, 0.8, 0, 8); const r = grp(); r.position.y = 1.25; r.rotation.y = f * 0.8; hdCyl(r, M.iron, 0.025, 0.025, 1.2, 0, 0, 0, 6, 0, Math.PI / 2); for (const x of [-0.6, 0.6]) hdBall(r, smat(null, '#8ab8e0', { rough: 0.2 }), 0.06, x, -0.05, 0); g.add(r); return g; }
+function mHd5Ceifadeira(f) { const g = grp(), M = HD3.M(); hdBox(g, M.wood, 0.9, 0.3, 0.5, 0, 0.35, 0); for (const x of [-0.35, 0.35]) hdCyl(g, M.dwood, 0.22, 0.22, 0.06, x, 0.22, 0.28, 12, Math.PI / 2); const r = grp(); r.position.set(0.55, 0.45, 0); r.rotation.z = f * 0.8; for (let k = 0; k < 4; k++) hdBox(r, M.wood, 0.04, 0.5, 0.6, 0, 0, 0, k * Math.PI / 4); g.add(r); hdBox(g, smat(null, '#c8ccd0', { metal: 0.8, rough: 0.3 }), 0.08, 0.04, 0.7, 0.7, 0.12, 0); return g; }
+if (typeof NATURE !== 'undefined' && typeof hd4Vira === 'function') Object.assign(NATURE, { hdm_prensa: [hd4Vira(f => mHd5Prensa(f)), 0.85], hdm_alambique: [hd4Vira((f, on) => mHd5Alambique(f, on)), 0.85], hdm_tear: [hd4Vira(f => mHd5Tear(f)), 0.85], hdm_batedeira: [hd4Vira(f => mHd5Batedeira(f)), 0.85], hdm_curtume: [hd4Vira(f => mHd5Curtume(f)), 0.85],
+  hdm_defumador: [hd4Vira((f, on) => mHd5Defumador(f, on)), 0.85], hdm_salgadeira: [hd4Vira(() => mHd5Salgadeira()), 0.9], hdm_salina: [hd4Vira(() => mHd5Salina()), 1.0], hdm_regador: [hd4Vira(f => mHd5Regador(f)), 0.9], hdm_ceifadeira: [hd4Vira(f => mHd5Ceifadeira(f)), 0.85] });

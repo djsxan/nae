@@ -46,7 +46,9 @@ if (typeof HD_TEXTOS !== 'undefined') HD_TEXTOS.hd_plantas = '<p><i>Folhas dobra
 function hd4Rec() { const H = hdRec(); if (!H) return null; if (!H.mq) H.mq = { p: [], seq: 0 }; return H.mq; }
 const hd4Pos = i => [i % MAP_W, Math.floor(i / MAP_W)];
 const hd4Em = (Q, i) => Q.p.find(q => q.i === i);
-const hd4Gira = t => !!(HD4.pecas[t] && (HD4.pecas[t].fonte || HD4.pecas[t].rec));
+const hd4Recs = D => D.rc || Object.entries(D.rec || {}).map(([k, o]) => ({ need: { [k]: 1 }, out: o }));
+const hd4Gira = t => !!(HD4.pecas[t] && (HD4.pecas[t].fonte || HD4.pecas[t].rec || HD4.pecas[t].rc || HD4.pecas[t].esp));
+const hd4Usa = D => [...new Set(hd4Recs(D).flatMap(r => Object.keys(r.need)))];
 function hd4Vento() { const t = gameNow() / (ESTATE_DAY_MS / 6); const a = Math.sin(t * 1.3) * 0.5 + Math.sin(t * 0.37 + 2) * 0.5; return Math.round(8 + a * 4); }   /* 4 a 12 */
 function hd4Burro(H) { return H.anim.find(a => a.k === 'burro' && !(a.fome > 0)); }
 /* redes: componentes ligados de fontes, eixos e máquinas */
@@ -57,18 +59,18 @@ function hd4Redes() { const Q = hd4Rec(), H = hdRec(), by = {}, redes = []; for 
       if (D.forca && a.ativa) R.gasto += D.forca; }
     R.k = R.gasto ? Math.min(1, R.forca / R.gasto) : (R.forca > 0 ? 1 : 0); for (const a of R.pecas) a.rede = R; redes.push(R); }
   return redes; }
-function hd4Aceita(q, k) { const D = HD4.pecas[q.t]; if (D.rec) return !!D.rec[k] && Object.values(q.in || {}).reduce((s, n) => s + n, 0) < HD4.buf; if (q.t === 'saida') return true; if (q.t === 'forno' && k === 'firewood') return true; return false; }
-function hd4Poe(q, k) { if (q.t === 'saida') { q.bau = q.bau || {}; q.bau[k] = (q.bau[k] || 0) + 1; return; } if (q.t === 'forno' && k === 'firewood') { q.lenha = (q.lenha || 0) + HD4.lenhaPor; return; } q.in = q.in || {}; q.in[k] = (q.in[k] || 0) + 1; }
+function hd4Aceita(q, k) { const D = HD4.pecas[q.t]; if (D.rec || D.rc) return hd4Usa(D).includes(k) && Object.values(q.in || {}).reduce((s, n) => s + n, 0) < HD4.buf; if (q.t === 'saida') return true; if (D.lenha && k === 'firewood') return true; return false; }
+function hd4Poe(q, k) { if (q.t === 'saida') { q.bau = q.bau || {}; q.bau[k] = (q.bau[k] || 0) + 1; return; } if (HD4.pecas[q.t].lenha && k === 'firewood') { q.lenha = (q.lenha || 0) + HD4.lenhaPor; return; } q.in = q.in || {}; q.in[k] = (q.in[k] || 0) + 1; }
 /* o passo: máquinas trabalham, esteiras andam, baús põem e recolhem */
 function hd4Passo(dt) { const Q = hd4Rec(); if (!Q || !Q.p.length) return; const by = {}; for (const q of Q.p) by[q.i] = q; hd4Redes();
   const frente = (q, d) => { const [x, y] = hd4Pos(q.i), [dx, dy] = HD4_DIR[(d == null ? q.d : d) & 3]; return by[(y + dy) * MAP_W + x + dx]; };
   const entrega = (de, k, d) => { const b = frente(de, d); if (!b) return false; if (b.t === 'esteira' || b.t === 'divisor') { if (b.it) return false; b.it = k; b.t0 = 0; return true; } if (hd4Aceita(b, k)) { hd4Poe(b, k); return true; } return false; };
   /* máquinas */
-  for (const q of Q.p) { const D = HD4.pecas[q.t]; if (!D.rec) continue; q.out = q.out || {}; const temOut = Object.values(q.out).reduce((s, n) => s + n, 0);
+  for (const q of Q.p) { const D = HD4.pecas[q.t]; if (D.esp) try { D.esp(q, dt, { entrega, frente, by }); } catch (e) { } if (!D.rec && !D.rc) continue; q.out = q.out || {}; const RC = hd4Recs(D); const temOut = Object.values(q.out).reduce((s, n) => s + n, 0);
     for (const k in q.out) if (q.out[k] > 0 && entrega(q, k)) { q.out[k]--; if (!q.out[k]) delete q.out[k]; break; }
-    const k = Object.keys(q.in || {}).find(kk => q.in[kk] > 0 && D.rec[kk]); const pode = D.lenha ? (q.lenha || 0) > 0 : (q.rede && q.rede.forca > 0);
+    const rc = RC.find(r => Object.entries(r.need).every(([kk, n]) => ((q.in || {})[kk] || 0) >= n)), k = rc; const pode = D.lenha ? (q.lenha || 0) > 0 : (q.rede && q.rede.forca > 0);
     const temSub = Object.values(q.sub || {}).reduce((s, n) => s + n, 0); q.ativa = !!k && temOut < HD4.buf && temSub < HD4.buf * 2; if (!q.ativa || !pode) { q.on = 0; continue; } q.on = 1;
-    q.pr = (q.pr || 0) + dt * (D.lenha ? 1 : q.rede.k) / D.ms; if (q.pr >= 1) { q.pr = 0; q.in[k]--; if (!q.in[k]) delete q.in[k]; if (D.lenha) q.lenha--; Object.entries(D.rec[k]).forEach(([o, n], j) => { const B = j ? (q.sub = q.sub || {}) : q.out; B[o] = (B[o] || 0) + n; }); q.feitos = (q.feitos || 0) + 1; } }
+    q.pr = (q.pr || 0) + dt * (D.lenha ? 1 : q.rede.k) / D.ms; if (q.pr >= 1) { q.pr = 0; for (const [kk, n] of Object.entries(rc.need)) { q.in[kk] -= n; if (!q.in[kk]) delete q.in[kk]; } if (D.lenha) q.lenha--; Object.entries(rc.out).forEach(([o, n], j) => { const B = j ? (q.sub = q.sub || {}) : q.out; B[o] = (B[o] || 0) + n; }); q.feitos = (q.feitos || 0) + 1; } }
   /* fontes: giram quando têm força */
   for (const q of Q.p) { const D = HD4.pecas[q.t]; if (D.fonte) q.on = q.rede && q.rede.forca > 0 ? 1 : 0; }
   /* esteiras e divisores: de trás para a frente, um passo por segundo */
@@ -91,8 +93,9 @@ function hd4Msg(p, m, H) { const a = m.a; if (!/^mq/.test(a || '')) return false
   if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; }
   if (a === 'mqfaz') { const t = String(m.pc || ''), D = HD4.pecas[t], i = m.i | 0, d = (m.d | 0) & 3; if (!D) return true; const lim = D.maq ? HD4.maxMaq : HD4[D.max];
     if (hd4Conta(Q, t) >= lim) { tell(p, D.maq ? 'Já há ' + HD4.maxMaq + ' máquinas (as fontes de força contam).' : 'No máximo ' + lim + ' de ' + D.n.toLowerCase() + '.'); return true; }
-    const [x, y] = hd4Pos(i); const okAgua = D.agua ? hd4NoRiacho(i) && !hd4Em(Q, i) : (hdObraOk(H, 'mq', i) && !hd4NoRiacho(i));
-    if (!okAgua || dist(p.x, p.y, x + 0.5, y + 0.5) > 2.6) { tell(p, D.agua ? 'A roda d\'água vai no riacho: fique de frente para a água dele.' : 'Fique de frente para um lugar limpo dentro da cerca (fora do riacho).'); return true; }
+    if (D.liv && !(Q.liv && Q.liv[t])) { tell(p, D.n + ': falta a planta (' + D.liv + ').'); return true; }
+    const [x, y] = hd4Pos(i); const okAgua = D.areia ? (hdDentro(x, y) && WORLD.ground[i] === T.SAND && WORLD.obj[i] === O.NONE && !hd4Em(Q, i)) : D.agua ? hd4NoRiacho(i) && !hd4Em(Q, i) : (hdObraOk(H, 'mq', i) && !hd4NoRiacho(i));
+    if (!okAgua || dist(p.x, p.y, x + 0.5, y + 0.5) > 2.6) { tell(p, D.areia ? "A salina vai na areia da praia, dentro da cerca." : D.agua ? 'A roda d\'água vai no riacho: fique de frente para a água dele.' : 'Fique de frente para um lugar limpo dentro da cerca (fora do riacho).'); return true; }
     if (!hdTem(p, D.need)) { tell(p, D.n + ' precisa de ' + Object.entries(D.need).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + '. Faltam: ' + hdFalta(p, D.need) + '.'); return true; }
     hdObra(p, D.maq ? 4000 : 900, 'chop', () => { if (hd4Em(Q, i) || !hdTem(p, D.need)) return; hdGasta(p, D.need); Q.p.push({ id: ++Q.seq, t, i, d }); sendStat(p); hd4Apply(); hdSalva(); hdInfo(p); }); return true; }
   const alvo = Q.p.find(q => q.i === (m.i | 0)); if (!alvo) { tell(p, 'Não há peça aí: fique de frente para ela.'); return true; } const [ax, ay] = hd4Pos(alvo.i); if (dist(p.x, p.y, ax + 0.5, ay + 0.5) > 2.6) return true; const D = HD4.pecas[alvo.t];
@@ -100,8 +103,8 @@ function hd4Msg(p, m, H) { const a = m.a; if (!/^mq/.test(a || '')) return false
   if (a === 'mqtira') { Q.p = Q.p.filter(q => q !== alvo); hdTira(alvo.i); const volta = {}; for (const [k, n] of Object.entries(D.need)) volta[k] = Math.ceil(n / 2); for (const B of [alvo.in, alvo.out, alvo.bau, alvo.sub]) for (const [k, n] of Object.entries(B || {})) volta[k] = (volta[k] || 0) + n; if (alvo.it) volta[alvo.it] = (volta[alvo.it] || 0) + 1;
     hdDar(p, volta); sendStat(p); hdSalva(); hdInfo(p); tell(p, D.n + ' desmontado (volta a metade do material e o que tinha dentro).'); return true; }
   if (a === 'mqusa') {   /* F na peça: baú de entrada recebe o que serve, baú de saída e máquinas entregam o que fizeram, forno recebe lenha */
-    if (alvo.t === 'saida' || D.rec) { const g = {}; for (const B of [alvo.bau, alvo.out, alvo.sub]) for (const [k, n] of Object.entries(B || {})) if (n > 0) g[k] = (g[k] || 0) + n; alvo.bau = {}; alvo.out = {}; alvo.sub = {};
-      if (D.rec) { let n = 0; for (const k of Object.keys(D.rec).concat(D.lenha ? ['firewood'] : [])) { const q = p.inv[k] || 0; if (!q) continue; for (let j = 0; j < q && (k === 'firewood' || Object.values(alvo.in || {}).reduce((s, x) => s + x, 0) < HD4.buf); j++) { hd4Poe(alvo, k); p.inv[k]--; n++; } if (!p.inv[k]) delete p.inv[k]; } if (n) tell(p, 'Você pôs ' + n + ' na ' + D.n.toLowerCase() + '.'); }
+    if (alvo.t === 'saida' || D.rec || D.rc || D.esp) { const g = {}; for (const B of [alvo.bau, alvo.out, alvo.sub]) for (const [k, n] of Object.entries(B || {})) if (n > 0) g[k] = (g[k] || 0) + n; alvo.bau = {}; alvo.out = {}; alvo.sub = {};
+      if (D.rec || D.rc) { let n = 0; for (const k of hd4Usa(D).concat(D.lenha ? ['firewood'] : [])) { const q = p.inv[k] || 0; if (!q) continue; for (let j = 0; j < q && (k === 'firewood' || Object.values(alvo.in || {}).reduce((s, x) => s + x, 0) < HD4.buf); j++) { hd4Poe(alvo, k); p.inv[k]--; n++; } if (!p.inv[k]) delete p.inv[k]; } if (n) tell(p, 'Você pôs ' + n + ' na ' + D.n.toLowerCase() + '.'); }
       if (Object.keys(g).length) { hdDar(p, g); tell(p, 'Recolheu: ' + Object.entries(g).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + '.'); }
       else if (alvo.t === 'saida') tell(p, 'O baú de saída está vazio.');
       else tell(p, D.n + ': ' + (alvo.on ? 'trabalhando' : D.lenha ? ((alvo.lenha || 0) ? 'parado (sem nada para assar)' : 'sem lenha') : (alvo.rede && alvo.rede.forca > 0 ? 'parada (nada para fazer)' : 'sem força: ligue a um eixo de uma roda ou moinho')) + (D.lenha ? ' · lenha para ' + (alvo.lenha || 0) : '') + ' · feitos ' + (alvo.feitos || 0) + '.');
@@ -114,7 +117,7 @@ function hd4Msg(p, m, H) { const a = m.a; if (!/^mq/.test(a || '')) return false
   return true; }
 function hd4Info(H) { const Q = hd4Rec(); hd4Redes(); const cnt = {}; for (const q of Q.p) cnt[q.t] = (cnt[q.t] || 0) + 1;
   return { maq: Q.p.filter(q => HD4.pecas[q.t].maq).length, maxMaq: HD4.maxMaq, vento: hd4Vento(), redes: [...new Set(Q.p.map(q => q.rede).filter(Boolean))].map(R => ({ f: R.forca, g: R.gasto })),
-    pecas: Object.entries(HD4.pecas).map(([k, D]) => ({ k, n: D.n, tem: cnt[k] || 0, custo: Object.entries(D.need).map(([kk, n]) => n + ' ' + hdNomeK(kk).toLowerCase()).join(', '), info: D.fonte ? 'força ' + (D.fonte === 'vento' ? '4–12' : D.fonte) : D.forca ? 'usa ' + D.forca : D.lenha ? 'a lenha' : '' })),
+    pecas: Object.entries(HD4.pecas).filter(([k, D]) => !D.liv || (Q.liv && Q.liv[k])).map(([k, D]) => ({ k, n: D.n, tem: cnt[k] || 0, custo: Object.entries(D.need).map(([kk, n]) => n + ' ' + hdNomeK(kk).toLowerCase()).join(', '), info: D.fonte ? 'força ' + (D.fonte === 'vento' ? '4–12' : D.fonte) : D.forca ? 'usa ' + D.forca : D.lenha ? 'a lenha' : '' })),
     feitos: Q.p.filter(q => q.feitos).map(q => HD4.pecas[q.t].n + ' ' + q.feitos).join(' · ') }; }
 /* ganchos na herdade */
 if (typeof Nae !== 'undefined' && typeof hdLavMsg === 'function') Nae.gancho('hdLavMsg', 'herdade4.maquinas', function (next, p, m, H) { if (m && /^mq/.test(m.a || '')) return hd4Msg(p, m, H); return next(p, m, H); }, 100);
