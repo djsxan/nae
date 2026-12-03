@@ -1,0 +1,94 @@
+// ============================================================
+//  HERDADE DA BAÍA, ETAPA 6 (03/12): escoamento da produção. Carroça (40 itens): carregue do baú e da mochila, puxe até
+//  a cidade e aperte F perto de quem compra (taverneiro, padeiro, alfaiate, Borin, Fatoumata do Celeiro, Vesper à noite):
+//  vende de uma vez o que aquela pessoa compra, pelo preço de mercado. Encomendas: os negócios pedem quantidades com prazo e
+//  pagam a mais. Contrabando: o Vesper paga 1,3× por rum, sal e couro, sem imposto, mas em 1 de cada 10 entregas a Guarda
+//  pega (multa de metade do valor e confisco). Barco de carga (80 itens): manda do baú da casa para a Capitania do Porto,
+//  que paga 90% do mercado em 1 hora do jogo. O ouro vai para quem vendeu ou para o cofre comum, como o dono decidir.
+// ============================================================
+const HD6 = { carroca: 40, barco: 80, barcoPreco: 300, barcoMs: ESTATE_DAY_MS / 24, cais: 0.9, vesper: { mult: 1.3, risco: 0.1, multa: 0.5, itens: ['rum', 'sal', 'couro'] }, encMax: 3, encMult: [1.3, 1.6], encDias: [2, 4],
+  enc: [{ npc: 'innkeeper', n: 'Ronco do Dragão', k: ['vinho', 'rum', 'queijo', 'peixe_defumado', 'carne_defumada', 'cevada', 'mel'], q: [3, 8] },
+    { npc: 'st_bakery', n: 'Padaria da Praça', k: ['farinha', 'grao', 'ovo', 'manteiga', 'leite'], q: [5, 12] },
+    { npc: 'st_tailor', n: 'Alfaiataria Real', k: ['pano', 'tecido_la', 'couro', 'la', 'flaxraw'], q: [2, 6] },
+    { npc: 'merchant', n: 'Empório do Borin', k: ['tabua', 'bacalhau', 'sal', 'batata', 'cenoura'], q: [5, 12] }],
+  naoVende: k => /^(pl_|hd_|wp_)/.test(k) || ['vara', 'regador', 'enxada', 'sickle', 'axe', 'pickaxe', 'tv_colher'].includes(k) || !(LOOT[k] && LOOT[k].price > 0) };
+Object.assign(HD2.obras, { carroca: { n: 'Carroça', need: { log: 6, ore: 2 }, max: 1 } });
+
+/* ================= SERVIDOR ================= */
+function hd6Rec() { const H = hdRec(); if (!H) return null; if (!H.esc) H.esc = { carga: {}, puxa: null, barco: 0, viagem: null, enc: [], encDia: -1, cofre: 0, vendas: 0 }; return H.esc; }
+const hd6Tot = c => Object.values(c).reduce((s, n) => s + n, 0);
+const hd6Carroca = H => H.obras.find(o => o.o === 'carroca');
+function hd6Pago(p, H, ouro, de) { const E = hd6Rec(); E.vendas += ouro; if (H.venda === 'cofre') { E.cofre += ouro; return 'para o cofre comum'; } p.gold = (p.gold || 0) + ouro; sendStat(p); return 'para você'; }
+function hd6Sync() { const H = hdRec(), E = hd6Rec(); Net.toAll({ t: 'hdpuxa', id: E.puxa ? (Object.values(S.players).find(q => estOwner(q) === E.puxa) || {}).id || null : null, n: hd6Tot(E.carga) }); }
+function hd6Enc(d) { const E = hd6Rec(); E.enc = E.enc.filter(e => e.ate >= d); if (E.encDia === d) return; E.encDia = d; const R = Math.random;
+  while (E.enc.length < HD6.encMax) { const B = HD6.enc[Math.floor(R() * HD6.enc.length)], k = B.k[Math.floor(R() * B.k.length)]; if (E.enc.some(e => e.k === k && e.npc === B.npc) || !LOOT[k]) { if (R() < 0.2) break; continue; }
+    E.enc.push({ id: (E.encSeq = (E.encSeq || 0) + 1), npc: B.npc, n: B.n, k, q: B.q[0] + Math.floor(R() * (B.q[1] - B.q[0] + 1)), mult: Math.round((HD6.encMult[0] + R() * (HD6.encMult[1] - HD6.encMult[0])) * 10) / 10, ate: d + HD6.encDias[0] + Math.floor(R() * (HD6.encDias[1] - HD6.encDias[0] + 1)) }); } }
+/* vender a carga para um NPC perto */
+function hd6Vende(p, n) { const H = hdRec(), E = hd6Rec(); if (E.puxa !== estOwner(p)) return false; if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 3.5) return false;
+  const C = E.carga, d = estDay(), linhas = []; let tot = 0;
+  /* encomenda desse negócio */
+  for (const e of E.enc.slice()) { if (e.npc !== n.id || (C[e.k] || 0) < e.q) continue; const v = Math.round(e.q * Math.max(1, tBuyPrice(n, p, e.k)) * e.mult); C[e.k] -= e.q; if (!C[e.k]) delete C[e.k]; tot += v; linhas.push('encomenda de ' + e.q + ' ' + hdNomeK(e.k).toLowerCase() + ' (' + v + ')'); E.enc = E.enc.filter(z => z !== e); if (typeof repAdd === 'function') try { repAdd(p, 'cidade', 1, 'encomenda da herdade'); } catch (er) { } }
+  /* contrabando com o Vesper */
+  if (n.id === 'tr_smug') { const ks = HD6.vesper.itens.filter(k => C[k] > 0); if (!ks.length) { if (!linhas.length) { tell(p, 'Vesper: — Rum, sal e couro. O resto, leve para os honestos.'); return true; } }
+    else { let v = 0; for (const k of ks) v += Math.round(C[k] * (typeof tBase === 'function' ? tBase(k) : LOOT[k].price) * HD6.vesper.mult);
+      if (Math.random() < HD6.vesper.risco) { const multa = Math.round(v * HD6.vesper.multa); for (const k of ks) delete C[k]; p.gold = Math.max(0, (p.gold || 0) - multa); sendStat(p); hdSalva(); hd6Sync(); if (typeof witnessCrime === 'function') { } tell(p, '🚨 A Guarda pegou a entrega no meio! Confiscou o contrabando e cobrou ' + multa + ' de multa.'); if (typeof hNews === 'function') hNews('A Guarda apreendeu contrabando da Baía da Caveira numa entrega ao Vesper.'); return true; }
+      for (const k of ks) delete C[k]; tot += v; linhas.push('contrabando (' + v + ', sem imposto)'); } }
+  /* Fatoumata: trigo, grão e farinha vão para o Celeiro da Coroa */
+  else if (n.id === 'vv_fatou') { for (const [k, g] of [['wheat', 'wheat'], ['grao', 'wheat'], ['farinha', 'flour']]) { const q = C[k] || 0; if (!q) continue; const t = typeof celEntrega === 'function' ? celEntrega(g, q) : q; if (!t) continue; const v = Math.round(t * LOOT[k].price * (typeof coroaPay === 'function' ? 1 : 1)); C[k] -= t; if (!C[k]) delete C[k]; tot += v; linhas.push(t + ' ' + hdNomeK(k).toLowerCase() + ' para o Celeiro (' + v + ')'); } }
+  /* mercado: o que essa pessoa compra */
+  else { const Cat = typeof tradeCat === 'function' ? tradeCat(n) : null; if (Cat) for (const k of Object.keys(C)) { if (!(Cat.buys === 'all' || (Cat.buys || []).includes(k))) continue; const q = C[k], v = q * tBuyPrice(n, p, k); if (v <= 0) continue; delete C[k]; tot += v; linhas.push(q + ' ' + hdNomeK(k).toLowerCase() + ' (' + v + ')'); } }
+  if (!linhas.length) { tell(p, String(n.name).split(',')[0] + ' não compra nada do que está na carroça.'); return true; }
+  const para = hd6Pago(p, H, tot); hdSalva(); hd6Sync(); tell(p, '🛒 ' + String(n.name).split(',')[0] + ' comprou: ' + linhas.join(', ') + '. Total ' + tot + ' de ouro ' + para + '.'); return true; }
+function hd6Msg(p, m, H) { const a = m.a, E = hd6Rec(); if (!/^es/.test(a || '')) return false;
+  if (a === 'esvende') { const n = S.npcs && S.npcs[m.id]; if (!hd6Vende(p, n)) tell(p, 'Chegue perto de quem compra, puxando a carroça.'); return true; }
+  if (!hdMembro(p, H)) return true;
+  if (a === 'escarrega') { if (!hd6Carroca(H)) { tell(p, 'Construa a carroça primeiro.'); return true; } if (E.puxa && E.puxa !== estOwner(p)) { tell(p, 'A carroça está com outra pessoa.'); return true; } let n = 0;
+    for (const src of [H.bau, p.inv]) for (const k of Object.keys(src)) { if (HD6.naoVende(k) || src[k] <= 0) continue; const q = Math.min(src[k], HD6.carroca - hd6Tot(E.carga)); if (q <= 0) break; E.carga[k] = (E.carga[k] || 0) + q; src[k] -= q; if (!src[k]) delete src[k]; n += q; }
+    sendStat(p); hdSalva(); hd6Sync(); hdInfo(p); tell(p, n ? 'Você pôs ' + n + ' itens na carroça (' + hd6Tot(E.carga) + '/' + HD6.carroca + ').' : 'Nada para carregar (a carroça leva o que se vende, do baú e da mochila).'); return true; }
+  if (a === 'esdescarrega') { for (const [k, q] of Object.entries(E.carga)) H.bau[k] = (H.bau[k] || 0) + q; E.carga = {}; hdSalva(); hd6Sync(); hdInfo(p); tell(p, 'A carga voltou para o baú da casa.'); return true; }
+  if (a === 'espuxa') { const cr = hd6Carroca(H); if (!cr) return true; if (E.puxa) { if (E.puxa !== estOwner(p)) { tell(p, 'A carroça está com outra pessoa.'); return true; } if (!hdDentro(p.x, p.y)) { tell(p, 'Estacione dentro da cerca da herdade.'); return true; } E.puxa = null; hdApply(); hdSalva(); hd6Sync(); hdInfo(p); tell(p, 'Carroça estacionada.'); return true; }
+    if (dist(p.x, p.y, (cr.i % MAP_W) + 0.5, Math.floor(cr.i / MAP_W) + 0.5) > 2.5) { tell(p, 'Chegue perto da carroça.'); return true; } E.puxa = estOwner(p); hdTira(cr.i); hdSalva(); hd6Sync(); hdInfo(p); tell(p, '🐴 Você puxa a carroça (' + hd6Tot(E.carga) + ' itens). Na cidade, F perto de quem compra vende a carga. Volte e estacione dentro da cerca (painel).'); return true; }
+  if (a === 'esbarco') { if (E.barco) return true; if ((p.gold || 0) < HD6.barcoPreco) { tell(p, 'O barco de carga custa ' + HD6.barcoPreco + ' de ouro.'); return true; } p.gold -= HD6.barcoPreco; E.barco = 1; sendStat(p); hdSalva(); hdInfo(p); tell(p, '⛵ O barquinho virou barco de carga: manda até ' + HD6.barco + ' itens do baú da casa para o Porto.'); return true; }
+  if (a === 'esmanda') { if (!E.barco) return true; if (E.viagem) { tell(p, 'O barco já está no mar.'); return true; } const carga = {}; let n = 0; for (const k of Object.keys(H.bau)) { if (HD6.naoVende(k)) continue; const q = Math.min(H.bau[k], HD6.barco - n); if (q <= 0) break; carga[k] = q; H.bau[k] -= q; if (!H.bau[k]) delete H.bau[k]; n += q; }
+    if (!n) { tell(p, 'O baú da casa não tem nada para vender.'); return true; } E.viagem = { carga, volta: gameNow() + HD6.barcoMs, de: estOwner(p), nome: p.name }; hdSalva(); hdInfo(p); tell(p, '⛵ O barco saiu com ' + n + ' itens para a Capitania do Porto. O ouro chega em 1 hora do jogo.'); return true; }
+  if (a === 'essaca') { if (!hdDono(p, H)) { tell(p, 'Só o dono mexe no cofre comum.'); return true; } const v = Math.min(E.cofre, Math.max(1, m.q | 0 || E.cofre)); if (!v) return true; E.cofre -= v; p.gold = (p.gold || 0) + v; sendStat(p); hdSalva(); hdInfo(p); tell(p, 'Você tirou ' + v + ' de ouro do cofre comum.'); return true; }
+  return true; }
+function hd6Tick() { const H = hdRec(), E = hd6Rec(); if (!H || !E) return; hd6Enc(estDay());
+  if (E.viagem && gameNow() >= E.viagem.volta) { const V = E.viagem; E.viagem = null; let tot = 0; for (const [k, q] of Object.entries(V.carga)) tot += Math.round(q * Math.max(1, (typeof tBase === 'function' ? tBase(k) : LOOT[k].price)) * HD6.cais);
+    const p = Object.values(S.players).find(q => estOwner(q) === V.de); if (H.venda === 'cofre' || !p) { E.cofre += tot; } else { p.gold = (p.gold || 0) + tot; sendStat(p); } E.vendas += tot; hdSalva();
+    for (const q of Object.values(S.players)) if (hdMembro(q, H)) tell(q, '⛵ O barco voltou do Porto: a Capitania pagou ' + tot + ' de ouro (' + (H.venda === 'cofre' || !p ? 'no cofre comum' : 'para ' + V.nome) + ').'); }
+  if (E.puxa && !Object.values(S.players).some(q => estOwner(q) === E.puxa)) { E.puxa = null; hdApply(); hdSalva(); hd6Sync(); } }
+function hd6Info(p) { const H = hdRec(), E = hd6Rec(), d = estDay(); return { carroca: !!hd6Carroca(H), carga: Object.entries(E.carga).map(([k, q]) => q + ' ' + hdNomeK(k).toLowerCase()).join(', '), n: hd6Tot(E.carga), cap: HD6.carroca, puxa: E.puxa ? (E.puxa === estOwner(p) ? 'eu' : 'outro') : '', barco: E.barco, barcoPreco: HD6.barcoPreco, viagem: E.viagem ? Math.max(0, Math.ceil((E.viagem.volta - gameNow()) / (ESTATE_DAY_MS / 24 / 60))) : null,
+  enc: E.enc.map(e => ({ n: e.n, k: hdNomeK(e.k), q: e.q, mult: e.mult, dias: e.ate - d + 1 })), cofre: E.cofre, modo: H.venda, vendas: E.vendas }; }
+/* ganchos */
+if (typeof Nae !== 'undefined' && typeof hdLavMsg === 'function') Nae.gancho('hdLavMsg', 'herdade6.escoa', function (next, p, m, H) { if (m && /^es/.test(m.a || '')) return hd6Msg(p, m, H); return next(p, m, H); }, 300);
+if (typeof Nae !== 'undefined' && typeof hdLavInfo === 'function') Nae.gancho('hdLavInfo', 'herdade6.info', function (next, p) { const r = next(p); try { r.esc = hd6Info(p); } catch (e) { } return r; }, 300);
+if (typeof Nae !== 'undefined' && typeof hdTick === 'function') Nae.gancho('hdTick', 'herdade6.tick', function (next, now) { const r = next(now); try { if (!S.hd6T || now - S.hd6T > 2000) { S.hd6T = now; hd6Tick(); } } catch (e) { console.warn('herdade6', e); } return r; }, 200);
+if (typeof Nae !== 'undefined' && typeof hdApply === 'function') Nae.gancho('hdApply', 'herdade6.aplica', function (next) { const r = next(); try { const H = hdRec(), E = hd6Rec(), cr = H && hd6Carroca(H); if (cr) { if (E.puxa) hdTira(cr.i); else hdPut(cr.i, 'hdcarroca', hd6Tot(E.carga) ? 1 : 0); } } catch (e) { } return r; }, 200);
+/* a venda de fora da herdade (na cidade) passa pelo hdMsg antes da checagem de sócio */
+if (typeof Nae !== 'undefined' && typeof hdMsg === 'function') Nae.gancho('hdMsg', 'herdade6.vende', function (next, p, m) { if (m && m.a === 'esvende') { try { hd6Msg(p, m, hdRec()); } catch (e) { console.warn('herdade6', e); } return; } return next(p, m); }, 100);
+if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'herdade6.ola', function (next, from, m) { const r = next(from, m); try { if (m && m.t === 'hello' && hdRec()) hd6Sync(); } catch (e) { } return r; }, 35880);
+
+/* ================= CLIENTE ================= */
+function hd6Comprador() { const me = G.me; let best = null, bd = 3; for (const id in G.npcs || {}) { const n = G.npcs[id]; if (!n || n.dead || (n.fl || 0) !== (me.fl || 0)) continue; const dd = Math.hypot(n.x - me.x, n.y - me.y); if (dd < bd) { bd = dd; best = id; } } return best; }
+if (typeof Nae !== 'undefined' && typeof hdF === 'function') Nae.gancho('hdF', 'herdade6.f', function (next) { try { if (G.hdPuxa && G.hdPuxa.id === G.myId && !hdDentro(G.me.x, G.me.y)) { const id = hd6Comprador(); if (id) { Net.send({ t: 'hd', a: 'esvende', id }); return true; } } } catch (e) { } return next(); }, 200);
+if (typeof Nae !== 'undefined' && typeof hdPainel === 'function') Nae.gancho('hdPainel', 'herdade6.painel', function (next, m) { next(m); const d = document.getElementById('hdp'); if (!d || !m.lav || !m.lav.esc) return; const E = m.lav.esc, esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let h = '<div class="est-cost"><b>Escoamento</b>' + (E.vendas ? ' · vendido até agora: ' + E.vendas : '') + (E.modo === 'cofre' ? ' · cofre comum: ' + E.cofre + (m.eu === 'dono' && E.cofre ? ' <button class="gp-btn sm" data-es="essaca">sacar</button>' : '') : '') + '</div><div class="gp-note">';
+  if (E.carroca) h += 'Carroça: ' + E.n + '/' + E.cap + (E.carga ? ' (' + esc(E.carga) + ')' : '') + (E.puxa === 'outro' ? ' · está com outra pessoa' : '') + '<br>' + (E.puxa !== 'outro' ? '<button class="gp-btn sm" data-es="escarrega">Carregar (baú e mochila)</button> <button class="gp-btn sm" data-es="esdescarrega">Devolver ao baú</button> <button class="gp-btn sm" data-es="espuxa">' + (E.puxa === 'eu' ? 'Estacionar' : 'Puxar a carroça') + '</button><br>' : '');
+  else h += 'Construa a carroça (Construir) para levar a produção à cidade.<br>';
+  h += E.barco ? (E.viagem != null ? '⛵ Barco no mar: volta em ' + E.viagem + ' min do jogo.' : '<button class="gp-btn sm" data-es="esmanda">⛵ Mandar o baú ao Porto (até 80, 90% do mercado)</button>') : '<button class="gp-btn sm" data-es="esbarco">⛵ Barco de carga: ' + E.barcoPreco + '</button>';
+  h += '<br>Encomendas: ' + (E.enc.length ? E.enc.map(e => esc(e.n) + ' quer ' + e.q + ' ' + esc(e.k).toLowerCase() + ' (' + e.mult + '×, ' + e.dias + ' dia(s))').join(' · ') : 'nenhuma hoje') + '<br><small>Na cidade, puxando a carroça, F perto de quem compra vende. O Vesper (à noite, no Ronco) paga 1,3× por rum, sal e couro, mas a Guarda às vezes pega.</small></div>';
+  const box = document.createElement('div'); box.innerHTML = h; const ref = [...d.querySelectorAll('.est-cost')].find(e => /Baú da casa/.test(e.textContent)); if (ref) d.insertBefore(box, ref); else d.appendChild(box);
+  box.querySelectorAll('[data-es]').forEach(b => b.onclick = () => Net.send({ t: 'hd', a: b.dataset.es })); }, 300);
+/* a carroça atrás de quem puxa */
+function hd6CartItems(items, ox, oy) { const P = G.hdPuxa; if (!P || !P.id) return; const e = P.id === G.myId ? G.me : (G.players && G.players[P.id]); if (!e || (e.fl || 0)) return; const a = e.fa ?? 0, x = (e.rx ?? e.x) - Math.cos(a) * 0.95, y = (e.ry ?? e.y) - Math.sin(a) * 0.95;
+  const dir = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, s = natureSprite('hdcarroca', (P.n ? 1 : 0) + 10 * dir); if (!s) return; const p = iso(x, y); items.push({ d: x + y, k: 0, o: O.HDPROTO, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy, spr: s }); }
+if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'herdade6.carroca', function (next, items, ox, oy) { next(items, ox, oy); try { hd6CartItems(items, ox, oy); } catch (e) { } }, 35870);
+if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'herdade6.progEvent', function (next, m, now) { if (m.t === 'hdpuxa') { G.hdPuxa = m.id ? { id: m.id, n: m.n } : null; return true; } return next(m, now); }, 35870);
+/* modelo: carroça de duas rodas, vazia ou com sacos e caixas (v = carga + 10 × direção) */
+function mHd6Carroca(v) { const g = grp(), M = HD3.M(), cheia = v % 10; const c = grp(); hdBox(c, M.wood, 0.9, 0.08, 0.6, 0, 0.42, 0); for (const z of [-0.3, 0.3]) hdBox(c, M.old, 0.9, 0.22, 0.04, 0, 0.55, z); hdBox(c, M.old, 0.04, 0.22, 0.6, -0.45, 0.55, 0);
+  for (const z of [-0.36, 0.36]) { const w = mk(new THREE.TorusGeometry(0.26, 0.04, 6, 14), M.dwood); w.position.set(-0.05, 0.28, z); c.add(w); for (let k = 0; k < 4; k++) hdBox(c, M.dwood, 0.03, 0.5, 0.03, -0.05, 0.28, z, 0, 0, k * Math.PI / 4); }
+  for (const z of [-0.22, 0.22]) hdBox(c, M.dwood, 0.9, 0.05, 0.05, 0.75, 0.42, z, 0, 0, -0.15);
+  if (cheia) { hdBall(c, smat('cloth', '#c8b48a'), 0.16, -0.2, 0.62, -0.12, 1, 1.1, 1); hdBall(c, smat('cloth', '#efe8d8'), 0.15, 0.05, 0.6, 0.14, 1, 1.15, 1); hdBox(c, M.wood, 0.25, 0.22, 0.25, 0.25, 0.6, -0.1); hdCyl(c, M.wood, 0.12, 0.12, 0.28, -0.3, 0.62, 0.16, 10); }
+  c.rotation.y = -Math.floor(v / 10) * Math.PI / 4; g.add(c); return g; }
+if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdcarroca: [mHd6Carroca, 1.0] });
