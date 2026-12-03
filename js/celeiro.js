@@ -39,18 +39,19 @@ function celVender(pid, B, g, q) { const C = celRec(); if (!C) return 0; const p
 /* quem produz trigo ou farinha guarda o excedente no celeiro (a Coroa paga 80% do mercado, sem passar da reserva do tesouro) */
 function celGuardar(pid, B, P) { const C = celRec(); if (!C || !P || P.kind !== 'workshop') return; const W = WORKS[P.wk]; if (!W) return;
   for (const g of CEL_GOODS) { const uses = W.recipes && Object.values(W.recipes).some(r => g in r), keep = uses ? CEL.keepIn : 0, ex = Math.floor((B.store[g] || 0) - keep), room = Math.floor(C.cap - celTotal(C)); let t = Math.min(ex, room); if (t <= 0) continue;
-    const pr = GOODS[g].p * CEL.compra, livre = Math.max(0, coroaTr() - CEL.reserva); t = Math.min(t, Math.floor(livre / Math.max(0.01, pr))); if (t <= 0) continue; const v = coroaPay(t * pr);
+    const pr = GOODS[g].p * CEL.compra, pago = coroaPay(t * pr); t = Math.min(t, Math.floor((pago + 0.001) / Math.max(0.01, pr))); if (t <= 0) { if (pago > 0) coroaIn(pago); continue; } const v = pago;   /* paga dentro do crédito da Coroa (o celeiro não para quando o tesouro está negativo na semana) */
     B.store[g] -= t; B.cofre += v; B.today.rev += v; B.today.sold += t; C[g] = (C[g] || 0) + t; if (P.wk !== 'mill') C.hoje.in += t; } }
 /* entrega de fora do sistema de negócios (fazendas dos arredores, jogadores): devolve quanto coube */
 function celEntrega(g, q) { const C = celRec(); if (!C || !(q > 0)) return 0; const t = Math.max(0, Math.min(q, C.cap - celTotal(C))); C[g] = (C[g] || 0) + t; C.hoje.in += t; return t; }
 /* negócio de jogador comprando trigo/farinha: sai do celeiro; vazio, não compra */
 function celTirar(g, q, cost) { if (!CEL_GOODS.has(g)) return true; const C = celRec(); if (!C || (C[g] || 0) < q) return false; C[g] -= q; C.hoje.cons += q; coroaIn(cost); return true; }
 /* refeições do dia: a padaria alimenta CEL.bocas pessoas por pão/torta/bolo feito no dia; os mais ricos comem primeiro */
-function celRacoes(L) { const N = npcbAll(); let cap = 0;
+function celRacoes(L) { const N = npcbAll(); let cap = 0; S.celAbre = S.celAbre || gameNow(); const recente = gameNow() - S.celAbre < ESTATE_DAY_MS / 2;   /* reino aberto há menos de 12 horas: a padaria ainda não fez o dia inteiro */
   for (const pid in N) { const P = PROPS_BY[pid]; if (P && P.wk === 'bakery') { const mk = N[pid].today.mk || {}; cap += ((mk.loaves || 0) + (mk.pies || 0) + (mk.cakes || 0)) * CEL.bocas; } }
   for (const pid in (S.estate.r || {})) { const P = PROPS_BY[pid], b = S.estate.r[pid].biz; if (P && P.wk === 'bakery' && b && b.today && b.today.mk) { const mk = b.today.mk; cap += ((mk.loaves || 0) + (mk.pies || 0) + (mk.cakes || 0)) * CEL.bocas; } }
   for (const n of L) if (n.mood == null) npcMoodInit(n);   /* ouro e humor carregados antes de decidir quem come */
   const preco = Math.max(1, Math.round(NPC_VIDA.comida * MKT.food)), fed = new Set(), C = celRec();
+  if (recente) cap = Math.max(cap, L.length);
   for (const n of L.slice().sort((a, b) => (b.gold || 0) - (a.gold || 0))) { if (fed.size >= cap) break; if ((n.gold || 0) >= preco) fed.add(n.id); }
   if (C) C.hoje.fam = L.length - fed.size; return { fed, preco }; }
 function celRefeicao(n, R, F) { if (R.fed.has(n.id) && (npcSpend(n, 'bakery', R.preco) || npcSpend(n, 'cafe', R.preco) || celPagaFora(n, R.preco))) { F.gasto += R.preco; n.fome = 0; return; } celFome(n); }
