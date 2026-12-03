@@ -10,9 +10,33 @@
 // ============================================================
 const HD = { box: [615, 626, 643], casa: [624, 633, 5, 4], porta: [626, 637], gate: [636, 638], mato: 20, telhado: { log: 6, rope: 2 }, cerca: { log: 8 }, plantar: { wheat: 2 },
   cresce: 2, colhe: 4, maxCant: 12, pescaMs: [10000, 30000], venda: 5000, cartaDias: 3, nivel: 4, bau: 16,
-  heranca: { wheat: 4, rope: 2, sickle: 1, vara: 1, hd_diario: 1 } };
+  heranca: { wheat: 4, rope: 2, sickle: 1, vara: 1, regador: 1, hd_diario: 1 } };
 const HD_MATO = () => [O.TALLGRASS, O.FERN, O.BUSH, O.BERRY, O.ROOTS, O.SHROOMS, O.HERB, O.FLOWER, O.MUSHROOM].filter(o => o != null);
 const HD_PASSOS = ['Receber a herança', 'Limpar o mato', 'Consertar o telhado', 'Erguer a cerca com portão', 'Plantar o primeiro trigo'];
+/* ---- etapa 2: lavoura e estufa ---- */
+const HD2 = {
+  cult: {
+    trigo: { n: 'Trigo', sem: { wheat: 2 }, est: ['spring', 'summer', 'autumn'], dias: 2, colhe: { wheat: 4, palha: 2 }, v: 2 },
+    cevada: { n: 'Cevada', sem: { sem_cevada: 1 }, est: ['spring', 'summer', 'autumn'], dias: 2, colhe: { cevada: 4, palha: 2 }, v: 7 },
+    linho: { n: 'Linho', sem: { sem_linho: 1 }, est: ['spring', 'summer'], dias: 2, colhe: { flaxraw: 3 }, v: 10 },
+    cana: { n: 'Cana', sem: { muda_cana: 1 }, est: ['summer'], dias: 3, colhe: { cana: 4 }, v: 8 },
+    batata: { n: 'Batata', sem: { batata: 1 }, est: ['spring', 'autumn'], dias: 2, colhe: { batata: 4 }, v: 9 },
+    cenoura: { n: 'Cenoura', sem: { sem_cenoura: 1 }, est: ['spring', 'summer', 'autumn'], dias: 1, colhe: { cenoura: 3 }, v: 4 },
+    ervas: { n: 'Ervas', sem: { herb: 1 }, est: ['spring', 'summer', 'autumn'], dias: 1, colhe: { herb: 3 }, v: 12 },
+    repolho: { n: 'Repolho', sem: { sem_repolho: 1 }, est: ['autumn'], dias: 2, colhe: { repolho: 2 }, v: 3 },
+    vinha: { n: 'Vinha', sem: { muda_vinha: 1 }, est: ['spring', 'summer', 'autumn'], dias: 3, colhe: { uva: 5 }, so: 'autumn', perene: 1, v: 5 } },
+  rega: 10, foraEst: 0.1, adubo: 1.5, praga: { summer: 0.05, spring: 0.02, autumn: 0.02, winter: 0.005 }, contagio: 0.3, espRaio: 4, maxCant: 24, vasos: 4, compPor: 3,
+  obras: { poco: { n: 'Poço', need: { log: 4, ore: 6 }, max: 1 }, compost: { n: 'Composteira', need: { log: 4 }, max: 2 }, espant: { n: 'Espantalho', need: { log: 2, palha: 2 }, max: 4 }, estufa: { n: 'Estufa', need: { log: 8 }, ouro: 150, max: 1 } },
+  restos: ['palha', 'berries', 'apple', 'cenoura', 'repolho', 'esterco'] };
+/* ---- etapa 3: animais ---- */
+const HD3A = { esp: {
+    galinha: { n: 'Galinha', max: 6, preco: 15, abrigo: 'galinheiro', prod: { ovo: [1, 1], pena: [0.3, 1] }, cada: 1, mod: 'hdgalv', cores: 3 },
+    ovelha: { n: 'Ovelha', max: 4, preco: 40, abrigo: 'curral', prod: { la: [1, 1] }, cada: 3, mod: 'hdovelhav', cores: 2 },
+    cabra: { n: 'Cabra', max: 3, preco: 35, abrigo: 'curral', prod: { leite: [1, 1] }, cada: 1, mod: 'hdcabrav', cores: 3 },
+    porco: { n: 'Porco', max: 3, preco: 30, abrigo: 'curral', prod: {}, cada: 0, abate: { pork: 3, hide: 1 }, mod: 'hdporcov', cores: 2 } },
+  colmeia: { max: 4, preco: 25, mel: 2 }, comida: ['palha', 'cevada', 'wheat', 'batata', 'cenoura', 'repolho', 'berries', 'apple'], cria: 7, morre: 7, para: 3, esterco: 0.3, velo: 0.7 };
+Object.assign(HD2.obras, { galinheiro: { n: 'Galinheiro', need: { log: 6 }, max: 1 }, curral: { n: 'Curral', need: { log: 10 }, max: 1 }, colmeia: { n: 'Colmeia', need: { log: 1, palha: 4 }, max: 4 } });
+const HD_ESTN = { spring: 'primavera', summer: 'verão', autumn: 'outono', winter: 'inverno' };
 const hdBi = () => typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b.hd) : -1;
 const hdOk = () => typeof MAP_W !== 'undefined' && MAP_W >= 768 && hdBi() >= 0;
 function hdCosta(y) { let x = HD.box[0]; while (x < HD.box[0] + 50 && WORLD.ground[y * MAP_W + x] !== T.WATER && WORLD.ground[y * MAP_W + x] !== T.BRIDGE) x++; return x; }
@@ -45,17 +69,54 @@ if (typeof RECIPES !== 'undefined') Object.assign(RECIPES, {
   hd_caldeirada: { name: 'Caldeirada de Garoupa', need: { px_garoupa: 1, herb: 1 }, out: 'caldeirada', desc: 'Garoupa cozida com ervas: enche a barriga e esquenta o corpo.' } });
 if (typeof INV_TOYS !== 'undefined') { INV_TOYS.hd_carta = 1; INV_TOYS.hd_diario = 1; }
 if (typeof ACTS !== 'undefined' && !ACTS.pesca) { const P0 = { aA: [1.05, 0.25, 0.55], aB: [0.85, 0.05, 0.95], tw: 0.12, ht: 0.05 }; ACTS.pesca = [[0, {}], [0.06, P0], [0.97, P0], [1, {}]]; }
+if (typeof LOOT !== 'undefined') Object.assign(LOOT, {
+  palha: { name: 'Palha', price: 1, icon: '🌾', color: '#d8c070', kg: 0.3, desc: 'Sobra do trigo e da cevada (e do mato limpo). Vira adubo na composteira e serve de forragem.' },
+  adubo: { name: 'Adubo', price: 4, icon: '🟫', color: '#6a4a2a', kg: 1, desc: 'Da composteira. F num canteiro plantado: +50% na colheita.' },
+  regador: { name: 'Regador', price: 15, icon: '🚿', color: '#7a8a9a', tool: 1, kg: 1.5, desc: 'Encha no poço (F com ele na mochila) e regue os canteiros (F). Leva 10 regas.' },
+  enxada: { name: 'Enxada', price: 10, icon: '⛏️', color: '#8a6a3a', tool: 1, kg: 1.5, desc: 'Para arar a terra da herdade: F num lugar limpo dentro da cerca.' },
+  sem_cevada: { name: 'Sementes de Cevada', price: 4, icon: '🌱', color: '#c8a456', kg: 0.1, desc: 'Primavera a outono, 2 dias. Para cerveja e forragem.' },
+  sem_linho: { name: 'Sementes de Linho', price: 4, icon: '🌱', color: '#6a8ad8', kg: 0.1, desc: 'Primavera e verão, 2 dias. Dá linho cru.' },
+  muda_cana: { name: 'Muda de Cana', price: 6, icon: '🎋', color: '#7aa046', kg: 0.4, desc: 'Só no verão, 3 dias. Para garapa e rum.' },
+  sem_cenoura: { name: 'Sementes de Cenoura', price: 3, icon: '🌱', color: '#e07a2a', kg: 0.1, desc: 'Primavera a outono, 1 dia.' },
+  sem_repolho: { name: 'Sementes de Repolho', price: 4, icon: '🌱', color: '#7aa860', kg: 0.1, desc: 'Outono (ou estufa), 2 dias.' },
+  muda_vinha: { name: 'Muda de Videira', price: 25, icon: '🍇', color: '#5a2a5a', kg: 0.5, desc: 'Perene: cresce em 3 dias e dá uva todo outono.' },
+  cevada: { name: 'Cevada', price: 3, icon: '🌾', color: '#c8a456', kg: 0.4, desc: 'Grão para cerveja e para os animais.' },
+  cana: { name: 'Cana', price: 4, icon: '🎋', color: '#7aa046', kg: 0.6, desc: 'Doce. Na prensa vira garapa; garapa vira rum.' },
+  batata: { name: 'Batata', price: 2, icon: '🥔', color: '#b8905a', kg: 0.3, desc: 'Plante uma para colher quatro. No fogão, assada.' },
+  cenoura: { name: 'Cenoura', price: 2, icon: '🥕', color: '#e07a2a', kg: 0.2, desc: 'Crocante. Come crua ou vai na sopa.' },
+  repolho: { name: 'Repolho', price: 4, icon: '🥬', color: '#7aa860', kg: 0.8, desc: 'Vai na sopa.' },
+  uva: { name: 'Uva', price: 3, icon: '🍇', color: '#5a2a5a', kg: 0.3, desc: 'Da videira, no outono. Na prensa vira mosto; mosto vira vinho.' },
+  batata_assada: { name: 'Batatas Assadas', price: 8, icon: '🥔', color: '#c8904a', desc: 'Na brasa, com sal.' },
+  ovo: { name: 'Ovo', price: 2, icon: '🥚', color: '#f4ecd8', kg: 0.06, desc: 'Da galinha. Dois viram omelete no fogão.' },
+  pena: { name: 'Pena', price: 1, icon: '🪶', color: '#e8e2d2', kg: 0.01, desc: 'Para travesseiros, flechas e penas de escrever.' },
+  la: { name: 'Lã', price: 6, icon: '🧶', color: '#f0ebe0', kg: 0.4, desc: 'Da ovelha, a cada 3 dias. No tear vira pano.' },
+  leite: { name: 'Leite de Cabra', price: 4, icon: '🥛', color: '#f8f4ea', kg: 0.5, desc: 'Fresco. Mata a sede e a fome; na batedeira vira manteiga e queijo.' },
+  mel: { name: 'Mel', price: 8, icon: '🍯', color: '#e8a830', kg: 0.3, desc: 'Da colmeia, a cada 2 dias. Doce e cura um pouco.' },
+  cera: { name: 'Cera de Abelha', price: 5, icon: '🕯️', color: '#e8d080', kg: 0.2, desc: 'Para velas e para vedar.' },
+  esterco: { name: 'Esterco', price: 0, icon: '💩', color: '#6a5030', kg: 0.5, desc: 'Dos animais. Na composteira vira adubo.' },
+  omelete: { name: 'Omelete', price: 9, icon: '🍳', color: '#f0c850', desc: 'Dois ovos na frigideira.' } });
+if (typeof FOOD !== 'undefined') Object.assign(FOOD, { leite: 14, mel: 16, omelete: 30 });
+if (typeof RECIPES !== 'undefined') Object.assign(RECIPES, { hd_omelete: { name: 'Omelete', need: { ovo: 2 }, out: 'omelete', desc: 'Dois ovos na frigideira.' } });
+if (typeof TRADE !== 'undefined' && TRADE.innkeeper && Array.isArray(TRADE.innkeeper.buys)) TRADE.innkeeper.buys.push('ovo', 'leite', 'mel');
+if (typeof FOOD !== 'undefined') Object.assign(FOOD, { cenoura: 10, uva: 8, batata_assada: 26 });
+if (typeof RECIPES !== 'undefined') Object.assign(RECIPES, { hd_batata: { name: 'Batatas Assadas', need: { batata: 2 }, out: 'batata_assada', desc: 'Duas batatas na brasa.' }, hd_sopa: { name: 'Sopa da Herdade', need: { repolho: 1, cenoura: 1, batata: 1 }, out: 'stew', desc: 'Repolho, cenoura e batata: sacia muito.' } });
+if (typeof TRADE !== 'undefined') { if (TRADE.merchant && TRADE.merchant.sell) Object.assign(TRADE.merchant.sell, { regador: 2, enxada: 2, sem_cevada: 6, sem_linho: 6, muda_cana: 4, sem_cenoura: 6, sem_repolho: 6, muda_vinha: 2, batata: 6 });
+  if (TRADE.innkeeper && Array.isArray(TRADE.innkeeper.buys)) TRADE.innkeeper.buys.push('cevada', 'batata', 'cenoura', 'repolho', 'uva'); if (TRADE.st_bakery && Array.isArray(TRADE.st_bakery.buys)) TRADE.st_bakery.buys.push('cevada'); }
 const HD_PEIXES = ['px_sardinha', 'px_tainha', 'px_robalo', 'px_linguado', 'px_garoupa'];
 if (typeof TRADE !== 'undefined') { for (const id of ['innkeeper']) if (TRADE[id] && Array.isArray(TRADE[id].buys)) TRADE[id].buys.push(...HD_PEIXES); if (TRADE.merchant && TRADE.merchant.sell) TRADE.merchant.sell.vara = 3; }
 
 /* ================= SERVIDOR ================= */
-function hdRec() { const E = S.estate; if (!E) return null; if (!E.hd) E.hd = { dono: null, nomeDono: '', carta: null, cartaDia: 0, passo: 0, mato: 0, lp: [], cant: [], socios: [], venda: 'vendedor', bau: {}, oferta: null }; return E.hd; }
+function hdRec() { const E = S.estate; if (!E) return null; if (!E.hd) E.hd = { dono: null, nomeDono: '', carta: null, cartaDia: 0, passo: 0, mato: 0, lp: [], cant: [], socios: [], venda: 'vendedor', bau: {}, oferta: null }; if (!E.hd.obras) hdMigra(E.hd); return E.hd; }
 const hdMembro = (p, H) => { H = H || hdRec(); const k = estOwner(p); return !!H && (H.dono === k || H.socios.some(s => s.k === k)); };
 const hdDono = (p, H) => { H = H || hdRec(); return !!H && H.dono === estOwner(p); };
 S.hdObj = S.hdObj || {};
 function hdPut(i, k, v) { const q = S.hdObj[i]; if (q && q[0] === k && q[1] === v && WORLD.obj[i] === O.HDPROTO) return; S.hdObj[i] = [k, v | 0]; if (WORLD.obj[i] !== O.HDPROTO) setObj(i, O.HDPROTO); Net.toAll({ t: 'hdo', i, k, v: v | 0 }); }
 function hdTira(i) { if (S.hdObj[i]) { delete S.hdObj[i]; Net.toAll({ t: 'hdo', i, k: null }); } if (WORLD.obj[i] !== O.NONE) setObj(i, O.NONE); }
-function hdCantV(c) { const d = estDay() - c.d0; return c.colhido ? 0 : d >= HD.cresce ? 2 : 1; }
+function hdMaduro(c) { const C = c && c.cult && HD2.cult[c.cult]; return !!C && !c.morto && c.prog >= C.dias && (!C.so || seasonNow().k === C.so); }
+function hdCantV(c) { if (c.morto) return 11; if (c.praga != null) return 6; const C = c.cult && HD2.cult[c.cult]; if (!C) return 0; return hdMaduro(c) ? C.v : (C.perene && c.prog >= C.dias ? 13 : 1); }
+function hdMigra(H) { for (const c of H.cant) if (c.cult === undefined) { c.cult = 'trigo'; c.prog = Math.min(2, estDay() - (c.d0 || estDay())); c.ag = estDay(); }
+  H.obras = H.obras || []; H.comp = H.comp || {}; H.vasos = H.vasos || []; H.anim = H.anim || []; H.racao = H.racao || {}; H.ninho = H.ninho || {}; H.colm = H.colm || {}; if (H.dia == null) H.dia = estDay(); }
+function hdObraTiles(o, i) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return o === 'estufa' || o === 'curral' ? [[x - 1, y], [x, y], [x + 1, y], [x - 1, y + 1], [x, y + 1], [x + 1, y + 1]].map(([a, b]) => b * MAP_W + a) : [i]; }
 /* aplica o estado salvo no mundo (no começo do reino e depois de cada mudança) */
 function hdApply() { const H = hdRec(); if (!H || !hdOk()) return; const B = HD.box, bi = hdBi(), [px, py] = HD.porta, pi = py * MAP_W + px;
   for (const i of H.lp) if (HD_MATO().includes(WORLD.obj[i])) setObj(i, O.NONE);
@@ -64,9 +125,10 @@ function hdApply() { const H = hdRec(); if (!H || !hdOk()) return; const B = HD.
     for (const [x, y] of cerca) { const i = y * MAP_W + x; if (WORLD.bld[i] < 0 && WORLD.ground[i] !== T.WATER && WORLD.obj[i] !== O.FENCE) setObj(i, O.FENCE); }
     const c1 = hdCosta(633), c2 = hdCosta(636), c3 = hdCosta(638);
     hdPut(633 * MAP_W + c1 - 2, 'hdespreg', 0); hdPut(635 * MAP_W + hdCosta(635) - 2, 'hdespreg', 1); hdPut(636 * MAP_W + c2 + 1, 'hdbarco', 0); if (WORLD.obj[638 * MAP_W + c3 - 3] !== O.CAMPFIRE) setObj(638 * MAP_W + c3 - 3, O.CAMPFIRE); }
-  for (const c of H.cant) hdPut(c.i, 'hdcant', hdCantV(c));
+  hdMigra(H); for (const c of H.cant) hdPut(c.i, 'hdcant', hdCantV(c));
+  for (const ob of H.obras) { if (ob.o === 'poco') { if (WORLD.obj[ob.i] !== O.WELL) setObj(ob.i, O.WELL); continue; } hdPut(ob.i, { compost: 'hdcompost', espant: 'hdespant', estufa: 'hdestufa', galinheiro: 'hdgalinheiro', curral: 'hdcurral', colmeia: 'hdcolmeia' }[ob.o] || 'hdestufa', 0); if (ob.o === 'estufa' || ob.o === 'curral') for (const t of hdObraTiles(ob.o, ob.i)) if (t !== ob.i && WORLD.obj[t] !== O.PART) setObj(t, O.PART); }
   BUILDINGS[bi].mstyle = H.passo <= 2 ? 'ruina' : undefined; }
-function hdSync(to) { const H = hdRec(); if (!H) return; const um = id => { const p = S.players[id]; if (!p) return; Net.toOne(id, { t: 'hdst', passo: H.passo, dono: H.nomeDono, eu: hdDono(p, H) ? 'dono' : hdMembro(p, H) ? 'socio' : '', objs: S.hdObj }); };
+function hdSync(to) { const H = hdRec(); if (!H) return; const um = id => { const p = S.players[id]; if (!p) return; Net.toOne(id, { t: 'hdst', passo: H.passo, dono: H.nomeDono, eu: hdDono(p, H) ? 'dono' : hdMembro(p, H) ? 'socio' : '', rega: (p.feats && p.feats.rega) | 0, objs: S.hdObj }); };
   if (to) um(to); else for (const id in S.players) um(id); }
 function hdSalva() { estateSave(); }
 function hdNews(t) { if (typeof hNews === 'function') hNews(t); if (typeof sys === 'function') sys('🏡 ' + t); }
@@ -115,16 +177,116 @@ function hdPescaTick(p, now) { const F = p.hdPesca; if (!F) return;
   tell(p, '🎣 Você pescou: ' + LOOT[k].name + (k === 'px_garoupa' ? '! Que bicho!' : '.')); if (typeof useGain === 'function') try { useGain(p, 'cook', 1); } catch (e) { } }
 
 /* ---- painel ---- */
+/* ---- lavoura: canteiro (colher, catar praga, desmanchar o seco, semear, regar, adubar) ---- */
+const hdNomeK = k => (LOOT[k] && LOOT[k].name) || k;
+function hdDar(p, ganho) { for (const [k, n] of Object.entries(ganho)) { if (n <= 0) continue; if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { hdRec().bau[k] = (hdRec().bau[k] || 0) + n; tell(p, 'Mochila cheia: ' + n + ' ' + hdNomeK(k).toLowerCase() + ' foi para o baú da casa.'); continue; } p.inv[k] = (p.inv[k] || 0) + n; } }
+function hdSementes(p) { return Object.entries(HD2.cult).map(([k, C]) => ({ k, n: C.n, est: C.est.map(e => HD_ESTN[e]).join(', ') + (C.so ? ' (colhe no ' + HD_ESTN[C.so] + ')' : ''), dias: C.dias, tem: hdTem(p, C.sem), sem: Object.entries(C.sem).map(([s, q]) => q + '× ' + hdNomeK(s)).join(' + ') })); }
+function hdRegaEnv(p) { Net.toOne(p.id, { t: 'hdrega', n: (p.feats && p.feats.rega) | 0 }); }
+function hdCant(p, i) { const H = hdRec(), c = H.cant.find(q => q.i === i), d = estDay(); if (!c || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2.2) return; const C = c.cult && HD2.cult[c.cult];
+  if (hdMaduro(c)) { hdObra(p, 1500, 'reap', () => { if (!hdMaduro(c)) return; const mult = c.adubo ? HD2.adubo : 1, ganho = {}; for (const [k, n] of Object.entries(C.colhe)) ganho[k] = Math.round(n * mult);
+      hdDar(p, ganho); if (C.perene) c.prog = 0; else { c.cult = null; c.prog = 0; } c.adubo = 0; c.ag = null; c.seca = 0; hdPut(i, 'hdcant', hdCantV(c)); sendStat(p); hdSalva();
+      tell(p, '🧺 Colheu: ' + Object.entries(ganho).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + (mult > 1 ? ' (com adubo)' : '') + '.'); }); return; }
+  if (c.praga != null) { hdObra(p, 2500, 'reap', () => { if (c.praga == null) return; c.praga = null; hdPut(i, 'hdcant', hdCantV(c)); hdSalva(); tell(p, '🐛 Você catou os bichos do canteiro de ' + C.n.toLowerCase() + '. Volte amanhã para ver se voltaram.'); }); return; }
+  if (c.morto) { hdObra(p, 1500, 'reap', () => { if (!c.morto) return; Object.assign(c, { morto: 0, cult: null, prog: 0, praga: null, adubo: 0, ag: null, seca: 0 }); hdDar(p, { palha: 1 }); sendStat(p); hdPut(i, 'hdcant', 0); hdSalva(); tell(p, 'Você arrancou o que secou: a terra está arada de novo.'); }); return; }
+  if (!C) { Net.toOne(p.id, { t: 'hdsem', i, op: hdSementes(p) }); return; }
+  if (c.ag !== d) { const R = (p.feats && p.feats.rega) | 0; if (R <= 0) { tell(p, 'O canteiro de ' + C.n.toLowerCase() + ' está com sede. Encha o regador no poço (F perto do poço, com o regador na mochila).'); return; }
+    if (!p.inv.regador) { tell(p, 'Precisa do regador (Empório do Borin; o do tio está no baú).'); return; }
+    hdObra(p, 900, 'pour', () => { if (c.ag === estDay()) return; c.ag = estDay(); c.seca = 0; p.feats.rega = Math.max(0, ((p.feats.rega) | 0) - 1); hdRegaEnv(p); hdSalva(); tell(p, '💧 Regado (' + p.feats.rega + ' regas no regador).'); }); return; }
+  if (!c.adubo && p.inv.adubo > 0) { hdObra(p, 1200, 'kneelput', () => { if (c.adubo || !(p.inv.adubo > 0)) return; p.inv.adubo--; if (!p.inv.adubo) delete p.inv.adubo; c.adubo = 1; sendStat(p); hdSalva(); tell(p, '🟫 Adubado: a colheita vem 50% maior.'); }); return; }
+  const falta = Math.max(0, Math.ceil((C.dias - c.prog) * 10) / 10), foraEst = !C.est.includes(seasonNow().k);
+  tell(p, C.n + ': ' + (C.perene && c.prog >= C.dias ? 'pronta, dá uva no outono' : 'falta(m) ' + falta + ' dia(s)') + ' · regado hoje' + (c.adubo ? ' · adubado' : '') + (foraEst ? ' · fora da estação: quase não cresce' : '') + '.'); }
+function hdObraOk(H, o, i) { const ts = hdObraTiles(o, i); return ts.every(t => { const x = t % MAP_W, y = Math.floor(t / MAP_W); return hdDentro(x, y) && WORLD.obj[t] === O.NONE && WORLD.bld[t] < 0 && [T.GRASS, T.DIRT, T.FOREST, T.SAND].includes(WORLD.ground[t]) && !H.cant.some(c => c.i === t); }); }
+function hdLavMsg(p, m, H) { const a = m.a, d = estDay();
+  if (a === 'arar') { if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; } if (!p.inv.enxada) { tell(p, 'Precisa de uma enxada (Empório do Borin).'); return true; } const i = m.i | 0;
+    if (H.cant.length >= HD2.maxCant) { tell(p, 'Já há ' + HD2.maxCant + ' canteiros.'); return true; } if (!hdObraOk(H, 'cant', i) || WORLD.ground[i] === T.SAND || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2) { tell(p, 'Aqui não dá para arar: um lugar limpo de terra ou capim, dentro da cerca.'); return true; }
+    hdObra(p, 2000, 'reap', () => { if (!hdObraOk(H, 'cant', i)) return; H.cant.push({ i, cult: null, prog: 0, d0: estDay(), por: p.name }); hdPut(i, 'hdcant', 0); hdSalva(); tell(p, 'Terra arada. F no canteiro para semear.'); }); return true; }
+  if (a === 'desfazer') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c || (c.cult && !c.morto)) return true; H.cant = H.cant.filter(q => q !== c); hdTira(c.i); hdSalva(); tell(p, 'Canteiro desfeito.'); return true; }
+  if (a === 'semear') { const c = H.cant.find(q => q.i === (m.i | 0)), C = HD2.cult[m.cult]; if (!c || c.cult || c.morto || !C) return true; if (!hdTem(p, C.sem)) { tell(p, 'Faltam sementes: ' + hdFalta(p, C.sem) + '.'); return true; }
+    hdObra(p, 1500, 'kneelput', () => { if (c.cult || !hdTem(p, C.sem)) return; hdGasta(p, C.sem); Object.assign(c, { cult: m.cult, prog: 0, d0: estDay(), ag: null, seca: 0, praga: null, adubo: 0 }); hdPut(c.i, 'hdcant', 1); sendStat(p); hdSalva();
+      tell(p, '🌱 ' + C.n + ' semeado: ' + C.dias + ' dia(s), regando todo dia.' + (C.est.includes(seasonNow().k) ? '' : ' Atenção: não é a estação dele, quase não cresce fora da estufa.')); }); return true; }
+  if (a === 'encher') { if (!p.inv.regador) return true; let ok = false; for (let y = Math.round(p.y) - 2; y <= Math.round(p.y) + 2 && !ok; y++) for (let x = Math.round(p.x) - 2; x <= Math.round(p.x) + 2; x++) if (WORLD.obj[y * MAP_W + x] === O.WELL && dist(p.x, p.y, x + 0.5, y + 0.5) < 2.2) { ok = true; break; }
+    if (!ok) return true; p.feats = p.feats || {}; p.feats.rega = HD2.rega; hdRegaEnv(p); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'kneelput', ms: 1200 }); tell(p, '🚿 Regador cheio (' + HD2.rega + ' regas).'); return true; }
+  if (a === 'obra') { const o = String(m.o || ''), D = HD2.obras[o], i = m.i | 0; if (!D) return true; if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; }
+    if (H.obras.filter(q => q.o === o).length >= D.max) { tell(p, 'Já há ' + D.max + ' ' + D.n.toLowerCase() + (D.max > 1 ? 's' : '') + '.'); return true; }
+    if (!hdObraOk(H, o, i) || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2.6) { tell(p, 'Aqui não cabe ' + (o === 'estufa' ? 'a estufa (3 por 2 casas livres)' : D.n.toLowerCase()) + ': fique de frente para um lugar limpo dentro da cerca.'); return true; }
+    if (!hdTem(p, D.need) || (D.ouro && (p.gold || 0) < D.ouro)) { tell(p, D.n + ' precisa de ' + Object.entries(D.need).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + (D.ouro ? ' e ' + D.ouro + ' de ouro' : '') + '. Faltam: ' + (hdFalta(p, D.need) || D.ouro + ' de ouro') + '.'); return true; }
+    hdObra(p, o === 'estufa' ? 6000 : 3500, 'chop', () => { if (!hdObraOk(H, o, i) || !hdTem(p, D.need) || (D.ouro && (p.gold || 0) < D.ouro)) return; hdGasta(p, D.need); if (D.ouro) p.gold -= D.ouro; H.obras.push({ o, i }); sendStat(p); hdApply(); hdSalva();
+      tell(p, '🔨 ' + D.n + ' pronto' + (o === 'estufa' || o === 'composteira' ? 'a' : '') + '. ' + ({ poco: 'Encha o regador aqui.', compost: 'Jogue palha e restos (F): 3 viram 1 adubo no dia seguinte.', espant: 'Espanta metade das pragas num raio de 4 casas.', estufa: '4 vasos que crescem até no inverno (F perto dela).', galinheiro: 'Abrigo para até 6 galinhas: compre pelo painel e ponha comida aqui (F).', curral: 'Abrigo para ovelhas, cabras e porcos: compre pelo painel e ponha comida aqui (F).', colmeia: 'As abelhas fazem mel a cada 2 dias (F para tirar).' })[o]); }); return true; }
+  if (a === 'comp') { const i = m.i | 0; if (!H.obras.some(q => q.o === 'compost' && q.i === i) || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2.2) return true; const Cp = H.comp[i] = H.comp[i] || { n: 0, pronto: 0, dia: d };
+    if (Cp.pronto > 0) { hdDar(p, { adubo: Cp.pronto }); tell(p, '🟫 Você tirou ' + Cp.pronto + ' adubo da composteira.'); Cp.pronto = 0; sendStat(p); hdSalva(); return true; }
+    let n = 0; for (const k of HD2.restos) { const q = p.inv[k] || 0; if (!q) continue; n += q; delete p.inv[k]; } if (!n) { tell(p, 'Composteira: ' + Cp.n + ' restos. Jogue palha, frutas e legumes velhos (3 viram 1 adubo no dia seguinte).'); return true; }
+    Cp.n += n; Cp.dia = d; sendStat(p); hdSalva(); tell(p, 'Você jogou ' + n + ' restos na composteira (' + Cp.n + ' no total). Amanhã vira ' + Math.floor(Cp.n / HD2.compPor) + ' adubo.'); return true; }
+  if (a === 'vaso') { const ob = H.obras.find(q => q.o === 'estufa'), k = m.k | 0; if (!ob || k < 0 || k >= HD2.vasos || dist(p.x, p.y, (ob.i % MAP_W) + 0.5, Math.floor(ob.i / MAP_W) + 0.5) > 3.2) { tell(p, 'Chegue perto da estufa.'); return true; }
+    const V = H.vasos[k] = H.vasos[k] || { cult: null, prog: 0 }, C = V.cult && HD2.cult[V.cult];
+    if (m.op === 'menu') { Net.toOne(p.id, { t: 'hdsem', vaso: k, op: hdSementes(p) }); return true; }
+    if (m.op === 'semear') { const C2 = HD2.cult[m.cult]; if (V.cult || !C2) return true; if (C2.perene) { tell(p, 'Videira não cabe em vaso.'); return true; } if (!hdTem(p, C2.sem)) { tell(p, 'Faltam sementes: ' + hdFalta(p, C2.sem) + '.'); return true; } hdGasta(p, C2.sem); Object.assign(V, { cult: m.cult, prog: 0, ag: null, seca: 0, morto: 0 }); sendStat(p); hdSalva(); hdInfo(p); return true; }
+    if (m.op === 'regar') { if (!C || V.ag === d) return true; if (!p.inv.regador || !((p.feats && p.feats.rega) > 0)) { tell(p, 'Encha o regador no poço.'); return true; } p.feats.rega--; V.ag = d; V.seca = 0; hdRegaEnv(p); hdSalva(); hdInfo(p); return true; }
+    if (m.op === 'colher') { if (V.morto) { Object.assign(V, { cult: null, prog: 0, morto: 0 }); hdSalva(); hdInfo(p); return true; } if (!C || V.prog < C.dias) return true; const ganho = {}; for (const [kk, n] of Object.entries(C.colhe)) ganho[kk] = n; hdDar(p, ganho); Object.assign(V, { cult: null, prog: 0, ag: null }); sendStat(p); hdSalva(); hdInfo(p); tell(p, '🧺 Colheu da estufa: ' + Object.entries(ganho).map(([kk, n]) => n + ' ' + hdNomeK(kk).toLowerCase()).join(', ') + '.'); return true; }
+    return true; }
+  if (a === 'abrigo') { const i = m.i | 0, ob = H.obras.find(q => (q.o === 'galinheiro' || q.o === 'curral') && q.i === i); if (!ob || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2.8) return true;
+    const got = Object.entries(H.ninho).filter(([, n]) => n > 0); if (got.length) { const g = {}; for (const [k, n] of got) { g[k] = n; H.ninho[k] = 0; } hdDar(p, g); tell(p, '🧺 Recolheu: ' + Object.entries(g).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + '.'); }
+    let n = 0; for (const k of HD3A.comida) { const q = p.inv[k] || 0; if (!q) continue; H.racao[k] = (H.racao[k] || 0) + q; delete p.inv[k]; n += q; }
+    const tot = Object.values(H.racao).reduce((s, q) => s + q, 0), bocas = H.anim.length; if (n) tell(p, 'Você pôs ' + n + ' de comida no cocho (' + tot + ' no total: ' + (bocas ? Math.floor(tot / bocas) + ' dia(s) para ' + bocas + ' animal(is)' : 'nenhum animal ainda') + ').'); else if (!got.length) tell(p, 'Cocho: ' + tot + ' de comida para ' + bocas + ' animal(is). Traga palha, cevada, trigo, batata, cenoura, repolho ou frutas.');
+    sendStat(p); hdSalva(); return true; }
+  if (a === 'colmeia') { const i = m.i | 0; if (!H.obras.some(q => q.o === 'colmeia' && q.i === i) || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2) return true; const Cm = H.colm[i] = H.colm[i] || { mel: 0, cera: 0, ult: d };
+    if (!Cm.mel && !Cm.cera) { tell(p, 'As abelhas ainda trabalham: mel a cada 2 dias (no inverno elas param).'); return true; } hdObra(p, 1500, 'kneelput', () => { const g = { mel: Cm.mel, cera: Cm.cera }; Cm.mel = 0; Cm.cera = 0; hdDar(p, g); sendStat(p); hdSalva(); tell(p, '🍯 Tirou ' + g.mel + ' mel e ' + g.cera + ' cera. Nenhuma ferroada!'); }); return true; }
+  if (a === 'animal') { const E = HD3A.esp[m.k]; if (!E) return true; if (H.passo < 5) return true; if (!H.obras.some(q => q.o === E.abrigo)) { tell(p, 'Primeiro construa o ' + E.abrigo + '.'); return true; }
+    if (H.anim.filter(q => q.k === m.k).length >= E.max) { tell(p, 'No máximo ' + E.max + ' ' + E.n.toLowerCase() + 's.'); return true; } if ((p.gold || 0) < E.preco) { tell(p, 'Faltam ' + (E.preco - (p.gold || 0)) + ' de ouro.'); return true; }
+    p.gold -= E.preco; const g = m.g === 'm' ? 'm' : 'f'; H.anim.push({ id: 'a' + (H.aSeq = (H.aSeq || 0) + 1), k: m.k, g, v: Math.floor(Math.random() * E.cores), fome: 0, ult: d, nasc: d }); sendStat(p); hdSalva(); hdInfo(p);
+    tell(p, '🐾 Um tropeiro da Baía trouxe ' + (g === 'm' ? 'um macho' : 'uma fêmea') + ' (' + E.n.toLowerCase() + ') por ' + E.preco + ' de ouro. Ponha comida no ' + E.abrigo + '.'); return true; }
+  if (a === 'abater') { const an = H.anim.find(q => q.id === m.id); if (!an || !HD3A.esp[an.k].abate) return true; H.anim = H.anim.filter(q => q !== an); delete (S.hdAnimPos || {})[an.id]; hdDar(p, HD3A.esp[an.k].abate); sendStat(p); hdSalva(); hdInfo(p); tell(p, 'Você abateu o porco: 3 carnes e 1 couro cru.'); return true; }
+  return false; }
+/* ---- animais: comer, produzir, morrer de abandono, crias; abelhas ---- */
+function hdAnimDia(d) { const H = hdRec(), sk = seasonNow(gameNow() - ESTATE_DAY_MS).k, avisos = [];
+  const come = () => { for (const k of HD3A.comida) if ((H.racao[k] || 0) > 0) { H.racao[k]--; if (!H.racao[k]) delete H.racao[k]; return true; } return false; };
+  for (const an of H.anim.slice()) { const E = HD3A.esp[an.k], abrigo = H.obras.some(q => q.o === E.abrigo);
+    if (come()) an.fome = 0; else an.fome = (an.fome || 0) + 1; if (!abrigo && sk === 'winter') an.fome++;
+    if (an.fome >= HD3A.morre) { H.anim = H.anim.filter(q => q !== an); delete (S.hdAnimPos || {})[an.id]; avisos.push('Um(a) ' + E.n.toLowerCase() + ' da herdade morreu de abandono.'); continue; }
+    if (Math.random() < HD3A.esterco) H.ninho.esterco = (H.ninho.esterco || 0) + 1;
+    if (E.cada && abrigo && an.fome < HD3A.para && d - (an.ult || 0) >= E.cada) { an.ult = d; const k = an.fome ? 0.5 : 1; for (const [it, [q, ch]] of Object.entries(E.prod)) if (Math.random() < ch * k) H.ninho[it] = (H.ninho[it] || 0) + q; } }
+  H.criaDia = H.criaDia || {}; for (const [k, E] of Object.entries(HD3A.esp)) { const L = H.anim.filter(q => q.k === k); if (L.length >= E.max || !L.some(q => q.g === 'm' && !q.fome) || !L.some(q => q.g === 'f' && !q.fome)) continue;
+    if (H.criaDia[k] == null) { H.criaDia[k] = d; continue; } if (d - H.criaDia[k] < HD3A.cria) continue; H.criaDia[k] = d; H.anim.push({ id: 'a' + (H.aSeq = (H.aSeq || 0) + 1), k, g: Math.random() < 0.5 ? 'm' : 'f', v: Math.floor(Math.random() * E.cores), fome: 0, ult: d, nasc: d }); avisos.push('Nasceu um filhote de ' + E.n.toLowerCase() + ' na herdade!'); }
+  for (const ob of H.obras) if (ob.o === 'colmeia') { const Cm = H.colm[ob.i] = H.colm[ob.i] || { mel: 0, cera: 0, ult: d }; if (sk !== 'winter' && d - Cm.ult >= HD3A.colmeia.mel) { Cm.mel++; Cm.cera++; Cm.ult = d; } }
+  for (const t of avisos) for (const p of Object.values(S.players)) if (hdMembro(p, H)) tell(p, '🐾 ' + t); }
+/* passeio: de dia pastam perto do abrigo; à noite e no inverno ficam nele */
+function hdAnimMove(now) { const H = hdRec(); if (!H.anim.length) return; S.hdAnimPos = S.hdAnimPos || {}; const P = S.hdAnimPos, h = resHour(), noite = h >= 20 || h < 6 || seasonNow().k === 'winter', L = [];
+  for (const an of H.anim) { const E = HD3A.esp[an.k], ob = H.obras.find(q => q.o === E.abrigo); const ax = ob ? (ob.i % MAP_W) + 0.5 : HD.porta[0] + 0.5, ay = ob ? Math.floor(ob.i / MAP_W) + 1.5 : HD.porta[1] + 2.5;
+    let q = P[an.id]; if (!q) q = P[an.id] = { x: ax + (Math.random() - 0.5) * 2, y: ay + Math.random(), tx: ax, ty: ay, dir: 0 };
+    if (noite) { q.tx = ax + (an.id.charCodeAt(an.id.length - 1) % 3 - 1) * 0.5; q.ty = ay - 0.3; }
+    else if (Math.hypot(q.tx - q.x, q.ty - q.y) < 0.2 && Math.random() < 0.35) { const R = an.k === 'galinha' ? 3.5 : 5; for (let t = 0; t < 6; t++) { const x = ax + (Math.random() - 0.5) * 2 * R, y = ay + (Math.random() - 0.3) * R, i = Math.round(y) * MAP_W + Math.round(x);
+        if (hdDentro(x, y) && WORLD.bld[i] < 0 && !BLOCKING.has(WORLD.obj[i]) && WORLD.ground[i] !== T.WATER) { q.tx = x; q.ty = y; break; } } }
+    const dx = q.tx - q.x, dy = q.ty - q.y, dd = Math.hypot(dx, dy); if (dd > 0.05) { const s = Math.min(dd, HD3A.velo * (an.k === 'galinha' ? 1.2 : 1)); q.x += dx / dd * s; q.y += dy / dd * s; q.dir = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; }
+    L.push([an.id, E.mod, an.v + 10 * q.dir, Math.round(q.x * 10), Math.round(q.y * 10), dd > 0.05 ? 1 : 0]); }
+  for (const p of Object.values(S.players)) if (!(p.fl || 0) && Math.abs(p.x - 628) < 45 && Math.abs(p.y - 636) < 45) Net.toOne(p.id, { t: 'hdan', l: L }); }
+/* ---- o dia que passou: crescimento, sede, pragas, composteira, estufa ---- */
+function hdLavDia(d) { const H = hdRec(), sk = seasonNow(gameNow() - ESTATE_DAY_MS).k, xy = i => [i % MAP_W, Math.floor(i / MAP_W)], D2 = (a, b) => { const [ax, ay] = xy(a), [bx, by] = xy(b); return Math.hypot(ax - bx, ay - by); };
+  const pragas = H.cant.filter(c => c.praga != null && !c.morto).map(c => c.i), esp = H.obras.filter(o => o.o === 'espant').map(o => o.i), ervas = H.cant.filter(c => c.cult === 'ervas' && !c.morto).map(c => c.i);
+  for (const c of H.cant) { const C = c.cult && HD2.cult[c.cult]; if (!C || c.morto) continue;
+    if (c.praga != null && c.praga < d) { c.morto = 1; c.praga = null; continue; }
+    const regado = c.ag != null && c.ag >= d - 1; if (!regado) { c.seca = (c.seca || 0) + 1; if (c.seca >= 2) { c.morto = 1; c.praga = null; continue; } } else c.seca = 0;
+    if (c.prog < C.dias) c.prog = Math.round((c.prog + (C.est.includes(sk) ? 1 : HD2.foraEst) * (regado ? 1 : 0.5)) * 100) / 100;
+    if (c.praga == null && !hdMaduro(c)) { let ch = HD2.praga[sk] || 0; if (esp.some(e => D2(e, c.i) <= HD2.espRaio)) ch *= 0.5; if (ervas.some(e => e !== c.i && D2(e, c.i) <= 1.5)) ch *= 0.5; if (pragas.some(q => q !== c.i && D2(q, c.i) <= 1.5)) ch += HD2.contagio; if (Math.random() < ch) c.praga = d; } }
+  for (const V of H.vasos) { const C = V && V.cult && HD2.cult[V.cult]; if (!C || V.morto) continue; const regado = V.ag != null && V.ag >= d - 1; if (!regado) { V.seca = (V.seca || 0) + 1; if (V.seca >= 2) { V.morto = 1; continue; } } else V.seca = 0; if (V.prog < C.dias) V.prog += regado ? 1 : 0.5; }
+  for (const k in H.comp) { const Cp = H.comp[k]; if (Cp.n >= HD2.compPor && Cp.dia < d) { Cp.pronto += Math.floor(Cp.n / HD2.compPor); Cp.n %= HD2.compPor; } }
+  hdAnimDia(d); }
+function hdLavInfo(p) { const H = hdRec(), d = estDay(), st = { arado: 0, verde: 0, maduro: 0, praga: 0, seco: 0, sede: 0 };
+  for (const c of H.cant) { if (c.morto) st.seco++; else if (c.praga != null) st.praga++; else if (!c.cult) st.arado++; else if (hdMaduro(c)) st.maduro++; else { st.verde++; if (c.ag !== d) st.sede++; } }
+  const cnt = {}; for (const o of H.obras) cnt[o.o] = (cnt[o.o] || 0) + 1;
+  return { rega: (p.feats && p.feats.rega) | 0, st, total: H.cant.length, max: HD2.maxCant, obras: Object.entries(HD2.obras).map(([k, D]) => ({ k, n: D.n, tem: cnt[k] || 0, max: D.max, custo: Object.entries(D.need).map(([kk, n]) => n + ' ' + hdNomeK(kk).toLowerCase()).join(', ') + (D.ouro ? ', ' + D.ouro + ' de ouro' : '') })),
+    comp: Object.values(H.comp).map(Cp => ({ n: Cp.n, pronto: Cp.pronto })), estufa: H.obras.some(o => o.o === 'estufa'), vasos: Array.from({ length: HD2.vasos }, (_, k) => { const V = H.vasos[k], C = V && V.cult && HD2.cult[V.cult]; return C ? { n: C.n, pronto: V.prog >= C.dias, falta: Math.max(0, Math.ceil((C.dias - V.prog) * 10) / 10), sede: V.ag !== d, morto: !!V.morto } : (V && V.morto ? { morto: true } : null); }),
+    est: HD_ESTN[seasonNow().k], anim: H.anim.map(an => ({ id: an.id, k: an.k, n: HD3A.esp[an.k].n, g: an.g, fome: an.fome | 0, abate: !!HD3A.esp[an.k].abate })), racao: Object.values(H.racao).reduce((s, q) => s + q, 0), ninho: Object.entries(H.ninho).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', '),
+    esp: Object.entries(HD3A.esp).map(([k, E]) => ({ k, n: E.n, preco: E.preco, max: E.max, tem: H.anim.filter(q => q.k === k).length, abrigo: H.obras.some(q => q.o === E.abrigo), nomeAbrigo: E.abrigo })) }; }
 function hdInfo(p) { const H = hdRec(); if (!H) return; const dono = hdDono(p, H), membro = hdMembro(p, H), d = estDay();
   Net.toOne(p.id, { t: 'hdinfo', passo: H.passo, dono: H.nomeDono, eu: dono ? 'dono' : membro ? 'socio' : '', mato: H.mato, matoMeta: HD.mato, socios: H.socios.map(s => s.n), venda: H.venda,
     precisa: H.passo === 2 ? HD.telhado : H.passo === 3 ? HD.cerca : H.passo === 4 ? HD.plantar : null, falta: H.passo === 2 ? hdFalta(p, HD.telhado) : H.passo === 3 ? hdFalta(p, HD.cerca) : H.passo === 4 ? hdFalta(p, HD.plantar) : '',
-    bau: membro ? H.bau : null, cant: H.cant.map(c => ({ v: hdCantV(c), falta: Math.max(0, HD.cresce - (d - c.d0)) })), oferta: H.oferta ? { para: H.oferta.n, preco: H.oferta.preco, pmim: H.oferta.k === estOwner(p) } : null, rubra: hdPrecoRubra() }); }
+    bau: membro ? H.bau : null, cant: H.cant.map(c => ({ v: hdCantV(c), falta: Math.max(0, HD.cresce - (d - c.d0)) })), oferta: H.oferta ? { para: H.oferta.n, preco: H.oferta.preco, pmim: H.oferta.k === estOwner(p) } : null, rubra: hdPrecoRubra(), lav: membro && H.passo >= 5 ? hdLavInfo(p) : null }); }
 function hdPrecoRubra() { return HD.venda; }   /* + metade das máquinas, quando houver (etapa 4) */
 function hdLibera(motivo) { const H = hdRec(); for (const c of H.cant) hdTira(c.i); Object.assign(H, { dono: null, nomeDono: '', carta: null, socios: [], oferta: null, cant: [], venda: 'vendedor' }); hdApply(); hdSync(); hdSalva(); if (motivo) hdNews(motivo); }
 
 function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const a = m.a;
   if (a === 'info') { hdInfo(p); return; }
   if (a === 'pescar') { hdPesca(p); return; }
+  if (a === 'encher') { hdLavMsg(p, m, H); return; }
   if (a === 'comprar') { const O2 = H.oferta; if (!O2 || O2.k !== estOwner(p)) return; if ((p.gold || 0) < O2.preco) { tell(p, 'Faltam ' + (O2.preco - (p.gold || 0)) + ' de ouro.'); return; }
     const vend = Object.values(S.players).find(q => estOwner(q) === H.dono); p.gold -= O2.preco; if (vend) { vend.gold = (vend.gold || 0) + O2.preco; sendStat(vend); tell(vend, '🏡 ' + p.name + ' comprou a herdade por ' + O2.preco + ' de ouro.'); } else { const BK = typeof bankLoad === 'function' ? bankLoad() : null; if (BK && typeof bankAdd === 'function') bankAdd(H.dono, O2.preco); else H.devido = (H.devido || 0) + O2.preco; }
     const ant = H.nomeDono; Object.assign(H, { dono: estOwner(p), nomeDono: p.name, socios: [], oferta: null }); sendStat(p); hdSync(); hdSalva(); hdNews(p.name + ' comprou de ' + ant + ' a herdade da costa, na Baía da Caveira.'); hdInfo(p); return; }
@@ -141,9 +303,11 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
   if (a === 'plantar') { if (H.passo < 4) { tell(p, 'Primeiro erga a cerca.'); return; } const i = m.i | 0, x = i % MAP_W, y = Math.floor(i / MAP_W);
     if (!hdDentro(x, y) || WORLD.obj[i] !== O.NONE || WORLD.bld[i] >= 0 || ![T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]) || dist(p.x, p.y, x + 0.5, y + 0.5) > 2) { tell(p, 'Aqui não dá para plantar: escolha um lugar limpo de terra ou capim, dentro da cerca.'); return; }
     if (H.cant.length >= HD.maxCant) { tell(p, 'Já há ' + HD.maxCant + ' canteiros (mais virá com a lavoura).'); return; } if (!hdTem(p, HD.plantar)) { tell(p, 'Para plantar precisa de ' + HD.plantar.wheat + ' espigas de trigo.'); return; }
-    hdObra(p, 2500, 'reap', () => { if (WORLD.obj[i] !== O.NONE || !hdTem(p, HD.plantar)) return; hdGasta(p, HD.plantar); sendStat(p); H.cant.push({ i, d0: estDay(), por: p.name }); hdPut(i, 'hdcant', 1);
-      if (H.passo === 4) hdAvanca(p, '✔ O primeiro trigo da herdade está no chão (colhe em ' + HD.cresce + ' dias). A herdade é sua: pesque na praia, durma em casa e convide sócios (F na porta).'); else { hdSalva(); tell(p, 'Trigo plantado: colhe em ' + HD.cresce + ' dias.'); } }); return; }
-  if (a === 'colher') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c || hdCantV(c) !== 2 || dist(p.x, p.y, (c.i % MAP_W) + 0.5, Math.floor(c.i / MAP_W) + 0.5) > 2) return;
+    hdObra(p, 2500, 'reap', () => { if (WORLD.obj[i] !== O.NONE || !hdTem(p, HD.plantar)) return; hdGasta(p, HD.plantar); sendStat(p); H.cant.push({ i, cult: 'trigo', prog: 0, d0: estDay(), ag: estDay(), seca: 0, por: p.name }); hdPut(i, 'hdcant', 1);
+      if (H.passo === 4) hdAvanca(p, '✔ O primeiro trigo da herdade está no chão (colhe em ' + HD.cresce + ' dias, regando todo dia: o regador está no baú e o poço velho fica perto do portão). A herdade é sua: pesque na praia, durma em casa e convide sócios (F na porta).'); else { hdSalva(); tell(p, 'Trigo plantado: colhe em ' + HD.cresce + ' dias.'); } }); return; }
+  if (a === 'colher' || a === 'cant') { hdCant(p, m.i | 0); return; }
+  if (hdLavMsg(p, m, H)) return;
+  if (a === 'colher_velho') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c || hdCantV(c) !== 2 || dist(p.x, p.y, (c.i % MAP_W) + 0.5, Math.floor(c.i / MAP_W) + 0.5) > 2) return;
     hdObra(p, 1500, 'reap', () => { if (hdCantV(c) !== 2) return; const q = HD.colhe; if (!p.inv.wheat && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; }
       p.inv.wheat = (p.inv.wheat || 0) + q; H.cant = H.cant.filter(z => z !== c); hdTira(c.i); sendStat(p); hdSalva(); tell(p, '🌾 Você colheu ' + q + ' espigas de trigo.'); }); return; }
   if (a === 'bau') { const k = String(m.k || ''), q = Math.max(1, Math.min(999, m.q | 0)); if (!LOOT[k] || WORLD.bld[tileAt(p.x, p.y)] !== hdBi()) { tell(p, 'O baú fica dentro da casa.'); return; }
@@ -163,7 +327,8 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
 /* ---- ciclo do servidor ---- */
 function hdTick(now) { const H = hdRec(); if (!H || !hdOk()) return;
   for (const p of Object.values(S.players)) { if (p.hdPesca) hdPescaTick(p, now); if (!H.dono && H.carta && p.inv && p.inv.hd_carta && estOwner(p) === H.carta && hdDentro(p.x, p.y) && !(p.fl || 0)) hdHerda(p); }
-  if (!S.hdT || now - S.hdT > 5000) { S.hdT = now; hdCartaCheck(); const d = estDay(); if (S.hdDia !== d) { S.hdDia = d; for (const c of H.cant) hdPut(c.i, 'hdcant', hdCantV(c)); } } }
+  if (!S.hdAT || now - S.hdAT > 1000) { S.hdAT = now; try { hdAnimMove(now); } catch (e) { } }
+  if (!S.hdT || now - S.hdT > 5000) { S.hdT = now; hdCartaCheck(); const d = estDay(); if (H.dia !== d) { if (H.dia === d - 1) hdLavDia(d); H.dia = d; for (const c of H.cant) hdPut(c.i, 'hdcant', hdCantV(c)); hdSalva(); } } }
 if (typeof estateTick === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estateTick', 'herdade.tick', function (next, now) { const r = next(now); try { hdTick(Date.now()); } catch (e) { console.warn('herdade', e); } return r; }, 35850);
 if (typeof estateLoad === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estateLoad', 'herdade.carga', function (next, ...a) { const E = next(...a); try { if (E && S.hdApplied !== E && typeof WORLD !== 'undefined' && hdOk()) { S.hdApplied = E; S.hdObj = {}; hdApply(); } } catch (e) { console.warn('herdade', e); } return E; }, 35850);
 if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'herdade.msgs', function (next, from, m) {
@@ -189,12 +354,21 @@ function hdCantPerto(v) { const me = G.me; let best = -1, bd = 1.7; for (const i
 function hdLivre() { const me = G.me, x = Math.round(me.x + Math.cos(me.fa || 0) * 0.9), y = Math.round(me.y + Math.sin(me.fa || 0) * 0.9), i = y * MAP_W + x; return hdDentro(x, y) && WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]) ? i : -1; }
 function hdAguaPerto() { const me = G.me; if (!me || (me.fl || 0)) return false; const px = Math.round(me.x), py = Math.round(me.y); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const g = WORLD.ground[(py + dy) * MAP_W + px + dx]; if ((g === T.WATER || g === T.SHALLOW) && Math.hypot(dx, dy) <= 2.2) return true; } return false; }
 /* tecla F: porta da casa (painel), mato (limpar), canteiro maduro (colher), lugar limpo (plantar), água com vara (pescar) */
+function hdObjPerto(k, r) { const me = G.me; let best = -1, bd = r; for (const i in HD_FOTO) { if (HD_FOTO[i][0] !== k) continue; const x = i % MAP_W, y = Math.floor(i / MAP_W), dd = Math.hypot(x + 0.5 - me.x, y + 0.5 - me.y); if (dd < bd) { bd = dd; best = +i; } } return best; }
+function hdPocoPerto() { const me = G.me, px = Math.round(me.x), py = Math.round(me.y); let bd = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (WORLD.obj[(py + dy) * MAP_W + px + dx] === O.WELL) { const dd = Math.hypot(px + dx + 0.5 - me.x, py + dy + 0.5 - me.y); if (dd < 2.1 && (!bd || dd < bd)) bd = dd; } return bd; }
+function hdCantDist() { const c = hdCantPerto(); return c < 0 ? 99 : Math.hypot((c % MAP_W) + 0.5 - G.me.x, Math.floor(c / MAP_W) + 0.5 - G.me.y); }
 function hdF() { const me = G.me; if (!me || me.downed || typeof WORLD === 'undefined' || !hdOk()) return false; const H = G.hd || {};
+  if (!(me.fl || 0) && me.inv && me.inv.regador && (H.rega | 0) < HD2.rega && hdPocoPerto() && hdPocoPerto() < hdCantDist()) { Net.send({ t: 'hd', a: 'encher' }); return true; }
   if (!(me.fl || 0) && Math.hypot(me.x - HD.porta[0] - 0.5, me.y - HD.porta[1] - 0.5) < 2.2) { Net.send({ t: 'hd', a: 'info' }); return true; }
   if (WORLD.bld[tileAt(me.x, me.y)] === hdBi() && !(me.fl || 0) && typeof nearStove === 'function' && !nearStove(1.8) && !(typeof BEDS !== 'undefined' && BEDS.some(b => b.bi === hdBi() && Math.hypot(b.x - me.x, b.y - me.y) < 1.4))) { Net.send({ t: 'hd', a: 'info' }); return true; }
-  if (hdDentro(me.x, me.y) && H.eu) { const c = hdCantPerto(2); if (c >= 0) { Net.send({ t: 'hd', a: 'colher', i: c }); return true; }
+  if (hdDentro(me.x, me.y) && H.eu) { const cp = hdObjPerto('hdcompost', 1.6); if (cp >= 0) { Net.send({ t: 'hd', a: 'comp', i: cp }); return true; }
+    if (hdObjPerto('hdestufa', 2.4) >= 0) { Net.send({ t: 'hd', a: 'info' }); return true; }
+    const ab = hdObjPerto('hdgalinheiro', 1.9) >= 0 ? hdObjPerto('hdgalinheiro', 1.9) : hdObjPerto('hdcurral', 2.4); if (ab >= 0) { Net.send({ t: 'hd', a: 'abrigo', i: ab }); return true; }
+    const cm = hdObjPerto('hdcolmeia', 1.5); if (cm >= 0) { Net.send({ t: 'hd', a: 'colmeia', i: cm }); return true; }
+    const c = hdCantPerto(); if (c >= 0) { Net.send({ t: 'hd', a: 'cant', i: c }); return true; }
     const mt = hdNoMato(); if (mt >= 0 && H.passo >= 1) { Net.send({ t: 'hd', a: 'limpar', i: mt }); return true; }
-    if (H.passo >= 4 && me.inv && (H.passo === 4 || (me.inv.wheat || 0) >= HD.plantar.wheat)) { const l = hdLivre(); if (l >= 0 && hdCantPerto() < 0) { Net.send({ t: 'hd', a: 'plantar', i: l }); return true; } } }
+    if (H.passo === 4) { const l = hdLivre(); if (l >= 0 && hdCantPerto() < 0) { Net.send({ t: 'hd', a: 'plantar', i: l }); return true; } }
+    if (H.passo >= 5 && me.inv && me.inv.enxada) { const l = hdLivre(); if (l >= 0) { Net.send({ t: 'hd', a: 'arar', i: l }); return true; } } }
   if (me.inv && me.inv.vara > 0 && hdAguaPerto()) { Net.send({ t: 'hd', a: 'pescar' }); return true; }
   return false; }
 function hdPainel(m) { G.hd = Object.assign(G.hd || {}, { eu: m.eu, passo: m.passo }); let d = document.getElementById('hdp'); if (d) d.remove(); d = document.createElement('div'); d.id = 'hdp'; d.className = 'gpanel';
@@ -205,7 +379,13 @@ function hdPainel(m) { G.hd = Object.assign(G.hd || {}, { eu: m.eu, passo: m.pas
   if (m.precisa && m.eu) { h += '<div class="est-cost">Precisa: ' + Object.entries(m.precisa).map(([k, n]) => n + '× ' + esc(nm(k))).join(' + ') + (m.falta ? ' · <span style="color:#e88">faltam ' + esc(m.falta) + '</span>' : ' · <span style="color:#8e8">tudo pronto (conta o baú)</span>') + '</div>';
     if (m.passo === 2) h += '<button class="gp-btn" data-a="telhado">🔨 Consertar o telhado</button>'; if (m.passo === 3) h += '<button class="gp-btn" data-a="cerca">🪵 Erguer a cerca com portão</button>';
     if (m.passo === 4) h += '<div class="gp-note">Fique num lugar limpo dentro da cerca, de frente para a terra, e aperte F com 2 espigas de trigo.</div>'; }
-  if (m.cant && m.cant.length) h += '<div class="gp-note">Canteiros: ' + m.cant.map(c => c.v === 2 ? '🌾 pronto' : '🌱 ' + c.falta + ' dia(s)').join(' · ') + '</div>';
+  if (m.lav) { const L = m.lav, s = L.st; h += '<div class="est-cost"><b>Lavoura</b> (' + L.est + ') · regador: ' + L.rega + ' de ' + HD2.rega + '</div><div class="gp-note">Canteiros ' + L.total + '/' + L.max + ': ' + [[s.maduro, '🧺 prontos'], [s.verde, '🌱 crescendo'], [s.sede, '💧 com sede hoje'], [s.praga, '🐛 com praga'], [s.seco, '🥀 secos'], [s.arado, '🟫 arados']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ') + (L.total ? '' : 'nenhum (enxada + F num lugar limpo)') + '</div>';
+    if (L.comp.length) h += '<div class="gp-note">Composteira: ' + L.comp.map(c => c.pronto ? c.pronto + ' adubo pronto' : c.n + ' restos').join(' · ') + '</div>';
+    if (L.estufa) h += '<div class="gp-note">Estufa: ' + L.vasos.map((V, k) => !V ? '<button class="gp-btn sm" data-a="vaso" data-op="menu" data-k="' + k + '">vaso ' + (k + 1) + ': semear</button>' : V.morto ? '<button class="gp-btn sm" data-a="vaso" data-op="colher" data-k="' + k + '">vaso ' + (k + 1) + ': secou (limpar)</button>' : V.pronto ? '<button class="gp-btn sm" data-a="vaso" data-op="colher" data-k="' + k + '">' + esc(V.n) + ': colher</button>' : esc(V.n) + ' ' + V.falta + 'd' + (V.sede ? ' <button class="gp-btn sm" data-a="vaso" data-op="regar" data-k="' + k + '">regar</button>' : ' 💧')).join(' · ') + '</div>';
+    h += '<div class="est-cost"><b>Animais</b> · comida no cocho: ' + L.racao + (L.ninho ? ' · para recolher: ' + esc(L.ninho) : '') + '</div><div class="gp-note">' + (L.anim.length ? L.anim.map(an => esc(an.n) + (an.g === 'm' ? ' ♂' : ' ♀') + (an.fome ? ' <span style="color:#e88">(' + an.fome + ' dia(s) sem comer)</span>' : '') + (an.abate ? ' <button class="gp-btn sm" data-a="abater" data-id="' + esc(an.id) + '">abater</button>' : '')).join(' · ') : 'nenhum ainda') + '</div>';
+    h += '<div class="gp-note">Comprar (um tropeiro traz): ' + L.esp.map(e => e.abrigo ? (e.tem < e.max ? esc(e.n) + ' ' + e.preco + ' <button class="gp-btn sm" data-a="animal" data-k="' + e.k + '" data-g="f">♀</button><button class="gp-btn sm" data-a="animal" data-k="' + e.k + '" data-g="m">♂</button>' : esc(e.n) + ' ' + e.tem + '/' + e.max) : '<small>' + esc(e.n) + ': falta o ' + esc(e.nomeAbrigo) + '</small>').join(' · ') + '</div>';
+    h += '<div class="est-cost"><b>Construir</b> (vai para a casa à sua frente, dentro da cerca)</div><div class="gp-note">' + L.obras.map(o => '<button class="gp-btn sm"' + (o.tem >= o.max ? ' disabled' : '') + ' data-a="obra" data-o="' + o.k + '" title="' + esc(o.custo) + '">' + esc(o.n) + ' (' + o.tem + '/' + o.max + ')</button> <small>' + esc(o.custo) + '</small>').join('<br>') + '</div>'; }
+  else if (m.cant && m.cant.length) h += '<div class="gp-note">Canteiros: ' + m.cant.map(c => c.v === 2 ? '🌾 pronto' : '🌱 ' + c.falta + ' dia(s)').join(' · ') + '</div>';
   if (m.bau) { h += '<div class="est-cost"><b>Baú da casa</b> (dentro da casa)</div><div class="gp-note">' + (Object.keys(m.bau).length ? Object.entries(m.bau).map(([k, n]) => '<button class="gp-btn sm" data-a="bau" data-op="take" data-k="' + esc(k) + '">' + (LOOT[k] ? LOOT[k].icon + ' ' : '') + esc(nm(k)) + ' ×' + n + ' ⬆</button>').join(' ') : 'vazio') + '</div>';
     const inv = (G.me && G.me.inv) || {}; const gk = Object.keys(inv).filter(k => LOOT[k] && inv[k] > 0 && !/^wp_/.test(k)); if (gk.length) h += '<div class="gp-note">Guardar: ' + gk.slice(0, 14).map(k => '<button class="gp-btn sm" data-a="bau" data-op="put" data-k="' + esc(k) + '">' + LOOT[k].icon + ' ' + esc(nm(k)) + ' ⬇</button>').join(' ') + '</div>'; }
   if (m.eu === 'dono') { h += '<div class="est-cost"><b>Sócios</b> (plantam, colhem, pescam e usam o baú)</div><div class="gp-note"><input id="hdn" placeholder="nome do jogador" style="width:60%"> <button class="gp-btn sm" data-a="convidar">Convidar</button>' + m.socios.map(s => ' <button class="gp-btn sm" data-a="expulsar" data-n="' + esc(s) + '">Expulsar ' + esc(s) + '</button>').join('') + '</div>';
@@ -215,12 +395,29 @@ function hdPainel(m) { G.hd = Object.assign(G.hd || {}, { eu: m.eu, passo: m.pas
   d.innerHTML = h; document.body.appendChild(d); d.querySelector('.gp-x').onclick = () => d.remove();
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a, msg = { t: 'hd', a };
     if (a === 'convidar') msg.n = (document.getElementById('hdn') || {}).value; if (a === 'expulsar') msg.n = b.dataset.n; if (a === 'venda') msg.v = b.dataset.v; if (a === 'bau') { msg.op = b.dataset.op; msg.k = b.dataset.k; msg.q = 99; }
+    if (a === 'vaso') { msg.op = b.dataset.op; msg.k = +b.dataset.k; }
+    if (a === 'animal') { msg.k = b.dataset.k; msg.g = b.dataset.g; }
+    if (a === 'abater') { msg.id = b.dataset.id; }
+    if (a === 'obra') { msg.o = b.dataset.o; const me = G.me, x = Math.round(me.x + Math.cos(me.fa || 0) * (msg.o === 'estufa' ? 1.6 : 0.9)), y = Math.round(me.y + Math.sin(me.fa || 0) * (msg.o === 'estufa' ? 1.6 : 0.9)); msg.i = y * MAP_W + x; if (msg.o === 'curral') msg.i = Math.round(me.y + Math.sin(me.fa || 0) * 1.6) * MAP_W + Math.round(me.x + Math.cos(me.fa || 0) * 1.6); }
     if (a === 'oferecer') { msg.n = (document.getElementById('hdc') || {}).value; msg.preco = +((document.getElementById('hdv') || {}).value || 0); }
     if (a === 'rubra') { if (typeof gameAsk === 'function') { gameAsk('Vender a herdade à Capitã Rubra por ' + m.rubra + ' de ouro? A carta vai para outro herdeiro.', { yes: 'Vender', no: 'Não' }).then(ok => { if (ok) { Net.send(msg); d.remove(); } }); return; } }
     Net.send(msg); if (a === 'telhado' || a === 'cerca' || a === 'comprar') d.remove(); }); }
 const HD_TEXTOS = { hd_carta: '<p><i>Lacre de cera verde, letra tremida.</i></p><p>“A quem for do meu sangue: morri, ou não estaria lendo isto. Deixo a casa da costa, na Baía da Caveira, a primeira depois da vila das Gaivotas, de frente para o mar, ao norte do farol. Está largada, mas a terra é boa, a água é perto e nenhum cobrador do rei passa do poste da caveira. Vá até lá com esta carta e ela é sua.”</p><p>— Bartolomeu, seu tio-avô</p>',
   hd_diario: '<p><i>Páginas manchadas de sal.</i></p><p>“Dia de sol: a roda d\'água que eu sonhava ainda está só no papel. Um riacho desce da nascente perto da cerca, bastaria represar.”</p><p>“As sardinhas vêm de manhã; o robalo, no fim da tarde. A garoupa, só do píer, e com paciência.”</p><p>“Se um dia houver mós e esteiras aqui, que sejam de quem souber cuidar da terra.”</p>' };
+function hdSemPainel(m) { let d = document.getElementById('hdsem'); if (d) d.remove(); d = document.createElement('div'); d.id = 'hdsem'; d.className = 'gpanel';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let h = '<div class="gp-head"><span>🌱 ' + (m.vaso != null ? 'Semear no vaso ' + (m.vaso + 1) + ' da estufa' : 'Semear o canteiro') + '</span><button class="gp-x">✕</button></div><div class="gp-note">';
+  for (const o of m.op) { if (m.vaso != null && o.k === 'vinha') continue; h += '<button class="gp-btn sm"' + (o.tem ? '' : ' disabled') + ' data-k="' + esc(o.k) + '">' + esc(o.n) + '</button> <small>' + esc(o.sem) + ' · ' + esc(o.est) + ' · ' + o.dias + ' dia(s)</small><br>'; }
+  h += '</div>' + (m.vaso == null ? '<button class="gp-btn sm" data-x="1">Desfazer o canteiro</button>' : '') + '<div class="gp-note">Sementes no Empório do Borin. Regue todo dia: sem água cresce na metade e 2 dias sem água seca.</div>';
+  d.innerHTML = h; document.body.appendChild(d); d.querySelector('.gp-x').onclick = () => d.remove();
+  d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { Net.send(m.vaso != null ? { t: 'hd', a: 'vaso', op: 'semear', k: m.vaso, cult: b.dataset.k } : { t: 'hd', a: 'semear', i: m.i, cult: b.dataset.k }); d.remove(); });
+  const x = d.querySelector('[data-x]'); if (x) x.onclick = () => { Net.send({ t: 'hd', a: 'desfazer', i: m.i }); d.remove(); }; }
 function hdLer(k) { let d = document.getElementById('hdler'); if (d) d.remove(); d = document.createElement('div'); d.id = 'hdler'; d.className = 'gpanel'; d.innerHTML = '<div class="gp-head"><span>' + LOOT[k].icon + ' ' + LOOT[k].name + '</span><button class="gp-x">✕</button></div><div class="gp-note" style="font-size:14px;line-height:1.5">' + HD_TEXTOS[k] + '</div>'; document.body.appendChild(d); d.querySelector('.gp-x').onclick = () => d.remove(); }
+/* animais andando: entram na lista de coisas desenhadas por profundidade, como os barcos do porto */
+function hdAnimItems(items, ox, oy) { const A = G.hdAn; if (!A || !G.me || typeof natureSprite !== 'function') return; const pn = performance.now(); if (pn - (G.hdAnT || 0) > 5000) { G.hdAn = null; return; }
+  for (const id in A) { const q = A[id], k = Math.min(1, (pn - q.t) / 1000), x = q.x0 + (q.x1 - q.x0) * k, y = q.y0 + (q.y1 - q.y0) * k, s = natureSprite(q.mod, q.v); if (!s) continue; const p = iso(x, y), hop = q.anda ? Math.abs(Math.sin(pn / 140 + id.length)) * 1.6 : (q.mod === 'hdgalv' ? Math.max(0, Math.sin(pn / 400 + id.charCodeAt(1))) * 1.2 : 0);
+    items.push({ d: x + y, k: 0, o: O.HDPROTO, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy - hop, spr: s }); } }
+if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'herdade.animais', function (next, items, ox, oy) { next(items, ox, oy); try { hdAnimItems(items, ox, oy); } catch (e) { } }, 35850);
 /* boia da linha de pesca (no chão, na camada de sangue e fogo) */
 function drawHerdade(ctx, P, now) { const F = G.hdFish; if (!F) return; for (const id in F) { const f = F[id], e = G.players && G.players[id]; if (!e || now > f.ate) { delete F[id]; continue; }
   const [bx, by] = P(f.x, f.y), [hx, hy] = P(e.rx, e.ry), bob = Math.sin(now / 300) * 1.5 + (f.puxa && now > f.puxa ? Math.sin(now / 40) * 2 : 0);
@@ -228,9 +425,12 @@ function drawHerdade(ctx, P, now) { const F = G.hdFish; if (!F) return; for (con
   ctx.fillStyle = '#e83a2a'; ctx.beginPath(); ctx.arc(bx, by + bob - 1, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = '#f4f0e6'; ctx.beginPath(); ctx.arc(bx, by + bob + 1, 1.6, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(bx, by + 3, 5 + Math.sin(now / 400) * 2, 2, 0, 0, 7); ctx.stroke(); ctx.restore(); } }
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'herdade.progEvent', function (next, m, now) {
-  if (m.t === 'hdst') { for (const k in HD_FOTO) delete HD_FOTO[k]; for (const i in m.objs || {}) HD_FOTO[i] = m.objs[i]; G.hd = Object.assign(G.hd || {}, { passo: m.passo, dono: m.dono, eu: m.eu }); const b = BUILDINGS[hdBi()]; if (b) b.mstyle = m.passo <= 2 ? 'ruina' : undefined; return true; }
+  if (m.t === 'hdst') { for (const k in HD_FOTO) delete HD_FOTO[k]; for (const i in m.objs || {}) HD_FOTO[i] = m.objs[i]; G.hd = Object.assign(G.hd || {}, { passo: m.passo, dono: m.dono, eu: m.eu, rega: m.rega | 0 }); const b = BUILDINGS[hdBi()]; if (b) b.mstyle = m.passo <= 2 ? 'ruina' : undefined; return true; }
   if (m.t === 'hdo') { if (m.k) HD_FOTO[m.i] = [m.k, m.v | 0]; else delete HD_FOTO[m.i]; return true; }
   if (m.t === 'hdinfo') { hdPainel(m); return true; }
+  if (m.t === 'hdan') { const pn = performance.now(), A = G.hdAn = G.hdAn || {}, vivos = new Set(); for (const [id, mod, v, x, y, anda] of m.l) { vivos.add(id); const q = A[id]; const nx = x / 10, ny = y / 10; if (q) { q.px = q.x0 + (q.x1 - q.x0) * Math.min(1, (pn - q.t) / 1000); q.py = q.y0 + (q.y1 - q.y0) * Math.min(1, (pn - q.t) / 1000); Object.assign(q, { x0: q.px, y0: q.py, x1: nx, y1: ny, t: pn, mod, v, anda }); } else A[id] = { x0: nx, y0: ny, x1: nx, y1: ny, t: pn, mod, v, anda }; } for (const id in A) if (!vivos.has(id)) delete A[id]; G.hdAnT = pn; return true; }
+  if (m.t === 'hdrega') { G.hd = Object.assign(G.hd || {}, { rega: m.n | 0 }); return true; }
+  if (m.t === 'hdsem') { hdSemPainel(m); return true; }
   if (m.t === 'hdler') { hdLer(m.k); return true; }
   if (m.t === 'hdfish') { G.hdFish = G.hdFish || {}; const pn = performance.now(); if (m.fim) { delete G.hdFish[m.id]; if (m.k && m.x != null && typeof G.blood !== 'undefined') { } } else G.hdFish[m.id] = { x: m.x, y: m.y, ate: pn + m.ms + 1500, puxa: pn + m.ms - 1200 }; return true; }
   return next(m, now); }, 35850);

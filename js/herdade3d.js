@@ -70,6 +70,17 @@ function mHdCanteiro(v) { const g = grp(), M = HD3.M(), R = rng(300 + v);
   if (v === 5) { for (const x of [-0.35, 0.35]) hdCyl(g, M.dwood, 0.025, 0.025, 0.8, x, 0.45, 0); hdBox(g, M.rope, 0.72, 0.01, 0.01, 0, 0.7, 0); hdBox(g, M.rope, 0.72, 0.01, 0.01, 0, 0.5, 0);
     for (let k = 0; k < 7; k++) { const x = -0.3 + k * 0.1; hdBall(g, smat(null, '#4a7a34', { rough: 0.8 }), 0.08, x, 0.62 + (k % 2) * 0.06, 0, 1, 0.7, 0.6); if (k % 2) for (let u = 0; u < 5; u++) hdBall(g, smat(null, '#5a2a5a', { rough: 0.4 }), 0.025, x + (u % 2) * 0.03, 0.5 - u * 0.025, 0.06); } }
   if (v === 6) for (let k = 0; k < 10; k++) hdBall(g, smat(null, '#2a2a20', { rough: 0.6 }), 0.012, -0.3 + R() * 0.6, 0.3 + R() * 0.2, -0.3 + R() * 0.6);
+  /* etapa 2: cevada (dourada, espiga curvada), cana (alta, em gomos), batata (moitas com flor branca), linho (fino, flor azul), seco, ervas e vinha sem uva */
+  for (let r = 0; r < 4 && v >= 7 && v !== 13; r++) for (let c = 0; c < 4; c++) { const x = -0.32 + c * 0.21 + (R() - 0.5) * 0.04, z = -0.32 + r * 0.21;
+    if (v === 7) { const m = smat(null, '#c8a456', { rough: 0.9 }); for (let k = 0; k < 4; k++) { const h = 0.34 + R() * 0.1; hdBox(g, m, 0.012, h, 0.012, x + (R() - 0.5) * 0.1, 0.1 + h / 2, z, 0, 0, (R() - 0.5) * 0.25); hdBox(g, m, 0.02, 0.1, 0.02, x + 0.03, 0.1 + h, z, 0, 0, 0.9); } }
+    if (v === 8 && (r + c) % 2 === 0) { const m = smat(null, '#7aa046', { rough: 0.7 }), n = smat(null, '#5a7a30', { rough: 0.8 }); for (let k = 0; k < 2; k++) { const xx = x + (k - 0.5) * 0.06; for (let j = 0; j < 4; j++) hdCyl(g, j % 2 ? m : n, 0.022, 0.022, 0.2, xx, 0.2 + j * 0.2, z, 6); hdBox(g, m, 0.02, 0.01, 0.35, xx, 0.85, z, 0.5, k * 2); } }
+    if (v === 9) { hdBall(g, smat(null, '#5a8a3e', { rough: 0.8 }), 0.09, x, 0.18, z, 1.1, 0.8, 1.1); if ((r + c) % 3 === 0) hdBall(g, smat(null, '#f4f0e6', { rough: 0.6 }), 0.025, x, 0.27, z); }
+    if (v === 10) { for (let k = 0; k < 4; k++) { const h = 0.3 + R() * 0.12, xx = x + (R() - 0.5) * 0.1; hdBox(g, smat(null, '#6a9a4a', { rough: 0.9 }), 0.008, h, 0.008, xx, 0.1 + h / 2, z); hdBall(g, smat(null, '#6a8ad8', { rough: 0.5 }), 0.02, xx, 0.11 + h, z, 1, 0.5, 1); } }
+    if (v === 11) { for (let k = 0; k < 3; k++) { const h = 0.15 + R() * 0.15; hdBox(g, smat(null, '#7a6040', { rough: 1 }), 0.012, h, 0.012, x + (R() - 0.5) * 0.1, 0.1 + h / 2, z, (R() - 0.5) * 0.9, 0, (R() - 0.5) * 0.9); } }
+    if (v === 12) { for (let k = 0; k < 5; k++) hdBox(g, smat(null, ['#4a8a4a', '#6aa85a', '#3a7a5a'][k % 3], { rough: 0.8 }), 0.01, 0.12, 0.03, x + (k - 2) * 0.02, 0.16, z + (k % 2) * 0.02, 0, k, (k - 2) * 0.35); }
+  }
+  if (v === 13) { for (const x of [-0.35, 0.35]) hdCyl(g, M.dwood, 0.025, 0.025, 0.8, x, 0.45, 0); hdBox(g, M.rope, 0.72, 0.01, 0.01, 0, 0.7, 0); hdBox(g, M.rope, 0.72, 0.01, 0.01, 0, 0.5, 0);
+    for (let k = 0; k < 7; k++) hdBall(g, smat(null, '#5a8a3a', { rough: 0.8 }), 0.07, -0.3 + k * 0.1, 0.6 + (k % 2) * 0.06, 0, 1, 0.7, 0.6); }
   return g; }
 function mHdCompost() { const g = grp(), M = HD3.M(); for (let k = 0; k < 4; k++) { hdBox(g, M.old, 0.9, 0.12, 0.05, 0, 0.1 + k * 0.15, -0.4); hdBox(g, M.old, 0.05, 0.12, 0.85, -0.42, 0.1 + k * 0.15, 0); hdBox(g, M.old, 0.05, 0.12, 0.85, 0.42, 0.1 + k * 0.15, 0); if (k < 2) hdBox(g, M.old, 0.9, 0.12, 0.05, 0, 0.1 + k * 0.15, 0.4); }
   const m = mk(new THREE.SphereGeometry(0.42, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), smat(null, '#4a3418', { rough: 1 })); m.scale.y = 0.9; m.position.y = 0.12; g.add(m);
@@ -163,6 +174,14 @@ function mHdBarco() { const g = grp(), cas = smat('wood', '#3a5a6a', { bump: 0.8
 function mHdBau() { const g = grp(), M = HD3.M(); hdBox(g, M.wood, 0.7, 0.4, 0.5, 0, 0.2, 0); const t = mk(new THREE.CylinderGeometry(0.25, 0.25, 0.7, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), M.wood); t.position.y = 0.4; g.add(t);
   for (const x of [-0.25, 0.25]) hdBox(g, M.iron, 0.05, 0.42, 0.52, x, 0.21, 0); hdBox(g, smat(null, '#d8b040', { metal: 0.8, rough: 0.3 }), 0.08, 0.1, 0.02, 0, 0.36, 0.26); return g; }
 
+function mHdCurral() { const g = grp(), M = HD3.M(); for (const x of [-1.1, 1.1]) for (const z of [-0.6, 0.2]) hdCyl(g, M.dwood, 0.05, 0.05, 1.0, x, 0.5, z);
+  hdBox(g, M.old, 2.3, 0.7, 0.06, 0, 0.45, -0.62); for (const x of [-1.12, 1.12]) hdBox(g, M.old, 0.06, 0.7, 0.85, x, 0.45, -0.2);
+  for (const s of [-1, 1]) hdBox(g, M.thatch, 2.5, 0.08, 0.62, 0, 1.08 + (s < 0 ? 0.12 : -0.05), -0.2 + s * 0.27, s * 0.35);
+  hdBox(g, M.wood, 1.0, 0.22, 0.3, -0.3, 0.14, 0.55); hdBox(g, smat(null, '#d8c070', { rough: 1 }), 0.92, 0.06, 0.24, -0.3, 0.26, 0.55);
+  for (let k = 0; k < 6; k++) { hdCyl(g, M.dwood, 0.03, 0.03, 0.45, -1.1 + k * 0.44, 0.22, 0.95); } hdBox(g, M.wood, 2.3, 0.04, 0.04, 0, 0.36, 0.95); hdBox(g, M.wood, 2.3, 0.04, 0.04, 0, 0.18, 0.95);
+  hdBox(g, smat(null, '#c8b060', { rough: 1 }), 1.2, 0.05, 0.6, 0.4, 0.03, -0.25); return g; }
+const hdVira = f => v => { v = v | 0; const g = f(v % 10); g.rotation.y = -Math.floor(v / 10) * Math.PI / 4; return grp(g); };
+if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdcurral: [mHdCurral, 1.0], hdgalv: [hdVira(mHdGalinha), 1.0], hdovelhav: [hdVira(mHdOvelha), 1.0], hdcabrav: [hdVira(mHdCabra), 1.0], hdporcov: [hdVira(mHdPorco), 1.0] });
 if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdcasa: [mHdCasa, 1.0], hdpier: [mHdPier, 1.0], hdespreg: [mHdEspreg, 1.0], hdcant: [mHdCanteiro, 1.0], hdcompost: [mHdCompost, 1.0], hdestufa: [mHdEstufa, 1.0],
   hdespant: [mHdEspantalho, 1.0], hdgal: [mHdGalinha, 1.0], hdovelha: [mHdOvelha, 1.0], hdcabra: [mHdCabra, 1.0], hdporco: [mHdPorco, 1.0], hdburro: [mHdBurro, 1.0], hdcolmeia: [mHdColmeia, 1.0], hdgalinheiro: [mHdGalinheiro, 1.0],
   hdmoinho: [mHdMoinho, 1.0], hdtracao: [mHdTracao, 1.0], hddebulha: [mHdDebulha, 1.0], hdmo: [mHdMo, 1.0], hdforno: [mHdForno, 1.0], hdserra: [mHdSerra, 1.0], hdesteira: [mHdEsteira, 1.0], hdbau: [mHdBau, 1.0], hdbarco: [mHdBarco, 1.0] });

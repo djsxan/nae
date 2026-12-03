@@ -41,8 +41,8 @@ J.run(`(function () {
   ok(hRec().news.some(x => /voltou a viver/.test(x[1])), 'a notícia corre');
   /* 8. cresce e colhe */
   hdMsg(B, { a: 'colher', i: li }); ok(H.cant.length === 1, 'trigo verde não se colhe');
-  setT(getT() + 2 * DAY); S.hdT = 0; S.hdDia = -1; hdTick(Date.now()); ok(S.hdObj[li][1] === 2, 'em 2 dias o trigo amadurece');
-  const w0 = B.inv.wheat || 0; hdMsg(B, { a: 'colher', i: li }); ok((B.inv.wheat || 0) === w0 + HD.colhe && !H.cant.length && WORLD.obj[li] === O.NONE, 'colheu ' + HD.colhe + ' espigas e o canteiro ficou livre');
+  { const _r0 = Math.random; Math.random = () => 0.99; for (let k = 0; k < 2; k++) { setT(getT() + DAY); S.hdT = 0; hdTick(Date.now()); H.cant[0].ag = estDay(); } Math.random = _r0; } ok(S.hdObj[li][1] === 2, 'em 2 dias, regado, o trigo amadurece');
+  const w0 = B.inv.wheat || 0; hdMsg(B, { a: 'colher', i: li }); ok((B.inv.wheat || 0) === w0 + HD.colhe && H.cant.length === 1 && !H.cant[0].cult && S.hdObj[li][1] === 0, 'colheu ' + HD.colhe + ' espigas (e palha); o canteiro fica arado');
   /* 9. pesca */
   const py = 634, c = hdCosta(py); B.inv.vara = 1; Object.assign(B, { x: c - 0.6, y: py + 0.5 }); hdPesca(B); ok(!!B.hdPesca, 'na beira da água, com a vara, a linha vai para a água');
   B.hdPesca.fim = 0; const _r = Math.random; Math.random = () => 0.5; hdPescaTick(B, now_()); Math.random = _r; ok(HD_PEIXES.some(k => B.inv[k] > 0), 'depois da espera, um peixe: ' + HD_PEIXES.filter(k => B.inv[k]).map(k => LOOT[k].name).join(', '));
