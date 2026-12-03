@@ -97,12 +97,13 @@ function cavPainel(m) { let d = document.getElementById('cvp'); if (d) d.remove(
   d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Net.send({ t: 'cv', a: b.dataset.a, id: b.dataset.id, pel: b.dataset.pel }); }); }
 /* desenho: um esqueleto por pelagem, posado e fotografado pelo cenário 3D (com cache) */
 const CV_RIG = {};
+function cavSemRider(R) { for (const k in (typeof CV_RIDER !== 'undefined' ? CV_RIDER : {})) R.coluna.remove(CV_RIDER[k].R.root); }
 function cavRig(pel) { let R = CV_RIG[pel]; if (!R) { R = CV_RIG[pel] = buildHorse(pel); R.root.traverse(o => { if (o.geometry) o.geometry.__keep = true; }); } return R; }
 const CV_FR = { parado: 8, passo: 8, trote: 8, galope: 8, disparada: 8 };
-function cavSprite(pel, anim, fr, dir) { if (typeof scen3 !== 'function' || typeof buildHorse !== 'function') return null; return scen3('cv|' + pel + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group();
+function cavSprite(pel, anim, fr, dir) { if (typeof scen3 !== 'function' || typeof buildHorse !== 'function') return null; return scen3('cv|' + pel + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(); cavSemRider(R);
   const t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root); const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); return g; }); }
 const CV_QFR = 20;   /* quadros da queda (0 a 1,9 s) */
-function cavQuedaSprite(pel, perna, fr, dir) { return scen3('cvq|' + pel + '|' + perna + '|' + fr + '|' + dir, () => { const R = cavRig(pel), g = new THREE.Group(); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, 'galope', 0.3); cavQueda(R, 1.9 * fr / (CV_QFR - 1), { perna, vel: 5.4 }); g.add(R.root); const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); return g; }); }
+function cavQuedaSprite(pel, perna, fr, dir) { return scen3('cvq|' + pel + '|' + perna + '|' + fr + '|' + dir, () => { const R = cavRig(pel), g = new THREE.Group(); cavSemRider(R); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, 'galope', 0.3); cavQueda(R, 1.9 * fr / (CV_QFR - 1), { perna, vel: 5.4 }); g.add(R.root); const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); return g; }); }
 function cavQuedaSpr(c, now, dir) { const t = (now - (c.stT || now)) / 1000; let fr; if (c.st === 1) fr = Math.min(CV_QFR - 1, Math.floor(t / 1.9 * (CV_QFR - 1))); else if (c.st === 3) fr = Math.max(0, Math.floor((1 - t / 1.2) * 13)); else fr = CV_QFR - 1;
   return cavQuedaSprite(c.pel, c.perna | 0, fr, dir) || cavQuedaSprite(c.pel, c.perna | 0, CV_QFR - 1, dir) || cavSprite(c.pel, 'parado', 0, dir); }
 function cavItems(items, ox, oy) { if (!G.me || typeof iso !== 'function') return; const now = performance.now();
@@ -111,7 +112,8 @@ function cavItems(items, ox, oy) { if (!G.me || typeof iso !== 'function') retur
     else { const k = Math.min(1, (now - c.t) / CAVJ.envio); x = c.x0 + (c.x1 - c.x0) * k; y = c.y0 + (c.y1 - c.y0) * k; dir = c.dir; n = c.n; }
     if (c.st) { const s2 = cavQuedaSpr(c, now, dir & 7); if (s2) { const p2 = iso(x, y); items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p2.sx + ox, sy: p2.sy + oy, spr: s2 }); } continue; }
     const anim = CAVJ.anim[n | 0], A = CAV.andaduras[anim], fr = anim === 'parado' ? Math.floor(now / 500) % CV_FR.parado : Math.floor(now / 1000 * (A.hz || 1) * CV_FR[anim]) % CV_FR[anim];
-    let s = cavSprite(c.pel, anim, fr, dir & 7) || cavSprite(c.pel, anim, 0, dir & 7) || cavSprite(c.pel, 'parado', 0, dir & 7); if (!s) continue; const p = iso(x, y);
+    let s = null; c._comRider = false; if (e && !e.downed && !e.fling) { s = cavSpriteMontado(c.pel, e, anim, fr, dir & 7) || cavSpriteMontado(c.pel, e, anim, 0, dir & 7); if (s) c._comRider = true; }
+    if (!s) s = cavSprite(c.pel, anim, fr, dir & 7) || cavSprite(c.pel, anim, 0, dir & 7) || cavSprite(c.pel, 'parado', 0, dir & 7); if (!s) continue; const p = iso(x, y);
     items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy, spr: s }); } }
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'cavalo.desenho', function (next, items, ox, oy) { next(items, ox, oy); try { cavItems(items, ox, oy); } catch (e) { } }, 35900);
 /* o cavaleiro sentado nas costas: a mesma pose de montar da guardiã, na altura do lombo */
@@ -178,3 +180,29 @@ if (typeof resolvePlayerStrike0 === 'function' && typeof Nae !== 'undefined') Na
 if (typeof damagePlayer === 'function' && typeof Nae !== 'undefined') Nae.gancho('damagePlayer', 'cavalo.monstro', function (next, p, raw, m, ...a) {
   try { if (p && p.cav && m && m.type && typeof MON !== 'undefined' && MON[m.type] && Math.random() < CVF.montado) { const h = cvRec().h[p.cav]; if (h) { const R = Math.random(), parte = R < 0.4 ? ['FE', 'FD', 'TE', 'TD'][Math.floor(R * 10)] : R < 0.85 ? 'corpo' : 'cabeca'; cvFere(h, parte, Math.round(raw), 'golpe', null); return; } } } catch (e) { }
   return next(p, raw, m, ...a); }, 35910);
+
+/* ---- cavaleiro dentro da cena do cavalo (v1.233.0, depois do teste do dono): a perna do lado de lá fica atrás do corpo do
+   cavalo e a pose segue a referência de equitação: linha orelha-ombro-quadril-calcanhar, quadril aberto (~110°), joelho
+   ~115°, coxa e panturrilha encostadas no barril (sem joelho para fora), calcanhar embaixo do quadril, mãos baixas nas rédeas. */
+const CV_RIDER = {};
+const CVR = { coxa: 0.6, joelho: 0.72, abre: 0.4, gira: 0, pe: 0.2, tronco: 0.06, rédea: [0.55, 0.12, 1.05] };
+function cavRiderRig(cls, skin, color) { const lk = cls + ':' + skin + ':' + color; let E = CV_RIDER[lk]; if (E) return E;
+  if (typeof buildHumanoid !== 'function' || typeof heroLook !== 'function') return null; const L = typeof lookFor === 'function' ? lookFor(lk, () => heroLook(cls, skin, color)) : heroLook(cls, skin, color);
+  const R = buildHumanoid(L); try { if (skin !== 'weaver' && typeof epicHero === 'function') epicHero(R, L, 1, String(skin).split('~')[0]); } catch (e) { }
+  R.root.traverse(o => { if (o.geometry) o.geometry.__keep = true; }); R.root.updateMatrixWorld(true); const hp = new THREE.Vector3(); R.LA.hp.getWorldPosition(hp);
+  return (CV_RIDER[lk] = { R, lk, cls, hipY: hp.y }); }
+function cavRiderPose(E, anim, t) { const R = E.R, Q = buildPose(E.cls, { dir: 0, walk: -1 }); applyPose(R, Q, { dir: 0, walk: -1 }, 0); const set = (o, x, y, z) => o.rotation.set(x, y, z, 'XZY');
+  const sobe = anim === 'trote' ? Math.abs(Math.sin(t * Math.PI * 2 * 1.45)) * 0.06 : 0, lean = CVR.tronco + (anim === 'galope' ? 0.18 : anim === 'disparada' ? 0.38 : anim === 'trote' ? 0.08 : 0);
+  set(R.spine, lean, 0, 0); set(R.head, -lean * 0.6, 0, 0);
+  for (const [Lg, s] of [[R.LA, -1], [R.LB, 1]]) { set(Lg.hp, -CVR.coxa + sobe, s * CVR.gira, s * CVR.abre); Lg.kn.rotation.x = CVR.joelho - sobe * 0.5; Lg.ft.rotation.x = CVR.coxa - CVR.joelho + CVR.pe; }
+  const [p0, ab, el] = CVR.rédea; set(R.A.sh, -p0, 0, -ab); R.A.el.rotation.x = -el; set(R.B.sh, -p0, 0, ab); R.B.el.rotation.x = -el; return sobe; }
+function cavSpriteMontado(pel, rider, anim, fr, dir) { if (typeof scen3 !== 'function') return null; const E = cavRiderRig(rider.cls, rider.skin, rider.color); if (!E) return null;
+  return scen3('cvm|' + pel + '|' + E.lk + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(), t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1);
+    R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root);
+    const sobe = cavRiderPose(E, anim, t), es = CAV.escala; cavSemRider(R); R.coluna.add(E.R.root); E.R.root.scale.setScalar(1 / es); E.R.root.rotation.set(0, 0, 0);
+    E.R.root.position.set(0, 0.215 + sobe * 0.6 - E.hipY / es, 0.04);   /* quadril do cavaleiro na sela, no alto do barril */
+    const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy);
+    const out = new THREE.Group(); out.add(g); return out; }); }
+/* com a imagem do cavaleiro montado pronta, o personagem não é desenhado por cima */
+function cavMontadoPronto(e) { const id = e === G.me ? G.cav.id : e.cavId; if (!id) return false; const c = G.cvs[id]; return !!(c && c._comRider); }
+if (typeof drawHeroEntity === 'function' && typeof Nae !== 'undefined') Nae.gancho('drawHeroEntity', 'cavalo.montado', function (next, ctx, e, sx, sy, now) { try { if (!e.isNpc && !e.downed && !e.fling && cavMontadoPronto(e)) { e._spr = null; e._sx = sx; e._sy = sy - 40; e._drawT = now; return; } } catch (er) { } return next(ctx, e, sx, sy, now); }, 35910);
