@@ -30,7 +30,7 @@ const HD2 = {
   restos: ['palha', 'berries', 'apple', 'cenoura', 'repolho', 'esterco'] };
 /* ---- etapa 3: animais ---- */
 const HD3A = { esp: {
-    galinha: { n: 'Galinha', max: 6, preco: 15, abrigo: 'galinheiro', prod: { ovo: [1, 1], pena: [0.3, 1] }, cada: 1, mod: 'hdgalv', cores: 3 },
+    galinha: { n: 'Galinha', max: 6, preco: 15, abrigo: 'galinheiro', prod: { ovo: [1, 1], pena: [1, 0.3] }, cada: 1, mod: 'hdgalv', cores: 3 },
     ovelha: { n: 'Ovelha', max: 4, preco: 40, abrigo: 'curral', prod: { la: [1, 1] }, cada: 3, mod: 'hdovelhav', cores: 2 },
     cabra: { n: 'Cabra', max: 3, preco: 35, abrigo: 'curral', prod: { leite: [1, 1] }, cada: 1, mod: 'hdcabrav', cores: 3 },
     porco: { n: 'Porco', max: 3, preco: 30, abrigo: 'curral', prod: {}, cada: 0, abate: { pork: 3, hide: 1 }, mod: 'hdporcov', cores: 2 } },
@@ -434,8 +434,25 @@ if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !=
   if (m.t === 'hdler') { hdLer(m.k); return true; }
   if (m.t === 'hdfish') { G.hdFish = G.hdFish || {}; const pn = performance.now(); if (m.fim) { delete G.hdFish[m.id]; if (m.k && m.x != null && typeof G.blood !== 'undefined') { } } else G.hdFish[m.id] = { x: m.x, y: m.y, ate: pn + m.ms + 1500, puxa: pn + m.ms - 1200 }; return true; }
   return next(m, now); }, 35850);
+/* a casa consertada (aprovado 03/12): chalé caiado com telhado de palha, postigos verdes, floreiras, chaminé e alpendre na porta */
+function hdChale(b) { const g = grp(), w = b.w, h = b.h, H = Math.min(2.0, bldDims(b).H * 0.72), M = HD3.M(), y0 = 0.12, dX = doorCol(b) + 0.5, cal = smat('plaster', '#ece4cc', { bump: 0.7 }), sh = smat('wood', '#3a6a4a', { bump: 0.6 });
+  hdBox(g, M.stone, w + 0.14, y0, h + 0.14, w / 2, y0 / 2, h / 2); hdBox(g, cal, w, H, h, w / 2, y0 + H / 2, h / 2);
+  for (const x of [0.06, w - 0.06]) for (const z of [0.06, h - 0.06]) hdBox(g, M.dwood, 0.14, H, 0.14, x, y0 + H / 2, z); hdBox(g, M.dwood, w + 0.04, 0.1, 0.1, w / 2, y0 + H - 0.05, h - 0.03); hdBox(g, M.dwood, w + 0.04, 0.1, 0.1, w / 2, y0 + H - 0.05, 0.03);
+  const rh = h * 0.42, sl = Math.hypot(h / 2 + 0.3, rh), ang = Math.atan2(rh, h / 2 + 0.3);
+  for (const s of [-1, 1]) hdBox(g, M.thatch, w + 0.5, 0.2, sl, w / 2, y0 + H + rh / 2, h / 2 + s * (h / 2 + 0.3) / 2, s * ang);
+  hdBox(g, smat('thatch', '#9a7a42', { bump: 1.6 }), w + 0.55, 0.16, 0.3, w / 2, y0 + H + rh + 0.02, h / 2);
+  const gab = new THREE.Shape(); gab.moveTo(-h / 2, 0); gab.lineTo(h / 2, 0); gab.lineTo(0, rh); gab.lineTo(-h / 2, 0); const gw = smat('plaster', '#ece4cc', { bump: 0.7, side: THREE.DoubleSide });
+  for (const x of [0, w]) { const m = mk(new THREE.ShapeGeometry(gab), gw); m.rotation.y = Math.PI / 2; m.position.set(x, y0 + H, h / 2); g.add(m); }
+  hdBox(g, M.wood, 0.72, 1.25, 0.08, dX, y0 + 0.62, h + 0.02); hdBall(g, M.iron, 0.04, dX + 0.24, y0 + 0.6, h + 0.08); hdBox(g, M.dwood, 0.86, 0.1, 0.1, dX, y0 + 1.3, h + 0.04);
+  const vid = smat(null, '#f4d88a', { rough: 0.4 }); for (const x of [0.85, w - 0.85].filter(x => Math.abs(x - dX) > 1)) { hdBox(g, vid, 0.5, 0.5, 0.04, x, y0 + 1.0, h + 0.02); hdBox(g, M.dwood, 0.04, 0.5, 0.05, x, y0 + 1.0, h + 0.04); for (const s of [-1, 1]) hdBox(g, sh, 0.24, 0.56, 0.04, x + s * 0.38, y0 + 1.0, h + 0.05); hdBox(g, M.wood, 0.62, 0.14, 0.18, x, y0 + 0.66, h + 0.1); for (let k = 0; k < 5; k++) hdBall(g, smat(null, ['#d8443a', '#f0c040', '#e88aa8', '#f4f0e0', '#8a5ad8'][k], { rough: 0.8 }), 0.06, x - 0.22 + k * 0.11, y0 + 0.77, h + 0.12); }
+  for (const z of [h * 0.3, h * 0.7]) { hdBox(g, vid, 0.04, 0.45, 0.42, w + 0.02, y0 + 1.0, z); for (const s of [-1, 1]) hdBox(g, sh, 0.04, 0.5, 0.2, w + 0.04, y0 + 1.0, z + s * 0.32); }
+  hdBox(g, M.stone, 0.42, 1.1, 0.42, w - 0.7, y0 + H + rh * 0.55, h * 0.3); hdBox(g, M.stone, 0.5, 0.08, 0.5, w - 0.7, y0 + H + rh * 0.55 + 0.56, h * 0.3);
+  for (const x of [dX - 0.75, dX + 0.75]) hdCyl(g, M.dwood, 0.05, 0.05, 1.45, x, y0 + 0.72, h + 0.75); const al = hdBox(g, M.shingle, 1.9, 0.07, 0.95, dX, y0 + 1.5, h + 0.42); al.rotation.x = 0.3;
+  hdBox(g, M.wood, 0.8, 0.07, 0.26, dX + 1.35, y0 + 0.32, h + 0.25); for (const x of [dX + 1.05, dX + 1.65]) hdBox(g, M.dwood, 0.07, 0.3, 0.2, x, y0 + 0.15, h + 0.25); hdCyl(g, M.dwood, 0.16, 0.16, 0.36, dX - 1.3, y0 + 0.18, h + 0.35, 10);
+  return g; }
 /* a casa em ruína: paredes de pedra quebradas, vigas à mostra, sobras de palha e hera (enquanto o telhado não for consertado) */
 if (typeof mBuilding === 'function' && typeof Nae !== 'undefined') Nae.gancho('mBuilding', 'herdade.ruina', function (next, b, night) {
+  if (b && b.hd && b.mstyle !== 'ruina') return hdChale(b);
   if (!b || !b.hd || b.mstyle !== 'ruina') return next(b, night); const g = grp(), w = b.w, h = b.h, H = Math.min(2.2, bldDims(b).H * 0.75), M = HD3.M(), R = rng(91), y0 = 0.1;
   const wall = (x, z, lw, ld, hh) => hdBox(g, M.stone, lw, hh, ld, x, y0 + hh / 2, z);
   hdBox(g, M.stone, w + 0.1, 0.12, h + 0.1, w / 2, 0.06, h / 2);

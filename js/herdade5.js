@@ -44,6 +44,7 @@ if (typeof TRADE !== 'undefined') { if (TRADE.st_scroll && TRADE.st_scroll.sell)
   if (TRADE.st_tailor) { TRADE.st_tailor.buys = Array.isArray(TRADE.st_tailor.buys) ? TRADE.st_tailor.buys : []; TRADE.st_tailor.buys.push('pano', 'tecido_la', 'couro'); } }
 if (typeof INV_TOYS !== 'undefined' && typeof SX_SHOP !== 'undefined') { for (const k of ['tear', 'batedeira']) { INV_TOYS['pl_' + k] = { name: HD5_PL[k][0], icon: '📐', price: HD5_PL[k][1], desc: LOOT['pl_' + k].desc }; SX_SHOP.push('pl_' + k); } }
 if (typeof PO_NPCS !== 'undefined') { const ia = PO_NPCS.find(n => n.id === 'po_iara'); if (ia && Array.isArray(ia.stock)) ia.stock.push('pl_defumador', 'pl_salgadeira', 'pl_salina'); }
+if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.po_iara) { const o = NPC_DIALOG.po_iara.opts, at = Math.max(0, o.length - 1); for (const k of ['pl_defumador', 'pl_salgadeira', 'pl_salina']) o.splice(at, 0, ['📐 ' + LOOT[k].name + ' — ' + LOOT[k].price + ' ouro', { a: 'pobuy', item: k }]); }
 if (typeof HD4 !== 'undefined') { for (const k of Object.keys(HD5_PL)) HD4_ITEM[k] = HD4_ITEM[k] ?? 7; }
 
 /* ================= SERVIDOR ================= */

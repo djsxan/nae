@@ -33,6 +33,7 @@ J.run(`(function () {
   const vs = { id: 'tr_smug', kind: 'k_smug', name: 'Vesper, o Contrabandista', x: B.x + 1, y: B.y, fl: B.fl, hp: 200, maxHp: 200 }; S.npcs.tr_smug = vs; E.carga.rum = 3; const g2 = B.gold;
   Math.random = () => 0.5; hdMsg(B, { a: 'esvende', id: 'tr_smug' }); Math.random = _r; ok(!E.carga.rum && !E.carga.sal && !E.carga.couro && B.gold - g2 >= Math.round(3 * tBase('rum') * 1.3), 'o Vesper levou rum, sal e couro a 1,3× (+' + (B.gold - g2) + ')');
   E.carga.rum = 5; const g3 = B.gold; Math.random = () => 0.05; hdMsg(B, { a: 'esvende', id: 'tr_smug' }); Math.random = _r; ok(!E.carga.rum && B.gold < g3 && msgs.some(t => /Guarda pegou/.test(t)), 'a Guarda pegou: confisco e multa (-' + (g3 - B.gold) + ')');
+  ok(B.wanted > now_() && (B.crimes || []).includes('contrabando') && B.sentence > 0, 'contrabando pego é crime leve: procurado e com pena');
   /* 8. estacionar e cofre comum */
   Object.assign(B, { x: 625.5, y: 640.5, fl: 0 }); hdMsg(B, { a: 'espuxa' }); ok(!E.puxa && WORLD.obj[ci] === O.HDPROTO, 'estacionou dentro da cerca');
   hdMsg(B, { a: 'venda', v: 'cofre' }); H.bau.tabua = 10; hdMsg(B, { a: 'escarrega' }); Object.assign(B, { x: (ci % MAP_W) + 0.5, y: Math.floor(ci / MAP_W) + 1.4 }); hdMsg(B, { a: 'espuxa' }); const mer = S.npcs.merchant; Object.assign(B, { x: mer.x + 1, y: mer.y, fl: mer.fl || 0 }); const g4 = B.gold; hdMsg(B, { a: 'esvende', id: 'merchant' });
@@ -42,7 +43,11 @@ J.run(`(function () {
   Object.assign(B, { x: 625.5, y: 640.5, fl: 0 }); hdMsg(B, { a: 'espuxa' }); hdMsg(B, { a: 'venda', v: 'vendedor' }); hdMsg(B, { a: 'esbarco' }); ok(E.barco === 1, 'comprou o barco de carga');
   H.bau = { peixe_defumado: 30, bacalhau: 60, enxada: 1 }; hdMsg(B, { a: 'esmanda' }); ok(E.viagem && Object.values(E.viagem.carga).reduce((s, n) => s + n, 0) === 80 && H.bau.bacalhau === 10 && H.bau.enxada === 1, 'o barco saiu com 80 itens do baú (ferramentas ficam)');
   const g5 = B.gold; setT(getT() + DAY / 24 + 1000); S.hd6T = 0; hd6Tick(); ok(!E.viagem && B.gold > g5, 'em 1 hora do jogo, a Capitania pagou ' + (B.gold - g5) + ' (90% do mercado)');
-  /* 10. encomendas do dia */
+  /* 10. barco leva o jogador ao Porto e o capitão traz de volta */
+  const _st = setTimeout; setTimeout = (f) => f(); const c = hdCosta(630); Object.assign(B, { x: c + 1, y: 630.5, fl: 0 }); hdMsg(B, { a: 'esviaja' }); const T = S.npcs.po_tomas; ok(T && Math.hypot(B.x - T.x, B.y - T.y) < 2, 'do píer, o barquinho levou ao Porto (perto do Capitão Tomás)');
+  npcAction(B, { a: 'hdvolta', n: 'po_tomas' }); ok(Math.abs(B.y - 630.5) < 0.1 && hdDentro(B.x, B.y), 'o Capitão Tomás trouxe de volta ao píer da herdade');
+  hostOnClient('X', { t: 'hello', name: 'Estranho', cls: 'archer', lvl: 2, skin: '', ver: VERSION }); const X = S.players.X; Object.assign(X, { x: T.x + 1, y: T.y, fl: T.fl || 0 }); npcAction(X, { a: 'hdvolta', n: 'po_tomas' }); ok(Math.hypot(X.x - T.x - 1, X.y - T.y) < 0.1, 'quem não é da herdade não pega o barquinho'); setTimeout = _st;
+  /* 11. encomendas do dia */
   E.enc = []; E.encDia = -1; hd6Enc(estDay()); ok(E.enc.length >= 1 && E.enc.every(e => e.q > 0 && e.mult >= 1.3 && e.ate > estDay()), 'os negócios fazem encomendas novas (' + E.enc.map(e => e.n + ': ' + e.q + ' ' + e.k).join('; ') + ')');
   sys = _sys; console.log(out.join(String.fromCharCode(10)));
 })();`);
