@@ -197,9 +197,16 @@ if (typeof damagePlayer === 'function' && typeof Nae !== 'undefined') Nae.gancho
    ~115°, coxa e panturrilha encostadas no barril (sem joelho para fora), calcanhar embaixo do quadril, mãos baixas nas rédeas. */
 const CV_RIDER = {};
 const CVR = { coxa: 0.6, joelho: 0.72, abre: 0.4, gira: 0, pe: 0.2, tronco: 0.06, rédea: [0.55, 0.12, 1.05], sela: 0.215, selaZ: 0.04 };
-function cavRiderRig(cls, skin, color) { const lk = cls + ':' + skin + ':' + color; let E = CV_RIDER[lk]; if (E) return E;
-  if (typeof buildHumanoid !== 'function' || typeof heroLook !== 'function') return null; const L = typeof lookFor === 'function' ? lookFor(lk, () => heroLook(cls, skin, color)) : heroLook(cls, skin, color);
-  const R = buildHumanoid(L); try { if (skin !== 'weaver' && typeof epicHero === 'function') epicHero(R, L, 1, String(skin).split('~')[0]); } catch (e) { }
+/* o visual de quem monta é o mesmo do herói a pé (lista 19): skin, roupa casual (~c), sem capacete (~h), uniforme de trabalho,
+   capa e a arma da vez — como em heroPoseFor/heroSprite3D */
+function cavRiderVisual(e) { if (!e || typeof e !== 'object') return null; const stb = e.stb || 0; let skin = String(e.skin || 'iron'); const cas = (stb & 2097152) && typeof casOk === 'function' && casOk(e.cas) ? e.cas : 0;
+  if (cas) skin += '~c' + cas; else if ((stb & 4194304) && typeof helmSkin === 'function' && helmSkin(e.cls, e.skin)) skin += '~h';
+  const uni = (stb >> 7) & 7, cloak = (stb >> 16) & 15, wk = typeof G !== 'undefined' && e === G.me ? e.wpn : (typeof WPN_CODE !== 'undefined' ? WPN_CODE[(stb >>> 26) & 15] : '') || ((stb & 64) ? 'halberd' : (stb & 33554432) ? 'dagger' : ''), wpn = wk && typeof WEAPONS !== 'undefined' && WEAPONS[wk] && wk !== (typeof WPN_DEF !== 'undefined' ? WPN_DEF[e.cls] : '') ? wk : '';
+  return { cls: e.cls, skin, color: e.color, uni, cloak, wpn }; }
+function cavRiderRig(e) { const V = cavRiderVisual(e); if (!V) return null; const { cls, skin, color, uni, cloak, wpn } = V; const lk = cls + ':' + skin + ':' + color + (wpn && !uni ? ':w' + wpn : '') + (uni ? ':u' + uni : '') + (cloak && !uni ? ':k' + cloak : ''); let E = CV_RIDER[lk]; if (E) return E;
+  if (typeof buildHumanoid !== 'function' || typeof heroLook !== 'function') return null; const mk = () => { const L0 = skin === 'weaver' && typeof WEAVER_LOOK === 'function' ? WEAVER_LOOK() : heroLook(cls, skin, color); if (uni && typeof uniformLook === 'function') return uniformLook(L0, uni); if (wpn && WEAPONS[wpn]) { L0.weapon = WEAPONS[wpn].model || wpn; if (WEAPONS[wpn].two || cls !== 'knight') L0.shield = null; } if (cloak && typeof cloakLook === 'function') cloakLook(L0, cloak); return L0; };
+  const L = typeof lookFor === 'function' ? lookFor(lk, mk) : mk();
+  const R = buildHumanoid(L, skin === 'weaver' ? { scale: 1.12 } : undefined); try { if (skin === 'weaver') { if (typeof weaverExtras === 'function') weaverExtras(R); } else if (typeof epicHero === 'function') epicHero(R, L, 1, String(skin).split('~')[0]); } catch (er) { }
   R.root.traverse(o => { if (o.geometry) o.geometry.__keep = true; }); R.root.updateMatrixWorld(true); const hp = new THREE.Vector3(); R.LA.hp.getWorldPosition(hp);
   return (CV_RIDER[lk] = { R, lk, cls, hipY: hp.y }); }
 function cavRiderPose(E, anim, t) { const R = E.R, Q = buildPose(E.cls, { dir: 0, walk: -1 }); applyPose(R, Q, { dir: 0, walk: -1 }, 0); const set = (o, x, y, z) => o.rotation.set(x, y, z, 'XZY');
@@ -207,7 +214,7 @@ function cavRiderPose(E, anim, t) { const R = E.R, Q = buildPose(E.cls, { dir: 0
   set(R.spine, lean, 0, 0); set(R.head, -lean * 0.6, 0, 0);
   for (const [Lg, s] of [[R.LA, -1], [R.LB, 1]]) { set(Lg.hp, -CVR.coxa + sobe, s * CVR.gira, s * CVR.abre); Lg.kn.rotation.x = CVR.joelho - sobe * 0.5; Lg.ft.rotation.x = CVR.coxa - CVR.joelho + CVR.pe; }
   const [p0, ab, el] = CVR.rédea; set(R.A.sh, -p0, 0, -ab); R.A.el.rotation.x = -el; set(R.B.sh, -p0, 0, ab); R.B.el.rotation.x = -el; return sobe; }
-function cavSpriteMontado(pel, rider, anim, fr, dir) { if (typeof scen3 !== 'function') return null; const E = cavRiderRig(rider.cls, rider.skin, rider.color); if (!E) return null;
+function cavSpriteMontado(pel, rider, anim, fr, dir) { if (typeof scen3 !== 'function') return null; const E = cavRiderRig(rider); if (!E) return null;
   return scen3('cvm|' + pel + '|' + E.lk + '|' + anim + '|' + fr + '|' + dir, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(), t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1);
     R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root);
     const sobe = cavRiderPose(E, anim, t); cavSemRider(R); cavRiderPoe(R, E, sobe);   /* quadril do cavaleiro na sela, no alto do barril */
@@ -263,7 +270,7 @@ function cvMsgVinc(p, m, a, st) {
 
 /* ---- cliente: empinar com o cavaleiro na cena, poeira da derrapada, dicas e os botões de cuidar ---- */
 const CV_EFR = 20;
-function cavEmpinaSprite(pel, rider, fr, dir) { if (typeof scen3 !== 'function' || typeof cavEmpina !== 'function') return null; const E = rider ? cavRiderRig(rider.cls, rider.skin, rider.color) : null; if (rider && !E) return null;
+function cavEmpinaSprite(pel, rider, fr, dir) { if (typeof scen3 !== 'function' || typeof cavEmpina !== 'function') return null; const E = rider ? cavRiderRig(rider) : null; if (rider && !E) return null;
   return scen3('cve|' + pel + '|' + (E ? E.lk : '-') + '|' + fr + '|' + dir, () => { const R = cavRig(pel), g = new THREE.Group(); cavSemRider(R); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavEmpina(R, CVV.empinaMs / 1000 * fr / (CV_EFR - 1)); g.add(R.root);
     if (E) { const sobe = cavRiderPose(E, 'parado', 0); cavRiderPoe(R, E, sobe); if (E.R.spine) E.R.spine.rotation.x += 0.35; }
     const th = dir * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), dx = sy + sx / 2, dy = sy - sx / 2; g.rotation.y = Math.atan2(dx, dy); const out = new THREE.Group(); out.add(g); return out; }); }
@@ -310,10 +317,10 @@ function cavCocheiroPose(E) { const R = E.R, Q = buildPose(E.cls, { dir: 0, walk
   set(R.A.sh, -C.ombro, 0, -0.15); R.A.el.rotation.x = -C.cotovelo; set(R.B.sh, -C.ombro, 0, 0.15); R.B.el.rotation.x = -C.cotovelo; }
 function cavRedea(g, a, b) { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, L, 4), new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 0.8 }));
   o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(o); }
-function cavSpriteCarro(pel, rider, anim, fr, dir, cheia) { if (typeof scen3 !== 'function' || typeof mHd6Carroca !== 'function') return null; const E = cavRiderRig(rider.cls, rider.skin, rider.color); if (!E) return null;
-  return scen3('cvc|' + pel + '|' + E.lk + '|' + anim + '|' + fr + '|' + dir + '|' + cheia, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(), t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1), Q = HD6C.boleia;
+function cavSpriteCarro(pel, rider, anim, fr, dir, cheia) { if (typeof scen3 !== 'function' || typeof mHd6Carroca !== 'function') return null; const E = cavRiderRig(rider); if (!E) return null;
+  const sl = (G.hdPuxa && G.hdPuxa.s) || 0; return scen3('cvc|' + pel + '|' + E.lk + '|' + anim + '|' + fr + '|' + dir + '|' + cheia + '|' + sl, () => { const R = cavRig(pel), A = CAV.andaduras[anim], g = new THREE.Group(), t = anim === 'parado' ? fr * 0.5 : (fr / CV_FR[anim]) / (A.hz || 1), Q = HD6C.boleia;
     cavSemRider(R); R.root.rotation.set(0, 0, 0); R.root.position.set(0, 0, 0); cavPose(R, anim, t); g.add(R.root); cavArreio(R);
-    const cg = mHd6Carroca(2000 + (cheia ? 1 : 0)); cg.rotation.y = -Math.PI / 2; cg.position.z = Q.z; g.add(cg);
+    const cg = mHd6Carroca(2000 + (cheia ? 1 : 0) + sl * 1e5); cg.rotation.y = -Math.PI / 2; cg.position.z = Q.z; g.add(cg);
     cavCocheiroPose(E); const k = CV_K; E.R.root.scale.setScalar(k); E.R.root.rotation.set(0, 0, 0); E.R.root.position.set(0, (Q.banco + 0.05) * HD6C.escala - E.hipY * k, Q.z + 0.26 * HD6C.escala); g.add(E.R.root);
     g.updateMatrixWorld(true); const boca = new THREE.Vector3(); R.cab.getWorldPosition(boca); boca.z += 0.12; boca.y -= 0.08;
     for (const H of [E.R.A.hand, E.R.B.hand]) if (H) { const m = new THREE.Vector3(); H.getWorldPosition(m); cavRedea(g, m, boca.clone().setX(boca.x + (m.x > 0 ? 0.05 : -0.05))); }

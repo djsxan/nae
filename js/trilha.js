@@ -16,7 +16,7 @@ const TRILHA = {
     { n: 'Chegar a Nae', d: 'Leia o quadro de avisos na praça do mercado (F perto dele).' },
     { n: 'Primeira moeda', d: 'Faça um biscate do quadro, um turno numa oficina ou venda o que coletar.' },
     { n: 'Comer, beber e um quarto', d: 'Coma algo (Padaria da Praça), beba do cantil (tecla 0) e alugue um quarto na Pousada do Javali Magro.' },
-    { n: 'Primeira luta', d: 'Praga nos Celeiros: 8 ratazanas nos campos, com os punhos. Olho no fôlego; em grupo vale para todos. À noite aparecem bandidos e faz frio fora da cidade: prefira lutar de dia.' },
+    { n: 'Primeira luta e o butim', d: 'Praga nos Celeiros: 8 ratazanas nos campos, com os punhos. Olho no fôlego; em grupo vale para todos. À noite aparecem bandidos e faz frio fora da cidade: prefira lutar de dia. Depois, venda o butim (os rabos de rato) a um comerciante: o Borin, no Empório da praça, compra quase tudo (F nele, Comerciar).' },
     { n: 'Juntar para a vocação', d: 'Arma da vocação (150) e matrícula. Turnos nas oficinas rendem bem.' },
     { n: 'Vocação', d: 'Compre a arma e pague a matrícula a um mestre: Quartel da Guarda, Pavilhão dos Arqueiros ou Escola de Magia.' },
     { n: 'Escolher um rumo', d: 'Casa, negócio ou política: escolha um objetivo para os próximos dias.' }] };
@@ -26,22 +26,24 @@ const trOn = p => !!(p && p.feats && p.feats.tr && !p.feats.tr.off && p.feats.tr
 function trFee() { return Math.min(GUILD.fee, TRILHA.matricula); }
 function trNeed(p) { return (GUILD.g && Object.values(GUILD.g).some(g => p.inv[g.item] > 0) ? 0 : GUILD.arm) + trFee(); }
 function trHave(p) { const A = typeof bankLoad === 'function' && S.estate ? (bankLoad().acc[estOwner(p)] || {}) : {}; return Math.floor((p.gold || 0) + (A.g || 0)); }
-function trBase(p, T) { const F = p.feats || {}; T.g = p.gold || 0; T.b = (F.jobs || 0) + (F.shifts || 0); T.f = p.food ?? 100; T.w = p.water ?? 100; T.ate = 0; T.drank = 0; T.st0 = Date.now(); }
+function trBase(p, T) { const F = p.feats || {}; T.v = F.vend || 0; T.g = p.gold || 0; T.b = (F.jobs || 0) + (F.shifts || 0); T.f = p.food ?? 100; T.w = p.water ?? 100; T.ate = 0; T.drank = 0; T.st0 = Date.now(); }
 function trStart(p) { p.feats = p.feats || {}; const T = p.feats.tr = { s: 1, t: [], st: Date.now() }; trBase(p, T); }
 function trAlvo(p, T) {   /* aonde o marcador aponta no passo atual */
   const npc = id => { const n = S.npcs && S.npcs[id]; return n && !n.dead ? [Math.round(n.x * 10) / 10, Math.round(n.y * 10) / 10] : null; };
   if (T.s === 1 || T.s === 2) return NOTICE.x >= 0 ? [NOTICE.x, NOTICE.y] : null;
   if (T.s === 3) { if (!T.ate) return npc('st_bakery'); const room = typeof hotelRoomOf === 'function' && hotelRoomOf(p) >= 0; return room ? null : npc('hotelkeeper'); }
+  if (T.s === 4 && p.qdone && p.qdone.q_rat) return npc('merchant');   /* ratazanas feitas: o marcador leva ao Borin para vender o butim */
   if (T.s === 4) { let best = null, bd = 1e9; const bravos = Object.values(S.monsters || {}).filter(o => o.hp > 0 && (MON[o.type] || {}).aggro > 0); for (const m of Object.values(S.monsters || {})) { if (m.type !== 'rat' || m.hp <= 0) continue; const d = dist(p.x, p.y, m.x, m.y) + (bravos.some(o => dist(o.x, o.y, m.x, m.y) < 12) ? 1000 : 0); if (d < bd) { bd = d; best = m; } }   /* evita ratazanas perto de bichos que atacam sozinhos (bandidos à noite, lobos) */ return best ? [Math.round(best.x * 10) / 10, Math.round(best.y * 10) / 10] : null; }
   if (T.s === 5 || T.s === 6) { if (!Object.values(GUILD.g).some(g => p.inv[g.item] > 0)) return npc('smith'); let best = null, bd = 1e9; for (const g of Object.values(GUILD.g)) { const a = npc(g.id); if (a && dist(p.x, p.y, a[0], a[1]) < bd) { bd = dist(p.x, p.y, a[0], a[1]); best = a; } } return best; }
   return null; }
 function trView(p) { const T = p.feats && p.feats.tr; if (!T) return null;
   const v = { s: T.s, off: T.off ? 1 : 0, t: T.t, rumo: T.rumo || null, alvo: trOn(p) ? trAlvo(p, T) : null, fee: trFee() };
   if (T.s === 3) v.sub = [T.ate ? 1 : 0, T.drank || (p.water ?? 100) >= 90 ? 1 : 0, (typeof hotelRoomOf === 'function' && hotelRoomOf(p) >= 0) || (typeof rentalOf === 'function' && rentalOf(p)) ? 1 : 0];
-  if (T.s === 4) v.sub = [(p.quests && p.quests.q_rat) || 0, 8];
+  if (T.s === 4) v.sub = [p.qdone && p.qdone.q_rat ? 8 : (p.quests && p.quests.q_rat) || 0, 8, trVendeu(p, T) ? 1 : 0];
   if (T.s === 5) v.sub = [Math.min(trHave(p), trNeed(p)), trNeed(p)];
   return v; }
 function trSend(p) { const v = trView(p); const k = JSON.stringify(v); if (k === p._trK) return; p._trK = k; Net.toOne(p.id, { t: 'trilha', tr: v }); }
+function trVendeu(p, T) { const F = p.feats || {}; if (T.v == null) T.v = F.vend || 0; return (F.vend || 0) > T.v; }
 function trNext(p) { const T = p.feats.tr, s = T.s, pr = TRILHA.premio[s] || 0;
   T.t[s] = Math.round((Date.now() - T.st) / 1000); let got = 0;
   if (pr) { got = typeof coroaPay === 'function' ? coroaPay(pr) : pr; p.gold = (p.gold || 0) + got; }
@@ -56,7 +58,7 @@ function trCheck(p) { const T = p.feats.tr, F = p.feats;
     case 1: if (p.jobOffers) trNext(p); break;
     case 2: if ((F.jobs || 0) + (F.shifts || 0) > T.b || (p.gold || 0) >= T.g + 10) trNext(p); break;
     case 3: if (T.ate && (T.drank || (p.water ?? 100) >= 90) && ((typeof hotelRoomOf === 'function' && hotelRoomOf(p) >= 0) || (typeof rentalOf === 'function' && rentalOf(p)))) trNext(p); break;
-    case 4: if (p.qdone && p.qdone.q_rat) trNext(p); else if (p.quests && p.quests.q_rat == null && Object.keys(p.quests).length < MAX_ACTIVE_QUESTS) { p.quests.q_rat = 0; sendStat(p); } break;
+    case 4: if (p.qdone && p.qdone.q_rat && trVendeu(p, T)) trNext(p); else if (p.qdone && p.qdone.q_rat) { if (!T.avisoV) { T.avisoV = 1; tell(p, '📜 Ratazanas vencidas! Agora venda o butim: o Borin, no Empório da praça, compra os rabos de rato (F nele, Comerciar). O marcador mostra o caminho.'); } } else if (p.quests && p.quests.q_rat == null && Object.keys(p.quests).length < MAX_ACTIVE_QUESTS) { p.quests.q_rat = 0; sendStat(p); } break;
     case 5: if (p.voc === 1 || trHave(p) >= trNeed(p)) trNext(p); break;
     case 6: if (p.voc === 1) trNext(p); break;
   } }
@@ -103,7 +105,7 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
       if (i === T.s) { let d2 = P[i].d; if (i === 5 || i === 6) d2 = d2.replace('e matrícula', 'e matrícula (' + (T.fee || 250) + ')');
         h += '<div class="tr-d">' + d2 + '</div>';
         if (T.sub && i === 3) h += '<div class="tr-sub">' + ['Comer', 'Beber', 'Quarto'].map((n, k) => (T.sub[k] ? '✔ ' : '○ ') + n).join(' · ') + '</div>';
-        if (T.sub && i === 4) h += '<div class="tr-sub">Ratazanas: ' + T.sub[0] + ' de ' + T.sub[1] + '</div>';
+        if (T.sub && i === 4) h += '<div class="tr-sub">' + (T.sub[0] >= T.sub[1] ? '✔ ' : '○ ') + 'Ratazanas: ' + T.sub[0] + ' de ' + T.sub[1] + ' · ' + (T.sub[2] ? '✔ ' : '○ ') + 'Vender o butim</div>';
         if (T.sub && i === 5) h += '<div class="tr-bar"><i style="width:' + Math.round(100 * T.sub[0] / Math.max(1, T.sub[1])) + '%"></i><span>' + T.sub[0] + ' / ' + T.sub[1] + '</span></div>';
         if (TRILHA.premio[i]) h += '<div class="tr-pr">Recompensa: ' + TRILHA.premio[i] + ' de ouro</div>';
         if (i === 7) h += '<div class="tr-rumo"><button data-tr="rumo:casa"><b>🏠 Casa</b><br>aluguel semanal agora; comprar uma por cerca de 7.000</button><button data-tr="rumo:negocio"><b>⚒ Negócio</b><br>os mais baratos custam 780 a 1.140 e se pagam em cerca de uma semana</button><button data-tr="rumo:politica"><b>⚜ Política</b><br>as cinco casas, favor da coroa e cargos (menu Casas)</button></div>'; }

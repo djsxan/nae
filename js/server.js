@@ -1580,7 +1580,7 @@ function npcAction(p, m) {
     let total = 0, n2 = 0;
     for (const k in p.inv) { if (!LOOT[k] || (m.item && m.item !== k) || (!m.item && ['bread', 'cookedmeat', 'ointment', 'firewood', 'berries', 'herb', 'apple', 'stew', 'pie', 'tea'].includes(k))) continue; total += LOOT[k].price * p.inv[k]; n2 += p.inv[k]; delete p.inv[k]; }
     if (!n2) { say('Você não tem nada que me interesse agora.'); return; }
-    p.gold += total;
+    p.gold += total; p.feats = p.feats || {}; p.feats.vend = (p.feats.vend || 0) + n2;
     say(`Fechado: ${n2} ${n2 > 1 ? 'itens' : 'item'} por ${total} de ouro. Traga mais quando puder.`);
   } else if (n.id === 'priest' && m.a === 'donate') {
     if (!pay(25)) return; repAdd(p, 'cidade', 3, 'doou à capela'); repAdd(p, 'nobres', 1); say('Que a Aurora retribua sua bondade. A cidade não esquece quem ajuda.');
@@ -5084,7 +5084,7 @@ function tradeMsg(p, m) {
     { const rb = npcBiz(n); if (rb && rb.owner === estOwner(p)) { rb.biz.cofre += cost; bizLog(rb.biz, 'Você levou ' + n2 + 'x ' + tName(k) + ' a preço de custo (' + cost + ' ouro no cofre).'); } else if (rb) { rb.biz.cofre += cost; rb.biz.today.rev += cost; rb.biz.today.sold += n2; bizLog(rb.biz, p.name + ' comprou ' + n2 + 'x ' + tName(k) + ' de ' + n.name.split(',')[0] + ' (' + cost + ' ouro).'); } else if (!rb) { const NB = npcbOfNpc(n); if (NB) { NB.cofre += cost; NB.today.rev += cost; NB.today.sold += n2; NB.today.pl = (NB.today.pl || 0) + cost; } } }
   } else if (m.a === 'sell') {
     const C = tradeCat(n); if (!(p.inv[k] > 0) || !LOOT[k] || !(C.buys === 'all' || C.buys.includes(k))) return; const n2 = Math.min(q, p.inv[k]), pay = tBuyPrice(n, p, k) * n2;
-    p.inv[k] -= n2; if (!p.inv[k]) delete p.inv[k]; p.gold += pay; T.stock[k] = Math.min(40, (T.stock[k] || 0) + n2);   // fica à venda para os outros
+    p.inv[k] -= n2; if (!p.inv[k]) delete p.inv[k]; p.gold += pay; T.stock[k] = Math.min(40, (T.stock[k] || 0) + n2); p.feats = p.feats || {}; p.feats.vend = (p.feats.vend || 0) + n2;   /* lista 19: a trilha ensina a vender */   // fica à venda para os outros
   }
   sendStat(p); Net.toOne(p.id, tradeView(n, p));
 }

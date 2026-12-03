@@ -1133,6 +1133,7 @@ window.addEventListener('keydown', e => {
   if (typeof obsKey === 'function' && obsKey(k, e)) { e.preventDefault(); return; }
   if (G.paused) { if (typeof gmKey === 'function' && gmKey(k, e)) e.preventDefault(); return; }
   if (k === 'escape') { if (G.dialog) { closeDialog(); return; } for (const id of ['forjap', 'pkpanel', 'padmapa']) { const el = $(id); if (el && !el.hidden) { el.hidden = true; if (id === 'pkpanel') G.pkOpen = null; return; } }   /* janelas da forja, da mochila largada e do controle (02/12) */ for (const id of ['chestp', 'bankp', 'biz', 'jobboard', 'counterp', 'estate', 'bizhub', 'roompw-ask', 'tradep']) { const el = $(id); if (el && !el.classList.contains('hidden') && el.parentNode === document.body && getComputedStyle(el).display !== 'none') { if (id === 'biz' && typeof bizClose === 'function') bizClose(); else if (id === 'estate') estToggle(false); else if (id === 'bizhub') hubToggle(false); else el.classList.add('hidden'); return; } } if (typeof emToggle === 'function') emToggle(); else togglePause(); return; }
+  if (k === 'f' && e.shiftKey && !e.repeat && G.me && !G.riding && !(G.cav && G.cav.id) && !G.me.downed && inCombatZone()) { Net.send({ t: 'kick', a: G.me.fa ?? 0 }); return; }   /* chute: Shift+F (lista 19: o F sozinho chutava NPCs sem querer) */
   if (k === 'f' && !e.repeat && G.riding) { Net.send({ t: 'ent', a: 'unride' }); return; }   /* descer da guardiã */
   if (k === 'f' && !e.repeat && typeof cavF === 'function' && cavF()) return;   /* cavalo: montar, descer, estábulo */
   if (k === 'u' && !e.repeat && !G.dev && typeof cavAssobio === 'function' && cavAssobio()) return;   /* assobio */
@@ -1181,7 +1182,6 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat && !nearestDowned() && !nearCorpse() && typeof estateF === 'function' && estateF()) return;
   if (k === 'f' && !e.repeat && !nearestDowned() && !nearCorpse() && survivalAction()) return;
   if (k === 'f' && !e.repeat && (G.me.arw || []).length && !nearestDowned() && !nearCorpse()) { Net.send({ t: 'pullarrow' }); return; }   // arrancar flecha cravada
-  if (k === 'f' && !e.repeat && inCombatZone() && !nearestDowned() && !nearCorpse() && !(G.chests || []).some(c => c.mine && !c.open && dist(c.x, c.y, G.me.x, G.me.y) < 1.8)) { Net.send({ t: 'kick', a: G.me.fa ?? 0 }); return; }
   if (k === 'f' && !e.repeat) { const d = nearestDowned(); if (d) { G.reviving = d.id; Net.send({ t: 'revive', id: d.id, on: true }); } return; }
   if (k === 'u' && !e.repeat && G.dev && !e.shiftKey) { wvAct('coins', '0', 'w', GM.lastCoins || 50); return; }
   if (k === 'g' && !e.repeat) { if (G.me && !G.me.downed && !G.dev) Net.send({ t: 'sheathe' }); return; }

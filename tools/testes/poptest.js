@@ -11,7 +11,7 @@ J.run(`(function () {
   /* 1. fichas e idades */
   const L = Object.values(S.npcs).filter(n => popMorador(n)), ages = L.map(n => popIdade(n.id)); ok(L.length >= 60 && ages.some(a => a < 25) && ages.some(a => a >= 50), 'cada morador tem idade (de ' + Math.min(...ages) + ' a ' + Math.max(...ages) + ' anos)');
   ok(R.p.st_mill.g === 'f' && R.p.st_saw.g === 'm', 'a moleira é mulher e o serrador é homem');
-  const a0 = popIdade('st_saw'); setT(getT() + DAY); ok(popIdade('st_saw') === a0 + 1, 'um ano por dia do jogo');
+  const a0 = popIdade('st_saw'); setT(getT() + DAY); ok(popIdade('st_saw') === a0, 'um dia não muda a idade'); setT(getT() + (POP.diasAno - 1) * DAY); ok(popIdade('st_saw') === a0 + 1, 'um ano por semana do jogo');
   /* 2. casais */
   const solt0 = L.filter(n => !R.p[n.id].conj).length; Math.random = () => 0.001; popCasais(); Math.random = _r; const cas = Object.values(R.p).filter(p => p.conj).length;
   ok(cas >= 10, 'solteiros adultos formam casais (' + cas / 2 + ' casais)'); ok(msgs.some(t => /casou com|para casar com/.test(t)), 'aviso de casamento no chat');
@@ -24,7 +24,7 @@ J.run(`(function () {
   /* 4. vira adulta aos 20 com o ofício do pai */
   R.p[k1.id].i0 = 25; popIdades(); const ad = S.npcs[k1.id]; ok(ad && !ad.crianca && !ad.transient && ad.role && ad.home != null, 'aos 20 vira adulta, com casa e rotina de morador (' + (ad && ad.kind) + ')');
   /* 5. velhice */
-  const velho = L.find(n => !n.dead && n.id !== 'sxan'); R.p[velho.id].i0 = 80; Math.random = () => 0.01; popIdades(); Math.random = _r; ok(R.p[velho.id].velho > estDay(), 'aos 80 anos adoece de velhice, com aviso de 2 dias'); setT(getT() + 2 * DAY); popIdades(); ok(velho.dead, velho.name.split(',')[0] + ' morreu de velhice');
+  const velho = L.find(n => !n.dead && n.id !== 'sxan'); R.p[velho.id].i0 = 80; Math.random = () => 0.001; popIdades(); Math.random = _r; ok(R.p[velho.id].velho > estDay(), 'aos 80 anos adoece de velhice, com aviso de 2 dias'); setT(getT() + 2 * DAY); popIdades(); ok(velho.dead, velho.name.split(',')[0] + ' morreu de velhice');
   /* 6. herdeiro assume o posto */
   const pai = S.npcs.st_mine; const filho = popNovo({ g: 'm', idade: 25, nm: 'Rui Pedrafunda', kind: 'v_trav1', home: pai.home ?? 0, role: 'morador', pais: ['st_mine'] }); R.p.st_mine.filhos.push(filho.id); filho.gold = 50; pai.gold = 70;
   npcDie(pai, null); setT(getT() + DAY + 1000); S.simT = 0; simTick(Date.now()); const novo = S.npcs.st_mine; ok(novo && !novo.dead && /^Rui Pedrafunda, o Mineiro$/.test(novo.name) && !S.npcs[filho.id], 'o filho assumiu o posto do pai: ' + (novo && novo.name));

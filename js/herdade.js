@@ -136,10 +136,14 @@ function hdNews(t) { if (typeof hNews === 'function') hNews(t); if (typeof sys =
 /* ---- a carta ---- */
 function hdApto(p) { const T = p.feats && p.feats.tr; return !p.dev && ((T && T.s >= 8) || (p.lvl || 1) >= HD.nivel); }
 function hdCartaCheck() { const H = hdRec(); if (!H || !hdOk() || H.dono) return;
-  if (H.carta) { const vivo = Object.values(S.players).some(q => estOwner(q) === H.carta); if (vivo) H.cartaDia = estDay(); else if (estDay() - (H.cartaDia || 0) >= HD.cartaDias) { H.carta = null; hdSalva(); } else return; }
+  if (H.carta) { const vivo = Object.values(S.players).some(q => estOwner(q) === H.carta); if (vivo) { H.cartaDia = estDay(); return; } else if (estDay() - (H.cartaDia || 0) >= HD.cartaDias) { H.carta = null; hdSalva(); } else return; }   /* lista 19: com o herdeiro online, parava aqui sem voltar e a carta (e a mensagem) chegavam de novo a cada 5 s */
   const p = Object.values(S.players).find(q => !q.downed && hdApto(q)); if (!p) return;
   H.carta = estOwner(p); H.cartaDia = estDay(); p.inv.hd_carta = 1; sendStat(p); hdSalva();
   tell(p, '📜 Um mensageiro sujo de estrada entrega uma carta com lacre verde: um parente seu morreu na Baía da Caveira e deixou a casa da costa para você. Clique na carta (mochila) para ler.'); }
+/* lista 19: a herança vem na Travessia, antes da cidade — a Capitã Rubra entrega a carta ao herói do passo 8, se a herdade
+   estiver livre (continua uma só por reino: os outros seguem a Travessia sem esse passo) */
+function hdCartaPara(p) { const H = hdRec(); if (!H || !hdOk() || H.dono || p.dev) return false; if (H.carta && H.carta !== estOwner(p) && Object.values(S.players).some(q => estOwner(q) === H.carta)) return false;
+  H.carta = estOwner(p); H.cartaDia = estDay(); p.inv.hd_carta = 1; sendStat(p); hdSalva(); return true; }
 function hdHerda(p) { const H = hdRec(); H.dono = estOwner(p); H.nomeDono = p.name; H.passo = 1; H.carta = null; delete p.inv.hd_carta; H.bau = Object.assign({}, HD.heranca);
   sendStat(p); hdApply(); hdSync(); hdSalva(); hdNews(p.name + ' herdou a velha casa da costa, na Baía da Caveira.');
   tell(p, '🏡 A herança é sua: a casa do Tio Bartolomeu, tomada pelo mato, com o telhado furado. No baú que sobrou ficaram uma foice, uma vara de pesca, cordas, trigo e o diário dele. Primeiro passo: limpar o mato (F perto do capim e dos arbustos do terreno).'); }

@@ -20,7 +20,7 @@
 //      aos pobres; peste longa sem nada feito derruba a legitimidade.
 //  D10. Jogadores pegam a doença igual e ela pode matar o herói (acorda no Templo).
 // ============================================================
-const POP = { teto: 70, casal: 0.03, filho: 0.03, maxFilhos: 3, maeMax: 45, adulto: 20, velho: 60, velhoCh: 0.05, aviso: 2, chega: 0.35, vai: 0.03, prospHumor: 55, cama: 2,
+const POP = { diasAno: 7, salario: 8, teto: 70, casal: 0.03, filho: 0.03, maxFilhos: 3, maeMax: 45, adulto: 20, velho: 60, velhoCh: 0.05, aviso: 2, chega: 0.35, vai: 0.03, prospHumor: 55, cama: 2,
   doenca: 0.002, contagio: 0.05, perto: 2.5, cura3: 0.7, cha: 0.8, meistre: 0.9, missa: 0.1, morte: 0.15, rico: 40, chaPreco: 10, meistrePreco: 30, peste: 8, pesteFim: 2, quarDias: 3, remedioPreco: 20, legit: 2, obraCusto: 1500, obraCamas: 4,
   kidsF: ['pv_kid_f'], kidsM: ['pv_kid_m'], adF: ['v_house1', 'v_house2', 'v_house3', 'v_house4'], adM: ['v_trav1', 'v_trav2', 'v_trav3'] };
 const POP_NM = ['Afonso', 'Aldo', 'Baltasar', 'Bento', 'Caio', 'Cosme', 'Damião', 'Dimas', 'Duarte', 'Elói', 'Fausto', 'Gaspar', 'Gil', 'Henrique', 'Jácomo', 'Lourenço', 'Martim', 'Mateus', 'Nuno', 'Olavo', 'Paio', 'Pero', 'Rui', 'Simão', 'Tomé', 'Vasco'];
@@ -34,7 +34,7 @@ function popRec() { const E = S.estate; if (!E) return null; if (!E.pop) E.pop =
 function popMorador(n) { return !!(n && !n.dead && (n.pop || (!n.transient && !n.court && !/^(guard|captain)/.test(n.kind || '') && !n.bizWorker && !n.collector && !/^vl_|^h_|^praz|^cand/.test(n.id) && n.id !== 'sxan'))); }
 function popFem(n) { const nm = String(n.name || ''), ci = nm.indexOf(','), tail = ci >= 0 ? nm.slice(ci) : ''; if (/^,\s*a\s/i.test(tail)) return true; if (/^,\s*o\s/i.test(tail)) return false; if (/^(Dona|Irmã|Capitã|Lady|Mestra|Viúva|Ti) /.test(nm)) return true; return typeof femKind === 'function' ? !!femKind(n.kind) : false; }
 function popP(id) { const R = popRec(); return R ? R.p[id] : null; }
-function popIdade(id) { const A = popP(id); return A ? A.i0 + (estDay() - A.d0) : 30; }
+function popIdade(id) { const A = popP(id); return A ? A.i0 + Math.floor((estDay() - A.d0) / POP.diasAno) : 30; }   /* lista 19: 1 ano por semana do jogo */
 /* registra os moradores que ainda não têm ficha (idade sorteada) */
 function popFichas() { const R = popRec(), d = estDay(); for (const n of Object.values(S.npcs)) { if (!popMorador(n) || R.p[n.id]) continue; const r = Math.random(); R.p[n.id] = { g: popFem(n) ? 'f' : 'm', i0: n.pop ? 20 : Math.round(r < 0.12 ? 18 + Math.random() * 7 : r < 0.75 ? 25 + Math.random() * 25 : 50 + Math.random() * 22), d0: d, conj: null, filhos: [], pais: [] }; } }
 /* camas: as camas das casas dos moradores (D4) menos quem já mora nelas, mais as das obras */
@@ -66,13 +66,17 @@ function popFilhos() { const R = popRec(); for (const n of Object.values(S.npcs)
     A.filhos.push(k.id); if (R.p[pai.id]) R.p[pai.id].filhos.push(k.id); R.nasceram++; if (typeof sys === 'function') sys('👶 Nasceu ' + R.novos[k.id].nm + ', filho de ' + n.name.split(',')[0] + ' e ' + pai.name.split(',')[0] + '.'); } }
 function popTitulo(n) { const nm = String(n.name || ''), ci = nm.indexOf(','); return ci >= 0 ? nm.slice(ci) : ''; }
 /* D2: idade; D7: criança vira adulta */
-function popIdades() { const R = popRec(), d = estDay();
+function popSalarios() { const R = popRec(), N = typeof npcbAll === 'function' ? npcbAll() : {}, abertos = Object.keys(N).filter(pid => !N[pid].closed && PROPS_BY[pid]);
+  for (const id in R.novos) { const n = S.npcs[id], D = R.novos[id]; if (!n || n.dead || n.crianca) continue;
+    if (!D.ajud || !N[D.ajud] || N[D.ajud].closed) { const pid = abertos.length ? abertos[(id.length * 7 + (R.seq || 0)) % abertos.length] : null; if (!pid) continue; D.ajud = pid; if (typeof sys === 'function') sys('🧰 ' + String(n.name).split(',')[0] + ' começou como ajudante em ' + (PROPS_BY[pid].name || 'um negócio da cidade') + '.'); }
+    const B = N[D.ajud]; let pago = 0; if (B && B.cofre >= POP.salario + 20) { B.cofre -= POP.salario; if (B.today) B.today.cost = (B.today.cost || 0) + POP.salario; pago = POP.salario; } else if (typeof coroaPay === 'function') pago = coroaPay(POP.salario); n.gold = (n.gold || 0) + pago; } }
+function popIdades() { const R = popRec(), d = estDay(); try { popSalarios(); } catch (e) { }
   for (const id in R.novos) { const n = S.npcs[id], D = R.novos[id], age = popIdade(id); if (!n) continue;
     if (n.crianca && age >= POP.adulto) { visGone(n); if (D.home == null) D.home = popCamaLivre().bi; const fem = R.p[id].g === 'f'; D.kind = popPick(fem ? POP.adF : POP.adM); const pai = D.pais && S.npcs[D.pais[1]]; if (pai && pai.kind && !/^(guard|captain)/.test(pai.kind)) D.kind = pai.kind;   /* herda o ofício: a roupa do pai */
       D.px = pai ? (pai.postX ?? pai.x) + 0.7 : D.px; D.py = pai ? (pai.postY ?? pai.y) + 0.5 : D.py; popSpawn(id); if (typeof sys === 'function') sys('🎂 ' + D.nm + ' fez ' + POP.adulto + ' anos e começou a trabalhar no ofício da família.'); }
     else if (n.crianca) n.name = D.nm + ' (' + age + ' anos)'; }
   for (const n of Object.values(S.npcs)) { const A = R.p[n.id]; if (!A || n.dead || n.crianca) continue; const age = popIdade(n.id); if (age < POP.velho) continue;
-    if (A.velho == null) { if (Math.random() < POP.velhoCh) { A.velho = d + POP.aviso; if (typeof sys === 'function') sys('🕯 ' + n.name.split(',')[0] + ' (' + age + ' anos) adoeceu de velhice: dizem que não passa de dois dias.'); } }
+    if (A.velho == null) { if (Math.random() < POP.velhoCh / POP.diasAno) {   /* lista 19: a chance acompanha o ano mais lento */ A.velho = d + POP.aviso; if (typeof sys === 'function') sys('🕯 ' + n.name.split(',')[0] + ' (' + age + ' anos) adoeceu de velhice: dizem que não passa de dois dias.'); } }
     else if (d >= A.velho) { A.velho = null; popMorre(n, 'de velhice, aos ' + age + ' anos'); } } }
 function popMorre(n, como) { const R = popRec(); R.mortos++; if (typeof sys === 'function') sys('⚰ ' + n.name.split(',')[0].split(' (')[0] + ' morreu ' + como + '.'); npcDie(n, null); }
 /* D3: chegadas e partidas */

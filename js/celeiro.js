@@ -54,7 +54,9 @@ function celRacoes(L) { const N = npcbAll(); let cap = 0; S.celAbre = S.celAbre 
   if (recente) cap = Math.max(cap, L.length);
   for (const n of L.slice().sort((a, b) => (b.gold || 0) - (a.gold || 0))) { if (fed.size >= cap) break; if ((n.gold || 0) >= preco) fed.add(n.id); }
   if (C) C.hoje.fam = L.length - fed.size; return { fed, preco }; }
-function celRefeicao(n, R, F) { if (R.fed.has(n.id) && (npcSpend(n, 'bakery', R.preco) || npcSpend(n, 'cafe', R.preco) || celPagaFora(n, R.preco))) { F.gasto += R.preco; n.fome = 0; return; } celFome(n); }
+function celRefeicao(n, R, F) { if (R.fed.has(n.id) && (npcSpend(n, 'bakery', R.preco) || npcSpend(n, 'cafe', R.preco) || celPagaFora(n, R.preco))) { F.gasto += R.preco; n.fome = 0; return; } if (celEsmola(n, R)) return; celFome(n); }
+/* lista 19: esmola do templo — sem ouro para comer, o pão da caridade (a Coroa paga); com o celeiro vazio não há pão para ninguém */
+function celEsmola(n, R) { const C = celRec(); if (!C || C.nivel === 'vazio' || (n.gold || 0) >= R.preco || typeof coroaPay !== 'function') return false; const v = coroaPay(R.preco); if (v < R.preco) { if (v > 0) coroaIn(v); return false; } n.fome = 0; C.hoje.esmola = (C.hoje.esmola || 0) + 1; return true; }
 function celPagaFora(n, v) { if ((n.gold || 0) < v) return false; n.gold -= v; const e = Object.entries(S.estate.r || {}).find(([pid, x]) => x.biz && PROPS_BY[pid] && PROPS_BY[pid].wk === 'bakery'), r = e && e[1]; if (r) { r.biz.cofre += v; r.biz.today.rev += v; } else coroaIn(v); return true; }
 function celFome(n) { n.fome = (n.fome || 0) + 1; moodAdd(n, CEL.humorFome); n.hp = Math.max(1, Math.round((n.hp || n.maxHp || 90) - (n.maxHp || 90) * CEL.hpFome));
   if (n.fome >= CEL.morteDias && Math.random() < CEL.morteChance && !n.dead) { S.celMortos = S.celMortos || []; S.celMortos.push(n.id); } }
