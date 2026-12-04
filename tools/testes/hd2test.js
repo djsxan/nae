@@ -43,14 +43,14 @@ J.run(`(function () {
   /* 6. fora da estação quase não cresce */
   setEst('winter'); const ce2 = plant(5, 'cenoura'); ce2.ag = estDay(); dia(false); ok(Math.abs(ce2.prog - HD2.foraEst) < 1e-9, 'no inverno, fora da estufa, cresce só ' + ce2.prog + ' por dia');
   /* 7. pragas: aparecem, passam ao vizinho, catar resolve, sem tratar destrói */
-  setEst('summer'); for (const c of H.cant) if (c.cult) { Object.assign(c, { morto: 0, praga: null, ag: estDay(), prog: 0 }); } B.inv.wheat += 10; const pa = plant(6, 'trigo'), pb = plant(7, 'trigo'); pa.ag = pb.ag = estDay();
+  setEst('summer'); for (const c of H.cant) if (c.cult) { Object.assign(c, { morto: 0, praga: null, ag: estDay(), prog: 0 }); } B.inv.wheat += 10; const kv = livre.indexOf(livre[6] + MAP_W); vai(livre[kv]); hdMsg(B, { a: 'arar', i: livre[kv] }); const pa = plant(6, 'trigo'), pb = plant(kv, 'trigo');   /* v1.240: o vizinho de verdade do canteiro 6 (a grade de terra livre mudou com o terreno novo) */ pa.ag = pb.ag = estDay();
   pa.praga = estDay(); S.hdT = 0; setT(getT() + DAY); Math.random = () => 0.2; hdTick(Date.now()); Math.random = _r; ok(pa.morto && pb.praga != null, 'praga não tratada destruiu o canteiro e passou para o vizinho');
   vai(pb.i); hdMsg(B, { a: 'cant', i: pb.i }); ok(pb.praga == null && !pb.morto, 'catar à mão tirou a praga');
   /* 8. espantalho e composteira (obras) */
   const fr = i => { vai(i); B.fa = 0; return i; }; const oi = livre.find(i => !H.cant.some(c => c.i === i) && WORLD.obj[i] === O.NONE);
-  B.inv.log = 20; B.inv.palha = 6; hdMsg(B, { a: 'obra', o: 'espant', i: oi }); ok(H.obras.some(o => o.o === 'espant') && S.hdObj[oi] && S.hdObj[oi][0] === 'hdespant', 'espantalho construído à frente');
+  B.inv.log = 20; B.inv.palha = 6; vai(oi); hdMsg(B, { a: 'obra', o: 'espant', i: oi }); ok(H.obras.some(o => o.o === 'espant') && S.hdObj[oi] && S.hdObj[oi][0] === 'hdespant', 'espantalho construído à frente');
   { let n = 0; Math.random = () => 0.03; for (let k = 0; k < 1; k++) { const sk = 'summer'; } Math.random = _r; }
-  const ci = livre.find(i => !H.cant.some(c => c.i === i) && WORLD.obj[i] === O.NONE); hdMsg(B, { a: 'obra', o: 'compost', i: ci }); ok(H.obras.some(o => o.o === 'compost'), 'composteira construída');
+  const ci = livre.find(i => !H.cant.some(c => c.i === i) && WORLD.obj[i] === O.NONE); vai(ci); hdMsg(B, { a: 'obra', o: 'compost', i: ci }); ok(H.obras.some(o => o.o === 'compost'), 'composteira construída');
   B.inv.palha = 7; vai(ci); hdMsg(B, { a: 'comp', i: ci }); ok(H.comp[ci].n === 7 && !B.inv.palha, '7 restos na composteira');
   dia(false); vai(ci); hdMsg(B, { a: 'comp', i: ci }); ok(B.inv.adubo === 2 && H.comp[ci].n === 1, 'no dia seguinte: 2 adubos (sobrou 1 resto)');
   /* 9. estufa: cresce no inverno */

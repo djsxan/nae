@@ -22,8 +22,8 @@ J.run(`(function () {
   hostOnClient('C', { t: 'hello', name: 'Caio', cls: 'archer', lvl: 3, skin: '', ver: VERSION }); const C = S.players.C; C.inv.pl_prensa = 1; useItem(C, 'pl_prensa'); ok(!(Q.liv && Q.liv.prensa) && C.inv.pl_prensa === 1, 'quem não é da herdade não destrava');
   for (const k of Object.keys(HD5_PL)) { B.inv['pl_' + k] = 1; useItem(B, 'pl_' + k); } ok(Object.keys(HD5_PL).every(k => Q.liv[k]) && !B.inv.pl_prensa, 'lendo as plantas, a herdade destravou as 10 peças');
   /* 2. rede de força com roda d'água + moinho para tudo */
-  faz('roda', 618, RY); faz('eixo', 618, RY + 1); for (let x = 618; x <= 630; x++) faz('eixo', x, RY + 2); faz('moinho', 631, RY + 2);
-  const pr = faz('prensa', 619, RY + 3), te = faz('tear', 621, RY + 3), ba = faz('batedeira', 623, RY + 3), cu = faz('curtume', 625, RY + 3);
+  faz('roda', 621, RY); faz('eixo', 621, RY + 1); for (let x = 621; x <= 633; x++) faz('eixo', x, RY + 2); faz('moinho', 634, RY + 2);
+  const pr = faz('prensa', 622, RY + 3), te = faz('tear', 624, RY + 3), ba = faz('batedeira', 626, RY + 3), cu = faz('curtume', 628, RY + 3);
   const al = faz('alambique', 627, RY + 5), de = faz('defumador', 629, RY + 5), sg = faz('salgadeira', 631, RY + 5); hd4Redes();
   ok(pr.rede && pr.rede === cu.rede && pr.rede.forca >= 10, 'prensa, tear, batedeira e curtume na rede (força ' + pr.rede.forca + ')');
   /* 3. receitas */

@@ -31,8 +31,8 @@ J.run(`(function () {
   Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.2 }); hdMsg(B, { a: 'telhado' }); ok(H.passo === 2 && msgs.some(t => /faltam: 6 tora/.test(t)), 'sem as toras, o telhado espera');
   B.inv.log = 6; hdMsg(B, { a: 'telhado' }); ok(H.passo === 3 && !B.inv.log && !H.bau.rope && WORLD.obj[pi] !== O.LOG && b.mstyle == null, 'com 6 toras (e as cordas do baú): telhado novo, porta livre, fim da ruína');
   /* 6. cerca */
-  B.inv.log = 8; Object.assign(B, { x: 622.5, y: 640.5 }); hdMsg(B, { a: 'cerca' }); const fence = y => WORLD.obj[y * MAP_W + HD.box[0]] === O.FENCE;
-  ok(H.passo === 4 && fence(HD.box[1]) && fence(HD.box[2]) && fence(630) && !fence(HD.gate[0]) && !fence(637), 'cerca de pé em volta, com o portão aberto para a estrada');
+  B.inv.log = 8; Object.assign(B, { x: 622.5, y: 640.5 }); hdMsg(B, { a: 'cerca' }); const fence = y => WORLD.obj[y * MAP_W + hdX0(y)] === O.FENCE;
+  ok(H.passo === 4 && fence(HD.box[1]) && fence(HD.box[2]) && fence(630) && fence(637) && !fence(HD.gate[0]) && !fence(HD.gate[1]) && WORLD.obj[HD.box[2] * MAP_W + HD.gateSul[0] + 1] !== O.FENCE && WORLD.obj[641 * MAP_W + 608] === O.FENCE && WORLD.obj[639 * MAP_W + 611] !== O.FENCE, 'cerca de pé em volta do terreno novo, com o portão oeste (estrada de Nae) e o do sul (praça)');
   ok(Object.values(S.hdObj).filter(q => q[0] === 'hdespreg').length === 2 && Object.values(S.hdObj).some(q => q[0] === 'hdbarco') && WORLD.obj[638 * MAP_W + hdCosta(638) - 3] === O.CAMPFIRE, 'praia privativa: espreguiçadeiras, barquinho e fogueira');
   /* 7. plantar o primeiro trigo */
   let li = -1; for (let y = 639; y <= 642 && li < 0; y++) for (let x = 618; x <= 623; x++) { const i = y * MAP_W + x; if (WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i])) { li = i; break; } }

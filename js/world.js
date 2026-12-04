@@ -1020,7 +1020,7 @@ const CAVEIRA = { beach: [[584,671],[600,677],[616,679],[630,673],[640,664],[642
   islet: [[588,697],[612,694],[640,693],[660,695],[660,700],[636,701],[610,701],[590,700]], rua: [[580,664],[594,669],[608,672],[622,669],[636,662]],
   fort: [578, 657, 4.6], rocks: [[561,639],[568,635],[573,643],[569,652],[561,650]], cave: [566, 645], careen: [637, 670], ships: [[610,690],[646,689],[604,692],[634,690],[652,684]],
   tents: [[587,673],[589,675],[591,677],[605,677],[607,679],[610,678],[613,677],[616,677],[610,681],[614,681],[606,682],[624,674],[627,673],[629,671]],
-  stalls: [[601,640],[603,640],[611,640],[613,640],[601,647],[603,647],[611,647],[613,647]], skulls: [[600,604],[606,604]], cannons: [[575,661],[579,661],[574,656],[576,653]],
+  stalls: [[601,640],[603,640],[601,643],[603,645],[601,647],[603,647],[611,647],[613,647]], skulls: [[600,604],[606,604]], cannons: [[575,661],[579,661],[574,656],[576,653]],
   box: [556, 590, 664, 704] };
 function cvIn(x, y) { if (typeof GAIVOTAS === 'undefined' || MAP_W < 768) return false; const B = CAVEIRA.box; if (x < B[0] || x > B[2] || y < B[1] || y > B[3]) return false; return arrPoly(GAIVOTAS.cape, x, y) || arrPoly(CAVEIRA.beach, x, y) || arrPoly(CAVEIRA.rocks, x, y); }   /* dentro da terra sem Coroa */
 function arrCaveira(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, K = CAVEIRA;
@@ -1746,12 +1746,12 @@ function generateWorld() {
     { x: 622, y: 401, ...BH('house', 4, 4, 2.4, 1.2, '', { v: 2, door: 'S', cult: 'por', ham: 1, floors: 1 }) },
     { x: 630, y: 401, ...BH('house', 4, 4, 2.4, 1.2, '', { v: 0, door: 'S', cult: 'por', ham: 1, floors: 1 }) });
   if (!TEST3D && MAP_W >= 768) BUILDINGS.push(   /* Ponta das Gaivotas (A Travessia, 30/11): a vila de pescadores onde o jogador novo desembarca, no fim da lista */
-    { x: 594, y: 632, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
-    { x: 602, y: 632, ...BH('house', 4, 4, 2.4, 1.2, 'Casa da Ti Benta', { v: 0, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
-    { x: 610, y: 632, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 2, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
-    { x: 596, y: 650, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 0, door: 'N', cult: 'cav', floors: 1, gaiv: 1 }) },
-    { x: 604, y: 650, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 1, door: 'N', cult: 'cav', floors: 1, gaiv: 1 }) },
-    { x: 612, y: 650, ...BH('vila', 5, 4, 2.6, 1.0, 'Defumadouro', { door: 'N', cult: 'cav', vk: 'defumadouro', floors: 1, gaiv: 1 }) });
+    { x: 577, y: 655, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
+    { x: 591, y: 651, ...BH('house', 4, 4, 2.4, 1.2, 'Casa da Ti Benta', { v: 0, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
+    { x: 572, y: 640, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 2, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
+    { x: 584, y: 636, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 0, door: 'N', cult: 'cav', floors: 1, gaiv: 1 }) },
+    { x: 591, y: 643, ...BH('house', 4, 4, 2.2, 1.2, '', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1 }) },
+    { x: 598, y: 655, ...BH('vila', 5, 4, 2.6, 1.0, 'Defumadouro', { door: 'S', cult: 'cav', vk: 'defumadouro', floors: 1, gaiv: 1 }) });
   if (!TEST3D && MAP_W >= 768) BUILDINGS.push(   /* Baía da Caveira (01/12), no fim da lista: a beira d'água, a casa da Capitã e o Encalhado */
     { x: 586, y: 659, ...BH('vila', 6, 4, 2.6, 1.2, 'Taberna do Barril Furado', { door: 'S', cult: 'cav', vk: 'barril', floors: 1, gaiv: 1 }) },
     { x: 594, y: 662, ...BH('vila', 5, 4, 2.8, 1.2, 'Armazém do Butim', { door: 'S', cult: 'cav', vk: 'armazem', floors: 1, gaiv: 1, v: 0 }) },
@@ -1759,9 +1759,9 @@ function generateWorld() {
     { x: 610, y: 664, ...BH('vila', 6, 4, 2.4, 1.1, 'Caldeirão da Benta', { door: 'S', cult: 'cav', vk: 'caldeirao', floors: 1, gaiv: 1 }) },
     { x: 618, y: 662, ...BH('vila', 5, 4, 2.8, 1.2, 'Armazém do Rum', { door: 'S', cult: 'cav', vk: 'armazem', floors: 1, gaiv: 1, v: 2 }) },
     { x: 625, y: 659, ...BH('vila', 6, 4, 2.6, 1.2, 'Casa de Dados do Olho de Vidro', { door: 'S', cult: 'cav', vk: 'dados', floors: 1, gaiv: 1 }) },
-    { x: 614, y: 616, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
+    { x: 579, y: 642, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
     { x: 593, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
-  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 624, y: 633, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1 }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
+  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 615, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1 }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
     if (b.lot) { const [dx, dy] = doorTile(b); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; used[i] = 1; rdir[i] = 0; } return; }

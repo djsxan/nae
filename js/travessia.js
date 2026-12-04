@@ -196,7 +196,7 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') Nae.gancho('affTi
   for (const p of Object.values(S.players)) { const T = p.feats && p.feats.trav; if (!T || T.her !== 1) continue; const H = typeof hdRec === 'function' && hdRec();
     if (H && H.dono === estOwner(p)) { T.her = 2; p._tvK = null; tvSend(p); tell(p, '⚓ A herança ✔ · A casa da costa é sua (o painel dela explica como recuperar). Agora siga para Nae: fale com o guarda na Ponte da Guarda, ao norte.'); }
     else if (H && (H.dono || (H.carta && H.carta !== estOwner(p)))) { T.her = 0; p._tvK = null; tvSend(p); } } }, 35895);
-if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p)) v.alvo = [624.5, 636.5]; } return v; }; }
+if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p) && typeof HD !== 'undefined') v.alvo = [HD.porta[0] + 0.5, HD.porta[1] + 1.5]; } return v; }; }
 
 /* lista 21: pedras para a missão da picareta — as rochas a até 25 casas do Defumadouro; se houver menos de 3, o mundo ganha
    pedras num lugar livre ali perto (elas voltam sozinhas depois de quebradas, como as outras) */

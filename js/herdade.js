@@ -8,7 +8,7 @@
 //  estação). Dono convida sócios; só o dono expulsa, vende ou decide o cofre. Dentro da cerca ninguém se fere em briga.
 //  Fica salvo em S.estate.hd. Visual: js/herdade3d.js (casa em ruína, canteiros, praia).
 // ============================================================
-const HD = { box: [615, 626, 643], casa: [624, 633, 5, 4], porta: [626, 637], gate: [636, 638], mato: 20, telhado: { log: 6, rope: 2 }, cerca: { log: 8 }, plantar: { wheat: 2 },
+const HD = { box: [608, 604, 643], degrau: [999999, 608],   /* 04/12: o usuário pediu o canto sudoeste reto (sem degrau): o terreno toma a ponta leste da praça */ casa: [615, 629, 5, 4], porta: [617, 633], gate: [621, 623], gateSul: [626, 628],   /* v1.240: box = x mínimo, y do norte, y do sul; do y do degrau para baixo o terreno começa mais a leste (a praça da Baía fica de fora); gate = linhas do portão oeste; gateSul = colunas do portão sul */ mato: 20, telhado: { log: 6, rope: 2 }, cerca: { log: 8 }, plantar: { wheat: 2 },
   cresce: 2, colhe: 4, maxCant: 12, pescaMs: [10000, 30000], venda: 5000, cartaDias: 3, nivel: 4, bau: 16,
   heranca: { wheat: 4, rope: 2, sickle: 1, vara: 1, regador: 1, hd_diario: 1 } };
 const HD_MATO = () => [O.TALLGRASS, O.FERN, O.BUSH, O.BERRY, O.ROOTS, O.SHROOMS, O.HERB, O.FLOWER, O.MUSHROOM].filter(o => o != null);
@@ -41,12 +41,17 @@ const hdBi = () => typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b
 const hdOk = () => typeof MAP_W !== 'undefined' && MAP_W >= 768 && hdBi() >= 0;
 function hdCosta(y) { let x = HD.box[0]; while (x < HD.box[0] + 50 && WORLD.ground[y * MAP_W + x] !== T.WATER && WORLD.ground[y * MAP_W + x] !== T.BRIDGE) x++; return x; }
 const hdX1 = y => hdCosta(y) - 1;   /* a cerca vai até a água */
-function hdDentro(x, y) { const B = HD.box; x = Math.round(x); y = Math.round(y); return y >= B[1] && y <= B[2] && x >= B[0] && x <= hdX1(Math.max(B[1], Math.min(B[2], y))); }
+const hdX0 = y => y >= HD.degrau[0] ? HD.degrau[1] : HD.box[0];
+function hdDentro(x, y) { const B = HD.box; x = Math.round(x); y = Math.round(y); return y >= B[1] && y <= B[2] && x >= hdX0(y) && x <= hdX1(y); }
 
 /* ---- terreno (os dois lados, igual para todos): praia de areia ao longo da costa e o píer velho ---- */
 function hdTerreno() { if (typeof WORLD === 'undefined' || !WORLD.ground || !hdOk()) return; const B = HD.box;
   for (let y = B[1] + 1; y <= B[2] - 1; y++) { const c = hdCosta(y); for (let x = c - 3; x < c; x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0) continue; WORLD.ground[i] = T.SAND; WORLD.obj[i] = O.NONE; } }
-  const py = 630, c = hdCosta(py); for (let x = c; x <= c + 3; x++) WORLD.ground[py * MAP_W + x] = T.BRIDGE; }
+  const py = 630, c = hdCosta(py); for (let x = c; x <= c + 3; x++) WORLD.ground[py * MAP_W + x] = T.BRIDGE;
+  /* v1.240: os caminhos antigos que cruzavam o terreno (das casas que saíram) viram capim; a Herdade ganha as suas trilhas, da porta aos dois portões */
+  for (let y = B[1]; y <= B[2]; y++) for (let x = hdX0(y); x <= hdX1(y); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0) continue; if (WORLD.ground[i] === T.DIRT || WORLD.ground[i] === T.COBBLE || WORLD.ground[i] === T.STONE) WORLD.ground[i] = T.GRASS; if (WORLD.rdir[i] && WORLD.ground[i] !== T.BRIDGE) WORLD.rdir[i] = 0; }
+  const trilha = (ax, ay, bx, by) => { const dir = ay === by ? 1 : 2; for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0 || [T.WATER, T.SHALLOW, T.BRIDGE, T.SAND].includes(WORLD.ground[i])) continue; WORLD.ground[i] = T.DIRT; WORLD.rdir[i] = dir; if (WORLD.obj[i] !== O.NONE && WORLD.obj[i] !== O.FENCE) WORLD.obj[i] = O.NONE; } };
+  const [px, pY] = HD.porta, gy = HD.gate[0] + 1, gx = HD.gateSul[0] + 1; trilha(px, pY + 1, px, pY + 3); trilha(B[0] + 2, pY + 3, gx, pY + 3); trilha(B[0] + 2, gy, B[0] + 2, pY + 3); trilha(B[0], gy, B[0] + 2, gy); trilha(gx, pY + 3, gx, B[2]); }
 hdTerreno();
 
 /* ---- itens ---- */
@@ -114,14 +119,21 @@ function hdPut(i, k, v) { const q = S.hdObj[i]; if (q && q[0] === k && q[1] === 
 function hdTira(i) { if (S.hdObj[i]) { delete S.hdObj[i]; Net.toAll({ t: 'hdo', i, k: null }); } if (WORLD.obj[i] !== O.NONE) setObj(i, O.NONE); }
 function hdMaduro(c) { const C = c && c.cult && HD2.cult[c.cult]; return !!C && !c.morto && c.prog >= C.dias && (!C.so || seasonNow().k === C.so); }
 function hdCantV(c) { if (c.morto) return 11; if (c.praga != null) return 6; const C = c.cult && HD2.cult[c.cult]; if (!C) return 0; return hdMaduro(c) ? C.v : (C.perene && c.prog >= C.dias ? 13 : 1); }
-function hdMigra(H) { for (const c of H.cant) if (c.cult === undefined) { c.cult = 'trigo'; c.prog = Math.min(2, estDay() - (c.d0 || estDay())); c.ag = estDay(); }
+function hdMigra240(H) { if (H.v240) return; H.v240 = 1; const [cx, cy, cw, ch] = HD.casa, noLugar = i => { const x = i % MAP_W, y = Math.floor(i / MAP_W); return x >= cx - 1 && x <= cx + cw && y >= cy - 1 && y <= cy + ch + 1; }; H.bau = H.bau || {};
+  for (const c of (H.cant || []).filter(c => noLugar(c.i))) { hdTira(c.i); if (c.cult && typeof HD2 !== 'undefined' && HD2.cult[c.cult]) for (const [k, q] of Object.entries(HD2.cult[c.cult].sem || {})) H.bau[k] = (H.bau[k] || 0) + q; } H.cant = (H.cant || []).filter(c => !noLugar(c.i));
+  for (const o of (H.obras || []).filter(o => noLugar(o.i))) { hdTira(o.i); const D = typeof HD2 !== 'undefined' && HD2.obras[o.o]; if (D) for (const [k, q] of Object.entries(D.need || {})) H.bau[k] = (H.bau[k] || 0) + q; } if (H.obras) H.obras = H.obras.filter(o => !noLugar(o.i));
+  if (H.mq && H.mq.p) { for (const q of H.mq.p.filter(q => noLugar(q.i))) { hdTira(q.i); const D = typeof HD4 !== 'undefined' && HD4.pecas[q.t]; if (D) for (const [k, n] of Object.entries(D.need || {})) H.bau[k] = (H.bau[k] || 0) + n; for (const Bx of [q.in, q.out, q.bau, q.sub]) for (const [k, n] of Object.entries(Bx || {})) H.bau[k] = (H.bau[k] || 0) + n; } H.mq.p = H.mq.p.filter(q => !noLugar(q.i)); } }
+function hdMigra(H) { try { hdMigra240(H); } catch (e) { } for (const c of H.cant) if (c.cult === undefined) { c.cult = 'trigo'; c.prog = Math.min(2, estDay() - (c.d0 || estDay())); c.ag = estDay(); }
   H.obras = H.obras || []; H.comp = H.comp || {}; H.vasos = H.vasos || []; H.anim = H.anim || []; H.racao = H.racao || {}; H.ninho = H.ninho || {}; H.colm = H.colm || {}; if (H.dia == null) H.dia = estDay(); }
 function hdObraTiles(o, i) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return o === 'estufa' || o === 'curral' ? [[x - 1, y], [x, y], [x + 1, y], [x - 1, y + 1], [x, y + 1], [x + 1, y + 1]].map(([a, b]) => b * MAP_W + a) : [i]; }
 /* aplica o estado salvo no mundo (no começo do reino e depois de cada mudança) */
+function hdCercaTiles() { const B = HD.box, L = [], seco = (x, y) => { const g = WORLD.ground[y * MAP_W + x]; return g !== T.WATER && g !== T.SHALLOW && g !== T.BRIDGE; };
+  for (let y = B[1]; y <= B[2]; y++) for (let x = hdX0(y); x <= hdX1(y); x++) { if (!seco(x, y)) continue; let borda = false; for (const [ax, ay] of [[-1, 0], [0, -1], [0, 1]]) if (!hdDentro(x + ax, y + ay) && seco(x + ax, y + ay)) borda = true; if (!borda) continue;
+    if (x === hdX0(y) && y >= HD.gate[0] && y <= HD.gate[1]) continue; if (y === B[2] && x >= HD.gateSul[0] && x <= HD.gateSul[1]) continue; L.push([x, y]); } return L; }
 function hdApply() { const H = hdRec(); if (!H || !hdOk()) return; const B = HD.box, bi = hdBi(), [px, py] = HD.porta, pi = py * MAP_W + px;
   for (const i of H.lp) if (HD_MATO().includes(WORLD.obj[i])) setObj(i, O.NONE);
   if (H.passo <= 2) { if (WORLD.obj[pi] !== O.LOG) setObj(pi, O.LOG); } else if (WORLD.obj[pi] === O.LOG) setObj(pi, O.NONE);
-  if (H.passo >= 4) { const cerca = []; for (let x = B[0]; x <= hdX1(B[1]); x++) cerca.push([x, B[1]]); for (let x = B[0]; x <= hdX1(B[2]); x++) cerca.push([x, B[2]]); for (let y = B[1] + 1; y < B[2]; y++) if (y < HD.gate[0] || y > HD.gate[1]) cerca.push([B[0], y]);
+  if (H.passo >= 4) { const cerca = hdCercaTiles();
     for (const [x, y] of cerca) { const i = y * MAP_W + x; if (WORLD.bld[i] < 0 && WORLD.ground[i] !== T.WATER && WORLD.obj[i] !== O.FENCE) setObj(i, O.FENCE); }
     const c1 = hdCosta(633), c2 = hdCosta(636), c3 = hdCosta(638);
     hdPut(633 * MAP_W + c1 - 2, 'hdespreg', 0); hdPut(635 * MAP_W + hdCosta(635) - 2, 'hdespreg', 1); hdPut(636 * MAP_W + c2 + 1, 'hdbarco', 0); if (WORLD.obj[638 * MAP_W + c3 - 3] !== O.CAMPFIRE) setObj(638 * MAP_W + c3 - 3, O.CAMPFIRE); }

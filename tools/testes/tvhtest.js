@@ -12,7 +12,7 @@ J.run(`(function () {
   const B = novo('B', 'Bartolina'), C = novo('C', 'Caio'), go = (p, id) => { const n = S.npcs[id]; Object.assign(p, { x: n.x + 0.8, y: n.y, fl: n.fl || 0, fb: n.fb ?? -1 }); };
   go(B, 'cv_rubra'); npcAction(B, { n: 'cv_rubra', a: 'cvtalk' }); const T = B.feats.trav;
   ok(T.s === 9 && T.her === 1 && B.inv.hd_carta === 1 && H.carta === estOwner(B), 'a Capitã Rubra entregou a carta da herança (passo 9 vira A herança)');
-  ok(tvView(B).her === 1 && tvView(B).alvo && Math.abs(tvView(B).alvo[0] - 624.5) < 1, 'o painel mostra A herança e o marcador aponta a casa da costa');
+  ok(tvView(B).her === 1 && tvView(B).alvo && Math.abs(tvView(B).alvo[0] - HD.porta[0] - 0.5) < 1, 'o painel mostra A herança e o marcador aponta a casa da costa');
   go(B, 'tv_guarda'); npcAction(B, { n: 'tv_guarda', a: 'tvtalk' }); ok(T.s === 9 && /herança/.test(fala[fala.length - 1] || ''), 'o guarda da ponte manda ver a casa primeiro');
   go(C, 'cv_rubra'); npcAction(C, { n: 'cv_rubra', a: 'cvtalk' }); ok(C.feats.trav.s === 9 && !C.feats.trav.her && !C.inv.hd_carta, 'o segundo herói não recebe carta (a herdade é uma só)');
   const n0 = msgs.filter(t => /mensageiro/.test(t)).length; for (let k = 0; k < 3; k++) hdCartaCheck(); ok(msgs.filter(t => /mensageiro/.test(t)).length === n0, 'com o herdeiro online, a carta e o aviso não chegam de novo (o aviso piscava)');
