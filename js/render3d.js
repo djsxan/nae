@@ -991,7 +991,8 @@ function holdProps(R, Q) {
   show('t_axe', on('t_axe'), g => { const A = new THREE.Group(); A.add(mesh(cylG(0.016, 0.019, 0.66, 6), woodT(), 0, 0.24, 0)); A.add(mesh(boxG(0.03, 0.15, 0.1), ironT(), 0, 0.52, 0.05)); A.add(mesh(boxG(0.012, 0.17, 0.04), mat('#c8ccd4', 'metal'), 0, 0.52, 0.12)); A.rotation.x = Math.PI - 0.6; A.position.set(0, 0.06, -0.03); g.add(A); }, R.A.hand);   /* lista 19: o cabo atravessa o punho (antes saía em linha com o braço, como lança) */
   show('t_pickaxe', on('t_pickaxe'), g => { g.add(mesh(cylG(0.016, 0.018, 0.66, 6), woodT(), 0, -0.28, 0)); const hd = mesh(cylG(0.018, 0.008, 0.46, 6), ironT(), 0, -0.58, 0); hd.rotation.x = Math.PI / 2; g.add(hd); }, R.A.hand);
   show('t_sickle', on('t_sickle'), g => { g.add(mesh(cylG(0.016, 0.018, 0.2, 6), woodT(), 0, -0.08, 0)); const bl = mesh(torG(0.12, 0.012, Math.PI * 1.1), mat('#c8ccd4', 'metal'), 0, -0.26, 0.1); bl.rotation.y = Math.PI / 2; g.add(bl); }, R.A.hand);
-  if (on('t_axe') || on('t_pickaxe') || on('t_sickle')) { if (R.weapon) R.weapon.obj.visible = false; if (R.shield) R.shield.visible = false; if (R.sheath) R.sheath.visible = true; }
+  show('t_hammer', on('t_hammer'), g => { const A = new THREE.Group(); A.add(mesh(cylG(0.015, 0.017, 0.36, 6), woodT(), 0, 0.13, 0)); A.add(mesh(boxG(0.07, 0.07, 0.15), ironT(), 0, 0.3, 0)); A.rotation.x = Math.PI - 0.6; A.position.set(0, 0.06, -0.03); g.add(A); }, R.A.hand);   /* v1.241: martelo de construção */
+  if (on('t_axe') || on('t_pickaxe') || on('t_sickle') || on('t_hammer')) { if (R.weapon) R.weapon.obj.visible = false; if (R.shield) R.shield.visible = false; if (R.sheath) R.sheath.visible = true; }
   if (on('bucket') || on('sack') || on('mug') || on('goblet') || on('basket') || on('book') || on('crate') || on('parcel') || on('vltray') || on('thtray')) { if (R.weapon) R.weapon.obj.visible = false; if (R.shield) R.shield.visible = false; }
 }
 
