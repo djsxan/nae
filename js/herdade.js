@@ -455,7 +455,7 @@ if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !=
   if (m.t === 'hdfish') { G.hdFish = G.hdFish || {}; const pn = performance.now(); if (m.fim) { delete G.hdFish[m.id]; if (m.k && m.x != null && typeof G.blood !== 'undefined') { } } else G.hdFish[m.id] = { x: m.x, y: m.y, ate: pn + m.ms + 1500, puxa: pn + m.ms - 1200 }; return true; }
   return next(m, now); }, 35850);
 /* a casa consertada (aprovado 03/12): chalé caiado com telhado de palha, postigos verdes, floreiras, chaminé e alpendre na porta */
-function hdChale(b) { const g = grp(), w = b.w, h = b.h, H = Math.min(2.0, bldDims(b).H * 0.72), M = HD3.M(), y0 = 0.12, dX = doorCol(b) + 0.5, cal = smat('plaster', '#ece4cc', { bump: 0.7 }), sh = smat('wood', '#3a6a4a', { bump: 0.6 });
+function hdChale(b) { const g = grp(), w = b.w, h = b.h, H1 = Math.min(2.0, bldDims(b).H * 0.72), F2 = typeof floorsOf === 'function' && floorsOf(b) > 1, H = F2 ? H1 * 1.85 : H1,   /* v1.247: alas com segundo andar ficam mais altas */ M = HD3.M(), y0 = 0.12, dX = doorCol(b) + 0.5, cal = smat('plaster', '#ece4cc', { bump: 0.7 }), sh = smat('wood', '#3a6a4a', { bump: 0.6 });
   hdBox(g, M.stone, w + 0.14, y0, h + 0.14, w / 2, y0 / 2, h / 2); hdBox(g, cal, w, H, h, w / 2, y0 + H / 2, h / 2);
   for (const x of [0.06, w - 0.06]) for (const z of [0.06, h - 0.06]) hdBox(g, M.dwood, 0.14, H, 0.14, x, y0 + H / 2, z); hdBox(g, M.dwood, w + 0.04, 0.1, 0.1, w / 2, y0 + H - 0.05, h - 0.03); hdBox(g, M.dwood, w + 0.04, 0.1, 0.1, w / 2, y0 + H - 0.05, 0.03);
   const rh = h * 0.42, sl = Math.hypot(h / 2 + 0.3, rh), ang = Math.atan2(rh, h / 2 + 0.3);
@@ -469,6 +469,12 @@ function hdChale(b) { const g = grp(), w = b.w, h = b.h, H = Math.min(2.0, bldDi
   hdBox(g, M.stone, 0.42, 1.1, 0.42, w - 0.7, y0 + H + rh * 0.55, h * 0.3); hdBox(g, M.stone, 0.5, 0.08, 0.5, w - 0.7, y0 + H + rh * 0.55 + 0.56, h * 0.3);
   for (const x of [dX - 0.75, dX + 0.75]) hdCyl(g, M.dwood, 0.05, 0.05, 1.45, x, y0 + 0.72, h + 0.75); const al = hdBox(g, M.shingle, 1.9, 0.07, 0.95, dX, y0 + 1.5, h + 0.42); al.rotation.x = 0.3;
   hdBox(g, M.wood, 0.8, 0.07, 0.26, dX + 1.35, y0 + 0.32, h + 0.25); for (const x of [dX + 1.05, dX + 1.65]) hdBox(g, M.dwood, 0.07, 0.3, 0.2, x, y0 + 0.15, h + 0.25); hdCyl(g, M.dwood, 0.16, 0.16, 0.36, dX - 1.3, y0 + 0.18, h + 0.35, 10);
+  if (F2) { const vid2 = smat(null, '#f4d88a', { rough: 0.4 }), yv = y0 + H1 + 0.95; hdBox(g, M.dwood, w + 0.06, 0.1, h + 0.06, w / 2, y0 + H1 + 0.02, h / 2);   /* v1.247 andar de cima: cinta de madeira, janelas e, no deck, a varanda na fachada da porta */
+    for (const z of [h * 0.3, h * 0.7]) { hdBox(g, vid2, 0.04, 0.45, 0.42, w + 0.02, yv, z); for (const s of [-1, 1]) hdBox(g, sh, 0.04, 0.5, 0.2, w + 0.04, yv, z + s * 0.32); }
+    if (b.hdAla === 'deck') { const yb = y0 + H1 + 0.06; hdBox(g, M.wood, w, 0.08, 0.95, w / 2, yb, h + 0.48); for (const x of [0.06, w - 0.06]) hdBox(g, M.dwood, 0.1, H1, 0.1, x, y0 + H1 / 2, h + 0.9);
+      for (let x = 0.06; x <= w; x += (w - 0.12) / 4) hdBox(g, M.dwood, 0.07, 0.8, 0.07, x, yb + 0.44, h + 0.92); hdBox(g, M.dwood, w, 0.07, 0.08, w / 2, yb + 0.84, h + 0.92); hdBox(g, M.dwood, w, 0.04, 0.05, w / 2, yb + 0.42, h + 0.92);
+      hdBox(g, M.wood, 0.7, 1.2, 0.06, w / 2, yb + 0.64, h + 0.02); for (const x of [w * 0.2, w * 0.8]) hdBox(g, vid2, 0.5, 0.5, 0.04, x, yv, h + 0.02); }
+    else for (const x of [w * 0.25, w * 0.75]) { hdBox(g, vid2, 0.5, 0.5, 0.04, x, yv, h + 0.02); hdBox(g, M.dwood, 0.04, 0.5, 0.05, x, yv, h + 0.04); } }
   return g; }
 /* a casa em ruína: paredes de pedra quebradas, vigas à mostra, sobras de palha e hera (enquanto o telhado não for consertado) */
 if (typeof mBuilding === 'function' && typeof Nae !== 'undefined') Nae.gancho('mBuilding', 'herdade.ruina', function (next, b, night) {

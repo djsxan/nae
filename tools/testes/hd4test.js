@@ -19,33 +19,33 @@ J.run(`(function () {
   /* 1. riacho */
   ok(WORLD.ground[I(HD4.riacho.x0, RY)] === T.SHALLOW && WORLD.ground[I(hdCosta(RY) - 1, RY)] === T.SHALLOW, 'o riacho desce da nascente até o mar');
   /* 2. roda d'água só no riacho */
-  ok(!faz('roda', 620, 632), 'roda d\\'água fora do riacho não vai'); const rd = faz('roda', 620, RY); ok(rd && rd.t === 'roda', 'roda d\\'água no riacho');
+  ok(!faz('roda', 620, 632), 'roda d\\'água fora do riacho não vai'); const rd = faz('roda', 617, RY); ok(rd && rd.t === 'roda', 'roda d\\'água no riacho');
   /* 3. eixo e máquinas: debulhadora ligada pelo eixo; mó longe, sem força */
-  faz('eixo', 620, RY + 1); const deb = faz('debulha', 620, RY + 2, 0); const mo = faz('mo', 622, RY + 2, 0); faz('esteira', 621, RY + 2, 0);
+  faz('eixo', 617, RY - 1); const deb = faz('debulha', 617, RY - 2, 0); const mo = faz('mo', 619, RY - 2, 0); faz('esteira', 618, RY - 2, 0);
   hd4Redes(); ok(deb.rede && deb.rede.forca === 10 && mo.rede !== deb.rede && mo.rede.forca === 0, 'a debulhadora está na rede da roda (10); a mó, sem eixo, não tem força');
   /* 4. linha: trigo na debulhadora → esteira → mó; mó parada sem força */
-  B.inv.wheat = 6; Object.assign(B, { x: 620.5, y: RY + 3.4 }); hdMsg(B, { a: 'mqusa', i: deb.i }); ok(deb.in.wheat === 6 && !B.inv.wheat, 'pôs 6 trigos na debulhadora');
+  B.inv.wheat = 6; Object.assign(B, { x: 617.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqusa', i: deb.i }); ok(deb.in.wheat === 6 && !B.inv.wheat, 'pôs 6 trigos na debulhadora');
   roda(20000); ok((deb.feitos || 0) >= 2 && (mo.in && mo.in.grao) > 0 && !(mo.feitos > 0), 'a debulhadora trabalha e o grão chega na mó pela esteira; a mó, sem força, para');
   /* 5. liga a mó com outro eixo e uma saída */
-  faz('eixo', 620, RY + 3); faz('eixo', 621, RY + 3); faz('eixo', 622, RY + 3); const sai = faz('saida', 623, RY + 2, 0); hd4Redes(); ok(mo.rede === deb.rede && deb.rede.gasto >= 3, 'com eixos, a mó entrou na rede (força ' + deb.rede.forca + ', gasto ' + deb.rede.gasto + ')');
+  faz('eixo', 617, RY - 3); faz('eixo', 618, RY - 3); faz('eixo', 619, RY - 3); const sai = faz('saida', 620, RY - 2, 0); hd4Redes(); ok(mo.rede === deb.rede && deb.rede.gasto >= 3, 'com eixos, a mó entrou na rede (força ' + deb.rede.forca + ', gasto ' + deb.rede.gasto + ')');
   roda(90000); const far = (sai.bau && sai.bau.farinha) || 0; ok(far >= 4 && (deb.out.palha || 0) + ((sai.bau && sai.bau.palha) || 0) >= 0, 'trigo virou farinha no baú de saída (' + far + ')');
   ok(belt.length > 10 && belt.some(m => m.l.length), 'quem está perto vê os itens andando na esteira');
   /* 6. recolher do baú de saída e da debulhadora */
-  Object.assign(B, { x: 623.5, y: RY + 3.4 }); hdMsg(B, { a: 'mqusa', i: sai.i }); ok(B.inv.farinha === far && !Object.keys(sai.bau).length, 'F no baú de saída recolhe a farinha');
-  Object.assign(B, { x: 620.5, y: RY + 3.4 }); hdMsg(B, { a: 'mqusa', i: deb.i }); ok(B.inv.palha >= 6, 'F na debulhadora recolhe a palha que ficou nela (' + B.inv.palha + ')');
+  Object.assign(B, { x: 620.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqusa', i: sai.i }); ok(B.inv.farinha === far && !Object.keys(sai.bau).length, 'F no baú de saída recolhe a farinha');
+  Object.assign(B, { x: 617.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqusa', i: deb.i }); ok(B.inv.palha >= 6, 'F na debulhadora recolhe a palha que ficou nela (' + B.inv.palha + ')');
   /* 7. forno a lenha */
-  const fo = faz('forno', 626, RY + 4, 0); B.inv.farinha = 3; B.inv.firewood = 1; Object.assign(B, { x: 626.5, y: RY + 5.4 }); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(fo.in.farinha === 3 && fo.lenha === HD4.lenhaPor, 'farinha e lenha no forno');
+  const fo = faz('forno', 623, RY - 4, 0); B.inv.farinha = 3; B.inv.firewood = 1; Object.assign(B, { x: 623.5, y: RY + -2.6 }); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(fo.in.farinha === 3 && fo.lenha === HD4.lenhaPor, 'farinha e lenha no forno');
   roda(30000); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(B.inv.bread >= 3 && fo.lenha === HD4.lenhaPor - 3, 'o forno assou 3 pães a lenha (sem força)');
   /* 8. falta de força deixa mais lento: serra (5) + debulhadora (3) + mó (4) = 12 > 10 */
-  const se = faz('serra', 619, RY + 1, 0); hd4Redes(); B.inv.wheat = 10; B.inv.log += 0; deb.in = { wheat: 10 }; se.in = { log: 5 }; mo.in = { grao: 5 }; roda(1000); hd4Redes(); ok(se.rede === deb.rede && deb.rede.gasto === 12 && deb.rede.k < 1, 'serra, debulhadora e mó juntas pedem 12 de 10: tudo anda a ' + Math.round(deb.rede.k * 100) + '%');
+  const se = faz('serra', 616, RY - 1, 0); hd4Redes(); B.inv.wheat = 10; B.inv.log += 0; deb.in = { wheat: 10 }; se.in = { log: 5 }; mo.in = { grao: 5 }; roda(1000); hd4Redes(); ok(se.rede === deb.rede && deb.rede.gasto === 12 && deb.rede.k < 1, 'serra, debulhadora e mó juntas pedem 12 de 10: tudo anda a ' + Math.round(deb.rede.k * 100) + '%');
   roda(15000); ok((se.out.tabua || 0) + ((se.feitos || 0) * 2) >= 2, 'a serra fez tábuas (' + (se.feitos || 0) + ' toras)');
   /* 9. moinho de vento */
-  const mv = faz('moinho', 630, RY + 6, 0); faz('eixo', 631, RY + 6); const se2 = faz('serra', 632, RY + 6, 0); hd4Redes(); ok(mv.rede.forca >= 4 && mv.rede.forca <= 12 && se2.rede === mv.rede, 'moinho de vento dá ' + mv.rede.forca + ' de força (vento ' + hd4Vento() + ')');
+  const mv = faz('moinho', 621, RY - 6, 0); faz('eixo', 622, RY - 6); const se2 = faz('serra', 623, RY - 6, 0); hd4Redes(); ok(mv.rede.forca >= 4 && mv.rede.forca <= 12 && se2.rede === mv.rede, 'moinho de vento dá ' + mv.rede.forca + ' de força (vento ' + hd4Vento() + ')');
   /* 10. roda de tração precisa de burro */
-  const tr = faz('tracao', 630, RY + 9, 0); hd4Redes(); ok(tr.rede.forca === 0, 'roda de tração sem burro não gira');
+  const tr = faz('tracao', 621, RY - 9, 0); hd4Redes(); ok(tr.rede.forca === 0, 'roda de tração sem burro não gira');
   H.obras.push({ o: 'curral', i: I(634, RY + 1) }); hdMsg(B, { a: 'animal', k: 'burro', g: 'm' }); hd4Redes(); ok(H.anim.some(a => a.k === 'burro') && tr.rede.forca === 6, 'com o burro, a roda de tração dá 6');
   /* 11. teto de 12 máquinas */
-  const n0 = Q.p.filter(q => HD4.pecas[q.t].maq).length; for (let k = 0; k < 8; k++) faz('debulha', 617 + k, RY - 5, 0); ok(Q.p.filter(q => HD4.pecas[q.t].maq).length === HD4.maxMaq && msgs.some(t => /12 máquinas/.test(t)), 'teto de 12 máquinas (as fontes contam)');
+  const n0 = Q.p.filter(q => HD4.pecas[q.t].maq).length; for (let k = 0; k < 8; k++) faz('debulha', 614 + k, RY - 12, 0); ok(Q.p.filter(q => HD4.pecas[q.t].maq).length === HD4.maxMaq && msgs.some(t => /12 máquinas/.test(t)), 'teto de 12 máquinas (as fontes contam)');
   /* 12. girar e desmontar */
   const es = Q.p.find(q => q.t === 'esteira'), d0 = es.d; Object.assign(B, { x: (es.i % MAP_W) + 0.5, y: Math.floor(es.i / MAP_W) + 1.4 }); hdMsg(B, { a: 'mqgira', i: es.i }); ok(es.d === ((d0 + 1) & 3), 'girou a esteira');
   const lg = B.inv.log; hdMsg(B, { a: 'mqtira', i: es.i }); ok(!Q.p.includes(es) && B.inv.log === lg + 1 && WORLD.obj[es.i] === O.NONE, 'desmontou a esteira (volta metade do material)');

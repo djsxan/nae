@@ -11,7 +11,7 @@ J.run(`(function () {
   const Su = hd9Bi('sul'), Oe = hd9Bi('oeste'), bS = BUILDINGS[Su], bO = BUILDINGS[Oe], casa = BUILDINGS[hdBi()];
   ok(Su >= 0 && Oe >= 0 && bS.lot && bO.lot && Su > hdBi() && WORLD.bld[I(612, 634)] === -1 && WORLD.obj[I(612, 630)] === O.NONE && WORLD.ground[I(612, 630)] === T.GRASS, 'as duas alas existem no fim da lista, como lote invisível (capim limpo)');
   ok(bO.x + bO.w === casa.x && bO.y === casa.y && bS.x === bO.x && bS.y === bO.y + bO.h, 'do lado oeste da casa: a Oeste colada nela, a Sul logo abaixo');
-  ok(BUILDINGS.filter(b => b.hdAla).every(b => b.x + b.w <= HD4.riacho.x0 - 1 || b.y > HD4.riacho.y + 1) && !hdReservado(I(621, 629)) && !hdReservado(I(618, 628)), 'longe do riacho: a zona das máquinas fica livre');
+  ok(BUILDINGS.filter(b => b.hdAla).every(b => b.y > HD4.riacho.y + 1 || b.x + b.w <= HD4.riacho.x0 - 1) && !hdReservado(I(627, 629)) && !hdReservado(I(620, 627)) && !hdReservado(I(620, 625)), 'nenhuma ala pisa no riacho; a margem norte e o leste do deck ficam livres para as máquinas');
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; H.v241 = 1; hdApply();
   Object.assign(B.inv, { log: 200, ore: 100, palha: 20, enxada: 1 }); B.gold = 1000;
   /* chão reservado */
@@ -21,8 +21,8 @@ J.run(`(function () {
   Object.assign(B, { x: 660.5, y: 610.5 }); msgs.length = 0; hdMsg(B, { a: 'ala', k: 'sul' }); ok(!(H.alas && H.alas.sul) && msgs.some(t => /perto da casa/.test(t)), 'longe da casa a obra não começa');
   Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.5 }); B.gold = 100; hdMsg(B, { a: 'ala', k: 'sul' }); ok(!(H.alas && H.alas.sul) && msgs.some(t => /de ouro/.test(t)), 'sem o ouro não constrói');
   B.gold = 1000; H.cant.push({ i: I(613, 637), cult: 'trigo', prog: 0 }); H.bau = {}; env.length = 0; const l0 = B.inv.log; hdMsg(B, { a: 'ala', k: 'sul' });
-  ok(H.alas.sul === 1 && !bS.lot && WORLD.bld[I(612, 634)] === Su && B.inv.log === l0 - 24 && B.gold === 700, 'Ala Sul construída: custou 24 toras, 8 minérios e 300 de ouro');
-  const [dx, dy] = doorTile(bS), w = DOOR_V[bS.door]; ok(BEDS.filter(q => q.bi === Su).length === 2 && bS.door === 'E' && canStand(dx + 0.5 + w[0], dy + 0.5 + w[1], 0) && canStand(dx + 0.5 - w[0], dy + 0.5 - w[1], 0), 'tem duas camas e a porta dá para o pátio, livre por dentro e por fora');
+  ok(H.alas.sul === 1 && !bS.lot && WORLD.bld[I(612, 634)] === Su && B.inv.log === l0 - 24 && B.gold === 700, 'Biblioteca e Aquário construída: custou 24 toras, 8 minérios e 300 de ouro');
+  const [dx, dy] = doorTile(bS), w = DOOR_V[bS.door]; ok(!BEDS.some(q => q.bi === Su) && interiorLayout(bS, 0).F.some(f => f.t === 'pond') && interiorLayout(bS, 0).F.some(f => f.t === 'bookwall') && bS.door === 'E' && canStand(dx + w[0], dy + w[1], 0) && canStand(dx, dy, 0), 'é a biblioteca com o aquário (sem camas: os quartos subiram) e a porta dá para o pátio');
   ok(!H.cant.some(c => c.i === I(613, 637)) && H.bau.wheat >= 1, 'o canteiro que estava no lugar voltou para o baú como semente');
   ok(env.some(m => m && m.t === 'hdalas' && m.a.sul === 1), 'os clientes recebem a lista das alas');
   ok(WORLD.rdir[I(609, 630)] && WORLD.rdir[I(620, 637)] && WORLD.rdir[I(617, 635)] && WORLD.ground[I(609, 630)] === T.DIRT, 'as trilhas continuam inteiras depois da obra (coluna 609 e travessa 637)');

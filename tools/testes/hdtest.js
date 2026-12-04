@@ -9,7 +9,7 @@ J.run(`(function () {
   const DAY = ESTATE_DAY_MS; hdObra = (p, ms, anim, fim) => fim();
   initNpcs(); estateLoad(); const H = hdRec(), bi = hdBi(), b = BUILDINGS[bi];
   /* 1. prédio, praia, ruína */
-  ok(BUILDINGS.slice(bi + 1).every(q => q.hdAla) && BUILDINGS[bi - 1].name === 'O Encalhado' && b.name === 'Herdade da Baía', 'a casa vem no fim da lista (' + bi + '), depois do Encalhado; depois dela, só as alas');
+  ok(BUILDINGS.slice(bi + 1).every(q => q.hdAla || q.hdSub) && BUILDINGS[bi - 1].name === 'O Encalhado' && b.name === 'Herdade da Baía', 'a casa vem no fim da lista (' + bi + '), depois do Encalhado; depois dela, só as alas');
   const c0 = hdCosta(634); ok(WORLD.ground[634 * MAP_W + c0 - 1] === T.SAND && WORLD.ground[630 * MAP_W + hdCosta(630) + 1] === T.BRIDGE && WORLD.ground[630 * MAP_W + hdCosta(630) + 4] !== T.BRIDGE, 'praia de areia na costa e o píer velho sobre a água');
   const pi = HD.porta[1] * MAP_W + HD.porta[0]; ok(WORLD.obj[pi] === O.LOG && b.mstyle === 'ruina', 'sem dono: casa em ruína com a porta tapada');
   ok(!PROPS.some(P => P.bi === bi), 'a casa não entra na imobiliária');
@@ -35,7 +35,7 @@ J.run(`(function () {
   ok(H.passo === 4 && fence(HD.box[1]) && fence(HD.box[2]) && fence(630) && fence(637) && !fence(HD.gate[0]) && !fence(HD.gate[1]) && WORLD.obj[HD.box[2] * MAP_W + HD.gateSul[0] + 1] !== O.FENCE && WORLD.obj[641 * MAP_W + 608] === O.FENCE && WORLD.obj[639 * MAP_W + 611] !== O.FENCE, 'cerca de pé em volta do terreno novo, com o portão oeste (estrada de Nae) e o do sul (praça)');
   ok(Object.values(S.hdObj).filter(q => q[0] === 'hdespreg').length === 2 && Object.values(S.hdObj).some(q => q[0] === 'hdbarco') && WORLD.obj[638 * MAP_W + hdCosta(638) - 3] === O.CAMPFIRE, 'praia privativa: espreguiçadeiras, barquinho e fogueira');
   /* 7. plantar o primeiro trigo */
-  let li = -1; for (let y = 630; y <= 633 && li < 0; y++) for (let x = 623; x <= 628; x++) { const i = y * MAP_W + x; if (WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i])) { li = i; break; } }
+  let li = -1; for (let y = 639; y <= 642 && li < 0; y++) for (let x = 618; x <= 623; x++) { const i = y * MAP_W + x; if (WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i])) { li = i; break; } }
   Object.assign(B, { x: li % MAP_W + 0.5, y: Math.floor(li / MAP_W) + 1.2 }); hdMsg(B, { a: 'plantar', i: li });
   ok(H.passo === 5 && H.cant.length === 1 && S.hdObj[li] && S.hdObj[li][1] === 1 && WORLD.obj[li] === O.HDPROTO, 'primeiro trigo plantado (com o trigo do baú): herdade de pé');
   ok(hRec().news.some(x => /voltou a viver/.test(x[1])), 'a notícia corre');

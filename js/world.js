@@ -244,7 +244,7 @@ const THERMAE = { depth: 0.85,
   casc: { u0: 9, v0: 8, u1: 12, v1: 9 }, cascFlip: 1, fall: { u0: 9, v0: 9, u1: 12, v1: 9.9 },   /* cascata no lado norte da piscina fria, caindo para o sul */ lions: [4, 6.5, 9], lionWall: 'back', labrum: [2, 18.6], keeper: [8.5, 18.4] };   /* leões jorrando da parede do fundo */
 function thermaeWalls(b) {   /* vãos de 1,2 nas passagens */
   return [[0, 15, 0.9, 15], [2.1, 15, 4.9, 15], [6.1, 15, 9.9, 15], [11.1, 15, 13, 15], [0, 7, 0.9, 7], [2.1, 7, 4.9, 7], [6.1, 7, 9.9, 7], [11.1, 7, 13, 7], [3, 7, 3, 10.4], [3, 11.6, 3, 15], [8, 7, 8, 12.4], [8, 13.6, 8, 15]]; }
-const hasIwalls = b => !!b && (b.deco === 'machiya' || b.kind === 'castle' || b.deco === 'thermae' || b.deco === 'seat' || b.deco === 'velvet' || intHasThin(b));
+const hasIwalls = b => !!b && (b.hdSub === 'porao' || b.deco === 'machiya' || b.kind === 'castle' || b.deco === 'thermae' || b.deco === 'seat' || b.deco === 'velvet' || intHasThin(b));
 /* casarões das casas: cômodos por andar no quadro local (u ao longo da fachada 0..7, v em profundidade: 0 = fundos/leste, 8 = rua/oeste) e portas [linha, valor, posição] */
 const SEAT_ROOMS = {
   0: { r: [[0, 3, 7, 8, 'salão'], [0, 0, 3, 3, 'cozinha'], [3, 0, 5, 3, 'quarto do criado'], [5, 0, 7, 3, 'escada']], d: [['v', 3, 1], ['v', 3, 4], ['v', 3, 5], ['v', 3, 6]] },
@@ -274,9 +274,12 @@ function seatWalls(fl, b) { const R = b ? seatRoomsOf(b, fl) : SEAT_ROOMS[fl]; i
 function seatRoom(b, fl, x, y) { if (!b || b.deco !== 'seat') return null; const R = seatRoomsOf(b, fl | 0); if (!R) return null; const [u, v] = worldToLocal(b, x, y);
   for (let i = 0; i < R.r.length; i++) { const [u0, v0, u1, v1, n] = R.r[i]; if (u >= u0 && u < u1 && v >= v0 && v < v1) return { i, n, fl: fl | 0 }; } return null; }
 const VL_UPPER_WALLS = [[4, 0, 4, 2], [9, 0, 9, 2], [0, 2, 1, 2], [3, 2, 5, 2], [8, 2, 9, 2], [11, 2, 13, 2]];   /* Casa de Veludo, 1º e 2º andar: três quartos ao norte, com a entrada de cortina para a galeria */
+/* v1.247 porão da Herdade: paredes finas (linhas na borda das casas, no quadro local): a parede sul do corredor com os vãos das portas do tesouro (u 1–2) e do laboratório (u 4–5), as duas divisórias, e a frente do cativeiro (grades, com o vão da porta em u 8–9) */
+const HD_PORAO_WALLS = [[0, 5, 1, 5], [2, 5, 4, 5], [5, 5, 7, 5], [3, 5, 3, 8], [7, 5, 7, 8], [7, 5, 8, 5], [9, 5, 10, 5]], HD_PORAO_GRADE = 5;   /* do índice 5 em diante são grades de ferro */
 const VL_CELLAR_WALLS = [[7, 0, 7, 2], [7, 3, 7, 6], [0, 6, 3, 6], [4, 6, 7, 6], [7, 6, 9, 6], [10, 6, 13, 6], [9, 7, 13, 7], [9, 7, 9, 8], [9, 9, 9, 11]];   /* Casa de Veludo, andar -1 */
 function iwallsLocal(b, fl) {
   { const E = intEdit(b, fl); if (E && E.thin) return E.thin.length ? E.thin : null; }   /* paredes finas do editor */
+  if (b.hdSub === 'porao') return fl === -1 ? HD_PORAO_WALLS : null;
   if (b.kind === 'castle') return castleWalls(fl);
   if (b.deco === 'thermae') return fl === 0 ? thermaeWalls(b) : null;
   if (b.deco === 'seat') return seatWalls(fl, b);
@@ -325,8 +328,23 @@ function tubLv(T, now) { if (!T) return 0; const dt = Math.max(0, now - (T.t || 
 function inOfuroWater(b, fl, x, y) { const O = ofuroOf(b); if (!O || fl !== O.fl) return false; const [u, v] = worldToLocal(b, x, y); return u > O.water[0] && u < O.water[1] && v > O.water[0] && v < O.water[1]; }
 // varanda andável na fachada da rua (1 casa de fundo, fora do prédio), nos andares de cima: [u0, u1] no quadro local
 function balconyOf(b, fl) { if (b && b.deco === 'velvet') return fl === 3 ? [4.5, 8.5, 2.5] : null;   /* varanda da suíte da Casa de Veludo, por cima do pórtico */
+  if (b && b.hdAla === 'deck') return fl === 1 ? [0, bDims(b)[0]] : null;   /* v1.247: varanda do quarto de casal da Herdade, virada para o mar */
+  /*   /* varanda da suíte da Casa de Veludo, por cima do pórtico */
   if (!b || b.deco !== 'machiya' || fl < 1) return null; return fl < floorsOf(b) - 1 ? [0, bDims(b)[0]] : [0, 6]; }
 function worldToLocal(b, x, y) { const s = b.door || 'S', X0 = b.x - 0.5, Y0 = b.y - 0.5; if (s === 'S') return [x - X0, y - Y0]; if (s === 'N') return [X0 + b.w - x, Y0 + b.h - y]; if (s === 'E') return [Y0 + b.h - y, x - X0]; return [y - Y0, X0 + b.w - x]; }
+/* v1.247 portas internas da Herdade (b.hdPortas = [[i, j, lado]...], lado no quadro local: 'back' fundo, 'front' fachada da porta, 'left' u=0, 'right'): ligam a casa às alas coladas.
+   Cada uma só abre quando há prédio de pé do outro lado; sem vizinho, é parede. */
+const HD_LADO = { S: { front: 'S', back: 'N', left: 'W', right: 'E' }, N: { front: 'N', back: 'S', left: 'E', right: 'W' }, E: { front: 'E', back: 'W', left: 'S', right: 'N' }, W: { front: 'W', back: 'E', left: 'N', right: 'S' } };
+function hdPortasDe(b) { if (!b || !b.hdPortas) return null; if (!b._hdP) b._hdP = b.hdPortas.map(([i, j, lado]) => { const [x, y] = bLocal(b, i, j), s = HD_LADO[b.door || 'S'][lado], v = DOOR_V[s]; return { x, y, s, i, j, lado, ox: x + v[0], oy: y + v[1] }; }); return b._hdP; }
+function hdPortaAberta(d) { const c = WORLD.bld[d.oy * MAP_W + d.ox]; return c >= 0 && !!BUILDINGS[c] && !BUILDINGS[c].lot; }
+/* a casa da Herdade e as alas de pé formam UMA casa: quem é do grupo, o prédio de verdade por trás da cópia local do desenho, e quais lados (no quadro local) encostam em outro cômodo de pé */
+const hdCasaBi = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && (b.hd || !!b.hdAla) && !b.lot; };
+function hdReal(b) { return b && (b.hd || b.hdAla) ? (BUILDINGS.find(q => q.x === b.x && q.y === b.y && (q.hd || q.hdAla)) || b) : b; }
+function hdVizinhos(b) { b = hdReal(b); if (!b || !(b.hd || b.hdAla) || b.lot) return []; const L = HD_LADO[b.door || 'S'], out = [], t = (x, y) => { const c = WORLD.bld[y * MAP_W + x]; return hdCasaBi(c) && BUILDINGS[c] !== b; };
+  const lado = { N: () => { for (let x = b.x; x < b.x + b.w; x++) if (t(x, b.y - 1)) return true; }, S: () => { for (let x = b.x; x < b.x + b.w; x++) if (t(x, b.y + b.h)) return true; }, W: () => { for (let y = b.y; y < b.y + b.h; y++) if (t(b.x - 1, y)) return true; }, E: () => { for (let y = b.y; y < b.y + b.h; y++) if (t(b.x + b.w, y)) return true; } };
+  for (const k of ['front', 'back', 'left', 'right']) if (lado[L[k]]()) out.push(k); return out; }
+function hdCasaChave(b) { b = hdReal(b); return hdPortasChave(b) + '.' + hdVizinhos(b).map(k => k[0]).join(''); }
+function hdPortasChave(b) { const P = hdPortasDe(b); return P ? P.map(d => hdPortaAberta(d) ? 1 : 0).join('') : ''; }
 function door2Of(b) { if (!b.door2L) return null; if (!b._d2) { const [i, j, s] = b.door2L, [x, y] = bLocal(b, i, j); b._d2 = { x, y, s }; } return b._d2; }   // segunda porta (corredor do elevador)
 function floorsOf(b) { return b.kind === 'stairtower' ? 1 : (b.floors || 1); }
 function minFl(b) { return b && b.kind === 'castle' ? -2 : b && b.cellar ? -1 : 0; }   // prédio com porão: andar -1
@@ -377,6 +395,8 @@ function interiorLayoutBase(b, fl = 0) {
   const stairs = [];
   if (fl < nF - 1) stairs.push(['stairup', stairSpec(b, fl)]);
   if (fl > minFl(b)) stairs.push(['stairdown', stairSpec(b, fl - 1)]);
+  if (b.hdPortas && fl === 0) for (const [i, j] of b.hdPortas) taken.add(key(i, j));   /* v1.247: nada na frente das portas internas */
+  if (b.hd && fl === 0) { taken.add(key(4, 2)); taken.add(key(4, 3)); F.push({ t: 'laddertop', i: 4, j: 2, w: 1, h: 1, block: false }); }   /* v1.247: alçapão do porão único da Herdade, no canto leste da sala (o porão é o prédio de subsolo hdSub) */
   for (const [t, s] of stairs) {
     if (s.kind === 'ext') { if (t === 'stairdown') { taken.add(key(s.trig[0], s.trig[1])); taken.add(key(s.arrive[0], s.arrive[1])); F.push({ t: 'extdoor', i: s.trig[0], j: s.trig[1], w: 1, h: 1, block: false, ext: s.ext }); } continue; }   // externa: lá embaixo não ocupa nada dentro
     if (s.cab2) { for (let a = 0; a < 2; a++) for (let c2 = 0; c2 < 2; c2++) taken.add(key(s.L[0] + a, s.L[1] + c2)); taken.add(key(s.entry[0], s.entry[1])); F.push({ t: t === 'stairup' ? s.kind : s.kind + 'top', i: s.L[0], j: s.L[1], w: 2, h: 2, block: false }); continue; }   /* cabine 2×2 */
@@ -448,11 +468,17 @@ function interiorLayoutBase(b, fl = 0) {
       sp('bed', 5, 0, { h: 2 }); sp('chest', 6, 0); sp('rack', 6, 4); if (sp('table', 4, 6)) sp('chair', 5, 6, { seat: 5 }); sp('rug', 4, 2, { w: 2, block: false }); }   /* quarto do herdeiro */
     return { F, npc: null };
   }
-  if (fl < 0 && b.hdAla) {   /* v1.246 porões da Herdade: estoque de contrabando (adega), laboratório (saber) e cativeiro (tesouro) */
-    if (b.hdAla === 'adega') { put('barrel', 1, 0); put('crate', 2, 0); put('barrel', 3, 0); put('crate', 3, 1); put('baskets', 3, 2); put('candles', 0, 0, { block: false }); }
-    else if (b.hdAla === 'saber') { if (!put('distill', 1, 0, { w: 2 })) put('still', 1, 0); put('cauldron', 3, 0); put('herbrack', 3, 1); put('table', 3, 2); put('candles', 0, 0, { block: false }); }
-    else { put('crate', 0, 0); put('bucket', 1, 0, { block: false }); put('cot', 3, 0); put('bars', 1, 1, { v: 0 }); put('celldoor', 2, 1, { v: 0, block: false }); put('bars', 3, 1, { v: 0 }); put('candles', 3, 2); }
+  if (fl < 0 && b.hdSub === 'porao') {   /* v1.247 porão único da Herdade (10x8). Corredor central (linhas 3 e 4). Ao norte, um salão aberto, sem divisórias: adega e celeiro, estoque escondido e armaria. Ao sul, atrás de uma parede fina com portas (HD_PORAO_WALLS): tesouro, laboratório e o cativeiro com grades. */
+    put('barrel', 0, 0); put('barrel', 1, 0); put('barrel', 2, 0); put('bottles', 3, 0); put('fruitcrate', 0, 1); put('hay', 0, 2);   /* adega e celeiro */
+    put('crate', 4, 0); put('crate', 5, 0); put('barrel', 6, 0); put('baskets', 5, 1);   /* estoque escondido */
+    put('rack', 7, 0); put('rack', 8, 0); put('mannequin', 8, 1); put('candles', 9, 0);   /* armaria */
+    put('candles', 0, 4); put('rug', 3, 3, { w: 4, h: 2, block: false });   /* corredor */
+    put('chest', 0, 6); put('goldbars', 0, 7); put('goldsacks', 1, 7); put('chest', 2, 7); put('goldsacks', 2, 6);   /* tesouro */
+    put('cauldron', 3, 7); put('herbrack', 3, 6); put('still', 4, 7); if (!put('distill', 5, 7, { w: 2 })) put('table', 5, 7); put('table', 6, 5); put('candles', 6, 6);   /* laboratório */
+    put('cot', 9, 7); put('bucket', 7, 7, { block: false });   /* cativeiro */
     return { F, npc: null }; }
+  if (fl === 1 && b.hdAla === 'deck') { put('bed', 0, 0, { w: 2, h: 2, v: 1 }); put('drawers', w - 1, 0); put('armchair', w - 1, 2); put('rug', 1, 2, { w: 2, h: 2, block: false }); put('plantpot', 0, h - 1, { block: false }); return { F, npc: null }; }   /* quarto de casal, com a varanda na fachada leste */
+  if (fl === 1 && b.hdAla === 'oeste') { put('bed', 0, 0, { h: 2 }); put('chest', 1, 0); put('bed', w - 1, 0, { h: 2 }); put('drawers', 0, 2); put('candles', 0, h - 1); put('armchair', w - 1, h - 1); return { F, npc: null }; }   /* quarto de hóspedes */
   if (fl < 0 && k !== 'velvet' && k !== 'school') {   // porão: o cofre do banco (ouro, barras e baús) ou a adega (barris e caixotes); velas para iluminar
     if (k === 'manor') {   /* sala do tesouro do casarão (lista 16): ouro, barras e baús nas paredes, o cofre-forte no meio, tapete e velas */
       put('goldsacks', 0, 0); put('goldbars', 1, 0); put('chest', 2, 0); put('goldbars', w - 3, 0); put('goldsacks', w - 2, 0);
@@ -552,13 +578,10 @@ function interiorLayoutBase(b, fl = 0) {
     else if (vk === 'dados') { put('counter', 0, 1, { w: 2 }); put('barrel', 0, 0); put('table', 3, 1, { w: 2 }); put('chair', 2, 1, { seat: 1 }); put('chair', 5, 1, { seat: 5 }); put('chair', 3, 2, { seat: 3 }); put('candles', w - 1, 0); npcAt(1, 0); }   /* Olho de Vidro: o banqueiro atrás do balcão, a mesa dos dados */
     else if (vk === 'capita') { put('desk', 2, 1, { w: 2 }); put('chair', 3, 0, { seat: 7 }); put('chest', 0, 0); put('chest', w - 1, 0); put('shelf', 1, 0); put('rug', 2, 3, { w: 3, block: false }); put('barrel', 0, h - 1); put('crate', w - 1, h - 1); put('table', w - 2, 3); }   /* casa da Capitã: mesa de cartas, baús e o tapete persa do butim */
     else if (vk === 'encalhado') { put('counter', 1, 0, { w: 3 }); put('barrel', 0, 0); put('barrel', 4, 0); put('chair', w - 2, 0, { seat: 7 }); put('chest', w - 1, 0); put('table', 2, 2); put('chair', 1, 2, { seat: 1 }); put('chair', 3, 2, { seat: 5 }); put('table', 6, 2); put('chair', 5, 2, { seat: 1 }); put('chair', 7, 2, { seat: 5 }); put('candles', 0, h - 1); npcAt(w - 2, 1); }   /* O Encalhado: balcão no porão, mesas e a cadeira da Capitã na popa */
-    else if (vk === 'hd_sul') { put('bed', 0, 0, { h: 2 }); put('chest', 1, 0); put('drawers', 2, 0); put('bed', 3, 0, { h: 2 }); put('candles', 0, h - 1); put('armchair', 1, h - 1); put('plantpot', 3, h - 1); }   /* Ala Sul da Herdade: quarto de casal e cama de hóspedes (porta a leste, para o pátio) */
-    else if (vk === 'hd_estab') { put('hay', 0, 0); put('trough', 1, 0, { w: 2 }); put('hay', w - 1, 0); put('bucket', 3, 0); put('barrel', 0, 2); put('crate', w - 1, 2); put('hay', 0, h - 1); put('baskets', w - 1, h - 1); }   /* v1.245 Estábulo: feno, cocho e baldes */
-    else if (vk === 'hd_adega') { put('barrel', 0, 0); put('barrel', 1, 0); put('bottles', 2, 0); put('barrel', 3, 0); put('barrel', 4, 0); put('crate', 0, 1); put('fruitcrate', w - 1, 1); put('hay', 0, h - 1); put('baskets', w - 1, h - 1); }   /* Adega e Celeiro: tonéis, garrafas e a colheita guardada */
-    else if (vk === 'hd_saber') { put('bookwall', 0, 0, { w: 2 }); put('desk', 2, 0); put('rack', 3, 0); put('mannequin', 4, 0); put('armchair', 0, 2); put('display', w - 1, 2); put('candles', 0, h - 1); put('rack', w - 1, h - 1); }   /* Ala do Saber: biblioteca e a pequena armaria */
-    else if (vk === 'hd_tesouro') { put('chest', 0, 0); put('goldsacks', 1, 0); put('goldbars', 2, 0); put('pond', 3, 0, { w: 2 }); put('chest', 0, 2); put('display', w - 1, 2); put('candles', 0, h - 1); put('plantpot', w - 1, h - 1); }   /* Sala do Tesouro: arcas, ouro e o tanque do aquário */
-    else if (vk === 'hd_deck') { put('ofuro', w - 2, 0, { w: 2, h: 2, block: false }); put('fireplace', 0, 0); put('armchair', 1, 1); put('fireplace', 0, 2); put('armchair', 1, 3); put('cushion', 2, 1); put('plantpot', w - 1, h - 1, { block: false }); }   /* Deck do Mar: duas lareiras, poltronas e a banheira */
-    else if (vk === 'hd_oeste') { put('stove', 0, 0); put('counter', 1, 0, { w: 2 }); put('shelf', 3, 0); put('barrel', w - 1, 0); put('table', 0, 2); put('chair', 1, 2, { seat: 5 }); put('tinkerbench', w - 2, 2); put('crate', 0, h - 1); put('baskets', w - 1, h - 1); }   /* Ala Oeste: cozinha, despensa e a bancada da oficina */
+    else if (vk === 'hd_sul') { put('bookwall', 0, 0, { w: 2 }); put('pond', 2, 0, { w: 2 }); put('armchair', 0, 2); put('desk', 0, 3); put('candles', 0, h - 1); put('plantpot', w - 1, h - 1, { block: false }); }   /* v1.247 Biblioteca e aquário (porta a leste, para o pátio; porta interna ao norte, para a cozinha) */
+    else if (vk === 'hd_estab') { put('trough', 1, 0, { w: 2 }); put('hay', 3, 0); put('hay', w - 1, 0); put('bucket', w - 1, 1); put('barrel', w - 1, 2); put('hay', 0, h - 1); put('baskets', w - 1, h - 1); }   /* Estábulo: feno, cocho e baldes; porta interna para a cozinha no canto */
+    else if (vk === 'hd_deck') { put('fireplace', w - 1, 0); put('ofuro', 2, 2, { w: 2, h: 2, block: false }); put('armchair', 0, 2); put('fireplace', w - 1, 4); put('cushion', 0, 3); }   /* Deck do Mar: lareiras, poltrona e a banheira; porta interna para a sala no canto; a escada de mão sobe para o quarto */
+    else if (vk === 'hd_oeste') { put('stove', 0, 0); put('counter', 1, 0, { w: 2 }); put('table', 0, 2); put('chair', 1, 2, { seat: 5 }); put('tinkerbench', w - 2, 2); put('crate', 0, h - 1); }   /* Ala Oeste: cozinha, despensa e a bancada da oficina; portas internas para a sala, a biblioteca e o estábulo */
     else if (vk === 'pagode') { put('altar', 0, 0, { w: 3 }); put('andon', 0, 1, { block: false }); put('andon', w - 1, 1, { block: false }); npcAt(1, 1); }
   } else if (k === 'house' && b.office === 'tattoo') {   // estúdio de tatuagem: a cadeira, a mesa das tintas, o quadro de desenhos e o baú do velho marinheiro
     npcAt(1, 1); put('tatchair', 2, 1, { seat: 7 }); put('inktable', 3, 1); put('flashwall', 1, 0, { w: 2, block: false }); put('anchorprop', 0, 0, { block: false, force: true }); put('crate', w - 1, h - 1); put('barrel', 0, h - 1); put('rug', 1, 2, { w: 2, block: false, force: true });
@@ -1773,20 +1796,21 @@ function generateWorld() {
     { x: 625, y: 659, ...BH('vila', 6, 4, 2.6, 1.2, 'Casa de Dados do Olho de Vidro', { door: 'S', cult: 'cav', vk: 'dados', floors: 1, gaiv: 1 }) },
     { x: 579, y: 642, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
     { x: 593, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
-  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 615, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1 }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
+  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 615, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1, hdPortas: [[0, 3, 'left'], [4, 3, 'right']] }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
   if (!TEST3D && MAP_W >= 768) { BUILDINGS.push(   /* v1.244: alas da Herdade (a casa cresce em estágios): lotes invisíveis até a obra, no fim da lista */
-    { x: 610, y: 633, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala Sul da Herdade', { door: 'E', cult: 'cav', vk: 'hd_sul', floors: 1, gaiv: 1, hdAla: 'sul' }) },
-    { x: 610, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala Oeste da Herdade', { door: 'S', cult: 'cav', vk: 'hd_oeste', floors: 1, gaiv: 1, hdAla: 'oeste' }) });
+    { x: 610, y: 633, ...BH('vila', 5, 4, 2.4, 1.2, 'Biblioteca da Herdade', { door: 'E', cult: 'cav', vk: 'hd_sul', floors: 1, gaiv: 1, hdAla: 'sul', hdPortas: [[3, 2, 'right']] }) },   /* v1.247: os quartos subiram; aqui ficam a biblioteca e o aquário */
+    { x: 610, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala Oeste da Herdade', { door: 'S', cult: 'cav', vk: 'hd_oeste', floors: 2, stairs: { 0: 'ladder' }, gaiv: 1, hdAla: 'oeste', hdPortas: [[4, 3, 'right'], [4, 0, 'back']] }) });   /* v1.247: 2º andar (quarto de hóspedes), aberto pela obra do andar */
     CITY_LOTS.push(BUILDINGS.length - 2, BUILDINGS.length - 1);
     const n0 = BUILDINGS.length; BUILDINGS.push(   /* v1.245: mais alas (o pátio se fecha ao sul; estábulo perto do portão oeste; deck perto da praia), sempre no fim da lista */
-    { x: 610, y: 624, ...BH('vila', 5, 4, 2.4, 1.2, 'Estábulo da Herdade', { door: 'N', cult: 'cav', vk: 'hd_estab', floors: 1, gaiv: 1, hdAla: 'estab' }) },
-    { x: 610, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Adega e Celeiro da Herdade', { door: 'N', cult: 'cav', vk: 'hd_adega', floors: 1, gaiv: 1, hdAla: 'adega', cellar: [0, 1] }) },
-    { x: 615, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala do Saber da Herdade', { door: 'N', cult: 'cav', vk: 'hd_saber', floors: 1, gaiv: 1, hdAla: 'saber', cellar: [0, 1] }) },
-    { x: 620, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Sala do Tesouro da Herdade', { door: 'N', cult: 'cav', vk: 'hd_tesouro', floors: 1, gaiv: 1, hdAla: 'tesouro', cellar: [0, 1] }) },
-    { x: 629, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Deck do Mar da Herdade', { door: 'N', cult: 'cav', vk: 'hd_deck', floors: 1, gaiv: 1, hdAla: 'deck' }) });
-    for (let k = n0; k < BUILDINGS.length; k++) CITY_LOTS.push(k); }
+    { x: 610, y: 625, ...BH('vila', 5, 4, 2.4, 1.2, 'Estábulo da Herdade', { door: 'N', cult: 'cav', vk: 'hd_estab', floors: 1, gaiv: 1, hdAla: 'estab', hdPortas: [[0, 0, 'back']] }) },   /* v1.247: colado na Ala Oeste */
+    { x: 610, y: 629, ...BH('vila', 10, 8, 2.4, 1.2, '', { door: 'S', cult: 'cav', vk: 'hd_porao', floors: 1, lot: 1, hdSub: 'porao', cellar: [9, 2] }) },   /* v1.247: o PORÃO ÚNICO. Não existe no térreo (lote sem chão): é só o andar -1, embaixo da casa e das alas; o alçapão [9,2] cai dentro da sala da casa */
+    { x: 615, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, '', { door: 'N', cult: 'cav', floors: 1, lot: 1, hdSub: 'vago' }) },   /* v1.247: vaga (era a Ala do Saber): o índice fica, sem chão */
+    { x: 620, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, '', { door: 'N', cult: 'cav', floors: 1, lot: 1, hdSub: 'vago' }) },   /* v1.247: vaga (era a Sala do Tesouro) */
+    { x: 620, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Deck do Mar da Herdade', { door: 'E', cult: 'cav', vk: 'hd_deck', floors: 2, stairs: { 0: 'ladder' }, gaiv: 1, hdAla: 'deck', hdPortas: [[0, 0, 'back']] }) });   /* v1.247: colado no lado leste da casa; em cima, o quarto de casal com varanda para o mar */
+    for (let k = n0; k < BUILDINGS.length; k++) if (!BUILDINGS[k].hdSub) CITY_LOTS.push(k); }
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
+    if (b.hdSub) return;   /* v1.247: prédio só de subsolo, não mexe no chão */
     if (b.lot) { const [dx, dy] = doorTile(b); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; used[i] = 1; rdir[i] = 0; } return; }
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { bld[idx(x, y)] = bi; obj[idx(x, y)] = O.NONE; ground[idx(x, y)] = b.vk === 'encalhado' ? T.SAND : T.COBBLE; }
   });
@@ -1797,6 +1821,8 @@ function generateWorld() {
 
   { const hb = BUILDINGS[BUILDINGS.length - 1]; if (hb && hb.kind === 'hotel') { const [dx, dy] = bLocal(hb, doorCol(hb), bDims(hb)[1] - 1); for (let ox = -1; ox <= 1; ox++) for (let oy = 1; oy <= 2; oy++) { const i = idx(dx + ox, dy - oy); if (bld[i] < 0) obj[i] = O.NONE; } } }
   // ---- interiores ----
+  BUILDINGS.forEach((b, bi) => { if (!b.hdAla || b.lot || floorsOf(b) < 2) return;   /* v1.247: camas do andar de cima das alas da Herdade */
+    for (const f of interiorLayout(b, 1).F) if (f.t === 'bed') { const cx = f.i + f.w / 2, [x0, y0] = localToWorld(b, cx, f.j + 0.3), [x1, y1] = localToWorld(b, cx, f.j + f.h - 0.3); BEDS.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, dx: x1 - x0, dy: y1 - y0, bi, fl: 1, t: 'bed', w: f.w || 1, h: f.h || 1 }); } });
   BUILDINGS.forEach((b, bi) => {
     if (b.lot) return; const L = interiorLayout(b);
     for (const f of L.F) {
@@ -2025,7 +2051,7 @@ function generateWorld() {
     { const FX = C + 80, FY = C - 13;   /* 30/11: o pavilhão desceu e ficou 7x5; o campo desce junto */ GPLAN.field.forEach((r, yy) => [...r].forEach((ch, xx) => { const x = FX + xx, y = FY + yy, i = idx(x, y); if (!inb(x, y) || bld[i] >= 0) return; obj[i] = O.NONE; rdir[i] = 0; ground[i] = ch === 'l' ? T.FLOORSTONE : ch === 'D' ? T.COBBLE : T.GRASS; if (ch === '+') obj[i] = O.FENCE; else if (ch === 'G') obj[i] = O.ARCHTARGET; else if (ch === 'B') { obj[i] = O.BENCH; seats.push({ x, y, dir: 1, h: 0.45, bi: -1 }); } })); }   /* Campo dos Arqueiros (planta aprovada 28/11) */   /* átrio romano: chafariz e estátuas */
     for (const [x, y] of [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1]]) put(x, y, O.LAMP);
     for (const x of [C + 44, C + 52]) put(x, cy, O.FLOWERBED); }
-  for (const b of BUILDINGS) { if (!b.lot) continue; const [dx, dy] = doorTile(b);   /* o lote vazio por último: as passagens de decoração do bairro limpam e enfeitam a área */
+  for (const b of BUILDINGS) { if (!b.lot || b.hdSub) continue; const [dx, dy] = doorTile(b);   /* o lote vazio por último: as passagens de decoração do bairro limpam e enfeitam a área */
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; rdir[i] = 0; } }
   if (!TEST3D) { /* árvores da cidade (Prancheta 25/11, 20h31): nenhuma árvore a menos de 2 casas de um prédio (a copa entra na fachada) nem na frente de uma porta */
     const TREES = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE]), X1c = Math.max(x1, CITY_X1), near = new Uint8Array(N), door = new Uint8Array(N);
@@ -2321,7 +2347,7 @@ function wallHit(x, y, r) {
     if (b.round && x > X0 && x < X1 && y > Y0 && y < Y1 && roundWallHit(b, x, y, r)) return true;
     const s = b.door || 'S', [dtx, dty] = doorTile(b), gap = 0.62 - r, d2 = door2Of(b);
     const nL = Math.abs(x - X0) < r + t, nR = Math.abs(x - X1) < r + t, nT = Math.abs(y - Y0) < r + t, nB = Math.abs(y - Y1) < r + t;
-    const g2 = side => d2 && d2.s === side && (side === 'W' || side === 'E' ? Math.abs(y - d2.y) : Math.abs(x - d2.x)) <= gap;   /* segunda porta */
+    const hp = b.hdPortas ? hdPortasDe(b) : null, g2 = side => (d2 && d2.s === side && (side === 'W' || side === 'E' ? Math.abs(y - d2.y) : Math.abs(x - d2.x)) <= gap) || (hp && hp.some(d => d.s === side && (side === 'W' || side === 'E' ? Math.abs(y - d.y) : Math.abs(x - d.x)) <= gap && hdPortaAberta(d)));   /* segunda porta e as portas internas da Herdade */
     if (nL && !(s === 'W' && Math.abs(y - dty) <= gap) && !g2('W')) return true;
     if (nR && !(s === 'E' && Math.abs(y - dty) <= gap) && !g2('E')) return true;
     if (nT && !(s === 'N' && Math.abs(x - dtx) <= gap) && !g2('N')) return true;
@@ -2329,6 +2355,7 @@ function wallHit(x, y, r) {
   }
   return false;
 }
+function hdPassaPorta(bi, ix, iy, ox, oy) { const b = BUILDINGS[bi]; if (!b) return false; const [dtx, dty] = doorTile(b), v = DOOR_V[b.door || 'S']; if (ix === dtx && iy === dty && ox === ix + v[0] && oy === iy + v[1]) return true; const P = hdPortasDe(b); return !!P && P.some(d => d.x === ix && d.y === iy && d.ox === ox && d.oy === oy && hdPortaAberta(d)); }
 // passagem entre dois tiles vizinhos (para o caminho do clique): só entra/sai de construção pela porta
 function edgeOk(ax, ay, bx, by) {
   const B = (x, y) => WORLD.bld[y * MAP_W + x];
@@ -2336,7 +2363,7 @@ function edgeOk(ax, ay, bx, by) {
   if (ax !== bx && ay !== by) return a === c && B(ax, by) === a && B(bx, ay) === a;
   if (a === c) return !(a >= 0 && (BUILDINGS[a].deco === 'machiya' || BUILDINGS[a].deco === 'thermae' || BUILDINGS[a].deco === 'seat' || intHasThin(BUILDINGS[a])) && iwallCross(a, 0, ax, ay, bx, by));
   const inB = a >= 0 ? a : c, ix = a >= 0 ? ax : bx, iy = a >= 0 ? ay : by, ox = a >= 0 ? bx : ax, oy = a >= 0 ? by : ay;
-  if (a >= 0 && c >= 0) return false;
+  if (a >= 0 && c >= 0) return hdPassaPorta(a, ax, ay, bx, by) && hdPassaPorta(c, bx, by, ax, ay);   /* v1.247: prédios colados da Herdade */
   const b = BUILDINGS[inB], [dtx, dty] = doorTile(b), v = DOOR_V[b.door || 'S'], d2 = door2Of(b);
   if (d2) { const v2 = DOOR_V[d2.s]; if (ix === d2.x && iy === d2.y && ox === ix + v2[0] && oy === iy + v2[1]) return true; }
   return ix === dtx && iy === dty && ox === ix + v[0] && oy === iy + v[1];
@@ -2427,7 +2454,7 @@ function heightAt(x, y, z) { const h = stairH(x, y); return h >= 0 ? h : (z >= 0
 const LOT_STASH = {};
 function lotKeys() { const N = MAP_W * MAP_H; return Object.keys(WORLD).filter(k => WORLD[k] && ArrayBuffer.isView(WORLD[k]) && WORLD[k].length === N); }
 function lotSnap(S0) { const o = {}; for (const k of S0.keys) { const a = []; for (let y = S0.y0; y <= S0.y1; y++) for (let x = S0.x0; x <= S0.x1; x++) a.push(WORLD[k][y * MAP_W + x]); o[k] = a; } return o; }
-function lotPut(S0, T) { for (const k of S0.keys) { let n = 0; for (let y = S0.y0; y <= S0.y1; y++) for (let x = S0.x0; x <= S0.x1; x++) WORLD[k][y * MAP_W + x] = T[k][n++]; } }
+function lotPut(S0, T, so) { for (const k of S0.keys) { let n = 0; for (let y = S0.y0; y <= S0.y1; y++) for (let x = S0.x0; x <= S0.x1; x++) { const v = T[k][n++]; if (so && (x < so.x || x >= so.x + so.w || y < so.y || y >= so.y + so.h)) continue; WORLD[k][y * MAP_W + x] = v; } } }   /* v1.247: 'so' limita ao chão do próprio prédio (alas coladas da Herdade: a margem de uma é o chão da vizinha e não pode ser reescrita) */
 const LOT_LISTS = () => [['seats', WORLD.seats], ['BEDS', BEDS], ['KITCHENS', KITCHENS], ['DUMMIES', DUMMIES], ['CHESTS', CHESTS], ['APT_CHESTS', APT_CHESTS]];
 function lotPrepare() { if (TEST3D) return; for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b || !b._lotPend) continue; delete b._lotPend;
   const S0 = { bi, x0: b.x - 1, y0: b.y - 1, x1: b.x + b.w, y1: b.y + b.h, keys: lotKeys(), def: { kind: b.kind, name: b.name, floors: b.floors, stairs: b.stairs } };
@@ -2440,7 +2467,7 @@ function lotPrepare() { if (TEST3D) return; for (const bi of CITY_LOTS) { const 
     WORLD.ground[i] = b.hdAla ? T.GRASS : (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; WORLD.obj[i] = !b.hdAla && edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; }
   S0.lotT = lotSnap(S0); LOT_STASH[bi] = S0; } }
 /* volta ao casarão pronto (fim da obra): tiles, móveis das listas, imóvel */
-function lotBuild(bi, style, name) { const S0 = LOT_STASH[bi], b = BUILDINGS[bi]; if (!S0 || !b || !b.lot) return false; lotPut(S0, S0.built);
+function lotBuild(bi, style, name) { const S0 = LOT_STASH[bi], b = BUILDINGS[bi]; if (!S0 || !b || !b.lot) return false; lotPut(S0, S0.built, b.hdAla ? b : null);
   Object.assign(b, S0.def, { lot: 0, mstyle: style || 'pedra', name: name || S0.def.name }); if (!S0.def.stairs) delete b.stairs;
   for (const [nm, L] of LOT_LISTS()) if (L && S0.lists[nm]) for (const e of S0.lists[nm]) if (!L.includes(e)) L.push(e);
   for (const P of S0.props) { P.name = b.name; if (!PROPS_BY[P.id]) { PROPS.push(P); PROPS_BY[P.id] = P; } } return true; }

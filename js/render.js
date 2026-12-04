@@ -1013,7 +1013,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (efl !== 0 && !(ebi === inB0 && efl === myFl) && !(ebi === inB0 && efl > 0 && efl < myFl && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'velvet')   /* Veludo: andares de baixo aparecem pelo vão */ && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'machiya' && WORLD.bld[Math.round(e.ry) * MAP_W + Math.round(e.rx)] !== ebi)) return;       // quem está em outro andar não aparece (quem está numa varanda aparece, na altura do andar)
     const stH = typeof stageLift === 'function' ? stageLift(e.rx, e.ry) : 0;
     const it = { d: e.exec && e.exec.T ? STAGE.x + STAGE.y - 0.4 : stH ? Math.max(e.rx + e.ry, STAGE.x + STAGE.y + 0.6) : e.rx + e.ry + ((e.sit || (e.custP && e.custP.sit)) ? 0.15 : 0), k: kind, e, sx, sy: sy - stH - (ebi >= 0 ? flRaise(BUILDINGS[ebi], efl) + (e.lift ? e.lift * flRaise(BUILDINGS[ebi], 1) : 0) : 0), tx: e.rx, ty: e.ry };
-    if ((e.z || 0) < 0.5 && inB0 >= 0 && ebi === inB0 && efl === myFl) { it.inside = true; e._inC = now; }
+    if ((e.z || 0) < 0.5 && inB0 >= 0 && (ebi === inB0 || (myFl === 0 && efl === 0 && typeof hdCasaBi === 'function' && hdCasaBi(inB0) && hdCasaBi(ebi))) && efl === myFl) { it.inside = true; e._inC = now; }   /* v1.247: na casa conectada da Herdade, quem está em outro cômodo do térreo também aparece */
     if ((e.alt || 0) > 0.5) sky.push(it); else if ((e.z || 0) >= 0.5) { if (!hideUpper) upper.push(it); } else items.push(it);
   };
   for (const id in G.monsters) addEnt(G.monsters[id], 1);
@@ -1022,7 +1022,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   if (typeof cabinDoorItems === 'function') cabinDoorItems(items, inB0, now);
   for (const id in G.players) { const e = G.players[id]; if (!e.carriedBy && !(e.grab && now < e.grab.until)) addEnt(e, 2); }
   const inB = inB0;
-  let inside = null;
+  let inside = null; const hdViz = [];   /* v1.247: os outros cômodos da casa da Herdade, desenhados abertos junto com o seu */
   // pontos dos jogadores (para saber quem fica escondido atrás de algo)
   const PL = [];
   for (const id in G.players) { const e = G.players[id]; if (!e.visible || e.carriedBy || (e.z || 0) >= 0.5) continue; const p = iso(e.rx, e.ry); PL.push({ e, x: p.sx + ox, y: p.sy + oy - 20, d: e.rx + e.ry, me: id === G.myId }); e._hid = false; }
@@ -1033,9 +1033,10 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   const occTest = (sp, x, y, d, cx0, cx1) => { let mine = false; for (const q of PL) { if (q.d >= d || (cx0 != null && (q.x < cx0 || q.x > cx1))) continue; if (covers(sp, x, y, q.x, q.y)) { q.e._hid = true; if (q.me) mine = true; } } return mine; };
   G.bldDrawn = 0;
   BUILDINGS.forEach((b, bi) => {
-    if (b.lot) return; const p = iso(b.x - 0.5, b.y - 0.5), bx = p.sx + ox, by = p.sy + oy;
+    if (b.lot && bi !== inB) return; const p = iso(b.x - 0.5, b.y - 0.5), bx = p.sx + ox, by = p.sy + oy;   /* v1.247: o porão da Herdade é um prédio só de subsolo (lote): desenha quando se está dentro */
     if (bx < -1100 || bx > vw + 1100 || by < -1400 || by > vh + 700) return;
     if (bi === inB) { inside = { b, bi, sx: bx, sy: by }; return; }
+    if (inB >= 0 && myFl === 0 && typeof hdCasaBi === 'function' && hdCasaBi(inB) && hdCasaBi(bi)) { hdViz.push({ b, bi, sx: bx, sy: by }); return; }
     if (G.dev && G.hideKinds && G.hideKinds.includes(b.kind)) return;   /* só para fotos de teste */
     const sp = buildingSprite(b, false); if (!sp) return;
     G.bldDrawn++;
@@ -1214,11 +1215,13 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     // cada andar tem uma opacidade (o seu = 1, o de baixo = 0.55); ao trocar de andar, mistura as duas situações
     const tall = inside.b.deco === 'machiya', hallV = inside.b.kind === 'castle', A = (st, f) => f === st ? 1 : hallV && st === 1 && f === 0 ? 1 : (f === st - 1 || (tall && f < st)) && f >= 0 ? 0.55 : 0;   /* castelo: do 1º andar vê-se o salão do trono inteiro pelo vão */   // o porão só aparece quando você está nele; no prédio do dojô dá para ver todos os andares de baixo
     if (ff && fk >= 1) G.flFade = null;
+    hdViz.sort((p, q) => (p.b.x + p.b.y) - (q.b.x + q.b.y)); const hdD = inside.b.x + inside.b.y, hdDes = v => { const s = interiorSprite(v.b, 0); if (s) pblit(ctx, s, v.sx, v.sy, 1); }; for (const v of hdViz) if (v.b.x + v.b.y < hdD) hdDes(v);   /* cômodos de trás primeiro */
     for (let f = minFl(inside.b); f < floorsOf(inside.b); f++) {
       const a = ff ? A(ff.from, f) * (1 - fk) + A(ff.to, f) * fk : A(myFl, f); if (a < 0.02) continue;
       const s = interiorSprite(inside.b, f) || (f === 0 ? buildingSprite(inside.b, false) : null);
       if (s) pblit(ctx, s, inside.sx, inside.sy - flRaise(inside.b, f), a);
     }
+    for (const v of hdViz) if (v.b.x + v.b.y >= hdD) hdDes(v);   /* e os da frente por cima */
     if (typeof drawAptDoors === 'function') try { drawAptDoors(ctx, (x, y) => { const q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy]; }, now); } catch (e) { }
     if (typeof drawStaffFx === 'function') try { drawStaffFx(ctx, (x, y, z) => { const q = iso(x, y); return [q.sx + G.view.ox, q.sy + G.view.oy - (z || 0) * FLOOR_PX]; }, now); } catch (e) { }
     if (typeof drawBowLate === 'function') try { drawBowLate(ctx, now); } catch (e) { }   /* flechas cravadas nos bonecos e as que voam nos andares */   /* cama desarrumada */

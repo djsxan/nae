@@ -17,14 +17,14 @@ J.run(`(function () {
   const roda = ms => { for (let t = 0; t < ms; t += HD4.tick) { S.hd4T = (S.hd4T || 1e9) - HD4.tick; hd4Tick(S.hd4T + HD4.tick); } };
   const usa = (q, inv) => { Object.assign(B.inv, inv || {}); Object.assign(B, { x: (q.i % MAP_W) + 0.5, y: Math.floor(q.i / MAP_W) + 1.4 }); hdMsg(B, { a: 'mqusa', i: q.i }); };
   /* 1. planta trancada e destravada */
-  ok(!faz('prensa', 621, RY + 2) && msgs.some(t => /falta a planta/.test(t)), 'sem a planta, a prensa não se constrói');
+  ok(!faz('prensa', 618, RY - 2) && msgs.some(t => /falta a planta/.test(t)), 'sem a planta, a prensa não se constrói');
   ok(TRADE.st_scroll.sell.pl_prensa && SX_SHOP.includes('pl_tear') && PO_NPCS.find(n => n.id === 'po_iara').stock.includes('pl_salina'), 'plantas à venda: Pergaminhos & Mapas, Torre do Inventor e Mercado de Peixe');
   hostOnClient('C', { t: 'hello', name: 'Caio', cls: 'archer', lvl: 3, skin: '', ver: VERSION }); const C = S.players.C; C.inv.pl_prensa = 1; useItem(C, 'pl_prensa'); ok(!(Q.liv && Q.liv.prensa) && C.inv.pl_prensa === 1, 'quem não é da herdade não destrava');
   for (const k of Object.keys(HD5_PL)) { B.inv['pl_' + k] = 1; useItem(B, 'pl_' + k); } ok(Object.keys(HD5_PL).every(k => Q.liv[k]) && !B.inv.pl_prensa, 'lendo as plantas, a herdade destravou as 10 peças');
   /* 2. rede de força com roda d'água + moinho para tudo */
-  faz('roda', 621, RY); faz('eixo', 621, RY + 1); for (let x = 621; x <= 633; x++) faz('eixo', x, RY + 2); faz('moinho', 634, RY + 2);
-  const pr = faz('prensa', 622, RY + 3), te = faz('tear', 624, RY + 3), ba = faz('batedeira', 626, RY + 3), cu = faz('curtume', 628, RY + 3);
-  const al = faz('alambique', 627, RY + 5), de = faz('defumador', 629, RY + 5), sg = faz('salgadeira', 631, RY + 5); hd4Redes();
+  faz('roda', 618, RY); faz('eixo', 618, RY - 1); for (let x = 618; x <= 630; x++) faz('eixo', x, RY - 2); faz('moinho', 631, RY - 2);
+  const pr = faz('prensa', 619, RY - 3), te = faz('tear', 621, RY - 3), ba = faz('batedeira', 623, RY - 3), cu = faz('curtume', 625, RY - 3);
+  const al = faz('alambique', 624, RY - 5), de = faz('defumador', 626, RY - 5), sg = faz('salgadeira', 628, RY - 5); hd4Redes();
   ok(pr.rede && pr.rede === cu.rede && pr.rede.forca >= 10, 'prensa, tear, batedeira e curtume na rede (força ' + pr.rede.forca + ')');
   /* 3. receitas */
   usa(pr, { uva: 3, cana: 2 }); usa(te, { flaxraw: 4, la: 2 }); usa(ba, { leite: 4 }); usa(cu, { hide: 1 }); usa(de, { px_sardinha: 2, pork: 1, firewood: 1 }); usa(sg, { px_tainha: 2, sal: 2 }); usa(al, { mosto: 2, garapa: 2, firewood: 1 });
@@ -39,16 +39,16 @@ J.run(`(function () {
   usa(ba); ok(B.inv.queijo === 2 && B.inv.manteiga === 2, 'F na batedeira recolhe manteiga e queijo');
   /* 4. salina: sol e chuva */
   let si = -1; for (let y = 627; y <= 642 && si < 0; y++) { const c = hdCosta(y); for (let x = c - 3; x < c; x++) { const i = I(x, y); if (WORLD.ground[i] === T.SAND && WORLD.obj[i] === O.NONE && hdDentro(x, y)) { si = i; break; } } }
-  ok(!faz('salina', 622, RY + 8), 'salina fora da areia não vai'); const sa = faz('salina', si % MAP_W, Math.floor(si / MAP_W)); ok(sa && sa.t === 'salina', 'salina na areia da praia');
+  ok(!faz('salina', 619, RY - 8), 'salina fora da areia não vai'); const sa = faz('salina', si % MAP_W, Math.floor(si / MAP_W)); ok(sa && sa.t === 'salina', 'salina na areia da praia');
   const _ws = weatherS; weatherS = () => ({ rain: 0 }); roda(HD5.salinaH * 3 + 500); const sal1 = (sa.out.sal || 0) + (sa.feitos ? 0 : 0); ok(sa.feitos === 3, 'com sol: 1 sal por hora do jogo (' + sa.feitos + ' em 3 horas)');
   weatherS = () => ({ rain: 1 }); roda(HD5.salinaH * 2 + 500); weatherS = _ws; ok(sa.feitos === 3, 'com chuva, a salina não faz sal');
   /* 5. regador da roda: rega num raio de 4, uma vez por dia */
-  for (const q of Q.p.filter(q => ['tear', 'batedeira', 'curtume', 'alambique', 'defumador', 'salgadeira'].includes(q.t))) hdTira(q.i); Q.p = Q.p.filter(q => !['tear', 'batedeira', 'curtume', 'alambique', 'defumador', 'salgadeira'].includes(q.t)); const rg = faz('regador', 623, RY + 3);
-  const cs = []; for (const [x, y] of [[621, RY + 5], [624, RY + 6], [626, RY + 4], [630, RY + 9]]) { const i = I(x, y); if (!hdObraOk(H, 'cant', i)) continue; H.cant.push({ i, cult: 'trigo', prog: 0, ag: null, seca: 0 }); cs.push(H.cant[H.cant.length - 1]); }
-  roda(1000); const perto = cs.filter(c => Math.hypot((c.i % MAP_W) - 623, Math.floor(c.i / MAP_W) - RY - 3) <= 4), longe = cs.filter(c => !perto.includes(c));
+  for (const q of Q.p.filter(q => ['tear', 'batedeira', 'curtume', 'alambique', 'defumador', 'salgadeira'].includes(q.t))) hdTira(q.i); Q.p = Q.p.filter(q => !['tear', 'batedeira', 'curtume', 'alambique', 'defumador', 'salgadeira'].includes(q.t)); const rg = faz('regador', 620, RY - 3);
+  const cs = []; for (const [x, y] of [[618, RY - 5], [621, RY - 6], [623, RY - 4], [624, RY - 9]]) { const i = I(x, y); if (!hdObraOk(H, 'cant', i)) continue; H.cant.push({ i, cult: 'trigo', prog: 0, ag: null, seca: 0 }); cs.push(H.cant[H.cant.length - 1]); }
+  roda(1000); const perto = cs.filter(c => Math.hypot((c.i % MAP_W) - 620, Math.floor(c.i / MAP_W) - RY + 3) <= 4), longe = cs.filter(c => !perto.includes(c));
   ok(perto.length && perto.every(c => c.ag === estDay()) && longe.every(c => c.ag !== estDay()), 'o regador da roda regou os canteiros perto (' + perto.length + ') e não os longe (' + longe.length + ')');
   /* 6. ceifadeira: colhe maduro em volta e solta na frente */
-  for (const c of cs) { c.prog = 2; c.ag = estDay(); } faz('eixo', 624, RY + 3); const ce = faz('ceifadeira', 624, RY + 4, 0), sai = faz('saida', 625, RY + 4, 0); hd4Redes(); roda(20000);
+  for (const c of cs) { c.prog = 2; c.ag = estDay(); } faz('eixo', 621, RY - 3); const ce = faz('ceifadeira', 621, RY - 4, 0), sai = faz('saida', 622, RY - 4, 0); hd4Redes(); roda(20000);
   const colhidos = cs.filter(c => !c.cult).length; ok(ce && colhidos >= 1 && (sai.bau && sai.bau.wheat) >= 4, 'a ceifadeira colheu ' + colhidos + ' canteiro(s) e o trigo foi para o baú de saída');
   /* 7. lavrador */
   hdMsg(B, { a: 'lavrador' }); ok(H.lavr && B.gold < 5000, 'lavrador contratado por 7 dias');

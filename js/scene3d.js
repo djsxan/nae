@@ -2376,7 +2376,8 @@ function mInterior(b, fl = 0) {
   else if (VHOLE) vlHoleRing(o, w, h, VHOLE, 0.06, 0.03, floorM);   /* Casa de Veludo, andares de cima: o piso tem o buraco do vão (revisão 28/11) */
   else if (!(b.deco === 'thermae' && fl === 0 && typeof thermaeInterior === 'function')) o.add(mk(wuv(new THREE.BoxGeometry(w, 0.06, h).translate(w / 2, 0.03, h / 2), 1), floorM));   /* as Termas têm piso próprio, com as piscinas fundas */
   // quais paredes (no quadro local) ficam viradas para a câmera depende do lado da porta
-  const knee = { S: ['front', 'right'], N: ['back', 'left'], E: ['front', 'left'], W: ['back', 'right'] }[b.realDoor || 'S'];
+  const knee = { S: ['front', 'right'], N: ['back', 'left'], E: ['front', 'left'], W: ['back', 'right'] }[b.realDoor || 'S'].slice();
+  if (fl === 0 && (b.hd || b.hdAla) && typeof hdVizinhos === 'function') for (const k of hdVizinhos(b)) if (!knee.includes(k)) knee.push(k);   /* v1.247 casa conectada da Herdade: a parede que encosta em outro cômodo de pé fica baixa (divisória, sem janelas), para a casa ser vista como uma só */
   const KH = 0.34, wallH = f => knee.includes(f) ? KH : hw, dx = doorCol(b) + 0.5;
   const lightWin = smat(null, '#ffe2a8', { emissive: '#ffcc80', ei: 0.7, rough: 0.3 }), capM = smat('stoneblock', '#b0a998', { bump: 1 });
   const wallSeg = (f, w2, d2, x, z) => { const hh = wallH(f); o.add(mk(wuv(new THREE.BoxGeometry(w2, hh, d2).translate(x, hh / 2, z), 0.7), wallM)); if (hh === KH) o.add(mk(new THREE.BoxGeometry(w2 + 0.02, 0.05, d2 + 0.04).translate(x, KH + 0.025, z), capM)); };
@@ -2393,6 +2394,13 @@ function mInterior(b, fl = 0) {
   if (w - dx - 0.6 > 0) wallSeg('front', w - dx - 0.6, t, (dx + 0.6 + w) / 2, h - t / 2); }
   if (!knee.includes('front') && !(b.deco === 'machiya' && fl > 0)) o.add(mk(wuv(new THREE.BoxGeometry(1.2, hw - 1.3, t).translate(dx, 1.3 + (hw - 1.3) / 2, h - t / 2), 0.7), wallM));
   if (b.deco === 'machiya') machiyaInterior(o, b, fl, { w, h, hw, t, nF, knee });
+  if (b.hdPortas && fl === 0 && typeof hdPortasDe === 'function') { const pw = smat('wood', '#4a3020', { bump: 1 }), esc = smat(null, '#1c1612', { rough: 1 });   /* v1.247: portal de madeira em cada porta interna aberta da Herdade (vão escuro nas paredes do fundo; só o portal nas da frente, que são cortadas) */
+    for (const d of hdPortasDe(hdReal(b))) { if (!hdPortaAberta(d)) continue; const c0 = d.i + 0.5, c1 = d.j + 0.5, ax = d.lado === 'back' || d.lado === 'front', px = d.lado === 'left' ? 0.02 : d.lado === 'right' ? w - 0.02 : c0, pz = d.lado === 'back' ? 0.02 : d.lado === 'front' ? h - 0.02 : c1, H0 = 1.5, G0 = grp();
+      for (const s of [-0.42, 0.42]) G0.add(wbox(ax ? 0.1 : 0.22, H0, ax ? 0.22 : 0.1, ax ? s : 0, H0 / 2, ax ? 0 : s, pw)); G0.add(wbox(ax ? 0.98 : 0.24, 0.12, ax ? 0.24 : 0.98, 0, H0 + 0.02, 0, pw)); G0.add(wbox(ax ? 0.74 : 0.2, 0.03, ax ? 0.2 : 0.74, 0, 0.015, 0, pw));
+ G0.position.set(px, 0, pz); o.add(G0); } }
+  if (b.hdAla === 'deck' && fl > 0 && typeof balconyOf === 'function' && balconyOf(b, fl)) { const [u0, u1] = balconyOf(b, fl), pl = smat('oldplank', '#b88a58', { bump: 1 }), rl = smat('wood', '#5a3a22', { bump: 0.8 });   /* v1.247: varanda do quarto de casal da Herdade (deque de tábuas e guarda-corpo), na fachada da porta, virada para o mar */
+    o.add(mk(wuv(new THREE.BoxGeometry(u1 - u0, 0.08, 1.0).translate((u0 + u1) / 2, 0.02, h + 0.5), 1), pl)); for (let u = u0; u <= u1 + 0.001; u += 1) o.add(wbox(0.09, 0.9, 0.09, u, 0.45, h + 0.96, rl, 1));
+    o.add(wbox(u1 - u0 + 0.08, 0.07, 0.09, (u0 + u1) / 2, 0.9, h + 0.96, rl, 1)); o.add(wbox(u1 - u0, 0.04, 0.05, (u0 + u1) / 2, 0.45, h + 0.96, rl, 1)); for (const u of [u0, u1]) o.add(wbox(0.06, 0.07, 1.0, u, 0.9, h + 0.5, rl, 1)); }
   if (fl !== 0 && !knee.includes('front') && b.deco !== 'machiya') o.add(mk(wuv(new THREE.BoxGeometry(1.2, 1.3, t).translate(dx, 0.65, h - t / 2), 0.7), wallM));
   }
   if (fl > 0 && b.kind === 'castle' && fl === 1) { for (const cx of [3, w - 3]) o.add(mk(wuv(new THREE.BoxGeometry(6, 0.18, h).translate(cx, -0.09, h / 2), 1), smat('wood', '#4e3420', { bump: 1 }))); }   /* sem laje no vão do salão */
@@ -2501,6 +2509,12 @@ function mInterior(b, fl = 0) {
       o.add(mk(new THREE.BoxGeometry(alongX ? L + 0.02 : 0.18, 0.07, alongX ? 0.18 : L + 0.02).translate(cx, HH + 0.035, cz), wd)); o.add(mk(new THREE.BoxGeometry(alongX ? L : 0.16, 0.12, alongX ? 0.16 : L).translate(cx, 0.06, cz), wd)); }
     if (fl === 1) { const fr = smat('wood', '#4a3020', { bump: 1 }), gl = smat(null, '#bcd4e0', { rough: 0.15, metal: 0.1, transparent: true, opacity: 0.55 }), Gw = grp(), sd = b.seatSide, ax = sd ? (sd === 'R' ? seatWin(b)[1] : -seatWin(b)[1]) : seatWin(b)[0]; Gw.add(wbox(0.9, 0.95, 0.06, ax, 1.15, 0.12, fr, 1)); Gw.add(wbox(0.74, 0.8, 0.03, ax, 1.15, 0.15, gl, 1)); Gw.add(wbox(0.06, 0.8, 0.07, ax, 1.15, 0.16, fr, 1)); if (sd) { Gw.rotation.y = sd === 'R' ? -Math.PI / 2 : Math.PI / 2; Gw.position.set(sd === 'R' ? w : 0, 0, 0); } o.add(Gw); }   /* a janela da hera, vista de dentro */
   }
+  if (b.hdSub === 'porao' && fl === -1 && typeof HD_PORAO_WALLS !== 'undefined') { const br = smat('brick', '#7a5a46', { bump: 0.9 }), cap = smat('stoneblock', '#9a8a72', { bump: 1 }), wd = smat('wood', '#4a3020', { bump: 1 }), fe = smat(null, '#2a2826', { metal: 0.8, rough: 0.45 }), HH = 1.3;   /* v1.247 porão da Herdade: paredes finas de tijolo com cimalha de pedra, portais de madeira nos vãos e grades de ferro na frente do cativeiro */
+    HD_PORAO_WALLS.forEach(([u0, v0, u1, v1], n) => { const alongX = Math.abs(v0 - v1) < 0.01, L = alongX ? Math.abs(u1 - u0) : Math.abs(v1 - v0), cx = (u0 + u1) / 2, cz = (v0 + v1) / 2;
+      if (n >= HD_PORAO_GRADE) { for (let k = 0.08; k < L; k += 0.14) o.add(wbox(0.035, HH, 0.035, u0 + k, HH / 2, v0, fe)); for (const y of [0.05, HH * 0.55, HH]) o.add(wbox(L, 0.05, 0.05, cx, y, cz, fe)); return; }
+      o.add(mk(wuv(new THREE.BoxGeometry(alongX ? L : 0.16, HH, alongX ? 0.16 : L).translate(cx, HH / 2, cz), 0.6), br)); o.add(mk(new THREE.BoxGeometry(alongX ? L + 0.04 : 0.22, 0.07, alongX ? 0.22 : L + 0.04).translate(cx, HH + 0.035, cz), cap)); });
+    for (const [ua, ub] of [[1, 2], [4, 5]]) { for (const u of [ua, ub]) o.add(wbox(0.12, HH + 0.22, 0.2, u, (HH + 0.22) / 2, 5, wd)); o.add(wbox(ub - ua + 0.24, 0.12, 0.22, (ua + ub) / 2, HH + 0.22, 5, wd)); }   /* portais do tesouro e do laboratório */
+    for (const u of [8, 9]) o.add(wbox(0.07, HH + 0.1, 0.07, u, (HH + 0.1) / 2, 5, fe)); o.add(wbox(1.0, 0.06, 0.06, 8.5, HH + 0.08, 5, fe)); { const pt = grp(); for (let k = 0.06; k < 0.95; k += 0.14) pt.add(wbox(0.03, HH - 0.1, 0.03, k, HH / 2, 0, fe)); for (const y of [0.1, HH - 0.08]) pt.add(wbox(0.95, 0.05, 0.04, 0.48, y, 0, fe)); pt.position.set(8, 0, 5); pt.rotation.y = -1.15; o.add(pt); } }   /* porta de grade do cativeiro, entreaberta */
   if (b.kind === 'castle') { const sm = smat('stoneblock', fl < 0 ? '#8e7a62' : '#cdb08a', { bump: 1.2 }), cap = smat('stoneblock', '#e2c898', { bump: 1 }), HH = 1.7;
     for (const [u0, v0, u1, v1] of iwallsLocal(b, fl) || []) { const alongX = Math.abs(v0 - v1) < 0.01, L = alongX ? Math.abs(u1 - u0) : Math.abs(v1 - v0), cx = (u0 + u1) / 2, cz = (v0 + v1) / 2;
       o.add(mk(wuv(new THREE.BoxGeometry(alongX ? L : 0.22, HH, alongX ? 0.22 : L).translate(cx, HH / 2, cz), 0.5), sm)); o.add(mk(new THREE.BoxGeometry(alongX ? L + 0.06 : 0.3, 0.1, alongX ? 0.3 : L + 0.06).translate(cx, HH + 0.05, cz), cap)); } }
@@ -3123,7 +3137,7 @@ function mInterior(b, fl = 0) {
   return o;
 }
 function interiorSprite(b, fl = 0) {
-  const key = 'in|' + archKey(b) + '|' + (b.door || 'S') + '|' + fl + (b.lot ? '|lot' : '') + (b.mstyle ? '|' + b.mstyle : '') + (b.kind === 'castle' ? ((typeof G !== 'undefined' && G.rkHd) ? '|K' + G.rkHd : '') : '') + (typeof intEditB === 'function' && intEditB(b) ? '|E' + b.dbi : '') + (typeof decoKey === 'function' ? decoKey(b, fl) : '') + (typeof LUZ !== 'undefined' && LUZ.v ? '|L' + LUZ.v : '');   /* prédio editado ou decorado não divide o desenho com outro igual; cada versão da iluminação tem o seu */
+  const key = 'in|' + archKey(b) + '|' + (b.door || 'S') + '|' + fl + (b.lot ? '|lot' : '') + ((b.hd || b.hdAla) && fl === 0 && typeof hdCasaChave === 'function' ? '|p' + hdCasaChave(b) : '') + (b.mstyle ? '|' + b.mstyle : '') + (b.kind === 'castle' ? ((typeof G !== 'undefined' && G.rkHd) ? '|K' + G.rkHd : '') : '') + (typeof intEditB === 'function' && intEditB(b) ? '|E' + b.dbi : '') + (typeof decoKey === 'function' ? decoKey(b, fl) : '') + (typeof LUZ !== 'undefined' && LUZ.v ? '|L' + LUZ.v : '');   /* prédio editado ou decorado não divide o desenho com outro igual; cada versão da iluminação tem o seu */
   return scen3(key, () => b.kind === 'stairtower' ? placeRot(b, mStairTower({ ...localB(b), realDoor: b.door || 'S' }, true)) : placeRot(b, mInterior({ ...localB(b), realDoor: b.door || 'S' }, fl)));
 }
 // ============================================================

@@ -11,7 +11,7 @@ J.run(`(function () {
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {};
   /* herdade já de pé */
   H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; hdApply();
-  const livre = []; for (let y = 629; y <= 633; y++) for (let x = 622; x <= 628; x++) { const i = y * MAP_W + x; if (WORLD.obj[i] !== O.NONE && HD_MATO().includes(WORLD.obj[i])) setObj(i, O.NONE); if (WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i])) livre.push(i); }
+  const livre = []; for (let y = 638; y <= 642; y++) for (let x = 617; x <= 623; x++) { const i = y * MAP_W + x; if (WORLD.obj[i] !== O.NONE && HD_MATO().includes(WORLD.obj[i])) setObj(i, O.NONE); if (WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i])) livre.push(i); }
   ok(livre.length >= 12, 'há terra livre para a lavoura (' + livre.length + ' casas)');
   const vai = i => Object.assign(B, { x: (i % MAP_W) + 0.5, y: Math.floor(i / MAP_W) + 1.1, fl: 0 }), dia = (agua) => { Math.random = () => 0.999; setT(getT() + DAY); S.hdT = 0; hdTick(Date.now()); Math.random = _r; if (agua) for (const c of H.cant) if (c.cult) c.ag = estDay(); };
   const setEst = k => { const i = SEASONS.findIndex(s => s.k === k); const d0 = Math.floor(getT() / DAY); const want = d0 + ((i - Math.floor(d0 / 7) % 4 + 4) % 4) * 7 - (d0 % 7); setT(want * DAY + DAY * 0.3); S.hdT = 0; H.dia = estDay(); };

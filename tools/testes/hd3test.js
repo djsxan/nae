@@ -11,7 +11,7 @@ J.run(`(function () {
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {};
   H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; hdApply();
   for (let y = HD.box[1] + 1; y < HD.box[2]; y++) for (let x = HD.box[0] + 1; x < hdX1(y) - 3; x++) { const i = y * MAP_W + x; if (HD_MATO().includes(WORLD.obj[i])) setObj(i, O.NONE); }
-  const achar = o => { for (let y = 629; y <= 636; y++) for (let x = 621; x <= 634; x++) { const i = y * MAP_W + x; if (hdObraOk(H, o, i)) return i; } return -1; };
+  const achar = o => { for (let y = 638; y <= 642; y++) for (let x = 617; x <= 634; x++) { const i = y * MAP_W + x; if (hdObraOk(H, o, i)) return i; } return -1; };
   const vai = i => Object.assign(B, { x: (i % MAP_W) + 0.5, y: Math.floor(i / MAP_W) + 1.6, fl: 0 });
   const setEst = k => { const i = SEASONS.findIndex(s => s.k === k); const d0 = Math.floor(getT() / DAY); const want = d0 + ((i - Math.floor(d0 / 7) % 4 + 4) % 4) * 7 - (d0 % 7); setT(want * DAY + DAY * 0.3); S.hdT = 0; H.dia = estDay(); };
   const dia = (n, r) => { for (let k = 0; k < (n || 1); k++) { Math.random = () => (r != null ? r : 0.99); setT(getT() + DAY); S.hdT = 0; hdTick(Date.now()); Math.random = _r; } };
