@@ -16,7 +16,7 @@ const TRILHA = {
     { n: 'Chegar a Nae', d: 'Leia o quadro de avisos na praça do mercado (F perto dele).' },
     { n: 'Primeira moeda', d: 'Faça um biscate do quadro, um turno numa oficina ou venda o que coletar.' },
     { n: 'Comer, beber e um quarto', d: 'Coma algo (Padaria da Praça), beba do cantil (tecla 0) e alugue um quarto na Pousada do Javali Magro.' },
-    { n: 'Primeira luta e o butim', d: 'Praga nos Celeiros: 8 ratazanas nos campos, com os punhos. Olho no fôlego; em grupo vale para todos. À noite aparecem bandidos e faz frio fora da cidade: prefira lutar de dia. Depois, venda o butim (os rabos de rato) a um comerciante: o Borin, no Empório da praça, compra quase tudo (F nele, Comerciar).' },
+    { n: 'Primeira luta e o butim', d: 'Praga nos Celeiros: 8 ratazanas nos campos, com os punhos (G ergue os punhos; clicar numa ratazana também ergue). Olho no fôlego; em grupo vale para todos. À noite aparecem bandidos e faz frio fora da cidade: prefira lutar de dia. Depois, venda o butim (os rabos de rato) a um comerciante: o Borin, no Empório da praça, compra quase tudo (F nele, Comerciar).' },
     { n: 'Juntar para a vocação', d: 'Arma da vocação (150) e matrícula. Turnos nas oficinas rendem bem.' },
     { n: 'Vocação', d: 'Compre a arma e pague a matrícula a um mestre: Quartel da Guarda, Pavilhão dos Arqueiros ou Escola de Magia.' },
     { n: 'Escolher um rumo', d: 'Casa, negócio ou política: escolha um objetivo para os próximos dias.' }] };

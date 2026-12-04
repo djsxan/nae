@@ -53,8 +53,13 @@ const NOTICE = { x: -1, y: -1 };
 const PROFS = { lenhador: 'Lenhador', minerador: 'Minerador', herbalista: 'Herbalista', artesao: 'Artesão', ferreiro: 'Ferreiro', comerciante: 'Comerciante', mensageiro: 'Mensageiro', biscateiro: 'Biscateiro' };
 const profLv = xp => Math.min(10, 1 + Math.floor(Math.sqrt((xp || 0) / 25)));
 // o que cada coisa do mapa dá: ferramenta, ofício, item, nível mínimo, chance de raro
+O.BROTO = 84; O.MUDA = 85;   /* lista 21: a árvore cortada volta em estágios — toco, broto no toco, muda, árvore */
+BLOCKING.add(O.BROTO);
 const GATHER = {};
 for (const o of ['TREE', 'PINE', 'BIRCH', 'WILLOW']) GATHER[o] = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'hardwood', rp: 0.04, verb: 'cortar lenha' };
+GATHER.PALM = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'hardwood', rp: 0.02, verb: 'cortar o coqueiro' };   /* lista 21 */
+GATHER.STUMP = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'log', rp: 0, verb: 'arrancar o toco', toco: 1 };
+GATHER.BROTO = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'log', rp: 0, verb: 'arrancar o toco', toco: 1 };
 GATHER.OAK = { tool: 'axe', prof: 'lenhador', item: 'hardwood', min: 3, rare: 'hardwood', rp: 0.25, verb: 'cortar carvalho' };
 GATHER.ROCK = { tool: 'pickaxe', prof: 'minerador', item: 'ore', min: 1, rare: 'gem', rp: 0.04, verb: 'quebrar pedra' };
 GATHER.BOULDER = { tool: 'pickaxe', prof: 'minerador', item: 'ore', min: 3, rare: 'gem', rp: 0.14, verb: 'quebrar rocha' };
@@ -1779,11 +1784,11 @@ function generateWorld() {
     if (f.t === 'vmoonbed') { const [x, y] = localToWorld(b, f.i + 1.5, f.j + 1), [x0, y0] = localToWorld(b, f.i + 1.5, f.j + 0.3), [x1, y1] = localToWorld(b, f.i + 1.5, f.j + 1.7); BEDS.push({ x, y, dx: x1 - x0, dy: y1 - y0, bi, fl, vlRoom: 'suite', t: 'vmoonbed', w: f.w || 3, h: f.h || 2 }); }
     if (f.t === 'vbed') { n++; const [x, y] = localToWorld(b, f.i + 1, f.j + 1), [x0, y0] = localToWorld(b, f.i + 1, f.j + 0.3), [x1, y1] = localToWorld(b, f.i + 1, f.j + 1.7); BEDS.push({ x, y, dx: x1 - x0, dy: y1 - y0, bi, fl, vlRoom: String(fl * 100 + n), t: 'vbed', w: f.w || 2, h: f.h || 2 }); }
     if (f.seats) for (const [u, v2, d] of f.seats) { const [x, y] = localToWorld(b, u, v2); seats.push({ x, y, dir: bDir(b, d), h: 0.3, bi, fl }); }
-    if (f.seat) { const [x, y] = localToWorld(b, f.i + f.w / 2, f.j + f.h / 2); seats.push({ x, y, dir: bDir(b, f.seat), h: 0.3, bi, fl }); } }
+    if (seatAuto(f, b)) { const [x, y] = localToWorld(b, f.i + f.w / 2, f.j + f.h / 2); seats.push({ x, y, dir: bDir(b, seatAuto(f, b)), h: 0.3, bi, fl }); } }
     if (fl === 3) for (const [u, v2, d] of [[5.85, 12.3, 1], [7.15, 12.3, 5]]) { const [x, y] = localToWorld(b, u, v2); seats.push({ x, y, dir: bDir(b, d), h: 0.3, bi, fl }); } } });   /* cadeiras da varanda da suíte */
   BUILDINGS.forEach((b, bi) => { if (b.deco !== 'velvet' || b.lot) return; for (const f of interiorLayout(b, -1).F) {   /* porão da Casa de Veludo: assentos da sala dos capangas e do escritório */
     if (f.seats) for (const [u, v2, d] of f.seats) { const [x, y] = localToWorld(b, u, v2); seats.push({ x, y, dir: bDir(b, d), h: 0.3, bi, fl: -1 }); }
-    if (f.seat) { const [x, y] = localToWorld(b, f.i + f.w / 2, f.j + f.h / 2); seats.push({ x, y, dir: bDir(b, f.seat), h: 0.45, bi, fl: -1 }); } } });
+    if (seatAuto(f, b)) { const [x, y] = localToWorld(b, f.i + f.w / 2, f.j + f.h / 2); seats.push({ x, y, dir: bDir(b, seatAuto(f, b)), h: 0.45, bi, fl: -1 }); } } });
   if (!TEST3D && typeof NPCS !== 'undefined') { /* quem trabalhava num prédio que mudou de lugar vai junto (as posições foram calculadas com o lugar antigo) */
     const mv = BUILDINGS.filter(b => b._old && !b.lot), fix = (x, y, keep) => { for (const b of mv) { const o = b._old; if (x >= o.x - 0.5 && x < o.x + o.w - 0.5 && y >= o.y - 0.5 && y < o.y + o.h - 0.5) { if (keep) { const L = interiorLayout(b); if (L.npc) return bLocal(b, L.npc.i, L.npc.j); } const nx = Math.min(b.x + b.w - 1, b.x + (x - o.x) * b.w / o.w), ny = Math.min(b.y + b.h - 1, b.y + (y - o.y) * b.h / o.h); return [nx, ny]; } } return null; };
     for (const n of NPCS) { if (n.x != null) { const p = fix(n.x, n.y, true); if (p) { n.x = p[0]; n.y = p[1]; } } for (const k of ['route', 'patrol']) if (n[k]) n[k] = n[k].map(q => fix(q[0], q[1]) || q); if (n.stall) n.stall = fix(n.stall[0], n.stall[1]) || n.stall; } }
@@ -1814,7 +1819,7 @@ function generateWorld() {
     if (!rdir[i] && obj[i] === O.NONE && hash2(x, y, 642) < 0.05) obj[i] = O.RUBBLE;
   }
   // bancos ao ar livre também são assentos
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (obj[idx(x, y)] === O.BENCH) seats.push({ x, y, dir: 7, h: 0.45, bi: -1 });
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (obj[idx(x, y)] === O.BENCH) seats.push({ x, y, dir: 7, h: 0.45, bi: -1 }); else if (obj[idx(x, y)] === O.STOOL && !(x === FRUIT_STOOL.x && y === FRUIT_STOOL.y)) seats.push({ x, y, dir: 3, h: 0.45, bi: -1 }); }   /* lista 21: banquinhos de rua (menos o da fruteira) */
   // ---- decoração ----
   const nearBld = (x, y) => { for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (bld[idx(xx, yy)] >= 0) return true; return false; };
   // a frente de cada porta fica sempre livre
@@ -2009,10 +2014,17 @@ function generateWorld() {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (obj[idx(x, y)] === O.BENCH) seats.push({ x, y, dir: 7, h: 0.45, bi: -1 });
   { const tb = BUILDINGS.find(b => b.name === 'Alfaiataria Real'); if (tb) for (let x = tb.x; x < tb.x + tb.w; x++) { const i = idx(x, tb.y + tb.h); if (bld[i] < 0) obj[i] = O.NONE; } }   // corredor livre entre a Alfaiataria e a loja de elixir
 
+  /* lista 21: beira de estrada limpa — fora dos muros, nenhuma árvore a até 2 casas da estrada, e a mata engrossa aos poucos (20% a 3 casas, 45% a 4, 70% a 5) para a estrada ficar à vista */
+  { const D = new Uint8Array(N).fill(9), q = []; for (let i = 0; i < N; i++) if (rdir[i]) { D[i] = 0; q.push(i); }
+    for (let h = 0; h < q.length; h++) { const i = q[h], d = D[i]; if (d >= 5) continue; const x = i % MAP_W, y = (i / MAP_W) | 0; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = x + ax, ny = y + ay; if (!inb(nx, ny)) continue; const j = idx(nx, ny); if (D[j] > d + 1) { D[j] = d + 1; q.push(j); } } }
+    const ARV = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE, O.PALM, O.BOULDER]), fica = [0, 0, 0, 0.2, 0.45, 0.7];
+    for (let i = 0; i < N; i++) { const d = D[i]; if (d < 1 || d > 5 || !ARV.has(obj[i]) || bld[i] >= 0) continue; const x = i % MAP_W, y = (i / MAP_W) | 0; if (typeof arrWallDist === 'function' && arrWallDist(x, y) <= 0) continue; if (hash2(x, y, 9121) >= fica[d]) obj[i] = d <= 2 ? (hash2(x, y, 9122) < 0.3 ? O.TALLGRASS : O.NONE) : (hash2(x, y, 9122) < 0.5 ? O.BUSH : O.TALLGRASS); } }
   return { ground, obj, zone, bld, fl1, stair, stairK, tvar, toff, rdir, wdir, gateId, gates, seats, height, flow, river };
 }
 
 // mobília -> obstáculos (PART) e assentos, no quadro do mundo
+const SEAT_AUTO = new Set(['chair', 'armchair', 'cushion', 'zaisu', 'tbench', 'vdivan', 'stool']);   /* lista 21: sentáveis mesmo sem direção marcada */
+const seatAuto = (f, b) => f.seat || (SEAT_AUTO.has(f.t) && !(b && b.deco === 'velvet') ? 5 : 0);   /* a Casa de Veludo tem os seus assentos contados à mão */
 function placeFurniture(b, bi, f, obj, seats, idx) {
   if (f.t === 'stairup' || f.t === 'stairdown' || f.t === 'spiral' || f.t === 'spiraltop' || f.t === 'ladder' || f.t === 'laddertop' || f.t === 'lift' || f.t === 'lifttop' || f.t === 'clift' || f.t === 'clifttop' || f.t === 'extdoor') return;
   if (f.t === 'celldoor') { const [dx, dy] = bLocal(b, f.i, f.j), [sx, sy] = bLocal(b, f.i, f.j - 1), tiles = new Set(); for (let a = f.i - 1; a <= f.i; a++) for (let c = 0; c <= 1; c++) { const [tx, ty] = bLocal(b, a, c); tiles.add(ty * MAP_W + tx); } JAILCELLS.push({ door: [dx, dy], spot: [sx, sy], tiles, bi }); }
@@ -2029,9 +2041,10 @@ function placeFurniture(b, bi, f, obj, seats, idx) {
   if (f.t === 'bed') { const [px, py] = bLocal(b, f.i + (f.w - 1) / 2, f.j), [fx, fy] = bLocal(b, f.i + (f.w - 1) / 2, f.j + f.h - 1); BEDS.push({ x: (px + fx) / 2, y: (py + fy) / 2, dx: fx - px, dy: fy - py, bi, t: 'bed', w: f.w || 1, h: f.h || 1 }); }
   for (let a = 0; a < f.w; a++) for (let c = 0; c < f.h; c++) { const [x, y] = bLocal(b, f.i + a, f.j + c); if (f.block) obj[idx(x, y)] = O.PART; }
   if (f.seats) for (const [u, v2, d] of f.seats) { const [x, y] = localToWorld(b, u, v2); seats.push({ x, y, dir: bDir(b, d), h: 0.3, bi, vb: f.c }); }   /* reservados da Casa de Veludo: lugares em volta da mesa */
-  if (!f.seat) return;
-  const dir = bDir(b, f.seat);
-  if (f.t === 'pew') for (let a = 0; a < f.w; a++) { const [x, y] = bLocal(b, f.i + a, f.j); seats.push({ x, y, dir, h: 0.45, bi }); }
+  if (!seatAuto(f, b)) return;
+  const dir = bDir(b, seatAuto(f, b));
+  if (f.t === 'tbench') { for (let a = 0; a < f.w; a++) for (let c = 0; c < f.h; c++) { const [x, y] = bLocal(b, f.i + a, f.j + c); seats.push({ x, y, dir, h: 0.45, bi }); } }
+  else if (f.t === 'pew') for (let a = 0; a < f.w; a++) { const [x, y] = bLocal(b, f.i + a, f.j); seats.push({ x, y, dir, h: 0.45, bi }); }
   else { const [x0, y0] = bLocal(b, f.i, f.j), [x1, y1] = bLocal(b, f.i + f.w - 1, f.j + f.h - 1); seats.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 - (f.t === 'swordthrone' ? 0.35 : 0), dir, h: f.t === 'throne' ? 0.6 : f.t === 'swordthrone' ? 0.95 : 0.45, bi }); }   /* o trono de espadas fica no alto de três degraus */
 }
 // ---------- gerador do bairro de teste ----------

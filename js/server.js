@@ -163,7 +163,7 @@ function tickBastions(now) {
   for (const id in S.chests) if (now > S.chests[id].until) delete S.chests[id];
   for (const id in S.corpses || {}) if (now > S.corpses[id].until) delete S.corpses[id];
   // objetos quebrados voltam ao lugar depois de 3 min (se ninguém estiver em cima)
-  if (S.objBack && S.objBack.length) S.objBack = S.objBack.filter(q => { if (now < q.at) return true; const x = q.i % MAP_W, y = Math.floor(q.i / MAP_W); for (const id in S.players) if (dist(S.players[id].x, S.players[id].y, x, y) < 0.9) return true; for (const id in S.monsters) if (dist(S.monsters[id].x, S.monsters[id].y, x, y) < 0.9) return true; setObj(q.i, q.o); return false; });
+  if (S.objBack && S.objBack.length) S.objBack = S.objBack.filter(q => { if (now < q.at) return true; const x = q.i % MAP_W, y = Math.floor(q.i / MAP_W); for (const id in S.players) if (dist(S.players[id].x, S.players[id].y, x, y) < 0.9) return true; for (const id in S.monsters) if (dist(S.monsters[id].x, S.monsters[id].y, x, y) < 0.9) return true; if (q.est) { const espera = [0, O.STUMP, O.BROTO, O.MUDA][q.est]; if (WORLD.obj[q.i] !== espera) return false; if (q.est < 3) { setObj(q.i, q.est === 1 ? O.BROTO : O.MUDA); q.est++; q.at = now + REBROTA.ms[q.est - 1]; return true; } } setObj(q.i, q.o); return false; });
 }
 // objetos do cenário que mudaram (levantados/quebrados) — todos os clientes recebem
 function bodyBits(p) {
@@ -3547,10 +3547,11 @@ function collectorSync(now) {
       const n = { id: w.id, kind: w.kind, name: w.n, transient: true, collector: P.id, cmode: w.md, x, y, z: 0, postX: x, postY: y, hp: 70, maxHp: 70, downed: null, dead: false, carry: 0, load: {} };
       S.npcs[w.id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); } }
 }
+const REBROTA = { ms: [120000, 120000, 150000] };   /* lista 21: toco → broto (2 min) → muda (2 min) → árvore (2,5 min) */
 function collFind(n, P, tool) {
   const [dx, dy] = bizDoorOut(P), R = 24, M = n.cmode || P.wk, soft = M === 'farm' || M === 'herbs' || M === 'flax', wf = M === 'wheat' || M === 'fruit'; let best = null, bd = 1e9; S.collRes = S.collRes || {};
   for (let y = Math.round(dy) - R; y <= Math.round(dy) + R; y++) for (let x = Math.round(dx) - R; x <= Math.round(dx) + R; x++) {
-    if (!inBounds(x, y)) continue; const i = y * MAP_W + x, herb = soft && M !== 'flax' && WORLD.obj[i] === O.HERB, G0 = herb ? { tool } : gatherOf(WORLD.obj[i]); if (!G0 || G0.tool !== tool || WORLD.bld[i] >= 0 || (S.collRes[i] && S.collRes[i] !== n.id) || wf !== (WORLD.obj[i] === O.WHEAT)) continue;
+    if (!inBounds(x, y)) continue; const i = y * MAP_W + x, herb = soft && M !== 'flax' && WORLD.obj[i] === O.HERB, G0 = herb ? { tool } : gatherOf(WORLD.obj[i]); if (!G0 || G0.toco || G0.tool !== tool || WORLD.bld[i] >= 0 || (S.collRes[i] && S.collRes[i] !== n.id) || wf !== (WORLD.obj[i] === O.WHEAT)) continue;
     const d = dist(x, y, dx, dy) + ((M === 'farm' || M === 'herbs') && !herb ? 12 : 0); if (d >= bd) continue;   /* a horta colhe primeiro as ervas em volta do prédio */
     for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (walkableTile(x + ax, y + ay, 0)) { bd = d; best = { i, sp: [x + ax * 0.95, y + ay * 0.95] }; break; } }
   return best;
@@ -3560,7 +3561,7 @@ function collHit(n, P) {   // um golpe no recurso: devolve o que rendeu
   if (M === 'wheat' || M === 'fruit') { setObj(i, O.WHEATSPROUT); (S.objBack = S.objBack || []).push({ i, o, at: now + 150000 }); g = M === 'fruit' || Math.random() < 0.15 ? 'fruit' : 'wheat'; }   /* a padaria colhe as frutas da beira dos campos */
   else if (M === 'farm' || M === 'herbs' || M === 'flax') { setObj(i, O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + (o === O.HERB ? 180000 : 120000) }); g = M === 'herbs' ? 'herb' : M === 'flax' ? 'flax' : o === O.HERB ? 'herb' : Math.random() < 0.66 ? 'herb' : 'flax'; }
   else { S.nodeHits = S.nodeHits || {}; const hits = (S.nodeHits[i] || 0) + 1, max = o === O.OAK || o === O.BOULDER ? 4 : 3, tree = M === 'saw';
-    if (hits >= max) { delete S.nodeHits[i]; near(x, y, { t: tree ? 'tfall' : 'crumble', i, o, a: Math.atan2(y - n.y, x - n.x) }); setObj(i, tree ? O.STUMP : O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + (tree ? 300000 : 240000) }); } else S.nodeHits[i] = hits;
+    if (hits >= max) { delete S.nodeHits[i]; near(x, y, { t: tree ? 'tfall' : 'crumble', i, o, a: Math.atan2(y - n.y, x - n.x) }); setObj(i, tree ? O.STUMP : O.NONE); (S.objBack = S.objBack || []).push(tree ? { i, o, at: now + REBROTA.ms[0], est: 1 } : { i, o, at: now + 240000 }); } else S.nodeHits[i] = hits;
     if (tree) { g = 'wood'; if (o === O.OAK) q = 3; } else { const Bt = S.estate && S.estate.r[P.id] && S.estate.r[P.id].biz; g = Math.random() < 0.25 + 0.05 * ((Bt && Bt.up.tools) || 0) ? 'crystal' : 'ore'; } }   // cristal: 25% (+5% por nível de ferramentas)
   n.load[g] = (n.load[g] || 0) + q; n.carry += q; return q;
 }
@@ -4198,13 +4199,14 @@ function gather(p, m) {
   p.inv[item] = (p.inv[item] || 0) + n; if (typeof empGather === 'function') empGather(p, item, x, y, COLL_ANIM[G0.tool]);
   if (o === O.TALLGRASS || o === O.FERN) { setObj(i, O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + 120000 }); }
   else if (o === O.WHEAT) { setObj(i, O.WHEATSPROUT); (S.objBack = S.objBack || []).push({ i, o, at: now + 150000 }); }   // o trigo volta a crescer
+  else if (G0.toco) { setObj(i, O.NONE); Net.toOne(p.id, { t: 'gstop' }); tell(p, 'Toco arrancado: aqui a árvore não volta a crescer.'); }   /* lista 21 */
   else {   // árvore e pedra aguentam alguns golpes; no último a árvore cai (vira toco) e a pedra se desfaz
     S.nodeHits = S.nodeHits || {}; const hits = (S.nodeHits[i] || 0) + 1, max = o === O.OAK || o === O.BOULDER ? 4 : 3;
     if (hits >= max) {
       delete S.nodeHits[i]; const tree = G0.tool === 'axe';
       near(x, y, { t: tree ? 'tfall' : 'crumble', i, o, a: Math.atan2(y - p.y, x - p.x) });
-      setObj(i, tree ? O.STUMP : O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + (tree ? 300000 : 240000) });
-      Net.toOne(p.id, { t: 'gstop' }); tell(p, tree ? 'Madeira! A árvore caiu.' : 'A pedra se desfez.');
+      setObj(i, tree ? O.STUMP : O.NONE); (S.objBack = S.objBack || []).push(tree ? { i, o, at: now + REBROTA.ms[0], est: 1 } : { i, o, at: now + 240000 });
+      Net.toOne(p.id, { t: 'gstop' }); tell(p, tree ? 'Madeira! A árvore caiu. O toco rebrota com o tempo; arranque o toco se não quiser a árvore de volta.' : 'A pedra se desfez.');
     } else S.nodeHits[i] = hits;
   }
   profGain(p, G0.prof, 6); gainXp(p, 3 + lv); Net.toOne(p.id, { t: 'loot', k: item }); if (rare) tell(p, 'Raro! Você achou ' + LOOT[item].name.toLowerCase() + '.'); sendStat(p);

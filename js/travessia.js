@@ -8,12 +8,12 @@
 //  Primeiros Passos. Quem já tem outro herói pode começar direto no porto. Nada é travado: quem quiser corta caminho.
 // ============================================================
 const TRAV = {
-  premio: { 4: 12, 7: 15, 9: 20 }, lobos: 2, loboHp: 18, bicho: 'slime', barris: 3, molhos: 5, toras: 4, N: 10,
+  premio: { 4: 12, 7: 15, 9: 20 }, lobos: 2, loboHp: 18, bicho: 'slime', barris: 3, molhos: 5, toras: 4, minerio: 2, N: 10,
   passos: [null,
     { n: 'O resgate', d: 'Você acorda no porão do Bom Ganho. Fale com o contramestre Oren Salgado no píer (F perto dele): ele devolve o seu saco de viagem. Tire com B (vai para o chão, ou para a mesa se houver uma perto) e ponha de volta com B.' },
     { n: 'Comida e água', d: 'Coma o prato da Ti Benta no Caldeirão, na Rua da Baía (abra a mochila com I), e beba do odre que ela dá (0). Odre vazio enche em poços, rios e fontes.' },
     { n: 'A foice', d: 'A Ti Benta emprestou uma foice: colha linho no mato alto atrás do Caldeirão (segure F perto do mato). Ela quer ' + 5 + ' molhos.' },
-    { n: 'O machado', d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até a porta do Defumadouro. Lenha pesa: repare na mochila.' },
+    { n: 'O machado e a picareta', d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até a porta do Defumadouro. Lá você ganha uma picareta: quebre uma pedra (segure F perto dela) e traga 2 minérios. Lenha e pedra pesam: repare na mochila.' },
     { n: 'A Feira do Butim', d: 'Venda a colher de prata ao Dário, na Feira do Butim (a pracinha morro acima). Ele compra também o linho que sobrou.' },
     { n: 'A adaga', d: 'Volte ao Oren, no píer: ele guardou uma lâmina para você.' },
     { n: 'A carenagem', d: 'Raspe os dois lodos grudados no casco deitado da carenagem, na ponta leste da praia. Saque a adaga com G, bata e se afaste: o fôlego manda na luta.' },
@@ -38,12 +38,12 @@ const tvCar = () => typeof CAVEIRA !== 'undefined' ? CAVEIRA.careen : [637, 670]
 function tvTp(p, x, y) { Object.assign(p, { x, y, z: 0, fl: 0, fb: -1 }); p.walking = false; Net.toOne(p.id, { t: 'tp', x, y, z: 0, fl: 0, fb: -1 }); }
 function tvAlvo(p, T) { const n = id => { const e = S.npcs && S.npcs[id]; return e && !e.dead ? [Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10] : null; };
   switch (T.s) { case 1: return n('tv_oren'); case 2: return n('tv_benta'); case 3: { const c = typeof tvB === 'function' && tvB('caldeirao'); return c ? [c.x + c.w / 2, c.y + c.h + 3] : n('tv_benta'); }
-    case 4: return !T.axe ? n('tv_ze') : tvLenha(p) >= TRAV.toras ? tvDef() : (TV_BOSQUE[0] || tvDef()); case 5: return n('cv_dario'); case 6: return n('tv_oren');
+    case 4: if (T.pic) return ((p.inv && p.inv.ore) || 0) >= TRAV.minerio ? tvDef() : (tvPedras()[0] || tvDef()); return !T.axe ? n('tv_ze') : tvLenha(p) >= TRAV.toras ? tvDef() : (TV_BOSQUE[0] || tvDef()); case 5: return n('cv_dario'); case 6: return n('tv_oren');
     case 7: { const w = (T.w || []).map(id => S.monsters[id]).find(m => m && m.hp > 0); return w ? [Math.round(w.x), Math.round(w.y)] : tvCar(); }
     case 8: return n('cv_rubra'); case 9: return n('tv_guarda'); case 10: return typeof CITY_X1 !== 'undefined' ? [CITY_X1 + 2, CENTER + 4.5] : null; } return null; }
 const tvLenha = p => ((p.inv && p.inv.log) || 0) + ((p.inv && p.inv.hardwood) || 0);
 const tvMortos = T => Math.min(TRAV.lobos, Math.max(T.k || 0, (T.w || []).filter(id => !(S.monsters[id] && S.monsters[id].hp > 0)).length));
-function tvView(p) { const T = p.feats.trav; return { s: T.s, off: T.off ? 1 : 0, alvo: tvOn(p) ? tvAlvo(p, T) : null, sub: T.s === 1 ? [T.pk ? 1 : 0, T.poff ? 1 : 0, T.pon ? 1 : 0] : T.s === 2 ? [T.benta ? 1 : 0, T.ate ? 1 : 0, T.drank ? 1 : 0] : T.s === 3 ? [Math.min(TRAV.molhos, Math.max(0, ((p.inv && p.inv.flaxraw) || 0) - (T.fx0 || 0))), TRAV.molhos] : T.s === 4 ? [T.axe ? 1 : 0, Math.min(TRAV.toras, tvLenha(p)), TRAV.toras] : T.s === 5 ? [T.vendeu ? 1 : 0] : T.s === 7 ? [tvMortos(T), TRAV.lobos] : null }; }
+function tvView(p) { const T = p.feats.trav; return { s: T.s, off: T.off ? 1 : 0, alvo: tvOn(p) ? tvAlvo(p, T) : null, sub: T.s === 1 ? [T.pk ? 1 : 0, T.poff ? 1 : 0, T.pon ? 1 : 0] : T.s === 2 ? [T.benta ? 1 : 0, T.ate ? 1 : 0, T.drank ? 1 : 0] : T.s === 3 ? [Math.min(TRAV.molhos, Math.max(0, ((p.inv && p.inv.flaxraw) || 0) - (T.fx0 || 0))), TRAV.molhos] : T.s === 4 ? [T.axe ? 1 : 0, T.pic ? TRAV.toras : Math.min(TRAV.toras, tvLenha(p)), TRAV.toras, T.pic ? 1 : 0, Math.min(TRAV.minerio, (p.inv && p.inv.ore) || 0), TRAV.minerio] : T.s === 5 ? [T.vendeu ? 1 : 0] : T.s === 7 ? [tvMortos(T), TRAV.lobos] : null }; }
 function tvSend(p) { const v = tvView(p), k = JSON.stringify(v); if (k === p._tvK) return; p._tvK = k; Net.toOne(p.id, { t: 'trav', v }); }
 function tvNext(p, extra) { const T = p.feats.trav, s = T.s, pr = TRAV.premio[s] || 0; let got = 0; if (pr) { got = s === 4 || s === 7 || typeof coroaPay !== 'function' ? pr : coroaPay(pr);   /* na Caveira quem paga é a tripulação; em Nae, o tesouro da Coroa */ p.gold = (p.gold || 0) + got; }
   T.s = s + 1; T.t = T.t || []; T.t[s] = Math.round((Date.now() - (T.st || Date.now())) / 1000);
@@ -68,7 +68,8 @@ if (typeof killMonster === 'function' && typeof S !== 'undefined') { const _kmTV
 function tvCheck(p) { if (p.voc !== 0 && p.wpn === 'dagger' && !(p.inv && p.inv.wp_dagger > 0) && !(WPN_START[p.cls] || []).includes('dagger')) delete p.wpn; const T = p.feats.trav;
   if (T.s === 2 && T.benta && T.ate && T.drank) tvNext(p, 'A Ti Benta sorri: "Agora sim. Tome esta foice emprestada: o mato alto atrás do Caldeirão está pedindo corte."');
   if (T.s === 3 && ((p.inv.flaxraw || 0) - (T.fx0 || 0)) >= TRAV.molhos) tvNext(p, 'A Ti Benta confere o linho: "Linho bom! Fique com a foice. O Zé, no píer, precisa de braço para a lenha."');
-  if (T.s === 4 && T.axe && tvLenha(p) >= TRAV.toras) { const [dx, dy] = tvDef(); if (dist(p.x, p.y, dx, dy) < 2.6) { let n = TRAV.toras; for (const k of ['log', 'hardwood']) { const q = Math.min(n, p.inv[k] || 0); if (q) { p.inv[k] -= q; if (p.inv[k] <= 0) delete p.inv[k]; n -= q; } } near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'kneelput', ms: 1200 }); if (typeof gainXp === 'function') gainXp(p, 6); tvNext(p, 'O Zé empilha a lenha no Defumadouro e conta as moedas: "As suas primeiras. Fique com o machado. Agora a feira: o Dário compra qualquer coisa, até colher roubada."'); } }
+  if (T.s === 4 && T.axe && !T.pic && tvLenha(p) >= TRAV.toras) { const [dx, dy] = tvDef(); if (dist(p.x, p.y, dx, dy) < 2.6) { let n = TRAV.toras; for (const k of ['log', 'hardwood']) { const q = Math.min(n, p.inv[k] || 0); if (q) { p.inv[k] -= q; if (p.inv[k] <= 0) delete p.inv[k]; n -= q; } } near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'kneelput', ms: 1200 }); if (typeof gainXp === 'function') gainXp(p, 6); T.pic = 1; if (!p.inv.pickaxe) p.inv.pickaxe = 1; tvPedras(); p._tvK = null; sendStat(p); tell(p, '⚓ A lenha está entregue. O fumeiro estende uma picareta: "O fogão está bambo. Quebre uma pedra ali no pé do morro (segure F perto dela) e traga ' + TRAV.minerio + ' minérios para calçar." O marcador mostra a pedra.'); } }
+  if (T.s === 4 && T.pic && ((p.inv && p.inv.ore) || 0) >= TRAV.minerio) { const [dx, dy] = tvDef(); if (dist(p.x, p.y, dx, dy) < 2.6) { p.inv.ore -= TRAV.minerio; if (p.inv.ore <= 0) delete p.inv.ore; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'kneelput', ms: 1200 }); if (typeof gainXp === 'function') gainXp(p, 6); tvNext(p, 'O fogão do Defumadouro ficou firme e o Zé conta as moedas: "As suas primeiras. Fique com o machado e a picareta. Agora a feira: o Dário compra qualquer coisa, até colher roubada."'); } }
   if (T.s === 5 && p._cvColher && !T.vendeu) { T.vendeu = 1; p._tvK = null; }
   if (T.s === 5 && T.vendeu) tvNext(p, 'O Dário cochicha: "o Oren anda te procurando no píer".');
   if (T.s === 7 && T.w && T.w.length && tvMortos(T) >= TRAV.lobos) tvNext(p, 'O Gancho Ferreira joga as moedas: "Casco limpo! Agora vá ao Encalhado, que a Capitã quer ver a cara do marujo novo."');
@@ -162,7 +163,7 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
     for (let i = 1; i <= TRAV.N; i++) { if (i === 9 && T.her && T.s === 9) { h += '<li class="cur">▶ ' + TV_HER.n + '<div class="tr-d">' + TV_HER.d + '</div></li><li>· ' + P[9].n + '</li>'; continue; } const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + (i < T.s ? '✔ ' : i === T.s ? '▶ ' : '· ') + P[i].n;
       if (i === T.s) { h += '<div class="tr-d">' + P[i].d + '</div>'; const sb = (names, flags) => '<div class="tr-sub">' + names.map((n, k) => (flags[k] ? '✔ ' : '○ ') + n).join(' · ') + '</div>';
         if (T.sub && i === 1) h += sb(['Ganhar o saco', 'Tirar (B)', 'Pôr de volta (B)'], T.sub); if (T.sub && i === 2) h += sb(['Ti Benta', 'Comer', 'Beber (0)'], T.sub);
-        if (T.sub && i === 3) h += '<div class="tr-sub">Linho: ' + T.sub[0] + ' de ' + T.sub[1] + '</div>'; if (T.sub && i === 4) h += sb(['Machado do Zé', 'Toras ' + T.sub[1] + '/' + T.sub[2]], [T.sub[0], T.sub[1] >= T.sub[2]]);
+        if (T.sub && i === 3) h += '<div class="tr-sub">Linho: ' + T.sub[0] + ' de ' + T.sub[1] + '</div>'; if (T.sub && i === 4) h += sb(['Machado do Zé', 'Toras ' + T.sub[1] + '/' + T.sub[2], 'Picareta: minério ' + (T.sub[4] || 0) + '/' + (T.sub[5] || 2)], [T.sub[0], T.sub[1] >= T.sub[2], T.sub[3] && T.sub[4] >= T.sub[5]]);
         if (T.sub && i === 5) h += sb(['Vender a colher'], T.sub); if (T.sub && i === 7) h += '<div class="tr-sub">Lodos: ' + T.sub[0] + ' de ' + T.sub[1] + '</div>'; if (TRAV.premio[i]) h += '<div class="tr-pr">Recompensa: ' + TRAV.premio[i] + ' de ouro</div>'; }
       h += '</li>'; }
     d.innerHTML = h + '</ol><button class="tr-skip" data-tr="pular">Pular a Travessia</button>'; }; }
@@ -196,3 +197,10 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') Nae.gancho('affTi
     if (H && H.dono === estOwner(p)) { T.her = 2; p._tvK = null; tvSend(p); tell(p, '⚓ A herança ✔ · A casa da costa é sua (o painel dela explica como recuperar). Agora siga para Nae: fale com o guarda na Ponte da Guarda, ao norte.'); }
     else if (H && (H.dono || (H.carta && H.carta !== estOwner(p)))) { T.her = 0; p._tvK = null; tvSend(p); } } }, 35895);
 if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p)) v.alvo = [624.5, 636.5]; } return v; }; }
+
+/* lista 21: pedras para a missão da picareta — as rochas a até 25 casas do Defumadouro; se houver menos de 3, o mundo ganha
+   pedras num lugar livre ali perto (elas voltam sozinhas depois de quebradas, como as outras) */
+function tvPedras() { const [dx, dy] = tvDef(), cx = Math.round(dx), cy = Math.round(dy), L = []; const livre = (x, y) => { const i = y * MAP_W + x; return inBounds(x, y) && WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && !WORLD.rdir[i] && [T.GRASS, T.SAND, T.DIRT, T.FOREST].includes(WORLD.ground[i]); };
+  for (let y = cy - 25; y <= cy + 25; y++) for (let x = cx - 25; x <= cx + 25; x++) { if (!inBounds(x, y)) continue; const o = WORLD.obj[y * MAP_W + x]; if (o === O.ROCK) L.push([x, y, Math.hypot(x - cx, y - cy)]); }
+  if (L.length < 3 && !S.tvPedrasOk) { S.tvPedrasOk = 1; let k = 0; for (let r = 5; r <= 14 && L.length < 3; r++) for (let a = 0; a < 16 && L.length < 3; a++) { const x = Math.round(cx + Math.cos(a * 0.39 + k) * r), y = Math.round(cy + Math.sin(a * 0.39 + k) * r); if (livre(x, y) && livre(x + 1, y) && livre(x, y + 1) && !L.some(q => Math.hypot(q[0] - x, q[1] - y) < 3)) { setObj(y * MAP_W + x, O.ROCK); L.push([x, y, r]); k += 1.3; } } }
+  return L.sort((a, b) => a[2] - b[2]).map(q => [q[0], q[1]]); }

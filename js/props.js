@@ -119,6 +119,16 @@ function smallSprite(kind, v = 0, w) {
       dab(c, 20, 26, 13, 4, '#2e2014'); dab(c, 20, 10, 13, 5, '#b8956a');
       for (let r = 9; r > 1; r -= 2.5) { c.strokeStyle = 'rgba(80,50,25,0.5)'; c.lineWidth = 0.7; c.beginPath(); c.ellipse(20, 10, r * 1.3, r * 0.5, 0, 0, 7); c.stroke(); }
     });
+    case 'stumpbroto': return paint('stumpbroto', 40, 44, 20, 38, (c, R) => {   /* lista 21: toco com brotos verdes */
+      c.fillStyle = lgrad(c, 6, 0, 34, 0, [[0, '#6e5236'], [1, '#2e2014']]); c.fillRect(7, 22, 26, 16);
+      dab(c, 20, 38, 13, 4, '#2e2014'); dab(c, 20, 22, 13, 5, '#b8956a');
+      for (const [x0, h, d] of [[15, 13, -3], [21, 17, 1], [26, 11, 4]]) { c.strokeStyle = '#4a7a30'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x0, 22); c.quadraticCurveTo(x0 + d * 0.3, 22 - h * 0.6, x0 + d, 22 - h); c.stroke(); dab(c, x0 + d - 2.5, 22 - h + 1, 3.2, 1.8, '#6aa83e'); dab(c, x0 + d + 2.5, 22 - h + 2, 3.2, 1.8, '#7cc04a'); dab(c, x0 + d, 22 - h - 1.5, 2.2, 2.4, '#8ad052'); }
+    });
+    case 'muda': return paint('muda', 44, 60, 22, 56, (c, R) => {   /* lista 21: muda (arvorezinha fina) */
+      dab(c, 22, 56, 9, 3, 'rgba(30,24,14,0.35)'); c.strokeStyle = '#6a4a2a'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(22, 56); c.quadraticCurveTo(20, 40, 22, 24); c.stroke();
+      c.lineWidth = 1.2; for (const [y0, dx, dy] of [[42, -8, -6], [36, 8, -6], [30, -6, -6]]) { c.beginPath(); c.moveTo(22, y0); c.lineTo(22 + dx, y0 + dy); c.stroke(); }
+      for (const [x, y, rx, ry, col] of [[22, 20, 10, 8, '#3e7a2e'], [14, 30, 7, 5, '#4a8a34'], [30, 28, 7, 5, '#4a8a34'], [22, 14, 7, 6, '#5aa03e'], [17, 22, 5, 4, '#6ab248'], [27, 19, 5, 4, '#6ab248']]) dab(c, x, y, rx, ry, col);
+    });
     case 'log': return paint(`log|${v}`, 70, 34, 35, 26, (c, R) => {
       const d = v ? 1 : -1;
       c.save(); c.translate(35, 18); c.rotate(d * 0.32);

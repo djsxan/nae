@@ -53,7 +53,7 @@ hdTerreno();
 if (typeof LOOT !== 'undefined') Object.assign(LOOT, {
   hd_carta: { name: 'Carta da Herança', price: 0, icon: '📜', color: '#d8c090', kg: 0.05, desc: 'Lacre de cera verde. Um parente que você mal conheceu morreu na Baía da Caveira e deixou a casa da costa para você. Clique para ler.' },
   hd_diario: { name: 'Diário do Tio Bartolomeu', price: 0, icon: '📔', color: '#8a6a4a', kg: 0.3, desc: 'O caderno do parente que deixou a herdade. Clique para ler.' },
-  vara: { name: 'Vara de Pesca', price: 12, icon: '🎣', color: '#a8844a', tool: 1, kg: 1, desc: 'Fique perto de qualquer água (mar, rio, lago ou píer) e aperte F para jogar a linha. Espere sem andar.' },
+  vara: { name: 'Vara de Pesca', price: 12, icon: '🎣', color: '#a8844a', tool: 1, kg: 1, desc: 'Fique perto de qualquer água (mar, rio, lago ou píer) e use 🎣 Pescar na roda de emojis (T) para jogar a linha. Espere sem andar.' },
   px_sardinha: { name: 'Sardinha', price: 3, icon: '🐟', color: '#9ab0c0', kg: 0.2, desc: 'Peixe pequeno e comum. Duas viram Sardinhas Assadas no fogão.' },
   px_tainha: { name: 'Tainha', price: 5, icon: '🐟', color: '#8aa0a8', kg: 0.5, desc: 'Peixe comum da beira. Assa bem no fogão.' },
   px_robalo: { name: 'Robalo', price: 12, icon: '🐠', color: '#b8c0b0', kg: 0.8, desc: 'Peixe incomum, de carne branca. Mais fácil de manhã cedo e no fim da tarde.' },
@@ -373,7 +373,7 @@ function hdF() { const me = G.me; if (!me || me.downed || typeof WORLD === 'unde
     const mt = hdNoMato(); if (mt >= 0 && H.passo >= 1) { Net.send({ t: 'hd', a: 'limpar', i: mt }); return true; }
     if (H.passo === 4) { const l = hdLivre(); if (l >= 0 && hdCantPerto() < 0) { Net.send({ t: 'hd', a: 'plantar', i: l }); return true; } }
     if (H.passo >= 5 && me.inv && me.inv.enxada) { const l = hdLivre(); if (l >= 0) { Net.send({ t: 'hd', a: 'arar', i: l }); return true; } } }
-  if (me.inv && me.inv.vara > 0 && hdAguaPerto()) { Net.send({ t: 'hd', a: 'pescar' }); return true; }
+  /* lista 21: a pesca saiu do F e foi para a roda de emojis (T, 🎣) */
   return false; }
 function hdPainel(m) { G.hd = Object.assign(G.hd || {}, { eu: m.eu, passo: m.passo }); let d = document.getElementById('hdp'); if (d) d.remove(); d = document.createElement('div'); d.id = 'hdp'; d.className = 'gpanel';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), nm = k => (LOOT[k] && LOOT[k].name) || k;

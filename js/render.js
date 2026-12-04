@@ -685,6 +685,8 @@ function objSprite(o, x, y) {
     case O.MUSHROOM: return smallSprite('mushroom', z === Z.SWAMP || (z === Z.FOREST && h < 0.3) ? 2 + (v & 1) : v & 1);
     case O.REEDS: return smallSprite('reeds', v);
     case O.STUMP: return smallSprite('stump');
+    case O.BROTO: return smallSprite('stumpbroto');
+    case O.MUDA: return smallSprite('muda');
     case O.LOG: return smallSprite('log', v & 1);
     case O.DEADTREE: return smallSprite('deadtree', v);
     case O.GRAVE: return smallSprite('grave', v & 1);
@@ -985,7 +987,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   for (const c of (G.started && G.corpses) || []) { const p = iso(c.x, c.y); const it = { d: c.x + c.y - 0.35, k: 0, corpse: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX }; (c.z ? upper : items).push(it); }
   if (typeof estSignItems === 'function') estSignItems(items, ox, oy);
   for (const c of (G.started && G.chests) || []) { const p = iso(c.x, c.y); items.push({ d: c.x + c.y, k: 0, chest: c, sx: p.sx + ox, sy: p.sy + oy }); }
-  for (const c of (G.started && G.packs) || []) { if ((c.fl || 0) !== ((G.me && G.me.fl) || 0)) continue; const p = iso(c.x, c.y); items.push({ d: c.x + c.y, k: 0, pack: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX - (c.table ? 9 : 0) }); }   /* mochilas largadas */
+  for (const c of (G.started && G.packs) || []) { if ((c.fl || 0) !== ((G.me && G.me.fl) || 0)) continue; const p = iso(c.x, c.y), pbi = bldAt(c.x, c.y), meB = G.me && (G.me.z || 0) < 0.5 ? ((G.me.fl || 0) !== 0 ? G.me.fb : bldAt(G.me.rx, G.me.ry)) : -1; if ((c.fl || 0) !== 0 && pbi !== meB) continue; const it = { d: c.x + c.y, k: 0, pack: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX - (c.table ? 9 : 0) - (pbi >= 0 && (c.fl || 0) !== 0 && typeof flRaise === 'function' ? flRaise(BUILDINGS[pbi], c.fl || 0) : 0) }; if (pbi >= 0 && pbi === meB) it.inside = true;   /* lista 21: dentro do prédio a mochila era desenhada antes do interior (sumia) e, nos andares, na altura do térreo */ items.push(it); }   /* mochilas largadas */
   if (G.falls && G.falls.length) { G.falls = G.falls.filter(f => now - f.t0 < (f.tree ? 2800 : 450)); for (const f of G.falls) { const p = iso(f.x, f.y); items.push({ d: f.x + f.y + (f.tree ? 0.6 : 0.01), k: 9, f, sx: p.sx + ox, sy: p.sy + oy }); } }
   for (const id in (G.started && G.coins) || {}) { const c = G.coins[id], p = iso(c.x, c.y); items.push({ d: c.x + c.y - 0.05, k: 8, coin: c, sx: p.sx + ox, sy: p.sy + oy }); }
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {

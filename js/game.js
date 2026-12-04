@@ -379,7 +379,7 @@ function updateLocal(now, dt) {
   if (v) { G.path = null; G.pathGoal = null; G.pendingNpc = null; G.pendingSeat = null; }
   else if (G.path && G.path.length) {
     // segue o caminho, pulando pontos quando há linha livre
-    while (G.path.length > 1 && lineFree(me.x, me.y, G.path[1][0], G.path[1][1], me.z)) G.path.shift();
+    while (G.path.length > 1 && lineFree(me.x, me.y, G.path[1][0], G.path[1][1], me.z) && !(G.autoRua && Math.hypot(G.path[1][0] - me.x, G.path[1][1] - me.y) > 2.5)) G.path.shift();
     const [tx, ty] = G.path[0], dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy);
     if (d < 0.12) { G.path.shift(); if (!G.path.length) { G.path = null; G.pathGoal = null; } }
     else v = [dx / d, dy / d];
@@ -1031,7 +1031,8 @@ canvas.addEventListener('mousedown', e => {
   if (G.pickTarget && typeof staffPick === 'function' && e.button === 0) { staffPick(e); return; }
   if (G.pplAuto && e.button === 0 && typeof personUnderMouse === 'function') { const t = personUnderMouse(e.clientX, e.clientY); if (t) { G.pTarget = t; Net.send({ t: 'ptarget', k: t.k, id: t.id }); showToast('Alvo: ' + t.name); } }
   if (G.entPick && e.button === 0) { G.entPick = false; const mon = typeof monsterUnderMouse === 'function' ? monsterUnderMouse(e.clientX, e.clientY) : null; if (mon) Net.send({ t: 'ent', a: 'order', o: 'attack', id: mon.id }); else showToast('Nenhum inimigo ali.'); return; }   /* alvo da guardiã */   /* escolhendo o alvo de um trabalho sujo */
-  if (inCombatZone() && !((G.dev || G.devTools) && G.devPlace) && !interactHere(e)) {
+  if (e.button === 0 && G.me && G.me.shea && !G.briga && inCombatZone() && typeof monsterUnderMouse === 'function' && monsterUnderMouse(e.clientX, e.clientY)) brigaSet(true, 1);   /* lista 21: clicar num monstro ergue os punhos */
+  if (inCombatZone() && !((G.dev || G.devTools) && G.devPlace) && !interactHere(e) && !(e.button === 0 && G.me && G.me.shea && !G.briga && !G.me.dragMode)) {
     const me = G.me;
     if (e.button === 3 || e.button === 4) { e.preventDefault(); if (!G.melee) G.melee = { k: 'under', t0: performance.now(), btn: e.button }; return; }   /* combate (01/12): segurar o botão lateral carrega o golpe de baixo (também no celular) */
     if (e.button === 2) { G.parrying = true; G.parryT0 = performance.now(); const w = screenToWorld(e.clientX, e.clientY), a = Math.atan2(w.y - me.y, w.x - me.x); me.fa = a; Net.send({ t: 'parry', on: 1, a }); return; }
@@ -1074,6 +1075,8 @@ canvas.addEventListener('mousedown', e => {
   G.pendingNpc = null;
   if ((me.fl || 0) !== 0) { const w2 = screenToWorld(e.clientX, e.clientY); G.path = [[w2.x, w2.y]]; G.pathGoal = { x: Math.round(w2.x), y: Math.round(w2.y) }; return; }
   G.path = findPath(me.x, me.y, w.x, w.y, me.z, 0);
+  if ((!G.path || Math.hypot(w.x - me.x, w.y - me.y) > 18) && typeof cavRota === 'function' && WORLD.bld[tileAt(me.x, me.y)] < 0) { const r = cavRota(me.x, me.y, w.x, w.y); if (r && r.pts.length) { G.path = r.pts; G.autoRua = 1; } }   /* lista 21: longe, vai pelas ruas e estradas */
+  else G.autoRua = 0;
   if (G.path && G.path.length) G.path[G.path.length - 1] = [w.x, w.y];
   G.pathGoal = G.path ? { x: tx, y: ty } : null;
 });
@@ -1086,6 +1089,8 @@ canvas.addEventListener('wheel', e => {
 // ---------- combate direcional (estilo Chivalry) ----------
 // clique esquerdo = lateral (lado pelo movimento do mouse) · roda: cima = de cima, baixo = estocada · botão lateral ou Z = de baixo
 // botão direito = aparar · Espaço = esquiva · F (sem nada para interagir) = chute · trocar de golpe na preparação = finta
+/* lista 21: modo briga (punhos erguidos). Com a arma guardada e os punhos baixos, o clique anda; com os punhos erguidos, o clique soca e valem os golpes de briga (P empurra ou dá voadora, C dá a banda, Shift+F chuta). */
+function brigaSet(on, auto) { if (!!G.briga === !!on) return; G.briga = !!on; if (typeof showToast === 'function') showToast(on ? '✊ Punhos erguidos' + (auto ? '' : ': o clique soca (P empurra, C dá a banda, Shift+F chuta). G de novo ' + (G.me && (G.me.voc !== 0 || (G.me.inv && G.me.inv.tv_adaga)) ? 'saca a arma.' : 'baixa os punhos.')) : 'Punhos baixos: o clique anda.'); }
 function inCombatZone() { const me = G.me; return me && !G.paused && !G.dialog && !G.mapOpen; }   // combate em todo lugar
 // clique em NPC, assento ou cama por perto: conversa/senta/deita em vez de golpear
 function interactHere(e) {
@@ -1186,7 +1191,7 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat && (G.me.arw || []).length && !nearestDowned() && !nearCorpse()) { Net.send({ t: 'pullarrow' }); return; }   // arrancar flecha cravada
   if (k === 'f' && !e.repeat) { const d = nearestDowned(); if (d) { G.reviving = d.id; Net.send({ t: 'revive', id: d.id, on: true }); } return; }
   if (k === 'u' && !e.repeat && G.dev && !e.shiftKey) { wvAct('coins', '0', 'w', GM.lastCoins || 50); return; }
-  if (k === 'g' && !e.repeat) { if (G.me && !G.me.downed && !G.dev) Net.send({ t: 'sheathe' }); return; }
+  if (k === 'g' && !e.repeat) { const me = G.me; if (me && !me.downed && !G.dev) { if (!me.shea) { brigaSet(false); Net.send({ t: 'sheathe' }); } else if (!G.briga) brigaSet(true); else { brigaSet(false); if (me.voc !== 0 || (me.inv && me.inv.tv_adaga)) Net.send({ t: 'sheathe' }); } } return; }   /* lista 21: guardada (clique anda) → punhos (modo briga) → arma */
   if (k === 'x') { if (typeof execPerto === 'function' && execPerto()) { Net.send({ t: 'exec' }); return; } attackNearest(); return; }   /* etapa 5: X executa quem está caído ou de joelhos */
   if (k === 'o' && !e.repeat && G.me) { Net.send({ t: 'wpn' }); return; }   /* etapa 4: qualquer vocação troca de arma */
   if (k === '0' && !e.repeat) { Net.send({ t: 'use', k: 'water' }); return; }

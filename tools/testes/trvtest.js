@@ -37,7 +37,7 @@ code += `
   const kg0 = loadOf(p); for (const [x, y] of TV_BOSQUE.slice(0, 2)) colhe(Math.floor(y) * MAP_W + Math.floor(x), 3); tick();
   ok(tvLenha(p) >= 4 && loadOf(p) >= kg0 + 10, 'toras na mochila: ' + tvLenha(p) + ' (peso ' + kg0.toFixed(1) + ' -> ' + loadOf(p).toFixed(1) + ' kg)');
   ok(WORLD.obj[Math.floor(TV_BOSQUE[0][1]) * MAP_W + Math.floor(TV_BOSQUE[0][0])] === O.STUMP, 'a árvore cortada vira toco (e volta a crescer)');
-  const g0 = p.gold; { const [dx, dy] = tvDef(); Object.assign(p, { x: dx, y: dy }); } tick(); ok(T.s === 5 && p.gold > g0 && tvLenha(p) < 4, '4 machado: as toras no Defumadouro pagam (' + (p.gold - g0) + ')');
+  const g0 = p.gold; { const [dx, dy] = tvDef(); Object.assign(p, { x: dx, y: dy }); } tick(); ok(T.s === 4 && T.pic === 1 && p.inv.pickaxe === 1 && tvLenha(p) < 4, '4 machado: toras entregues, vem a picareta'); const ped = tvPedras(); ok(ped.length >= 3 && ped.every(([x, y]) => WORLD.obj[y * MAP_W + x] === O.ROCK), 'há pedras perto do Defumadouro: ' + ped.length); p.inv.ore = 2; tick(); ok(T.s === 5 && p.gold > g0 && !p.inv.ore, '4 picareta: os 2 minérios no Defumadouro pagam (' + (p.gold - g0) + ')');
   goTo(p, 'cv_dario'); npcAction(p, { n: 'cv_dario', a: 'cvsell' }); ok(!p.inv.tv_colher, 'feira compra a colher'); tick(); ok(T.s === 6, '5 feira: vendeu a colher');
   talk(p, 'tv_oren'); ok(p.inv.tv_adaga === 1 && T.s === 7, '6 adaga: o Oren dá a adaga de pescador');
   p.sheathed = true; hostOnClient('Novo', { t: 'sheathe' }); runT(); ok(!p.sheathed && p.wpn === 'dagger', 'plebeu com a adaga saca com G'); hostOnClient('Novo', { t: 'sheathe' }); runT(); ok(p.sheathed, 'e guarda de novo');
