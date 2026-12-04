@@ -14,7 +14,7 @@ const HD9 = { perto: 10, obraMs: 9000, bauAla: 16, armMax: 6, contra: ['rum', 's
     adega: { n: 'Adega e Celeiro', ic: '🍷', d: 'Tonéis, garrafas e a colheita guardada: o baú da casa ganha mais 16 tipos.', need: { log: 24, ore: 8 }, ouro: 300 },
     saber: { n: 'Ala do Saber', ic: '📚', d: 'Biblioteca com poltrona e a pequena armaria: até 6 armas ficam expostas e guardadas.', need: { log: 20, ore: 12 }, ouro: 400 },
     tesouro: { n: 'Sala do Tesouro', ic: '💰', d: 'Arcas para guardar ouro fora da bolsa (só o dono retira) e o tanque do aquário, com os peixes que a herdade já pescou.', need: { log: 12, ore: 30 }, ouro: 600 },
-    deck: { n: 'Deck do Mar', ic: '🔥', d: 'Perto da praia: duas lareiras, poltronas e a banheira (por enquanto só para ver; o banho vem depois).', need: { log: 30, ore: 10 }, ouro: 500 },
+    deck: { n: 'Deck do Mar', ic: '🔥', d: 'Perto da praia: duas lareiras, poltronas e a banheira. Sentar ao pé do fogo por 15 s deixa bem descansado e aquecido (a banheira ainda é só para ver).', need: { log: 30, ore: 10 }, ouro: 500 },
     /* v1.246: o porão não é prédio: abre os alçapões das alas do pátio que já estiverem de pé */
     porao: { n: 'Porão', ic: '🕯', semPredio: 1, req: ['adega', 'saber', 'tesouro'], d: 'Desentulha os alçapões das alas do pátio: estoque escondido sob a Adega (rum, sal e couro fora do baú), laboratório sob a Ala do Saber e cativeiro sob a Sala do Tesouro (os dois só cenário por enquanto).', need: { log: 10, ore: 40 }, ouro: 800 } } };
 const hd9Bi = k => typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b.hdAla === k) : -1;
@@ -37,6 +37,11 @@ function hd9Msg(p, m, H) { const k = String(m.k || ''), D = HD9.alas[k], bi = hd
   if (!hdTem(p, D.need) || (p.gold || 0) < D.ouro) { tell(p, D.n + ' precisa de ' + Object.entries(D.need).map(([q, n]) => n + ' ' + hdNomeK(q).toLowerCase()).join(', ') + ' e ' + D.ouro + ' de ouro. Faltam: ' + (hdFalta(p, D.need) || (D.ouro - (p.gold || 0)) + ' de ouro') + '.'); return true; }
   hdObra(p, HD9.obraMs, 'chop', () => { if (H.alas[k] || !hdTem(p, D.need) || (p.gold || 0) < D.ouro) return; hdGasta(p, D.need); p.gold -= D.ouro; if (!D.semPredio) hd9Limpa(H, BUILDINGS[bi]); H.alas[k] = 1; hd9Apply(); hdApply(); hdSalva(); sendStat(p); hd9Sync(); hdInfo(p);
     tell(p, D.semPredio ? '🕯 ' + D.n + ' aberto: desça pelo alçapão dentro de cada ala do pátio.' : '🏠 ' + D.n + ' pronta: ' + D.d); if (typeof hdNews === 'function') hdNews('A casa da Herdade da Baía ganhou a ' + D.n + '.'); }); return true; }
+/* v1.246.1: sentar ao pé do fogo no Deck do Mar por 15 s deixa bem descansado e aquecido (o banho de verdade na banheira vem depois) */
+function hd9Deck(now) { const H = hdRec(); if (!H || !H.alas || !H.alas.deck) return; const bi = hd9Bi('deck'); if (bi < 0) return; if (now - (S.hd9DeckT || 0) < 1000) return; S.hd9DeckT = now;
+  for (const p of Object.values(S.players)) { const la = p.sit && !p.downed && !(p.fl || 0) && WORLD.bld[tileAt(p.x, p.y)] === bi; if (!la) { p.hd9Fogo = 0; continue; } p.hd9Fogo = (p.hd9Fogo || 0) + 1;
+    if (p.hd9Fogo === 15) { p.buffs = p.buffs || {}; const t = now_(); p.buffs.rested = Math.max(p.buffs.rested || 0, t + 600000); p.buffs.warm = Math.max(p.buffs.warm || 0, t + 300000); sendStat(p); tell(p, '🔥 Ao pé do fogo no Deck do Mar: Bem descansado (10 min: recupera vida e mana mais rápido e ganha um pouco mais de experiência) e aquecido.'); } } }
+if (typeof Nae !== 'undefined' && typeof hdTick === 'function') Nae.gancho('hdTick', 'herdade9.deck', function (next, now) { const r = next(now); try { hd9Deck(Date.now()); } catch (e) { } return r; }, 300);
 /* v1.246: o alçapão das alas fica entulhado até a obra do porão */
 function hd9FloorDenied(p, b, to) { if (!b || !b.hdAla || to >= 0) return false; const H = typeof hdRec === 'function' ? hdRec() : null; if (H && H.alas && H.alas.porao) return false; tell(p, 'O alçapão está entulhado: a obra do Porão (painel da casa) abre a passagem.'); return true; }
 /* v1.245 — os cômodos: tesouro (ouro guardado), armaria (armas expostas), aquário (peixes já pescados) e o trato do cavalo */

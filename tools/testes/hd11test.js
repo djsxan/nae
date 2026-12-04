@@ -23,6 +23,9 @@ J.run(`(function () {
   ok(hdBauMax(H) === b0 + HD9.bauAla, 'a adega dá mais ' + HD9.bauAla + ' tipos ao baú');
   ok(WORLD.rdir[I(609, 630)] && WORLD.rdir[I(615, 637)] && WORLD.rdir[I(627, 640)], 'as trilhas continuam inteiras (coluna 609, travessa 637 e a do portão sul)');
   ok(WORLD.obj[I(619, 635)] === O.WELL && !hdReservado(I(619, 635)), 'o poço velho do tio segue no pátio, fora do chão das alas');
+  /* deck: ao pé do fogo */
+  { const d = BUILDINGS[hd9Bi('deck')]; Object.assign(B, { x: d.x + 2, y: d.y + 1, fl: 0, sit: 's' }); B.buffs = {}; msgs.length = 0; for (let k = 0; k < 14; k++) { S.hd9DeckT = 0; hd9Deck(Date.now()); } ok(!B.buffs.rested, 'deck: 14 s sentado ainda não descansa'); S.hd9DeckT = 0; hd9Deck(Date.now()); ok(B.buffs.rested > now_() && B.buffs.warm > now_() && msgs.some(m => /pé do fogo/.test(m)), 'aos 15 s ao pé do fogo: bem descansado e aquecido');
+    B.buffs = {}; B.sit = null; for (let k = 0; k < 20; k++) { S.hd9DeckT = 0; hd9Deck(Date.now()); } ok(!B.buffs.rested, 'de pé não conta'); Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.5 }); }
   /* tesouro */
   B.gold = 1000; hdMsg(B, { a: 'casa', op: 'dep', n: 400 }); ok(B.gold === 600 && H.ouro === 400, 'tesouro: guardar 400 tira da bolsa');
   hdMsg(B, { a: 'casa', op: 'dep', n: 99999 }); ok(B.gold === 0 && H.ouro === 1000, 'não guarda mais do que tem');
