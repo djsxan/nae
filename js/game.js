@@ -385,6 +385,7 @@ function updateLocal(now, dt) {
     else v = [dx / d, dy / d];
   }
   if (me.cast && me.cast.end > now) v = null;
+  if (typeof cavMove === 'function' && G.cav && (G.cav.id || G.carona || G.cav.vAt)) v = cavMove(v, me, now, dt);   /* v1.237: cavalo com inércia, automático; passageiro vai junto */
   if (G.pendingBed != null && !G.path) { const b = BEDS[G.pendingBed]; if (dist(me.x, me.y, b.x, b.y) <= 2) lieDown(G.pendingBed); G.pendingBed = null; }
   if (G.pendingSeat != null && !G.path) { const st = WORLD.seats[G.pendingSeat]; if (dist(me.x, me.y, st.x, st.y) <= 1.7) sitDown(G.pendingSeat); G.pendingSeat = null; }
   if (G.pendingNpc && !G.path) { const n = G.npcs[G.pendingNpc]; if (dist(me.x, me.y, n.x, n.y) <= 3) openDialog(n.id); G.pendingNpc = null; }
@@ -497,7 +498,7 @@ function updateLocal(now, dt) {
   if (G.faceLock && now < G.faceLock.until && !me.sit && !me.bathing && me.sleep == null) { const a2 = G.faceLock.a != null ? G.faceLock.a : Math.atan2(G.faceLock.y - me.y, G.faceLock.x - me.x); me.fa = a2; me.dir = dirFromVec(Math.cos(a2), Math.sin(a2), me.dir); }   /* atirando ou lançando magia: de frente para o inimigo */
   if (now - me.sendT > 100 && (moved || me.walking !== me.sentWalk || stF !== me.sentSt || me.dir !== me.sentDir)) { me.sentDir = me.dir;
     me.sendT = now; me.sentWalk = me.walking; me.sentSt = stF;
-    Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round(me.z * 100) / 100, d: me.dir, w: me.walking ? 1 : 0, r: running ? 1 : 0, c: me.crouch ? 1 : 0, sl: me.slide ? 1 : 0, ti: G.tired || (G.stam ?? STAM_MAX) < stamMax() * 0.3 ? 1 : 0, cg: G.cav && G.cav.id ? (me.walking ? cavNivelAgora() + 1 : 0) : undefined }, true);
+    Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round(me.z * 100) / 100, d: me.dir, w: me.walking ? 1 : 0, r: running ? 1 : 0, c: me.crouch ? 1 : 0, sl: me.slide ? 1 : 0, ti: G.tired || (G.stam ?? STAM_MAX) < stamMax() * 0.3 ? 1 : 0, cg: G.cav && G.cav.id ? (me.walking ? (typeof cavNivelReal === 'function' ? cavNivelReal() : cavNivelAgora() + 1) : 0) : undefined }, true);
   }
 }
 function lineFree(ax, ay, bx, by, z) {
