@@ -22,7 +22,7 @@ if (typeof Nae !== 'undefined' && typeof hdApply === 'function') Nae.gancho('hdA
 if (typeof useItem === 'function' && typeof Nae !== 'undefined') Nae.gancho('useItem', 'herdade7.usar', function (next, p, k) { if (k === 'martelo') { Net.toOne(p.id, { t: 'hdmartelo' }); return; } return next(p, k); }, 35863);
 /* desmontar uma obra (as máquinas já tinham o mqtira): devolve metade do material */
 function hd7Tira(p, m, H) { const i = m.i | 0, ob = H.obras.find(o => o.i === i); if (!ob) return true; const D = HD2.obras[ob.o]; if (dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2.8) { tell(p, 'Chegue mais perto para desmontar.'); return true; }
-  if ((ob.o === 'galinheiro' || ob.o === 'curral') && (H.anim || []).some(an => HD3A.esp[an.k] && HD3A.esp[an.k].abrigo === ob.o)) { tell(p, 'Ainda há animais que dependem desse abrigo: venda ou leve os animais antes.'); return true; }
+  if ((ob.o === 'galinheiro' || ob.o === 'curral' || ob.o === 'chiqueiro') && (H.anim || []).some(an => HD3A.esp[an.k] && hdAbr(H, an.k) === ob.o)) { tell(p, 'Ainda há animais que dependem desse abrigo: venda ou leve os animais antes.'); return true; }
   if (ob.o === 'carroca') { const E = typeof hd6Rec === 'function' ? hd6Rec() : null; if (E && (E.puxa || hd6Tot(E.carga))) { tell(p, 'Esvazie e estacione a carroça antes de desmontar.'); return true; } }
   if (ob.o === 'compost' && H.comp && H.comp[i] && (H.comp[i].n || H.comp[i].pronto)) { tell(p, 'Tire o adubo e os restos da composteira antes.'); return true; }
   hdObra(p, 1800, 'chop', () => { const k = H.obras.indexOf(ob); if (k < 0) return; H.obras.splice(k, 1); for (const t of hdObraTiles(ob.o, i)) hdTira(t); if (H.colm) delete H.colm[i]; if (H.comp) delete H.comp[i];
@@ -88,3 +88,37 @@ function hd7Menu(e, i) { let d = document.getElementById('hd7menu'); if (d) d.re
   d.innerHTML = L.map(([a, t]) => '<button class="gp-btn sm" style="display:block;width:100%;margin:3px 0;text-align:left" data-a="' + a + '">' + t + '</button>').join(''); d.addEventListener('mousedown', ev => ev.stopPropagation());
   d.onclick = ev => { const b = ev.target.closest('[data-a]'); d.remove(); if (b) hd7Ir({ t: 'hd', a: b.dataset.a, i: alvo }, alvo); };
   document.body.appendChild(d); setTimeout(() => { const fora = ev => { if (!d.contains(ev.target)) { d.remove(); document.removeEventListener('mousedown', fora, true); } }; document.addEventListener('mousedown', fora, true); }, 0); }
+
+// ============================================================
+//  CERCAS E ANIMAIS (v1.242.0, lista 21): portões que abrem sozinhos nas duas saídas; a cerca vira muralha de pedra com
+//  hera (melhoria, com o martelo); cercas e porteiras para fazer cercados (gente passa pela porteira, bicho não atravessa
+//  cerca, muralha nem porteira); galinheiro grande (melhoria: 14 galinhas); chiqueiro com cercadinho e lama (até 8 porcos).
+// ============================================================
+Object.assign(HD7, { muro: { ore: 40 }, galinheiro2: { log: 10, palha: 6 }, obj: { poco: () => O.WELL, cerquinha: () => O.FENCE, porteira: () => O.PORTEIRA } });
+Object.assign(HD7.spr, { chiqueiro: 'hdchiqueiro' }); Object.assign(HD7.aba, { cerquinha: 'ani', porteira: 'ani', chiqueiro: 'ani' });
+Object.assign(HD7.dica, { cerquinha: 'Um lance de cerca: faça cercados para os animais (eles não atravessam).', porteira: 'Entrada do cercado: você passa, os animais não.', chiqueiro: 'Casinha, cercadinho e lama: abrigo de até 8 porcos.' });
+if (typeof HD2 !== 'undefined') Object.assign(HD2.obras, { cerquinha: { n: 'Cerca', need: { log: 1 }, max: 80 }, porteira: { n: 'Porteira', need: { log: 2 }, max: 8 }, chiqueiro: { n: 'Chiqueiro', need: { log: 12, palha: 4 }, max: 1 } });
+let HD7_PERIM = null; function hd7Perim() { if (!HD7_PERIM && typeof hdCercaTiles === 'function' && typeof hdOk === 'function' && hdOk()) HD7_PERIM = new Set(hdCercaTiles().map(([x, y]) => y * MAP_W + x)); return HD7_PERIM || new Set(); }
+function hdMuroHera(i) { if (typeof hash2 !== 'function' || !hd7Perim().has(i)) return false; return hash2(i % MAP_W, Math.floor(i / MAP_W), 7741) < 0.6; }
+/* servidor: melhorias com o martelo */
+function hd7Melhora(p, m, H) { const i = m.i | 0, ob = H.obras.find(o => o.i === i); if (dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 3) { tell(p, 'Chegue mais perto para melhorar.'); return true; }
+  const falta = N => { tell(p, 'Precisa de ' + Object.entries(N).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + '. Faltam: ' + hdFalta(p, N) + '.'); };
+  if (ob && ob.o === 'galinheiro') { if (ob.nv >= 2) { tell(p, 'O galinheiro já é o grande.'); return true; } if (!hdTem(p, HD7.galinheiro2)) { falta(HD7.galinheiro2); return true; }
+    hdObra(p, 4000, 'chop', () => { if (ob.nv >= 2 || !hdTem(p, HD7.galinheiro2)) return; hdGasta(p, HD7.galinheiro2); ob.nv = 2; sendStat(p); hdApply(); hdSalva(); hdInfo(p); tell(p, '🔨 Galinheiro grande pronto: cabem 14 galinhas.'); }); return true; }
+  if (hd7Perim().has(i)) { if (H.passo < 4) return true; if (H.muro) { tell(p, 'A muralha já está de pé.'); return true; } if (!hdTem(p, HD7.muro)) { falta(HD7.muro); return true; }
+    hdObra(p, 6000, 'chop', () => { if (H.muro || !hdTem(p, HD7.muro)) return; hdGasta(p, HD7.muro); H.muro = 1; sendStat(p); hdApply(); hdSalva(); hdInfo(p); tell(p, '🧱 A cerca virou muralha de pedra, com hera subindo pelos panos e portões de pilar.'); if (typeof hdNews === 'function') hdNews('A Herdade da Baía ergueu uma muralha de pedra.'); }); return true; }
+  return true; }
+if (typeof Nae !== 'undefined' && typeof hdLavMsg === 'function') Nae.gancho('hdLavMsg', 'herdade7.melhora', function (next, p, m, H) { if (m && m.a === 'melhora') { if (!hdMembro(p, H)) return true; return hd7Melhora(p, m, H); } return next(p, m, H); }, 351);
+/* cliente: os portões (abrem quando alguém chega perto) */
+if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'herdade7.portoes', function (next, items, ox, oy) { next(items, ox, oy); try { if (!G.hd || (G.hd.passo | 0) < 4 || !hdOk() || typeof natureSprite !== 'function' || !G.me) return;
+    const pedra = WORLD.obj[(HD.gate[0] - 1) * MAP_W + HD.box[0]] === O.LOWWALL ? 4 : 0, gente = [G.me].concat(Object.values(G.players || {}));
+    for (const [x, y, aoY] of [[HD.box[0], HD.gate[0] + 1, 2], [HD.gateSul[0] + 1, HD.box[2], 0]]) { if (Math.abs(x - G.me.x) > 40 || Math.abs(y - G.me.y) > 40) continue; const aberto = gente.some(e => e && !(e.fl || 0) && Math.hypot((e.rx ?? e.x) - x - 0.5, (e.ry ?? e.y) - y - 0.5) < 3.4) ? 1 : 0;
+      const s = natureSprite('hdportao', aberto + aoY + pedra) || natureSprite('hdportao', aoY + pedra); if (!s) continue; const p = iso(x, y); items.push({ d: x + y + 0.01, k: 0, o: O.HDPROTO, x, y, sx: p.sx + ox, sy: p.sy + oy, spr: s }); } } catch (e) { } }, 35864);
+/* cliente: peças novas no menu e ações do clique direito */
+{ const _it = hd7Itens; hd7Itens = function () { const L = _it(); for (const it of L) if (it.tipo === 'obra' && HD7.obj[it.id]) it.obj = HD7.obj[it.id](); return L; };
+  const _ac = hd7Acoes; hd7Acoes = function (i) { const L = _ac(i), o = WORLD.obj[i], F = typeof HD_FOTO !== 'undefined' ? HD_FOTO[i] : null, per = hd7Perim().has(i);
+    if (per && o === O.FENCE) L.push(['melhora', '🧱 Melhorar a cerca: muralha de pedra com hera (40 minério)']);
+    if (!per && (o === O.FENCE || o === O.PORTEIRA) && hdDentro(i % MAP_W, Math.floor(i / MAP_W))) L.push(['obratira', '🔨 Desmontar ' + (o === O.FENCE ? 'a cerca' : 'a porteira') + ' (volta metade)']);
+    if (F && F[0] === 'hdgalinheiro' && !F[1]) L.unshift(['melhora', '🐔 Melhorar: galinheiro grande, 14 galinhas (10 toras, 6 palhas)']);
+    if (F && F[0] === 'hdchiqueiro' && !L.some(q => q[0] === 'obratira')) L.push(['obratira', '🔨 Desmontar (volta metade)']);
+    return L; }; }

@@ -190,3 +190,25 @@ if (typeof O !== 'undefined' && O.HDPROTO == null) O.HDPROTO = 83;
 const HD_FOTO = {};
 if (typeof objSprite === 'function' && typeof O !== 'undefined') { const _osHD = objSprite; objSprite = function (o, x, y) { if (o === O.HDPROTO) { const q = HD_FOTO[y * MAP_W + x]; return q ? natureSprite(q[0], q[1]) : null; } return _osHD.apply(this, arguments); }; }
 if (typeof CASTS !== 'undefined' && typeof O !== 'undefined') CASTS.add(O.HDPROTO);
+
+/* ---- v1.242 (lista 21): galinheiro grande, chiqueiro com cercadinho e lama, portão da cerca e da muralha ---- */
+function mHdGalinheiro2(v) { if (!v) return mHdGalinheiro(); const g = grp(), M = HD3.M();   /* galinheiro grande: dois corpos, telhado comprido, rampa e poleiro de fora */
+  for (const x of [-0.95, -0.2, 0.55, 0.95]) for (const z of [-0.4, 0.4]) hdCyl(g, M.dwood, 0.045, 0.045, 0.55, x, 0.27, z);
+  hdBox(g, M.old, 2.05, 0.6, 0.9, 0, 0.85, 0); for (const s of [-1, 1]) hdBox(g, M.shingle, 2.25, 0.05, 0.62, 0, 1.28, s * 0.25, s * 0.55); hdBox(g, M.dwood, 2.25, 0.05, 0.06, 0, 1.44, 0);
+  for (const x of [-0.6, 0.15]) hdBox(g, M.dark, 0.24, 0.27, 0.02, x, 0.78, 0.46); hdBox(g, M.wood, 0.2, 0.03, 0.8, -0.6, 0.3, 0.8, 0.75); for (let k = 0; k < 4; k++) hdBox(g, M.dwood, 0.2, 0.02, 0.02, -0.6, 0.14 + k * 0.09, 1.08 - k * 0.13);
+  for (const x of [0.7, 1.05]) hdCyl(g, M.dwood, 0.03, 0.03, 0.5, x, 0.25, 0.75); hdBox(g, M.wood, 0.5, 0.03, 0.03, 0.87, 0.5, 0.75); hdBox(g, M.wood, 0.5, 0.03, 0.03, 0.87, 0.34, 0.75);
+  hdBox(g, M.thatch, 0.5, 0.04, 0.3, 0.87, 0.06, 0.4); return g; }
+function mHdChiqueiro() { const g = grp(), M = HD3.M(), lama = smat(null, '#4e3c28', { rough: 1 }), lama2 = smat(null, '#3e2e1e', { rough: 0.6 });
+  hdBox(g, lama, 2.7, 0.03, 1.75, 0, 0.02, 0.1); for (const [x, z, r] of [[-0.5, 0.45, 0.42], [0.45, 0.6, 0.32], [0.1, 0.15, 0.26]]) { const p = hdCyl(g, lama2, r, r, 0.02, x, 0.04, z, 14); p.scale.set(1.3, 1, 0.8); }   /* o chão de lama, com poças */
+  for (const x of [-1.25, -0.3]) for (const z of [-0.75, -0.2]) hdCyl(g, M.dwood, 0.05, 0.05, 0.85, x, 0.42, z); hdBox(g, M.old, 1.0, 0.55, 0.05, -0.77, 0.38, -0.77); hdBox(g, M.old, 0.05, 0.55, 0.55, -1.27, 0.38, -0.47);
+  for (const s of [-1, 1]) hdBox(g, M.thatch, 1.2, 0.07, 0.42, -0.77, 0.9 + (s < 0 ? 0.08 : -0.04), -0.47 + s * 0.18, s * 0.32);   /* a casinha coberta de palha */
+  const mour = [[-1.35, 0.95], [-0.45, 0.95], [0.45, 0.95], [1.35, 0.95], [1.35, 0.1], [1.35, -0.75], [0.5, -0.75], [-1.35, 0.1]]; for (const [x, z] of mour) hdCyl(g, M.dwood, 0.045, 0.045, 0.55, x, 0.27, z);
+  for (const y of [0.22, 0.42]) { hdBox(g, M.wood, 2.7, 0.04, 0.04, 0, y, 0.95); hdBox(g, M.wood, 0.04, 0.04, 1.7, 1.35, y, 0.1); hdBox(g, M.wood, 0.85, 0.04, 0.04, 0.92, y, -0.75); hdBox(g, M.wood, 0.04, 0.04, 0.85, -1.35, y, 0.52); }   /* cercadinho baixo */
+  hdBox(g, M.old, 0.7, 0.14, 0.24, 0.6, 0.1, -0.45); hdBox(g, smat(null, '#8a7a4a', { rough: 1 }), 0.6, 0.03, 0.16, 0.6, 0.17, -0.45); return g; }   /* o cocho */
+/* portão: v = aberto (1) + 2 × ao longo de y + 4 × de pedra; ocupa três casas */
+function mHdPortao(v) { const g = grp(), M = HD3.M(), aberto = v & 1, aoY = v & 2, pedra = v & 4, c = grp();
+  for (const s of [-1, 1]) { if (pedra) { hdBox(c, M.stone, 0.42, 1.25, 0.42, s * 1.5, 0.62, 0); hdBox(c, M.stone, 0.52, 0.1, 0.52, s * 1.5, 1.3, 0); } else { hdCyl(c, M.dwood, 0.09, 0.1, 1.2, s * 1.5, 0.6, 0, 8); hdBall(c, M.dwood, 0.1, s * 1.5, 1.22, 0); }
+    const f = grp(); for (const y of [0.25, 0.55, 0.85]) hdBox(f, M.wood, 1.32, 0.07, 0.05, -s * 0.7, y, 0); for (const x of [0.08, 0.7, 1.3]) hdBox(f, M.dwood, 0.06, 0.78, 0.06, -s * x, 0.55, 0); hdBox(f, M.dwood, 1.5, 0.05, 0.04, -s * 0.7, 0.55, 0.03, 0, 0, s * 0.42);
+    f.position.set(s * 1.42, 0, 0); f.rotation.y = aberto ? s * 1.35 : 0; c.add(f); }
+  if (pedra) hdBox(c, M.dwood, 3.4, 0.12, 0.12, 0, 1.42, 0); c.rotation.y = aoY ? Math.PI / 2 : 0; g.add(c); return g; }
+if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdgalinheiro: [mHdGalinheiro2, 1.0], hdchiqueiro: [mHdChiqueiro, 1.0], hdportao: [mHdPortao, 1.0] });

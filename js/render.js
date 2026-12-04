@@ -718,7 +718,8 @@ function objSprite(o, x, y) {
     case O.FOUNTAIN: return animSprite('fountain');
     case O.FENCE: { const isF = j => WORLD.obj[j] === O.FENCE || WORLD.obj[j] === O.TORCH; return fenceSprite(isF(i - 1) || isF(i + 1)); }
     case O.WALL: { const wd = WORLD.wdir[i], ax = wd === 3 || wd === 4, isT = j => WORLD.obj[j] === O.PART || WORLD.obj[j] === O.TOWER, e = (isT(ax ? i - 1 : i - MAP_W) ? 1 : 0) | (isT(ax ? i + 1 : i + MAP_W) ? 2 : 0); return wallSprite(v, false, h < 0.35, wd, e); }
-    case O.LOWWALL: return wallSprite(v, true, false);
+    case O.LOWWALL: return wallSprite(v, true, typeof hdMuroHera === 'function' && hdMuroHera(i));   /* v1.242: a muralha da Herdade tem hera */
+    case O.PORTEIRA: return smallSprite('porteira');
     case O.GATE: { const gi = WORLD.gateId[i]; if (gi < 0) return gateSprite(true); const gq = WORLD.gates[gi]; return (gq.vert ? y === gq.y : x === gq.x1) ? gateHouseSprite(gi) : null; }
     case O.STAIRS: return stairsSprite(WORLD.stair[i], WORLD.stairK[i]);
   }

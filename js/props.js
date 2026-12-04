@@ -119,6 +119,10 @@ function smallSprite(kind, v = 0, w) {
       dab(c, 20, 26, 13, 4, '#2e2014'); dab(c, 20, 10, 13, 5, '#b8956a');
       for (let r = 9; r > 1; r -= 2.5) { c.strokeStyle = 'rgba(80,50,25,0.5)'; c.lineWidth = 0.7; c.beginPath(); c.ellipse(20, 10, r * 1.3, r * 0.5, 0, 0, 7); c.stroke(); }
     });
+    case 'porteira': return paint('porteira', 64, 44, 32, 34, (c, R) => {   /* v1.242: porteira aberta — dois mourões e a folha encostada */
+      for (const x of [10, 54]) { c.fillStyle = lgrad(c, x - 3, 0, x + 3, 0, [[0, '#7a5a36'], [1, '#3e2a16']]); c.fillRect(x - 3, 8, 6, 28); dab(c, x, 8, 3.4, 1.8, '#9a7a4e'); dab(c, x, 36, 4, 1.8, 'rgba(30,22,12,0.4)'); }
+      c.strokeStyle = '#6a4a2a'; c.lineWidth = 2.2; for (const y of [14, 21, 28]) { c.beginPath(); c.moveTo(54, y); c.lineTo(62, y - 5); c.stroke(); } c.beginPath(); c.moveTo(62, 6); c.lineTo(62, 26); c.stroke();
+    });
     case 'stumpbroto': return paint('stumpbroto', 40, 44, 20, 38, (c, R) => {   /* lista 21: toco com brotos verdes */
       c.fillStyle = lgrad(c, 6, 0, 34, 0, [[0, '#6e5236'], [1, '#2e2014']]); c.fillRect(7, 22, 26, 16);
       dab(c, 20, 38, 13, 4, '#2e2014'); dab(c, 20, 22, 13, 5, '#b8956a');

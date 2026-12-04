@@ -53,7 +53,7 @@ const NOTICE = { x: -1, y: -1 };
 const PROFS = { lenhador: 'Lenhador', minerador: 'Minerador', herbalista: 'Herbalista', artesao: 'Artesão', ferreiro: 'Ferreiro', comerciante: 'Comerciante', mensageiro: 'Mensageiro', biscateiro: 'Biscateiro' };
 const profLv = xp => Math.min(10, 1 + Math.floor(Math.sqrt((xp || 0) / 25)));
 // o que cada coisa do mapa dá: ferramenta, ofício, item, nível mínimo, chance de raro
-O.BROTO = 84; O.MUDA = 85;   /* lista 21: a árvore cortada volta em estágios — toco, broto no toco, muda, árvore */
+O.BROTO = 84; O.MUDA = 85; O.PORTEIRA = 86;   /* v1.242: porteira dos cercados da Herdade (gente passa, bicho não) */   /* lista 21: a árvore cortada volta em estágios — toco, broto no toco, muda, árvore */
 BLOCKING.add(O.BROTO);
 const GATHER = {};
 for (const o of ['TREE', 'PINE', 'BIRCH', 'WILLOW']) GATHER[o] = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'hardwood', rp: 0.04, verb: 'cortar lenha' };
