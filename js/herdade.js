@@ -51,7 +51,7 @@ function hdTerreno() { if (typeof WORLD === 'undefined' || !WORLD.ground || !hdO
   /* v1.240: os caminhos antigos que cruzavam o terreno (das casas que saíram) viram capim; a Herdade ganha as suas trilhas, da porta aos dois portões */
   for (let y = B[1]; y <= B[2]; y++) for (let x = hdX0(y); x <= hdX1(y); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0) continue; if (WORLD.ground[i] === T.DIRT || WORLD.ground[i] === T.COBBLE || WORLD.ground[i] === T.STONE) WORLD.ground[i] = T.GRASS; if (WORLD.rdir[i] && WORLD.ground[i] !== T.BRIDGE) WORLD.rdir[i] = 0; }
   const trilha = (ax, ay, bx, by) => { const dir = ay === by ? 1 : 2; for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0 || [T.WATER, T.SHALLOW, T.BRIDGE, T.SAND].includes(WORLD.ground[i])) continue; WORLD.ground[i] = T.DIRT; WORLD.rdir[i] = dir; if (WORLD.obj[i] !== O.NONE && WORLD.obj[i] !== O.FENCE) WORLD.obj[i] = O.NONE; } };
-  const [px, pY] = HD.porta, gy = HD.gate[0] + 1, gx = HD.gateSul[0] + 1; trilha(px, pY + 1, px, pY + 3); trilha(B[0] + 2, pY + 3, gx, pY + 3); trilha(B[0] + 2, gy, B[0] + 2, pY + 3); trilha(B[0], gy, B[0] + 2, gy); trilha(gx, pY + 3, gx, B[2]); }
+  const [px, pY] = HD.porta, gy = HD.gate[0] + 1, gx = HD.gateSul[0] + 1; trilha(px, pY + 1, px, pY + 4); trilha(B[0] + 1, pY + 4, gx, pY + 4); trilha(B[0] + 1, gy, B[0] + 1, pY + 4); trilha(B[0], gy, B[0] + 1, gy); trilha(gx, pY + 4, gx, B[2]); }   /* v1.244: travessa na linha 637 e coluna 609, livres das alas */
 hdTerreno();
 
 /* ---- itens ---- */
@@ -211,7 +211,7 @@ function hdCant(p, i) { const H = hdRec(), c = H.cant.find(q => q.i === i), d = 
   if (!c.adubo && p.inv.adubo > 0) { hdObra(p, 1200, 'kneelput', () => { if (c.adubo || !(p.inv.adubo > 0)) return; p.inv.adubo--; if (!p.inv.adubo) delete p.inv.adubo; c.adubo = 1; sendStat(p); hdSalva(); tell(p, '🟫 Adubado: a colheita vem 50% maior.'); }); return; }
   const falta = Math.max(0, Math.ceil((C.dias - c.prog) * 10) / 10), foraEst = !C.est.includes(seasonNow().k);
   tell(p, C.n + ': ' + (C.perene && c.prog >= C.dias ? 'pronta, dá uva no outono' : 'falta(m) ' + falta + ' dia(s)') + ' · regado hoje' + (c.adubo ? ' · adubado' : '') + (foraEst ? ' · fora da estação: quase não cresce' : '') + '.'); }
-function hdObraOk(H, o, i) { const ts = hdObraTiles(o, i); return ts.every(t => { const x = t % MAP_W, y = Math.floor(t / MAP_W); return hdDentro(x, y) && WORLD.obj[t] === O.NONE && WORLD.bld[t] < 0 && [T.GRASS, T.DIRT, T.FOREST, T.SAND].includes(WORLD.ground[t]) && !H.cant.some(c => c.i === t); }); }
+function hdObraOk(H, o, i) { const ts = hdObraTiles(o, i); return ts.every(t => { const x = t % MAP_W, y = Math.floor(t / MAP_W); return hdDentro(x, y) && WORLD.obj[t] === O.NONE && WORLD.bld[t] < 0 && [T.GRASS, T.DIRT, T.FOREST, T.SAND].includes(WORLD.ground[t]) && !H.cant.some(c => c.i === t) && !(typeof hdReservado === 'function' && hdReservado(t)); }); }
 function hdLavMsg(p, m, H) { const a = m.a, d = estDay();
   if (a === 'arar') { if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; } if (!p.inv.enxada) { tell(p, 'Precisa de uma enxada (Empório do Borin).'); return true; } const i = m.i | 0;
     if (H.cant.length >= HD2.maxCant) { tell(p, 'Já há ' + HD2.maxCant + ' canteiros.'); return true; } if (!hdObraOk(H, 'cant', i) || WORLD.ground[i] === T.SAND || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2) { tell(p, 'Aqui não dá para arar: um lugar limpo de terra ou capim, dentro da cerca.'); return true; }
@@ -322,7 +322,7 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
     hdObra(p, 9000, 'chop', () => { if (!hdTem(p, HD.cerca)) return; hdGasta(p, HD.cerca); sendStat(p); hdAvanca(p, '✔ Cerca de pé, com portão para a estrada, e a praia é só sua. Último passo: plantar o primeiro trigo (F num lugar limpo do terreno, com 2 espigas de trigo).'); }); return; }
   if (a === 'plantar') { if (H.passo < 4) { tell(p, 'Primeiro erga a cerca.'); return; } const i = m.i | 0, x = i % MAP_W, y = Math.floor(i / MAP_W);
     if (!hdDentro(x, y) || WORLD.obj[i] !== O.NONE || WORLD.bld[i] >= 0 || ![T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]) || dist(p.x, p.y, x + 0.5, y + 0.5) > 2) { tell(p, 'Aqui não dá para plantar: escolha um lugar limpo de terra ou capim, dentro da cerca.'); return; }
-    if (H.cant.length >= HD.maxCant) { tell(p, 'Já há ' + HD.maxCant + ' canteiros (mais virá com a lavoura).'); return; } if (!hdTem(p, HD.plantar)) { tell(p, 'Para plantar precisa de ' + HD.plantar.wheat + ' espigas de trigo.'); return; }
+    if (typeof hdReservado === 'function' && hdReservado(i)) { tell(p, 'Esse chão fica guardado para as alas da casa.'); return; } if (H.cant.length >= HD.maxCant) { tell(p, 'Já há ' + HD.maxCant + ' canteiros (mais virá com a lavoura).'); return; } if (!hdTem(p, HD.plantar)) { tell(p, 'Para plantar precisa de ' + HD.plantar.wheat + ' espigas de trigo.'); return; }
     hdObra(p, 2500, 'reap', () => { if (WORLD.obj[i] !== O.NONE || !hdTem(p, HD.plantar)) return; hdGasta(p, HD.plantar); sendStat(p); H.cant.push({ i, cult: 'trigo', prog: 0, d0: estDay(), ag: estDay(), seca: 0, por: p.name }); hdPut(i, 'hdcant', 1);
       if (H.passo === 4) hdAvanca(p, '✔ O primeiro trigo da herdade está no chão (colhe em ' + HD.cresce + ' dias, regando todo dia: o regador está no baú e o poço velho fica perto do portão). A herdade é sua: pesque na praia, durma em casa e convide sócios (F na porta).'); else { hdSalva(); tell(p, 'Trigo plantado: colhe em ' + HD.cresce + ' dias.'); } }); return; }
   if (a === 'colher' || a === 'cant') { hdCant(p, m.i | 0); return; }
@@ -331,7 +331,7 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
     hdObra(p, 1500, 'reap', () => { if (hdCantV(c) !== 2) return; const q = HD.colhe; if (!p.inv.wheat && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; }
       p.inv.wheat = (p.inv.wheat || 0) + q; H.cant = H.cant.filter(z => z !== c); hdTira(c.i); sendStat(p); hdSalva(); tell(p, '🌾 Você colheu ' + q + ' espigas de trigo.'); }); return; }
   if (a === 'bau') { const k = String(m.k || ''), q = Math.max(1, Math.min(999, m.q | 0)); if (!LOOT[k] || (WORLD.bld[tileAt(p.x, p.y)] !== hdBi() && dist(p.x, p.y, HD.porta[0] + 0.5, HD.porta[1] + 0.5) > 3)) { tell(p, 'O baú fica na casa: use da porta ou de dentro.'); return; }   /* lista 20: da porta também */
-    if (m.op === 'put') { const n = Math.min(q, p.inv[k] || 0); if (!n) return; if (!H.bau[k] && Object.keys(H.bau).length >= HD.bau) { tell(p, 'O baú está cheio (' + HD.bau + ' tipos de item).'); return; } p.inv[k] -= n; if (!p.inv[k]) delete p.inv[k]; H.bau[k] = (H.bau[k] || 0) + n; }
+    if (m.op === 'put') { const n = Math.min(q, p.inv[k] || 0); if (!n) return; { const mx = typeof hdBauMax === 'function' ? hdBauMax(H) : HD.bau; if (!H.bau[k] && Object.keys(H.bau).length >= mx) { tell(p, 'O baú está cheio (' + mx + ' tipos de item).' + (mx === HD.bau ? ' A Ala Oeste (despensa) dobra o espaço.' : '')); return; } } p.inv[k] -= n; if (!p.inv[k]) delete p.inv[k]; H.bau[k] = (H.bau[k] || 0) + n; }
     else { const n = Math.min(q, H.bau[k] || 0); if (!n) return; if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; } H.bau[k] -= n; if (!H.bau[k]) delete H.bau[k]; p.inv[k] = (p.inv[k] || 0) + n; }
     sendStat(p); hdSalva(); hdInfo(p); return; }
   if (!hdDono(p, H)) { tell(p, 'Só o dono decide isso.'); return; }
@@ -472,7 +472,7 @@ function hdChale(b) { const g = grp(), w = b.w, h = b.h, H = Math.min(2.0, bldDi
   return g; }
 /* a casa em ruína: paredes de pedra quebradas, vigas à mostra, sobras de palha e hera (enquanto o telhado não for consertado) */
 if (typeof mBuilding === 'function' && typeof Nae !== 'undefined') Nae.gancho('mBuilding', 'herdade.ruina', function (next, b, night) {
-  if (b && b.hd && b.mstyle !== 'ruina') return hdChale(b);
+  if (b && (b.hd || b.hdAla) && b.mstyle !== 'ruina') return hdChale(b);
   if (!b || !b.hd || b.mstyle !== 'ruina') return next(b, night); const g = grp(), w = b.w, h = b.h, H = Math.min(2.2, bldDims(b).H * 0.75), M = HD3.M(), R = rng(91), y0 = 0.1;
   const wall = (x, z, lw, ld, hh) => hdBox(g, M.stone, lw, hh, ld, x, y0 + hh / 2, z);
   hdBox(g, M.stone, w + 0.1, 0.12, h + 0.1, w / 2, 0.06, h / 2);
@@ -489,7 +489,7 @@ if (typeof mBuilding === 'function' && typeof Nae !== 'undefined') Nae.gancho('m
 /* ---- lista 20: clique direito no chão da Herdade abre um menu do que fazer ali (o F dependia de para onde o herói olhava).
    Canteiro: semear (as sementes que você tem), colher ou ver; mato: limpar; lugar limpo: arar (com enxada) ou plantar o
    primeiro trigo. Longe, o herói anda até lá e faz. ---- */
-function hdTileOk(i) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return hdDentro(x, y) && WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]); }
+function hdTileOk(i) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return !(typeof hdReservado === 'function' && hdReservado(i)) && hdDentro(x, y) && WORLD.obj[i] === O.NONE && WORLD.bld[i] < 0 && [T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]); }
 function hdMenuAcoes(i) { const H = G.hd || {}, me = G.me, F = HD_FOTO[i], L = [];
   if (F && F[0] === 'hdcant') L.push(['cant', F[1] ? '🌾 Canteiro: colher / ver / semear' : '🌱 Semear neste canteiro']);
   else if (HD_MATO().includes(WORLD.obj[i])) { if (H.passo >= 1) L.push(['limpar', '🌿 Limpar o mato']); }

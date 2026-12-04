@@ -37,7 +37,7 @@ function hd7Itens() { const L = []; const need = N => Object.entries(N || {}).ma
   return L; }
 const hd7Tem = N => Object.entries(N || {}).every(([k, n]) => ((G.me.inv || {})[k] || 0) >= n);
 function hd7Tiles(it, i) { return it.tipo === 'obra' && typeof hdObraTiles === 'function' ? hdObraTiles(it.id, i) : [i]; }
-function hd7Cabe(it, i) { if (!it) return false; const livre = t => { const x = t % MAP_W, y = Math.floor(t / MAP_W); return hdDentro(x, y) && WORLD.obj[t] === O.NONE && WORLD.bld[t] < 0 && !HD_FOTO[t]; };
+function hd7Cabe(it, i) { if (!it) return false; const livre = t => { const x = t % MAP_W, y = Math.floor(t / MAP_W); return !(typeof hdReservado === 'function' && hdReservado(t)) && hdDentro(x, y) && WORLD.obj[t] === O.NONE && WORLD.bld[t] < 0 && !HD_FOTO[t]; };
   const riacho = t => typeof hd4NoRiacho === 'function' && hd4NoRiacho(t);
   if (it.agua) return riacho(i) && !HD_FOTO[i]; if (it.areia) return livre(i) && WORLD.ground[i] === T.SAND;
   return hd7Tiles(it, i).every(t => livre(t) && [T.GRASS, T.DIRT, T.FOREST].concat(it.tipo === 'arar' ? [] : [T.SAND]).includes(WORLD.ground[t]) && !riacho(t)); }

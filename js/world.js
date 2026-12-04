@@ -547,6 +547,8 @@ function interiorLayoutBase(b, fl = 0) {
     else if (vk === 'dados') { put('counter', 0, 1, { w: 2 }); put('barrel', 0, 0); put('table', 3, 1, { w: 2 }); put('chair', 2, 1, { seat: 1 }); put('chair', 5, 1, { seat: 5 }); put('chair', 3, 2, { seat: 3 }); put('candles', w - 1, 0); npcAt(1, 0); }   /* Olho de Vidro: o banqueiro atrás do balcão, a mesa dos dados */
     else if (vk === 'capita') { put('desk', 2, 1, { w: 2 }); put('chair', 3, 0, { seat: 7 }); put('chest', 0, 0); put('chest', w - 1, 0); put('shelf', 1, 0); put('rug', 2, 3, { w: 3, block: false }); put('barrel', 0, h - 1); put('crate', w - 1, h - 1); put('table', w - 2, 3); }   /* casa da Capitã: mesa de cartas, baús e o tapete persa do butim */
     else if (vk === 'encalhado') { put('counter', 1, 0, { w: 3 }); put('barrel', 0, 0); put('barrel', 4, 0); put('chair', w - 2, 0, { seat: 7 }); put('chest', w - 1, 0); put('table', 2, 2); put('chair', 1, 2, { seat: 1 }); put('chair', 3, 2, { seat: 5 }); put('table', 6, 2); put('chair', 5, 2, { seat: 1 }); put('chair', 7, 2, { seat: 5 }); put('candles', 0, h - 1); npcAt(w - 2, 1); }   /* O Encalhado: balcão no porão, mesas e a cadeira da Capitã na popa */
+    else if (vk === 'hd_sul') { put('bed', 0, 0, { h: 2 }); put('chest', 1, 0); put('drawers', 2, 0); put('bed', 3, 0, { h: 2 }); put('candles', 0, h - 1); put('armchair', 1, h - 1); put('plantpot', 3, h - 1); }   /* Ala Sul da Herdade: quarto de casal e cama de hóspedes (porta a leste, para o pátio) */
+    else if (vk === 'hd_oeste') { put('stove', 0, 0); put('counter', 1, 0, { w: 2 }); put('shelf', 3, 0); put('barrel', w - 1, 0); put('table', 0, 2); put('chair', 1, 2, { seat: 5 }); put('tinkerbench', w - 2, 2); put('crate', 0, h - 1); put('baskets', w - 1, h - 1); }   /* Ala Oeste: cozinha, despensa e a bancada da oficina */
     else if (vk === 'pagode') { put('altar', 0, 0, { w: 3 }); put('andon', 0, 1, { block: false }); put('andon', w - 1, 1, { block: false }); npcAt(1, 1); }
   } else if (k === 'house' && b.office === 'tattoo') {   // estúdio de tatuagem: a cadeira, a mesa das tintas, o quadro de desenhos e o baú do velho marinheiro
     npcAt(1, 1); put('tatchair', 2, 1, { seat: 7 }); put('inktable', 3, 1); put('flashwall', 1, 0, { w: 2, block: false }); put('anchorprop', 0, 0, { block: false, force: true }); put('crate', w - 1, h - 1); put('barrel', 0, h - 1); put('rug', 1, 2, { w: 2, block: false, force: true });
@@ -846,7 +848,7 @@ const LAYOUT_MEMO = new Map();
 // O resto (mesas, cadeiras, bancos, barris, caixotes, tapetes, decoração) não bloqueia a passagem.
 const FURN_SOLID = new Set(['iwall', 'strongbox', 'tatchair', 'inktable', 'tcascade', 'labrum', 'tmassage', 'winetable', 'hpillar', 'brazier', 'drawers', 'apothcounter', 'distill', 'blk', 'hpart', 'counter', 'bar', 'bankdesk', 'wandcounter', 'vault', 'bars', 'celldoor', 'fireplace', 'hearth', 'stove', 'forge', 'shelf', 'wandwall', 'fabricwall', 'taps', 'bottles', 'filing', 'jamshelf', 'pillar', 'throne', 'altar', 'still', 'bed', 'bunk', 'cot']);
 function interiorLayout(b, fl = 0) {
-  const [w, h] = bDims(b), mk = [b.kind, w, h, b.v || 0, floorsOf(b), fl, dormExtraKey(b, fl), b.office || '', JSON.stringify(b.stairs || 0), b.extSide || '', b.cellar ? b.cellar.join(',') : '', b.deco || '', intEdit(b, fl) ? 'E' + dormBi(b) : '', typeof decoKey === 'function' ? decoKey(b, fl) : '', b.seatMirror ? 'm' : '', b.dcol ?? '', b.door || ''].join('|');   /* 01/12: porta e espelho na chave (casarões de mesmo tamanho com porta diferente dividiam a planta) */
+  const [w, h] = bDims(b), mk = [b.kind, w, h, b.v || 0, floorsOf(b), fl, dormExtraKey(b, fl), b.office || '', JSON.stringify(b.stairs || 0), b.extSide || '', b.cellar ? b.cellar.join(',') : '', b.deco || '', intEdit(b, fl) ? 'E' + dormBi(b) : '', typeof decoKey === 'function' ? decoKey(b, fl) : '', b.seatMirror ? 'm' : '', b.dcol ?? '', b.door || '', b.hdAla ? b.vk : ''].join('|');   /* 01/12: porta e espelho na chave (casarões de mesmo tamanho com porta diferente dividiam a planta) */
   let L = LAYOUT_MEMO.get(mk); if (L) return L;
   L = interiorLayout0(b, fl);
   if (typeof decoApply === 'function') L = decoApply(b, fl, L);   /* casa decorada pelo dono (js/decor.js) */
@@ -1762,6 +1764,10 @@ function generateWorld() {
     { x: 579, y: 642, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
     { x: 593, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
   if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 615, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1 }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
+  if (!TEST3D && MAP_W >= 768) { BUILDINGS.push(   /* v1.244: alas da Herdade (a casa cresce em estágios): lotes invisíveis até a obra, no fim da lista */
+    { x: 610, y: 633, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala Sul da Herdade', { door: 'E', cult: 'cav', vk: 'hd_sul', floors: 1, gaiv: 1, hdAla: 'sul' }) },
+    { x: 610, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala Oeste da Herdade', { door: 'S', cult: 'cav', vk: 'hd_oeste', floors: 1, gaiv: 1, hdAla: 'oeste' }) });
+    CITY_LOTS.push(BUILDINGS.length - 2, BUILDINGS.length - 1); }
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
     if (b.lot) { const [dx, dy] = doorTile(b); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; used[i] = 1; rdir[i] = 0; } return; }
@@ -2411,10 +2417,10 @@ function lotPrepare() { if (TEST3D) return; for (const bi of CITY_LOTS) { const 
   S0.built = lotSnap(S0); S0.lists = {};
   for (const [nm, L] of LOT_LISTS()) { if (!L) continue; S0.lists[nm] = L.filter(e => e && e.bi === bi); for (let i = L.length - 1; i >= 0; i--) if (L[i] && L[i].bi === bi) L.splice(i, 1); }
   S0.props = PROPS.filter(P => P.bi === bi); for (const P of S0.props) { PROPS.splice(PROPS.indexOf(P), 1); delete PROPS_BY[P.id]; }
-  Object.assign(b, { kind: 'lot', name: 'Lote do bairro nobre', lot: 1, floors: 1 }); delete b.stairs; const [dx, dy] = doorTile(b);
+  Object.assign(b, { kind: 'lot', name: b.hdAla ? '' : 'Lote do bairro nobre', lot: 1, floors: 1 }); delete b.stairs; const [dx, dy] = doorTile(b);
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = y * MAP_W + x, edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1;
     for (const k of S0.keys) if (k !== 'ground' && k !== 'obj' && k !== 'zone' && k !== 'height' && k !== 'river' && k !== 'flow') WORLD[k][i] = k === 'bld' ? -1 : 0;
-    WORLD.ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; WORLD.obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; }
+    WORLD.ground[i] = b.hdAla ? T.GRASS : (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; WORLD.obj[i] = !b.hdAla && edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; }
   S0.lotT = lotSnap(S0); LOT_STASH[bi] = S0; } }
 /* volta ao casarão pronto (fim da obra): tiles, móveis das listas, imóvel */
 function lotBuild(bi, style, name) { const S0 = LOT_STASH[bi], b = BUILDINGS[bi]; if (!S0 || !b || !b.lot) return false; lotPut(S0, S0.built);
