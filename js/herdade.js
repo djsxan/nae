@@ -189,7 +189,7 @@ function hdPescaTick(p, now) { const F = p.hdPesca; if (!F) return;
   if (now < F.fim) return; p.hdPesca = null;
   if (Math.random() < 0.15) { near(p.x, p.y, { t: 'hdfish', id: p.id, fim: 1, x: F.ax + 0.5, y: F.ay + 0.5 }); tell(p, 'O peixe beliscou a isca e escapou.'); return; }
   const k = hdSorteio(F.lugar); if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia: o peixe voltou para a água.'); near(p.x, p.y, { t: 'hdfish', id: p.id, fim: 1 }); return; }
-  p.inv[k] = (p.inv[k] || 0) + 1; sendStat(p); Net.toOne(p.id, { t: 'loot', k }); near(p.x, p.y, { t: 'hdfish', id: p.id, fim: 1, k, x: F.ax + 0.5, y: F.ay + 0.5 });
+  p.inv[k] = (p.inv[k] || 0) + 1; if (typeof hd9Peixe === 'function') hd9Peixe(p, k); /* v1.245: aquário */ sendStat(p); Net.toOne(p.id, { t: 'loot', k }); near(p.x, p.y, { t: 'hdfish', id: p.id, fim: 1, k, x: F.ax + 0.5, y: F.ay + 0.5 });
   tell(p, '🎣 Você pescou: ' + LOOT[k].name + (k === 'px_garoupa' ? '! Que bicho!' : '.')); if (typeof useGain === 'function') try { useGain(p, 'cook', 1); } catch (e) { } }
 
 /* ---- painel ---- */
@@ -324,7 +324,7 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
     if (!hdDentro(x, y) || WORLD.obj[i] !== O.NONE || WORLD.bld[i] >= 0 || ![T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]) || dist(p.x, p.y, x + 0.5, y + 0.5) > 2) { tell(p, 'Aqui não dá para plantar: escolha um lugar limpo de terra ou capim, dentro da cerca.'); return; }
     if (typeof hdReservado === 'function' && hdReservado(i)) { tell(p, 'Esse chão fica guardado para as alas da casa.'); return; } if (H.cant.length >= HD.maxCant) { tell(p, 'Já há ' + HD.maxCant + ' canteiros (mais virá com a lavoura).'); return; } if (!hdTem(p, HD.plantar)) { tell(p, 'Para plantar precisa de ' + HD.plantar.wheat + ' espigas de trigo.'); return; }
     hdObra(p, 2500, 'reap', () => { if (WORLD.obj[i] !== O.NONE || !hdTem(p, HD.plantar)) return; hdGasta(p, HD.plantar); sendStat(p); H.cant.push({ i, cult: 'trigo', prog: 0, d0: estDay(), ag: estDay(), seca: 0, por: p.name }); hdPut(i, 'hdcant', 1);
-      if (H.passo === 4) hdAvanca(p, '✔ O primeiro trigo da herdade está no chão (colhe em ' + HD.cresce + ' dias, regando todo dia: o regador está no baú e o poço velho fica perto do portão). A herdade é sua: pesque na praia, durma em casa e convide sócios (F na porta).'); else { hdSalva(); tell(p, 'Trigo plantado: colhe em ' + HD.cresce + ' dias.'); } }); return; }
+      if (H.passo === 4) hdAvanca(p, '✔ O primeiro trigo da herdade está no chão (colhe em ' + HD.cresce + ' dias, regando todo dia: o regador está no baú e o poço velho fica no pátio, ao lado da trilha da porta). A herdade é sua: pesque na praia, durma em casa e convide sócios (F na porta).'); else { hdSalva(); tell(p, 'Trigo plantado: colhe em ' + HD.cresce + ' dias.'); } }); return; }
   if (a === 'colher' || a === 'cant') { hdCant(p, m.i | 0); return; }
   if (hdLavMsg(p, m, H)) return;
   if (a === 'colher_velho') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c || hdCantV(c) !== 2 || dist(p.x, p.y, (c.i % MAP_W) + 0.5, Math.floor(c.i / MAP_W) + 0.5) > 2) return;

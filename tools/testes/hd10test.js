@@ -15,7 +15,7 @@ J.run(`(function () {
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; H.v241 = 1; hdApply();
   Object.assign(B.inv, { log: 200, ore: 100, palha: 20, enxada: 1 }); B.gold = 1000;
   /* chão reservado */
-  ok(hdReservado(I(612, 634)) && hdReservado(I(615, 637)) && hdReservado(I(609, 628)) && !hdReservado(I(617, 636)) && !hdReservado(I(613, 639)), 'o chão das alas e uma casa em volta ficam reservados');
+  ok(hdReservado(I(612, 634)) && hdReservado(I(615, 637)) && hdReservado(I(609, 628)) && !hdReservado(I(617, 636)) && !hdReservado(I(626, 634)), 'o chão das alas e uma casa em volta ficam reservados');
   Object.assign(B, { x: 612.5, y: 635.5, fl: 0 }); hdMsg(B, { a: 'obra', o: 'espant', i: I(612, 634) }); ok(!H.obras.some(o => o.i === I(612, 634)), 'no chão reservado não se constrói'); hdMsg(B, { a: 'arar', i: I(612, 634) }); ok(!H.cant.some(c => c.i === I(612, 634)), 'nem se planta');
   /* obra */
   Object.assign(B, { x: 660.5, y: 610.5 }); msgs.length = 0; hdMsg(B, { a: 'ala', k: 'sul' }); ok(!(H.alas && H.alas.sul) && msgs.some(t => /perto da casa/.test(t)), 'longe da casa a obra não começa');
@@ -32,6 +32,6 @@ J.run(`(function () {
   ok(casa.hd && WORLD.bld[I(616, 630)] === hdBi() && WORLD.obj[I(608, 630)] === O.FENCE && WORLD.obj[I(608, 635)] === O.FENCE, 'a casa principal e a cerca seguem inteiras');
   /* reabrir o reino: as alas voltam de pé */
   bS.lot = 1; bS.kind = 'lot'; lotPut(LOT_STASH[Su], LOT_STASH[Su].lotT); hdApply(); ok(!bS.lot && WORLD.bld[I(612, 634)] === Su && WORLD.obj[I(608, 635)] === O.FENCE, 'ao reabrir, a ala volta de pé e a cerca ao lado continua');
-  if (typeof hd7Cabe === 'function') { for (const k in HD_FOTO) delete HD_FOTO[k]; const est = hd7Itens().find(q => q.id === 'espant'); WORLD.obj[I(613, 640)] = O.NONE; ok(!hd7Cabe(est, I(609, 633)) && hd7Cabe(est, I(613, 640)), 'a planta do martelo fica vermelha no chão reservado'); }
+  if (typeof hd7Cabe === 'function') { for (const k in HD_FOTO) delete HD_FOTO[k]; const est = hd7Itens().find(q => q.id === 'espant'); WORLD.obj[I(626, 634)] = O.NONE; ok(!hd7Cabe(est, I(609, 633)) && hd7Cabe(est, I(626, 634)), 'a planta do martelo fica vermelha no chão reservado'); }
   sys = _sys; console.log(out.join(String.fromCharCode(10)));
 })();`);

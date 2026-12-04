@@ -45,7 +45,7 @@ J.run(`(function () {
   const tr = faz('tracao', 630, RY + 9, 0); hd4Redes(); ok(tr.rede.forca === 0, 'roda de tração sem burro não gira');
   H.obras.push({ o: 'curral', i: I(634, RY + 1) }); hdMsg(B, { a: 'animal', k: 'burro', g: 'm' }); hd4Redes(); ok(H.anim.some(a => a.k === 'burro') && tr.rede.forca === 6, 'com o burro, a roda de tração dá 6');
   /* 11. teto de 12 máquinas */
-  const n0 = Q.p.filter(q => HD4.pecas[q.t].maq).length; for (let k = 0; k < 8; k++) faz('debulha', 617 + k, RY + 12, 0); ok(Q.p.filter(q => HD4.pecas[q.t].maq).length === HD4.maxMaq && msgs.some(t => /12 máquinas/.test(t)), 'teto de 12 máquinas (as fontes contam)');
+  const n0 = Q.p.filter(q => HD4.pecas[q.t].maq).length; for (let k = 0; k < 8; k++) faz('debulha', 617 + k, RY - 5, 0); ok(Q.p.filter(q => HD4.pecas[q.t].maq).length === HD4.maxMaq && msgs.some(t => /12 máquinas/.test(t)), 'teto de 12 máquinas (as fontes contam)');
   /* 12. girar e desmontar */
   const es = Q.p.find(q => q.t === 'esteira'), d0 = es.d; Object.assign(B, { x: (es.i % MAP_W) + 0.5, y: Math.floor(es.i / MAP_W) + 1.4 }); hdMsg(B, { a: 'mqgira', i: es.i }); ok(es.d === ((d0 + 1) & 3), 'girou a esteira');
   const lg = B.inv.log; hdMsg(B, { a: 'mqtira', i: es.i }); ok(!Q.p.includes(es) && B.inv.log === lg + 1 && WORLD.obj[es.i] === O.NONE, 'desmontou a esteira (volta metade do material)');
