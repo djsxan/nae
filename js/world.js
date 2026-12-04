@@ -584,7 +584,7 @@ function interiorLayoutBase(b, fl = 0) {
     else if (vk === 'encalhado') { put('counter', 1, 0, { w: 3 }); put('barrel', 0, 0); put('barrel', 4, 0); put('chair', w - 2, 0, { seat: 7 }); put('chest', w - 1, 0); put('table', 2, 2); put('chair', 1, 2, { seat: 1 }); put('chair', 3, 2, { seat: 5 }); put('table', 6, 2); put('chair', 5, 2, { seat: 1 }); put('chair', 7, 2, { seat: 5 }); put('candles', 0, h - 1); npcAt(w - 2, 1); }   /* O Encalhado: balcão no porão, mesas e a cadeira da Capitã na popa */
     else if (vk === 'hd_sul') { put('bookwall', 0, 0, { w: 2 }); put('pond', 2, 0, { w: 2 }); put('armchair', 0, 2); put('desk', 0, 3); put('candles', 0, h - 1); put('plantpot', w - 1, h - 1, { block: false }); }   /* v1.247 Biblioteca e aquário (porta a leste, para o pátio; porta interna ao norte, para a cozinha) */
     else if (vk === 'hd_estab') { put('hay', 0, 2); put('bucket', 1, 0, { block: false }); put('barrel', 0, 3); put('hay', 2, 0, { block: false }); put('hay', 4, 0, { block: false }); }   /* v1.248 Estábulo: três baias (as divisórias são paredes finas), feno e balde; corredor a leste, com a porta interna para a cozinha */
-    else if (vk === 'hd_deck') { put('fireplace', w - 1, 0); put('ofuro', 2, 2, { w: 2, h: 2, block: false }); put('armchair', 0, 2); put('fireplace', w - 1, 4); put('cushion', 0, 3); }   /* Deck do Mar: lareiras, poltrona e a banheira; porta interna para a sala no canto; a escada de mão sobe para o quarto */
+    else if (vk === 'hd_deck') { put('armchair', w - 1, 1); put('armchair', w - 1, 3); put('plantpot', 0, h - 1, { block: false }); put('plantpot', w - 1, h - 1, { block: false }); }   /* v1.249 Pórtico: poltronas e vasos; a escada de mão sobe para o quarto de casal */
     else if (vk === 'hd_oeste') { put('stove', 0, 0); put('counter', 1, 0, { w: 2 }); put('table', 0, 2); put('chair', 1, 2, { seat: 5 }); put('tinkerbench', w - 2, 2); put('crate', 0, h - 1); }   /* Ala Oeste: cozinha, despensa e a bancada da oficina; portas internas para a sala, a biblioteca e o estábulo */
     else if (vk === 'pagode') { put('altar', 0, 0, { w: 3 }); put('andon', 0, 1, { block: false }); put('andon', w - 1, 1, { block: false }); npcAt(1, 1); }
   } else if (k === 'house' && b.office === 'tattoo') {   // estúdio de tatuagem: a cadeira, a mesa das tintas, o quadro de desenhos e o baú do velho marinheiro
@@ -1810,7 +1810,7 @@ function generateWorld() {
     { x: 610, y: 629, ...BH('vila', 10, 8, 2.4, 1.2, '', { door: 'S', cult: 'cav', vk: 'hd_porao', floors: 1, lot: 1, hdSub: 'porao', cellar: [9, 2] }) },   /* v1.247: o PORÃO ÚNICO. Não existe no térreo (lote sem chão): é só o andar -1, embaixo da casa e das alas; o alçapão [9,2] cai dentro da sala da casa */
     { x: 615, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, '', { door: 'N', cult: 'cav', floors: 1, lot: 1, hdSub: 'vago' }) },   /* v1.247: vaga (era a Ala do Saber): o índice fica, sem chão */
     { x: 620, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, '', { door: 'N', cult: 'cav', floors: 1, lot: 1, hdSub: 'vago' }) },   /* v1.247: vaga (era a Sala do Tesouro) */
-    { x: 620, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Deck do Mar da Herdade', { door: 'E', cult: 'cav', vk: 'hd_deck', floors: 2, stairs: { 0: 'ladder' }, gaiv: 1, hdAla: 'deck', hdPortas: [[0, 0, 'back']] }) });   /* v1.247: colado no lado leste da casa; em cima, o quarto de casal com varanda para o mar */
+    { x: 620, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Deck do Mar da Herdade', { door: 'E', cult: 'cav', vk: 'hd_deck', floors: 2, stairs: { 0: 'ladder' }, gaiv: 1, hdAla: 'deck', portico: 1 }) });   /* v1.249: o térreo é um PÓRTICO aberto (sem paredes), embaixo do quarto de casal; dele sai a passarela do deque */   /* v1.247: colado no lado leste da casa; em cima, o quarto de casal com varanda para o mar */
     for (let k = n0; k < BUILDINGS.length; k++) if (!BUILDINGS[k].hdSub) CITY_LOTS.push(k); }
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
@@ -2348,6 +2348,7 @@ function wallHit(x, y, r) {
     const bi = WORLD.bld[(ty + dy) * MAP_W + tx + dx]; if (bi < 0) continue;
     const b = BUILDINGS[bi], X0 = b.x - 0.5, X1 = X0 + b.w, Y0 = b.y - 0.5, Y1 = Y0 + b.h, t = 0.12;
     if (x < X0 - r - t || x > X1 + r + t || y < Y0 - r - t || y > Y1 + r + t) continue;
+    if (b.portico) continue;   /* pórtico da Herdade: térreo sem paredes */
     if (b.round && x > X0 && x < X1 && y > Y0 && y < Y1 && roundWallHit(b, x, y, r)) return true;
     const s = b.door || 'S', [dtx, dty] = doorTile(b), gap = 0.62 - r, gapP = (b.portao || 0.62) - r, d2 = door2Of(b);   /* gapP: meia largura da porta principal (portão do estábulo da Herdade) */
     const nL = Math.abs(x - X0) < r + t, nR = Math.abs(x - X1) < r + t, nT = Math.abs(y - Y0) < r + t, nB = Math.abs(y - Y1) < r + t;
@@ -2367,6 +2368,7 @@ function edgeOk(ax, ay, bx, by) {
   if (ax !== bx && ay !== by) return a === c && B(ax, by) === a && B(bx, ay) === a;
   if (a === c) return !(a >= 0 && (BUILDINGS[a].deco === 'machiya' || BUILDINGS[a].deco === 'thermae' || BUILDINGS[a].deco === 'seat' || intHasThin(BUILDINGS[a])) && iwallCross(a, 0, ax, ay, bx, by));
   const inB = a >= 0 ? a : c, ix = a >= 0 ? ax : bx, iy = a >= 0 ? ay : by, ox = a >= 0 ? bx : ax, oy = a >= 0 ? by : ay;
+  { const pa = a >= 0 && BUILDINGS[a].portico, pc = c >= 0 && BUILDINGS[c].portico; if (pa || pc) { const o = pa ? c : a; if (o < 0 || (pa && pc)) return true; return pa ? hdPassaPorta(o, bx, by, ax, ay) : hdPassaPorta(o, ax, ay, bx, by); } }   /* v1.249: do pórtico sai-se por qualquer lado; para um cômodo vizinho, só pela porta dele */
   if (a >= 0 && c >= 0) return hdPassaPorta(a, ax, ay, bx, by) && hdPassaPorta(c, bx, by, ax, ay);   /* v1.247: prédios colados da Herdade */
   const b = BUILDINGS[inB], [dtx, dty] = doorTile(b), v = DOOR_V[b.door || 'S'], d2 = door2Of(b);
   if (d2) { const v2 = DOOR_V[d2.s]; if (ix === d2.x && iy === d2.y && ox === ix + v2[0] && oy === iy + v2[1]) return true; }

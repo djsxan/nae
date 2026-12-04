@@ -211,4 +211,29 @@ function mHdPortao(v) { const g = grp(), M = HD3.M(), aberto = v & 1, aoY = v & 
     const f = grp(); for (const y of [0.25, 0.55, 0.85]) hdBox(f, M.wood, 1.32, 0.07, 0.05, -s * 0.7, y, 0); for (const x of [0.08, 0.7, 1.3]) hdBox(f, M.dwood, 0.06, 0.78, 0.06, -s * x, 0.55, 0); hdBox(f, M.dwood, 1.5, 0.05, 0.04, -s * 0.7, 0.55, 0.03, 0, 0, s * 0.42);
     f.position.set(s * 1.42, 0, 0); f.rotation.y = aberto ? s * 1.35 : 0; c.add(f); }
   if (pedra) hdBox(c, M.dwood, 3.4, 0.12, 0.12, 0, 1.42, 0); c.rotation.y = aoY ? Math.PI / 2 : 0; g.add(c); return g; }
+/* v1.249 deque do mar: ofurô oval de madeira (tradicional, de aduelas com aros de ferro), lounge circular rebaixado e a fogueira do centro */
+function mHdOfuro() { const g = grp(), M = HD3.M(), hin = smat('oldplank', '#c89a5e', { bump: 1, side: THREE.DoubleSide }), topo = smat('wood', '#a87a44', { bump: 0.8 }), agua = smat(null, '#4f93a6', { rough: 0.12, metal: 0.15, transparent: true, opacity: 0.86 }), fe = smat(null, '#3a3632', { metal: 0.8, rough: 0.4 }), oz = -0.5, EX = 1.5, EZ = 0.95;
+  const el = (o, y) => { o.scale.set(EX, 1, EZ); o.position.set(0, y, oz); g.add(o); return o; };
+  el(mk(new THREE.CylinderGeometry(1, 0.93, 0.82, 32, 1, true), hin), 0.45); el(mk(new THREE.CylinderGeometry(0.93, 0.93, 0.05, 32), topo), 0.06); el(mk(new THREE.CylinderGeometry(0.97, 0.97, 0.03, 32), agua), 0.7);
+  for (const y of [0.2, 0.62]) { const t = mk(new THREE.TorusGeometry(0.985, 0.028, 6, 36), fe); t.rotation.x = Math.PI / 2; t.scale.set(EX, EZ, 1); t.position.set(0, y, oz); g.add(t); }
+  { const t = mk(new THREE.TorusGeometry(1.0, 0.05, 6, 36), topo); t.rotation.x = Math.PI / 2; t.scale.set(EX, EZ, 1); t.position.set(0, 0.86, oz); g.add(t); }
+  hdBox(g, M.wood, 0.9, 0.22, 0.34, 0, 0.11, oz + 1.2); hdBox(g, M.wood, 0.9, 0.44, 0.3, 0, 0.22, oz + 0.98);   /* degraus */
+  hdCyl(g, M.old, 0.14, 0.11, 0.24, 1.75, 0.12, oz + 0.7, 10); hdBox(g, M.wood, 0.5, 0.05, 0.3, -1.75, 0.3, oz + 0.6); for (const x of [-1.95, -1.55]) hdBox(g, M.dwood, 0.05, 0.3, 0.26, x, 0.15, oz + 0.6);   /* balde e banquinho */
+  const vap = smat(null, '#ffffff', { transparent: true, opacity: 0.16, rough: 1 }); for (const [x, y, z, r] of [[-0.5, 1.0, -0.1, 0.22], [0.3, 1.2, 0.1, 0.28], [0.7, 0.95, -0.2, 0.18], [-0.1, 1.45, 0, 0.2]]) hdBall(g, vap, r, x, y, oz + z);
+  return g; }
+function mHdLounge() { const g = grp(), M = HD3.M(), cx = 3, cz = 3, DS = { side: THREE.DoubleSide }, tab = smat('oldplank', '#b08458', Object.assign({ bump: 1 }, DS)), esc = smat('wood', '#5a3c24', Object.assign({ bump: 1 }, DS)), ped = smat('stoneblock', '#8a8478', { bump: 1.2 }), R0 = 2.3, R1 = 1.72, Hh = 0.36;
+  const disco = (r0, r1, y, mat) => { const o = mk(new THREE.RingGeometry(r0, r1, 40), mat); o.rotation.x = -Math.PI / 2; o.position.set(cx, y, cz); g.add(o); return o; }, tubo = (r, hh, y, mat) => { const o = mk(new THREE.CylinderGeometry(r, r, hh, 40, 1, true), mat); o.position.set(cx, y, cz); g.add(o); return o; };
+  disco(R1, R0, Hh, tab); tubo(R0, Hh, Hh / 2, esc); tubo(R1, Hh, Hh / 2, esc);   /* o anel de tábuas levantado: dentro dele o chão fica mais baixo */
+  { const o = mk(new THREE.CircleGeometry(R1, 40), ped); o.rotation.x = -Math.PI / 2; o.position.set(cx, 0.025, cz); g.add(o); }
+  disco(1.18, 1.68, 0.2, tab); tubo(1.18, 0.2, 0.1, esc);   /* banco em anel */
+  const cores = ['#a8442e', '#c8a24a', '#3e6a5a', '#a8442e', '#d8c8a0', '#3e6a5a', '#c8a24a', '#a8442e']; for (let k = 0; k < 8; k++) { if (k === 2) continue; const a = k / 8 * Math.PI * 2 + 0.2, o = hdBox(g, smat('cloth', cores[k], { bump: 0.6 }), 0.5, 0.1, 0.4, cx + Math.cos(a) * 1.43, 0.26, cz + Math.sin(a) * 1.43); o.rotation.y = -a + Math.PI / 2; }
+  for (const sg of [-1, 1]) hdBox(g, M.wood, 0.5, 0.18, 0.34, cx + Math.cos(0.985 + sg * 0.0) * (R0 + 0.12), 0.09, cz + Math.sin(0.985) * (R0 + 0.12) + sg * 0.0);   /* degrau de entrada */
+  hdCyl(g, M.dwood, 0.06, 0.07, 1.7, 0, 0.85, 0, 8); hdBox(g, M.dwood, 0.4, 0.05, 0.05, 0.17, 1.66, 0); hdBox(g, smat(null, '#ffe2a8', { emissive: '#ffcc80', ei: 0.9, rough: 0.3 }), 0.18, 0.24, 0.18, 0.34, 1.48, 0); hdBox(g, M.iron, 0.22, 0.03, 0.22, 0.34, 1.62, 0);   /* lampião no canto */
+  return g; }
+function mHdFogo() { const g = grp(), M = HD3.M(), ped = smat('stoneblock', '#77716a', { bump: 1.3 }), br = smat(null, '#ff7a20', { emissive: '#ff5a10', ei: 1.1, rough: 0.6 }), am = smat(null, '#ffd060', { emissive: '#ffb030', ei: 1.2, rough: 0.6 });
+  { const t = mk(new THREE.TorusGeometry(0.42, 0.12, 8, 20), ped); t.rotation.x = Math.PI / 2; t.position.set(0, 0.12, 0); g.add(t); } hdCyl(g, smat(null, '#2a2420', { rough: 1 }), 0.36, 0.36, 0.06, 0, 0.05, 0, 16);
+  for (const [a, l] of [[0.3, 0.6], [1.5, 0.55], [2.6, 0.6]]) { const o = hdCyl(g, M.dwood, 0.05, 0.05, l, 0, 0.14, 0, 6); o.rotation.z = Math.PI / 2; o.rotation.y = a; }
+  for (const [x, z, r, hh, mt] of [[0, 0, 0.2, 0.62, br], [0.1, 0.06, 0.13, 0.46, am], [-0.1, -0.05, 0.12, 0.4, am], [0.02, -0.1, 0.09, 0.3, br]]) { const o = mk(new THREE.ConeGeometry(r, hh, 8), mt); o.position.set(x, 0.16 + hh / 2, z); g.add(o); }
+  return g; }
+if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdofuro: [mHdOfuro, 1.0], hdlounge: [mHdLounge, 1.0], hdfogo: [mHdFogo, 1.0], hdnada: [() => grp(), 1.0] });
 if (typeof NATURE !== 'undefined') Object.assign(NATURE, { hdgalinheiro: [mHdGalinheiro2, 1.0], hdchiqueiro: [mHdChiqueiro, 1.0], hdportao: [mHdPortao, 1.0] });
