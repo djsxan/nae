@@ -142,7 +142,7 @@ if (SKINS2_ON) {
   const skAddButtons = () => { document.querySelectorAll('.class-card').forEach(card => { const cls = card.dataset.cls, box = card.querySelector('.skins'); if (!box || !SKINS[cls]) return;
     for (const s of SKINS[cls].slice(3)) { if (box.querySelector('[data-sid="' + s.id + '"]')) continue; const si = SKINS[cls].indexOf(s); if (si < 0) continue; const b = document.createElement('button');
       b.className = 'skin ' + s.rarity.toLowerCase().replace('á', 'a').replace('ê', 'e') + (chosenSkin[cls] === s.id ? ' sel' : ''); b.dataset.si = si; b.dataset.sid = s.id; b.dataset.lvl = 'nv. ' + SKIN_LVL[si]; b.textContent = s.name; b.dataset.tip = s.name + '\nRaridade: ' + s.rarity + (SKIN_LVL[si] > 1 ? '\nLibera no nível ' + SKIN_LVL[si] : '');
-      b.onclick = ev => { ev.stopPropagation(); if (lobbyLvl(cls) < SKIN_LVL[si]) { showToast('Esta skin libera no nível ' + SKIN_LVL[si] + '.'); return; } chosenSkin[cls] = s.id; chosenClass = cls; for (const el of box.children) el.classList.toggle('sel', el === b); selectClass(cls); };
+      b.onclick = ev => { ev.stopPropagation(); if (lobbyLvl(cls) < SKIN_LVL[si]) { showToast('Esta skin libera no nível ' + SKIN_LVL[si] + '.'); return; } chosenSkin[cls] = s.id; G.skinEscolhida = true; chosenClass = cls; for (const el of box.children) el.classList.toggle('sel', el === b); selectClass(cls); };
       box.appendChild(b); } }); skLobbyFix(); if (typeof refreshSkinLocks === 'function') refreshSkinLocks(); };
   if (document.readyState !== 'loading') skAddButtons(); else document.addEventListener('DOMContentLoaded', skAddButtons);
   window.skLobbyFix = skLobbyFix; window.skAddButtons = skAddButtons;

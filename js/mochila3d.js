@@ -8,11 +8,11 @@
 //  coisas penduradas e saindo pela boca). buildPack devolve { back, hip } para prender no peito (costas) e na cintura.
 // ============================================================
 const PACK_SIZES = {
-  cinto:    { n: 'Bolsa de cintura', slots: 8 },
-  saco:     { n: 'Saco de viagem', slots: 12 },
-  couro:    { n: 'Mochila de couro', slots: 18 },
-  viajante: { n: 'Mochila de viajante', slots: 24 },
-  armacao:  { n: 'Armação de mascate', slots: 32 },
+  cinto:    { n: 'Bolsa de cintura', slots: 16 },
+  saco:     { n: 'Saco de viagem', slots: 24 },
+  couro:    { n: 'Mochila de couro', slots: 36 },
+  viajante: { n: 'Mochila de viajante', slots: 48 },
+  armacao:  { n: 'Armação de mascate', slots: 64 },
 };
 const PACK_STYLES = {
   rustico:   { n: 'Rústica',   main: '#9a8566', main2: '#6e5a40', leather: '#6a4428', strap: '#4e3220', metal: '#b08a48', accent: '#8a3a2a', roll: '#7a6a58', rollB: '#4a3c30' },

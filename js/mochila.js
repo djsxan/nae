@@ -7,7 +7,7 @@
 //  Modelos e estilos em js/mochila3d.js.
 // ============================================================
 const PACK = { poc: 4, grabMs: 1500, animMs: 1500, dropAt: 1350, near: 1.6, abandon: 180000 };
-const PACK_INFO = { cinto: { slots: 8, kg: 0.5, price: 30 }, saco: { slots: 12, kg: 0.5, price: 20 }, couro: { slots: 18, kg: 1.5, price: 90 }, viajante: { slots: 24, kg: 2.5, price: 160 }, armacao: { slots: 32, kg: 5, price: 260, carry: 10 } };
+const PACK_INFO = { cinto: { slots: 16, kg: 0.5, price: 30 }, saco: { slots: 24, kg: 0.5, price: 20 }, couro: { slots: 36, kg: 1.5, price: 90 }, viajante: { slots: 48, kg: 2.5, price: 160 }, armacao: { slots: 64, kg: 5, price: 260, carry: 10 } };
 const LOAD_BANDS = [{ n: 'leve', sp: 1, run: 1 }, { n: 'carregado', sp: 0.9, run: 1.25 }, { n: 'pesado', sp: 0.75, run: 1.6 }, { n: 'sobrecarregado', sp: 0.5, run: 9 }];
 /* mochilas dobradas (item do inventário, à venda): usar põe nas costas ou troca pela que está nas costas */
 if (typeof LOOT !== 'undefined' && typeof PACK_SIZES !== 'undefined') for (const sz in PACK_INFO) for (const sk in PACK_STYLES) {
@@ -21,7 +21,7 @@ const WPN_KG = { dagger: 0.5, sword: 1.5, staff: 2, halberd: 3.5, waraxe: 2, mac
 Object.assign(ITEM_KG, { wp_waraxe: 2, wp_mace: 2.5, wp_spear: 2.5, wp_greatsword: 3.5 });
 function itemKg(k) { const qm = /^(wp_[a-z]+)_q\d$/.exec(k); if (qm) k = qm[1]; const L = typeof LOOT !== 'undefined' && LOOT[k]; if (L && L.kg != null) return L.kg; if (ITEM_KG[k] != null) return ITEM_KG[k]; if (L && L.tool) return 1.5; if (/wand/.test(k)) return 0.3; return 0.4; }
 const pocKeys = p => ((p && p.poc) || []).filter(k => p.inv && p.inv[k] > 0).slice(0, PACK.poc);
-const invCap = p => (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].slots : 0) + PACK.poc;
+const invCap = p => (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].slots : 0) + PACK.poc + (p && p._pkBuy ? 1 : 0);
 function loadOf(p) { if (!p) return 0; let kg = 0; for (const k in p.inv || {}) kg += itemKg(k) * (p.inv[k] || 0); if (p.pk && PACK_INFO[p.pk.sz]) kg += PACK_INFO[p.pk.sz].kg;
   if (p.voc !== 0 && typeof wpnKey === 'function') { const w = wpnKey(p); if (WEAPONS[w] && !(p.inv && p.inv[WEAPONS[w].k] > 0)) kg += WPN_KG[w] || 1; } return kg; }
 const carryMax = p => (25 + 0.5 * ((p && p.lvl) || 1)) * (p && p.cls === 'knight' && p.voc !== 0 ? 1.2 : 1) + (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].carry || 0 : 0);
@@ -115,3 +115,7 @@ function forjaUI(m) { if (typeof document === 'undefined') return; let d = docum
   d.innerHTML = '<div style="display:flex;justify-content:space-between"><b>⚒ Forja · Ferreiro nível ' + m.lv + '</b><button id="fjx">✕</button></div><div class="gp-note">Chance de qualidade: ' + q + '. Fina e obra-prima só saem daqui; cada peça forjada ensina o ofício.</div>' +
     (m.list || []).map(r => '<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="flex:1"><b>' + r.n + '</b><br><span class="gp-note">' + Object.keys(r.need).map(g => r.need[g] + 'x ' + nm(g)).join(', ') + '</span></span><button data-fk="' + r.k + '"' + (r.tem ? '' : ' disabled') + '>Forjar</button></div>').join('');
   d.hidden = false; d.querySelector('#fjx').onclick = () => { d.hidden = true; }; d.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => Net.send({ t: 'forjar', k: b.dataset.fk })); }
+
+/* lista 20: comprar mochila na loja já veste a nova (a velha vai dobrada para dentro); compra mesmo com a mochila cheia */
+if (typeof tradeMsg === 'function' && typeof S !== 'undefined') { const _tmPk = tradeMsg; tradeMsg = function (p, m) { const k = m && String(m.k || ''); if (!(p && m && m.a === 'buy' && LOOT[k] && LOOT[k].pack)) return _tmPk.apply(this, arguments);
+  const n0 = p.inv[k] || 0; p._pkBuy = 1; let r; try { r = _tmPk.apply(this, arguments); } finally { p._pkBuy = 0; } if ((p.inv[k] || 0) > n0) { p._pkBuy = 1; try { packUseFolded(p, k); } finally { p._pkBuy = 0; } } return r; }; }

@@ -31,7 +31,7 @@ const popPick = L => L[Math.floor(Math.random() * L.length)];
 // ---------------- SERVIDOR ----------------
 function popRec() { const E = S.estate; if (!E) return null; if (!E.pop) E.pop = { seq: 0, p: {}, novos: {}, camas: 0, obras: 0, peste: null, quar: 0, foram: 0, chegaram: 0, nasceram: 0, mortos: 0, day: 0, hr: -1 }; return E.pop; }
 /* quem conta como morador comum (não a corte, não as casas nobres, não visitantes) */
-function popMorador(n) { return !!(n && !n.dead && (n.pop || (!n.transient && !n.court && !/^(guard|captain)/.test(n.kind || '') && !n.bizWorker && !n.collector && !/^vl_|^h_|^praz|^cand/.test(n.id) && n.id !== 'sxan'))); }
+function popMorador(n) { return !!(n && !n.dead && !n.assist && (n.pop || (!n.transient && !n.court && !/^(guard|captain)/.test(n.kind || '') && !n.bizWorker && !n.collector && !/^vl_|^h_|^praz|^cand/.test(n.id) && n.id !== 'sxan'))); }
 function popFem(n) { const nm = String(n.name || ''), ci = nm.indexOf(','), tail = ci >= 0 ? nm.slice(ci) : ''; if (/^,\s*a\s/i.test(tail)) return true; if (/^,\s*o\s/i.test(tail)) return false; if (/^(Dona|Irmã|Capitã|Lady|Mestra|Viúva|Ti) /.test(nm)) return true; return typeof femKind === 'function' ? !!femKind(n.kind) : false; }
 function popP(id) { const R = popRec(); return R ? R.p[id] : null; }
 function popIdade(id) { const A = popP(id); return A ? A.i0 + Math.floor((estDay() - A.d0) / POP.diasAno) : 30; }   /* lista 19: 1 ano por semana do jogo */
@@ -174,3 +174,26 @@ if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function' && typeof
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'popular.progEvent', function (next, m, now) { const r = next(m, now);
   if (m.t === 'courtmenu' && m.id === 'k_maester') { const d = document.getElementById('courtmenu'); if (d) { const bt = document.createElement('button'); bt.className = 'lift-btn'; bt.style.margin = '0 14px 12px'; bt.innerHTML = '<span class="lift-n">🩺</span><span><b>Pagar o meistre para tratar os doentes da cidade</b><br><small>' + POP.meistrePreco + ' de ouro por doente; ele cura 9 em 10.</small></span>'; bt.onclick = () => { d.remove(); Net.send({ t: 'court', a: 'popcura', id: 'k_maester' }); }; d.appendChild(bt); } }
   return r; }, 35600);
+
+// ============================================================
+//  ASSISTENTE DA NOITE (lista 20, 04/12): enquanto a Irmã Lúmina dorme, o Irmão Teobaldo, o noviço, fica no posto dela na
+//  Catedral e atende os mesmos serviços (bênção, doação, ritual, redefinir a árvore). Ela acorda, ele vai embora.
+//  Casamento continua só com ela.
+// ============================================================
+const ASSIST = { id: 'priest_n', nome: 'Irmão Teobaldo, o Noviço', kind: 'priest_n' };
+function assistPost() { const L = S.npcs && S.npcs.priest; if (L && !L.dead && !L.sleeping && WORLD.bld[tileAt(L.x, L.y)] === 0) S.priestPost = { x: L.x, y: L.y, fl: L.fl || 0, fb: L.fb ?? -1 }; if (S.priestPost) return S.priestPost; const b = BUILDINGS[0]; return { x: b.x + b.w / 2, y: b.y + b.h / 2, fl: 0, fb: -1 }; }
+function assistTick() { const L = S.npcs.priest, A = S.npcs[ASSIST.id], P = assistPost(), precisa = !!(L && !L.dead && (L.sleeping || WORLD.bld[tileAt(L.x, L.y)] !== 0));
+  if (precisa && !A) { const n = { id: ASSIST.id, kind: ASSIST.kind, name: ASSIST.nome, x: P.x + 0.6, y: P.y, z: 0, fl: P.fl, fb: P.fb, hp: 90, maxHp: 90, downed: null, dead: false, dir: 2, assist: 1 }; S.npcs[n.id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); }
+  else if (!precisa && A) visGone(A);
+  else if (A && !A.downed) { A.x = P.x + 0.6; A.y = P.y; A.walk = false; A.path = null; } }
+if (typeof estateTick === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estateTick', 'popular.assistente', function (next, now) { const r = next(now); try { if (now - (S.assistT || 0) > 3000) { S.assistT = now; assistTick(); } } catch (e) { } return r; }, 35870);
+/* os serviços do noviço são os da Irmã: o pedido passa por ela (no posto dele, por um instante) e a resposta sai com o nome dele */
+if (typeof npcAction === 'function' && typeof S !== 'undefined') { const _naAs = npcAction; npcAction = function (p, m) { if (!m || m.n !== ASSIST.id) return _naAs.apply(this, arguments);
+  const A = S.npcs[ASSIST.id], L = S.npcs.priest; if (!A || !p) return; if (dist(p.x, p.y, A.x, A.y) > 3.5) { tell(p, 'Chegue mais perto para conversar.'); return; } if (!L || L.dead) { Net.toOne(p.id, { t: 'npc', n: ASSIST.id, text: 'Sem a Irmã, eu só posso rezar com você.' }); return; }
+  const sv = { x: L.x, y: L.y, fl: L.fl, fb: L.fb, sleeping: L.sleeping }, to1 = Net.toOne; Object.assign(L, { x: A.x, y: A.y, fl: A.fl, fb: A.fb, sleeping: false });
+  Net.toOne = (id, msg) => to1(id, msg && msg.n === 'priest' ? Object.assign({}, msg, { n: ASSIST.id }) : msg);
+  try { return _naAs.call(this, p, Object.assign({}, m, { n: 'priest' })); } finally { Net.toOne = to1; Object.assign(L, sv); } }; }
+/* cliente: visual (hábito marrom de noviço) e conversa */
+if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function') NPC_LOOKS[ASSIST.kind] = () => Object.assign(heroLook('mage', 'adept', '#6a4a2e'), { armor: 'robe', body: tone('#6a4a2e'), body2: tone('#3e2a1a'), accent: tone('#e9e2cf'), trim: tone('#e9e2cf'), head: 'none', hairStyle: 'short', hair: tone('#3a2618'), beard: null, weapon: 'book', shield: null, cape: false, skin: tone('#e2b896') });
+if (typeof NPC_CLS !== 'undefined') NPC_CLS[ASSIST.kind] = 'mage';
+if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.priest) NPC_DIALOG[ASSIST.id] = { greet: 'Boa noite. A Irmã Lúmina descansa; eu cuido da capela até o amanhecer. Em que posso ajudar?', opts: NPC_DIALOG.priest.opts.slice() };

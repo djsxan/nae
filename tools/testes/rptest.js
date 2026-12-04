@@ -11,7 +11,7 @@ code += `
   const mk = (id, x, y) => S.players[id] = { id, name: id, cls: 'knight', x, y, z: 0, dir: 0, lvl: 10, xp: 0, hp: 300, maxHp: 300, mp: 50, maxMp: 50, gold: 0, buffs: {}, cds: {}, pots: { hp: 0, mp: 0, band: 0 }, body: Object.fromEntries(BODY_PARTS.map(k => [k, 100])), bleed: Object.fromEntries(BODY_PARTS.map(k => [k, 0])), cst: 200, lastCombat: 0, quests: {}, qdone: {}, inv: {}, food: 100, water: 100, lost: 0, nextAtk: 0, tree: {}, use: {}, sheathed: true };
   initNpcs(); const E = estateLoad(); Net.myId = 'HOST'; const msgs = () => sent.filter(m => m.t === 'err' || m.t === 'info').map(m => m.text).slice(-2).join(' / ');
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t); let H = 12; empHour = () => H;
-  const p = mk('Kael', 120, 120); p.cls = 'knight'; p.skin = 'iron'; p.cas = 'm7a2a3ae8d8b8';
+  const p = mk('Kael', 120, 120); p.cls = 'knight'; p.skin = 'iron'; p.cas = 'm7a2a3ae8d8b8'; p.voc = 1;
   hostOnClient('Kael', { t: 'outfit', a: 'helm' }); ok(p.helmOff === true, 'tira o capacete');
   hostOnClient('Kael', { t: 'outfit', a: 'helm' }); ok(p.helmOff === false, 'poe o capacete');
   const q = mk('Mira', 121, 120); q.cls = 'mage'; q.skin = 'adept~f'; hostOnClient('Mira', { t: 'outfit', a: 'helm' }); ok(!q.helmOff, 'maga sem capacete para tirar');

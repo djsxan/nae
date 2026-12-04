@@ -14,10 +14,13 @@ const helmSkin = (cls, skin) => cls === 'knight' && ['iron', 'dragon', 'sun'].in
 
 // ---------------- SERVIDOR ----------------
 function roupaMsg(p, m) { const now = Date.now();
-  if (m.a === 'wear') { if (p.downed || p.bound) return; if (now - (p.lastCombat || 0) < ROUPA.combat) { tell(p, 'Não dá para trocar de roupa no meio de uma luta.'); return; }
+  if (m.a === 'wear') { if (p.downed || p.bound) return; if (p.voc === 0) { p.outfit = 'cas'; tell(p, 'Sem vocação, só a roupa comum: a armadura vem com a guilda.'); sendStat(p); return; }   /* lista 20 */ if (now - (p.lastCombat || 0) < ROUPA.combat) { tell(p, 'Não dá para trocar de roupa no meio de uma luta.'); return; }
     p.outfit = p.outfit === 'cas' ? null : 'cas'; if (p.outfit === 'cas') p.helmOff = false; tell(p, p.outfit === 'cas' ? 'Você vestiu a roupa casual. A armadura de vocação não protege enquanto isso.' : 'Você vestiu a roupa de vocação de novo.'); sendStat(p); return; }
   if (m.a === 'helm') { if (p.outfit === 'cas' || !helmSkin(p.cls, p.skin)) { tell(p, 'Sem capacete para tirar.'); return; } p.helmOff = !p.helmOff; tell(p, p.helmOff ? 'Você tira o capacete e o leva na mão.' : 'Você põe o capacete de volta.'); return; }
   if (m.a === 'set') { const s = String(m.cas || '').toLowerCase(); if (!casOk(s)) return; p.cas = s; Net.toAll({ t: 'pinfo', p: pinfo(p) }); tell(p, 'Roupa casual escolhida: ' + (s[0] === 'k' ? 'kimono' : 'medieval') + '.'); return; } }
+
+/* lista 20: quem não tem vocação está sempre com a roupa comum (personagens antigos podiam ter ficado com a armadura) */
+if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'roupas.plebeu', function (next, from, m) { const r = next(from, m); try { if (m && m.t === 'hello') { const p = S.players[from]; if (p && p.voc === 0 && p.outfit !== 'cas') { p.outfit = 'cas'; p.helmOff = false; } } } catch (e) { } return r; }, 35871);
 
 // ---------------- CLIENTE ----------------
 /* as duas roupas casuais: muda só a roupa da aparência do jogador */

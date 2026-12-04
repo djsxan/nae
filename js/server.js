@@ -94,10 +94,14 @@ function info(p, text) { Net.toOne(p.id, { t: 'info', text }); }   // aviso ráp
 function anim(w, e, a, tx, ty, extra) { near(e.x, e.y, { t: 'anim', w, id: e.id, a, tx, ty, ...extra }); }
 function aoe(a, x, y, extra) { near(x, y, { t: 'aoe', a, x, y, ...extra }); }
 
-function townSpot() {
+function templeFix() { if (S._tplOk || typeof BUILDINGS === 'undefined' || TEST3D) return; S._tplOk = 1; if (WORLD.bld[tileAt(TEMPLE_SPAWN.x, TEMPLE_SPAWN.y)] < 0) return;   /* lista 20: o ponto ficava dentro da Cadeia de Nae */
+  const b = BUILDINGS[0], [dx, dy] = doorTile(b), seen = new Set([dy * MAP_W + dx]), q = [[dx, dy]];
+  for (let i = 0; i < q.length && i < 4000; i++) { const [x, y] = q[i]; if (Math.hypot(x - dx, y - dy) >= 1.5 && WORLD.bld[y * MAP_W + x] < 0 && canStand(x + 0.5, y + 0.5, 0)) { TEMPLE_SPAWN.x = x + 0.5; TEMPLE_SPAWN.y = y + 0.5; return; }
+    for (const [ax, ay] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const nx = x + ax, ny = y + ay, k = ny * MAP_W + nx; if (!inBounds(nx, ny) || seen.has(k)) continue; seen.add(k); if (WORLD.bld[k] >= 0 && WORLD.bld[k] !== 0 && Math.hypot(nx - dx, ny - dy) > 1) continue; q.push([nx, ny]); } } }
+function townSpot() { templeFix();
   for (let i = 0; i < 100; i++) {
     const x = TEMPLE_SPAWN.x + (Math.random() - 0.5) * 3, y = TEMPLE_SPAWN.y + (Math.random() - 0.5) * 2;
-    if (canStand(x, y, 0)) return { x, y };
+    if (canStand(x, y, 0) && WORLD.bld[tileAt(x, y)] < 0) return { x, y };
   }
   return { x: TEMPLE_SPAWN.x, y: TEMPLE_SPAWN.y };
 }
@@ -279,6 +283,7 @@ function hostOnClient(from, m) {
     case 'biz': bizMsg(p, m); break;
     case 'appleoffer': { const n = S.npcs && S.npcs.fruit, now = now_(); if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 5 || (p.food ?? 100) >= 45 || now < (p.appleT || 0)) break; if (!p.inv.apple && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); break; } p.appleT = now + 600000; p.inv.apple = (p.inv.apple || 0) + 1; Net.toOne(p.id, { t: 'loot', k: 'apple' }); tell(p, 'Marta te dá uma maçã vermelhinha.'); sendStat(p); break; }
     case 'pickstart': case 'pick': case 'opencell': case 'give': jailMsg(p, m); break;
+    case 'descarta': { const k = String(m.k || ''), q = Math.max(1, Math.min(9999, m.q | 0)); if (!LOOT[k] || !(p.inv[k] > 0) || p.downed) break; const t = Math.min(q, p.inv[k]); p.inv[k] -= t; if (!p.inv[k]) { delete p.inv[k]; if (Array.isArray(p.poc)) p.poc = p.poc.filter(x => x !== k); } sendStat(p); tell(p, 'Você jogou fora ' + (t > 1 ? t + ' × ' : '') + LOOT[k].name + '.'); break; }   /* lista 20 */
     case 'surrender': if (now_() < (p.wanted || 0) && !p.downed && !p.escortBy && !(p.jailUntil > now_())) { p.surrendered = true; p.atk = null; tell(p, 'Você se rendeu. Fique parado: uma sentinela vem te buscar.'); sys(p.name + ' se rendeu às sentinelas.'); } break;
     case 'choke': p.choking = !!m.on && !!(p.drag && p.drag.mode === 'grip'); break;
     case 'cookat': cookAt(p, String(m.r)); break;
@@ -2692,7 +2697,7 @@ function npcTick(now, dt) {
     if (S.exec && crowdTick(n, now, dt)) continue;
     if (n.collector) { collectorTick(n, now, dt); continue; }
     if (n.bizWorker) { workerTick(n, now, dt); continue; }
-    if (n.bard) continue;   // o bardo fica tocando no canto
+    if (n.bard || n.assist) continue;   // o bardo fica tocando no canto; o noviço da noite fica no posto (lista 20)
     if (n.emp && typeof empNpcTick === 'function') { empNpcTick(n, now, dt); continue; }
     if (n.seg && typeof segNpcTick === 'function') { segNpcTick(n, now, dt); if (typeof segSeparate === 'function') segSeparate(n, dt); continue; }   /* segurança contratado */   /* empregado doméstico */
     if (n.transient) { visitorTick(n, now, dt); continue; }
@@ -3168,7 +3173,7 @@ function coroaIn(v) { if (!S.estate || !(v > 0) || typeof rkRec !== 'function') 
 function coroaPay(v) { if (!S.estate || !(v > 0) || typeof rkRec !== 'function') return 0; const R = rkRec(), q = Math.min(v, Math.max(0, Math.floor(R.tr + (typeof CAL !== 'undefined' ? CAL.credito : 0)))); R.tr -= q; coroaFx().out += q; return q; }   /* etapa E: com os impostos só na segunda, a Coroa tem crédito na semana (o tesouro pode ficar negativo até CAL.credito) */   /* paga o que houver: tesouro vazio, salário menor */
 function npcVida() {   /* economia (29/11): o dinheiro dos moradores circula — salário, comida e aluguel, uma vez por dia */
   const N = npcbAll(), bank = Object.keys(N).find(id => PROPS_BY[id].kind === 'bank'), F = S.npcFlux = { ganho: 0, gasto: 0 };
-  const L = Object.values(S.npcs || {}).filter(n => !(n.transient || n.dead || /^(guard|captain)/.test(n.kind || '') || n.bizWorker || n.collector || n.court || /^vl_|^h_|^praz|^cand/.test(n.id))), R = typeof celRacoes === 'function' && S.estate ? celRacoes(L) : null;   /* etapa B: quem come (a padaria alimenta um tanto por pão feito; os mais ricos primeiro) */
+  const L = Object.values(S.npcs || {}).filter(n => !(n.transient || n.assist || n.dead || /^(guard|captain)/.test(n.kind || '') || n.bizWorker || n.collector || n.court || /^vl_|^h_|^praz|^cand/.test(n.id))), R = typeof celRacoes === 'function' && S.estate ? celRacoes(L) : null;   /* etapa B: quem come (a padaria alimenta um tanto por pão feito; os mais ricos primeiro) */
   for (const n of L) { if (n.mood == null) npcMoodInit(n);
     const falta = NPC_VIDA.salFixo - (n._sal || 0); n._sal = 0;   /* a Coroa completa até o salário mínimo quem não recebeu de um negócio no dia (postos fixos, donos que moram na própria loja, mestres de guilda, inventor, fornecedor) ou recebeu menos que a comida e o aluguel (atendentes de loja a 6); negócio fechado não é completado */
     if (falta > 0) { const pg = coroaPay(falta); n.gold = (n.gold || 0) + pg; F.ganho += pg; }

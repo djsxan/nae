@@ -330,6 +330,7 @@ function empHour() { return typeof resHour === 'function' ? resHour() : 12; }
 function empNpcTick(n, now, dt) {
   const M = empLoad(), r = M[n.emp]; if (!r || empNid(r) !== n.id) { visGone(n); return; }
   const H = empHome(r); if (!H) return; const q = empOwnerP(n.emp), spd = r.tr === 'rapido' ? 1.4 : 1.05;
+  { const tem = Object.values(r.inv || {}).some(v => v > 0), quer = tem ? { sz: r.tr === 'forte' ? 'couro' : 'saco', sk: 'rustico', fb: Math.min(4, 1 + Math.floor(Object.keys(r.inv).length / Math.max(1, empCap(r)) * 4)) } : null; if (JSON.stringify(n.pk || null) !== JSON.stringify(quer)) n.pk = quer; }   /* lista 20: carregando coisas, o empregado aparece com o saco nas costas para todos */
   if (n.task) { if (now < (n.task.until || 0)) { n.walk = false; return; } const T = n.task; n.task = null; if (T.done) T.done(); }
   if (r.mode === 'follow') { if (!q) { r.mode = 'home'; return; } empFollow(n, r, q, dt); return; }
   if (r.mode === 'shop') { shopTick(n, r, H, q, now, dt, spd); return; }
