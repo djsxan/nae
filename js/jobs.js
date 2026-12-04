@@ -5,7 +5,7 @@
 G.job = null; G.gath = null; G.shiftUntil = 0;
 const hasTool = k => G.me && G.me.inv && G.me.inv[k] > 0;
 function nearGather() {
-  const me = G.me; if (!me || (me.z || 0) >= 0.5 || (me.fl || 0) !== 0) return null; let best = null, bd = 1.75;   /* v1.247: nada de colher estando no porão ou no andar de cima */
+  const me = G.me; if (!me || (me.z || 0) >= 0.5 || (me.fl || 0) !== 0 || (typeof bldAt === 'function' && bldAt(me.x, me.y) >= 0)) return null; let best = null, bd = 1.75;   /* v1.247: nada de colher estando no porão ou no andar de cima */
   for (let y = Math.round(me.y) - 2; y <= Math.round(me.y) + 2; y++) for (let x = Math.round(me.x) - 2; x <= Math.round(me.x) + 2; x++) {
     if (!inBounds(x, y)) continue; const i = y * MAP_W + x, G0 = gatherOf(WORLD.obj[i]); if (!G0 || WORLD.bld[i] >= 0) continue; const d = dist(me.x, me.y, x, y); if (d < bd) { bd = d; best = { i, G0 }; } }
   return best;

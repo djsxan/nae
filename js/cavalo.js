@@ -71,7 +71,7 @@ function cvTick(now) { const L = cvRec(); if (!L) return; const dt = S.cvT ? Mat
   for (const p of Object.values(S.players)) { const eu = estOwner(p), l = lista.filter(c => Math.abs(c[2] / 10 - p.x) < CAVJ.raio && Math.abs(c[3] / 10 - p.y) < CAVJ.raio).map(c => c.slice(0, 8).concat([c[8] === eu ? 1 : 0], c.slice(9, 14), [c[8] === eu ? c[14] : 0, c[15], c[16]])); if (l.length || p._cvTinha) Net.toOne(p.id, { t: 'cvs', l }); p._cvTinha = l.length > 0; } }
 if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'cavalo.msgs', function (next, from, m) { const p = S.players && S.players[from];
   if (m && m.t === 'cv') { if (p) try { cvMsg(p, m); } catch (e) { console.warn('cavalo', e); } return; }
-  if (m && m.t === 'mv' && p && p.cav) { const r = S.cvR[p.cav]; if (r) { const nx = +m.x, ny = +m.y; if (isFinite(nx) && isFinite(ny) && WORLD.bld[tileAt(nx, ny)] >= 0) { cvDesmonta(p, 'Cavalo não entra em prédio: você desceu na porta.'); return next(from, m); }
+  if (m && m.t === 'mv' && p && p.cav) { const r = S.cvR[p.cav]; if (r) { const nx = +m.x, ny = +m.y; if (isFinite(nx) && isFinite(ny) && WORLD.bld[tileAt(nx, ny)] >= 0 && !(typeof hdBaiaBi === 'function' && hdBaiaBi(WORLD.bld[tileAt(nx, ny)]))) { cvDesmonta(p, 'Cavalo não entra em prédio: você desceu na porta.'); return next(from, m); }
       const lim = Math.min(r.exausto ? 2 : 4, cvManca(cvRec().h[p.cav]), cvPuxa(p) ? CVC.max : 4); r.n = Math.max(0, Math.min(lim, m.cg | 0)); if (m.w && Math.hypot(nx - p.x, ny - p.y) > 0.01) r.dir = dirFromVecS(nx - p.x, ny - p.y); m.sl = 1; } }
   if (m && (m.t === 'sit' || m.t === 'sleep') && p && p.cav) return;
   return next(from, m); }, 35900);
@@ -124,7 +124,7 @@ function cavItems(items, ox, oy) { if (!G.me || typeof iso !== 'function') retur
     if (!s && e && !e.downed && !e.fling) { s = cavSpriteMontado(c.pel, e, anim, fr, dir & 7, pas) || cavSpriteMontado(c.pel, e, anim, 0, dir & 7, pas); if (s) c._comRider = true; }
     if (s) for (const [pe] of pas) pe._cvDraw = now;
     if (!s) s = cavSprite(c.pel, anim, fr, dir & 7) || cavSprite(c.pel, anim, 0, dir & 7) || cavSprite(c.pel, 'parado', 0, dir & 7); if (!s) continue; const p = iso(x, y);
-    items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy, spr: s }); } }
+    items.push({ d: x + y - 0.03, k: 0, o: typeof O !== 'undefined' ? O.HDPROTO : 0, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy, spr: s, inside: !!(typeof hdCasaBi === 'function' && G.me && !(G.me.fl || 0) && hdCasaBi(WORLD.bld[tileAt(x, y)]) && hdCasaBi(bldAt(G.me.rx, G.me.ry))) }); } }   /* v1.248: cavalo na baia aparece quando a casa da Herdade está aberta */
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'cavalo.desenho', function (next, items, ox, oy) { next(items, ox, oy); try { cavItems(items, ox, oy); } catch (e) { } }, 35900);
 /* o cavaleiro sentado nas costas: a mesma pose de montar da guardiã, na altura do lombo */
 if (typeof entRideLift === 'function' && typeof Nae !== 'undefined') Nae.gancho('entRideLift', 'cavalo.lombo', function (next, e) { const id = e === G.me ? G.cav.id : e.cavId; if (id) return CV_LOMBO; return next(e); }, 100);
@@ -344,7 +344,7 @@ function cavSpriteCarro(pel, rider, anim, fr, dir, cheia, pas) { if (typeof scen
 // ============================================================
 const CVA = { acc: 2.4, freio: 3.2, accC: 1.3, freioC: 1.8, giro: [4.5, 4.5, 3.4, 2.4, 1.7], solta: 1.2, estrada: [5, 6, 7], custo: { 5: 1, 6: 1, 7: 1, 2: 2.6, 1: 2.6, 12: 2, 4: 3, 9: 3, 3: 4.5, 8: 6, 10: 7 }, nos: 160000, chega: 1.6 };
 function cavEstradaEm(x, y) { if (typeof WORLD === 'undefined' || !inBounds(Math.round(x), Math.round(y))) return false; const t = tileAt(x, y); return CVA.estrada.includes(WORLD.ground[t]) && WORLD.bld[t] < 0; }
-function cavLivre(x, y) { if (typeof WORLD === 'undefined' || !inBounds(Math.round(x), Math.round(y))) return false; const t = tileAt(x, y); if (WORLD.bld[t] >= 0) return false; const g = WORLD.ground[t]; if (g === T.WATER || g === T.CLIFF) return false; return !(typeof BLOCKING !== 'undefined' && BLOCKING.has(WORLD.obj[t])); }
+function cavLivre(x, y) { if (typeof WORLD === 'undefined' || !inBounds(Math.round(x), Math.round(y))) return false; const t = tileAt(x, y); if (WORLD.bld[t] >= 0 && !(typeof hdBaiaBi === 'function' && hdBaiaBi(WORLD.bld[t]))) return false; const g = WORLD.ground[t]; if (g === T.WATER || g === T.CLIFF) return false; return !(typeof BLOCKING !== 'undefined' && BLOCKING.has(WORLD.obj[t])); }
 /* rota até o destino: A* nas casas, estrada custa menos; devolve pontos a cada casa */
 function cavRota(sx, sy, tx, ty) { sx = Math.round(sx); sy = Math.round(sy); tx = Math.round(tx); ty = Math.round(ty); if (!inBounds(tx, ty)) return null;
   const W = MAP_W, ini = sy * W + sx, fim = ty * W + tx, g = new Map([[ini, 0]]), pai = new Map([[ini, -1]]), H = [[Math.hypot(tx - sx, ty - sy), ini]];

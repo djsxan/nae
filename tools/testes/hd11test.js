@@ -66,6 +66,15 @@ J.run(`(function () {
   /* estábulo */
   { const L = cvRec(); L.h.t1 = { id: 't1', dono: estOwner(B), nomeDono: B.name, nome: 'Trovão', pel: 0, est: 'solto', x: 618.5, y: 635.5, fol: 100, vida: 40, vmax: 100, fer: { FE: 2, FD: 0, TE: 1, TD: 0 } }; msgs.length = 0;
     hdMsg(B, { a: 'casa', op: 'cav' }); const h = L.h.t1; ok(h.vida === h.vmax && h.fer.FE === 0, 'estábulo: o cavalo no terreno é tratado'); h.vida = 10; hdMsg(B, { a: 'casa', op: 'cav' }); ok(h.vida === 10 && msgs.some(t => /tratado hoje/.test(t)), 'uma vez por dia'); }
+  /* estábulo: portão largo e baias */
+  { const e = A('estab'), bi = hd9Bi('estab'), [dx, dy] = doorTile(e); ok(canStand(dx - 0.8, dy - 0.5, 0) && canStand(dx + 0.8, dy - 0.5, 0) && !canStand(dx - 1.9, dy - 0.5, 0) && !canStand(617 - 0.8, 632.5, 0), 'o portão do estábulo é largo (passa a 0,8 do centro); as outras portas seguem estreitas');
+    ok(hdBaiaBi(bi) && !hdBaiaBi(hdBi()) && !hdBaiaBi(hd9Bi('oeste')) && cavLivre(dx, dy + 1) && !cavLivre(617, 631) && !cavLivre(612, 631), 'cavalo entra no estábulo, e só nele');
+    const L = cvRec(), Bs = hd9Baias(); ok(Bs.length === 3 && Bs.every(([x, y]) => WORLD.bld[tileAt(x, y)] === bi), 'três baias dentro do estábulo');
+    const poe = (id, nome) => { L.h[id] = { id, dono: estOwner(B), nomeDono: B.name, nome, pel: 0, est: 'solto', x: dx, y: dy + 1, fol: 100, vida: 30, vmax: 100, fer: { FE: 1, FD: 0, TE: 0, TD: 0 }, hdTrat: -5 }; S.cvR[id] = { x: dx, y: dy + 1, dir: 2, n: 0, rider: null, alvo: null }; };
+    poe('b1', 'Alazão'); poe('b2', 'Baio'); msgs.length = 0; S.hd9BaiaT = 0; hd9BaiaTick(Date.now()); const r1 = S.cvR.b1, r2 = S.cvR.b2;
+    ok(r1.baia && r2.baia && r1.baia !== r2.baia && Bs.some(([x, y]) => x === r1.x && y === r1.y) && msgs.some(t => /ficou na baia/.test(t)), 'cavalo deixado no estábulo vai para uma baia livre (cada um na sua)');
+    ok(L.h.b1.vida === 100 && L.h.b1.fer.FE === 0 && msgs.some(t => /tratado na baia/.test(t)), 'na baia é tratado de graça');
+    r1.rider = 'B'; S.hd9BaiaT = 0; hd9BaiaTick(Date.now()); ok(!r1.baia && r2.baia, 'montar tira o cavalo da baia'); r1.rider = null; delete L.h.b1; delete L.h.b2; delete S.cvR.b1; delete S.cvR.b2; }
   /* quem tinha a fileira do sul e o porão antigo recebe de volta */
   { H.v247 = 0; H.alas = { oeste: 1, adega: 1, saber: 1, tesouro: 1, porao: 1, deck: 1 }; H.contra = { rum: 3 }; H.bau = {}; delete H.devolve; B.gold = 0; H.cant.push({ i: I(622, 630), cult: 'trigo', prog: 0 });
     hd9Migra247(); ok(!H.alas.adega && !H.alas.saber && !H.alas.tesouro && !H.alas.porao && H.alas.oeste === 1 && H.alas.deck === 1 && H.devolve === 300 + 400 + 600 + 800 && H.bau.log === 24 + 20 + 12 + 10 && H.bau.ore === 8 + 12 + 30 + 40 && H.bau.rum === 3, 'migração: alas do sul e porão antigo saem; material e estoque no baú, 2100 de ouro a devolver');

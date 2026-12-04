@@ -13,7 +13,7 @@ J.run(`(function () {
   /* muralha */
   const c0 = I(608, 630); ok(WORLD.obj[c0] === O.FENCE, 'a cerca começa de madeira'); B.inv.ore = 10; Object.assign(B, { x: 609.5, y: 630.5, fl: 0 }); msgs.length = 0; hdMsg(B, { a: 'melhora', i: c0 }); ok(!H.muro && msgs.some(t => /minério/.test(t)), 'sem pedra não vira muralha');
   B.inv.ore = 100; hdMsg(B, { a: 'melhora', i: c0 }); ok(H.muro === 1 && WORLD.obj[c0] === O.LOWWALL && WORLD.obj[I(612, 643)] === O.LOWWALL && B.inv.ore === 60, 'com 40 de minério a cerca toda vira muralha de pedra');
-  ok(WORLD.obj[I(608, 622)] === O.NONE && WORLD.obj[I(627, 643)] === O.NONE, 'os portões continuam abertos'); ok(typeof hdMuroHera === 'function' && [...Array(40)].some((_, k) => hdMuroHera(I(608, 604 + k))) && !hdMuroHera(I(620, 630)), 'a muralha tem hera em parte dos panos (só nela)');
+  ok(WORLD.obj[I(608, 616)] === O.NONE && WORLD.obj[I(627, 643)] === O.NONE, 'os portões continuam abertos'); ok(typeof hdMuroHera === 'function' && [...Array(40)].some((_, k) => hdMuroHera(I(608, 604 + k))) && !hdMuroHera(I(620, 630)), 'a muralha tem hera em parte dos panos (só nela)');
   /* cercado com porteira */
   const pen = []; for (let x = 618; x <= 624; x++) { pen.push(I(x, 638)); pen.push(I(x, 642)); } for (let y = 639; y <= 641; y++) { pen.push(I(618, y)); pen.push(I(624, y)); } const porta = I(621, 642);
   for (const i of pen) { if (i === porta) continue; Object.assign(B, { x: (i % MAP_W) + 0.5, y: Math.floor(i / MAP_W) + 0.5, fl: 0 }); hdMsg(B, { a: 'obra', o: 'cerquinha', i }); } Object.assign(B, { x: 621.5, y: 641.4, fl: 0 }); hdMsg(B, { a: 'obra', o: 'porteira', i: porta });

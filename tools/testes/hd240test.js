@@ -22,7 +22,7 @@ J.run(`(function () {
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.passo = 5; hdApply();
   const F = (x, y) => WORLD.obj[y * MAP_W + x] === O.FENCE;
   ok(F(608, 610) && F(608, 630) && F(608, 641) && F(612, 643) && F(620, 643) && F(610, 604) && !F(611, 639), 'cerca pelo contorno, com o canto sudoeste reto (sem degrau)');
-  ok(!F(608, 621) && !F(608, 622) && !F(608, 623) && !F(626, 643) && !F(627, 643) && !F(628, 643), 'portão oeste (estrada de Nae) e portão sul (praça) abertos');
+  ok(!F(608, 615) && !F(608, 616) && !F(608, 617) && !F(626, 643) && !F(627, 643) && !F(628, 643), 'portão oeste (estrada de Nae) e portão sul (praça) abertos');
   const cam = (ax, ay, bx, by) => { const p = findPath ? null : null; return typeof npcPath === 'function' ? npcPath(ax, ay, bx, by) : true; };
   ok(!!cam(HD.porta[0] + 0.5, HD.porta[1] + 1.5, 606.5, 622.5) && !!cam(HD.porta[0] + 0.5, HD.porta[1] + 1.5, 627.5, 645.5), 'da porta dá para sair pelos dois portões');
   ok(WORLD.rdir[(HD.porta[1] + 1) * MAP_W + HD.porta[0]] && WORLD.rdir[622 * MAP_W + 609] && WORLD.rdir[641 * MAP_W + 627], 'trilhas de terra da porta aos portões');
