@@ -375,7 +375,8 @@ function hostOnClient(from, m) {
       const b = BUILDINGS[m.b | 0], to = m.to | 0, fl = p.fl || 0, lift = b && isLiftK(stairKind(b, 0)); if (!b || p.downed || p.carriedBy || p.kjail || (lift ? to === fl : Math.abs(to - fl) !== 1) || to < minFl(b) || to >= floorsOf(b)) break;   /* elevador: qualquer andar */
       if (lift && fl === 0 && WORLD.bld[tileAt(p.x, p.y)] !== (m.b | 0)) break;
       const sw = stairWorld(b, lift ? 0 : Math.min(fl, to)); if (dist(p.x, p.y, (sw.L[0] + sw.U[0]) / 2, (sw.L[1] + sw.U[1]) / 2) > 2.2) break;
-      if (typeof towerFloorDenied === 'function' && towerFloorDenied(p, b, to)) break;   /* apartamento da torre alugado por outro: o elevador não para lá */
+      if (typeof towerFloorDenied === 'function' && towerFloorDenied(p, b, to)) break;
+      if (typeof hd9FloorDenied === 'function' && hd9FloorDenied(p, b, to)) break;   /* v1.246: porão da Herdade só abre depois da obra */   /* apartamento da torre alugado por outro: o elevador não para lá */
       const [ax, ay] = to > fl ? sw.arrive : sw.entry; p.x = ax; p.y = ay; p.fl = to; p.fb = to !== 0 ? (m.b | 0) : -1; p.lastMv = now_(); p.sit = null;
       if (p.carrying) { const t = S.players[p.carrying]; if (t) { t.x = p.x; t.y = p.y; t.fl = p.fl; t.fb = p.fb; } }
       Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: p.fl, fb: p.fb });

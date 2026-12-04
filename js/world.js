@@ -448,6 +448,11 @@ function interiorLayoutBase(b, fl = 0) {
       sp('bed', 5, 0, { h: 2 }); sp('chest', 6, 0); sp('rack', 6, 4); if (sp('table', 4, 6)) sp('chair', 5, 6, { seat: 5 }); sp('rug', 4, 2, { w: 2, block: false }); }   /* quarto do herdeiro */
     return { F, npc: null };
   }
+  if (fl < 0 && b.hdAla) {   /* v1.246 porões da Herdade: estoque de contrabando (adega), laboratório (saber) e cativeiro (tesouro) */
+    if (b.hdAla === 'adega') { put('barrel', 1, 0); put('crate', 2, 0); put('barrel', 3, 0); put('crate', 3, 1); put('baskets', 3, 2); put('candles', 0, 0, { block: false }); }
+    else if (b.hdAla === 'saber') { if (!put('distill', 1, 0, { w: 2 })) put('still', 1, 0); put('cauldron', 3, 0); put('herbrack', 3, 1); put('table', 3, 2); put('candles', 0, 0, { block: false }); }
+    else { put('crate', 0, 0); put('bucket', 1, 0, { block: false }); put('cot', 3, 0); put('bars', 1, 1, { v: 0 }); put('celldoor', 2, 1, { v: 0, block: false }); put('bars', 3, 1, { v: 0 }); put('candles', 3, 2); }
+    return { F, npc: null }; }
   if (fl < 0 && k !== 'velvet' && k !== 'school') {   // porão: o cofre do banco (ouro, barras e baús) ou a adega (barris e caixotes); velas para iluminar
     if (k === 'manor') {   /* sala do tesouro do casarão (lista 16): ouro, barras e baús nas paredes, o cofre-forte no meio, tapete e velas */
       put('goldsacks', 0, 0); put('goldbars', 1, 0); put('chest', 2, 0); put('goldbars', w - 3, 0); put('goldsacks', w - 2, 0);
@@ -1775,9 +1780,9 @@ function generateWorld() {
     CITY_LOTS.push(BUILDINGS.length - 2, BUILDINGS.length - 1);
     const n0 = BUILDINGS.length; BUILDINGS.push(   /* v1.245: mais alas (o pátio se fecha ao sul; estábulo perto do portão oeste; deck perto da praia), sempre no fim da lista */
     { x: 610, y: 624, ...BH('vila', 5, 4, 2.4, 1.2, 'Estábulo da Herdade', { door: 'N', cult: 'cav', vk: 'hd_estab', floors: 1, gaiv: 1, hdAla: 'estab' }) },
-    { x: 610, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Adega e Celeiro da Herdade', { door: 'N', cult: 'cav', vk: 'hd_adega', floors: 1, gaiv: 1, hdAla: 'adega' }) },
-    { x: 615, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala do Saber da Herdade', { door: 'N', cult: 'cav', vk: 'hd_saber', floors: 1, gaiv: 1, hdAla: 'saber' }) },
-    { x: 620, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Sala do Tesouro da Herdade', { door: 'N', cult: 'cav', vk: 'hd_tesouro', floors: 1, gaiv: 1, hdAla: 'tesouro' }) },
+    { x: 610, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Adega e Celeiro da Herdade', { door: 'N', cult: 'cav', vk: 'hd_adega', floors: 1, gaiv: 1, hdAla: 'adega', cellar: [0, 1] }) },
+    { x: 615, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala do Saber da Herdade', { door: 'N', cult: 'cav', vk: 'hd_saber', floors: 1, gaiv: 1, hdAla: 'saber', cellar: [0, 1] }) },
+    { x: 620, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Sala do Tesouro da Herdade', { door: 'N', cult: 'cav', vk: 'hd_tesouro', floors: 1, gaiv: 1, hdAla: 'tesouro', cellar: [0, 1] }) },
     { x: 629, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, 'Deck do Mar da Herdade', { door: 'N', cult: 'cav', vk: 'hd_deck', floors: 1, gaiv: 1, hdAla: 'deck' }) });
     for (let k = n0; k < BUILDINGS.length; k++) CITY_LOTS.push(k); }
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
