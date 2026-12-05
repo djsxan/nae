@@ -36,7 +36,8 @@ function hd9Migra247() { const H = hdRec(); if (!H || H.v247) return; H.v247 = 1
   for (const k of ['deck', 'estab']) if (A[k]) { const b = BUILDINGS[hd9Bi(k)]; if (b) try { hd9Limpa(H, b); } catch (e) { } }
   if (ouro) H.devolve = (H.devolve || 0) + ouro; try { hdSalva(); } catch (e) { } }
 function hd9Devolve(p) { const H = hdRec(); if (H && H.aviso250 && hdDono(p, H)) { const n = H.aviso250; delete H.aviso250; hdSalva(); tell(p, '⚙ As máquinas agora só funcionam sob teto: ' + n + ' que estavam ao relento voltaram para o baú da casa, com o material e o que tinham dentro. Erga a Casa das Máquinas (painel da porta) e remonte lá.'); } if (!H || !H.devolve || !hdDono(p, H)) return; const n = H.devolve; delete H.devolve; p.gold = (p.gold | 0) + n; hdSalva(); sendStat(p); tell(p, '🏠 A casa da herdade foi redesenhada: as alas ficam coladas nela e o porão agora é um só. O que você tinha gasto na fileira do sul voltou: ' + n + ' de ouro para a bolsa e o material para o baú da casa.'); }
-function hd9Sync(to) { const H = hdRec(); if (!H) return; const m = { t: 'hdalas', a: H.alas || {} }; if (to) Net.toOne(to, m); else Net.toAll(m); }
+function hd9Deco(H) { return { px: Object.keys(H.peixes || {}).filter(k => (H.peixes[k] | 0) > 0), arm: (H.arm || []).slice(0, 6), ouro: H.ouro | 0, contra: Object.assign({}, H.contra || {}) }; }   /* v1.252: enfeites vivos da casa (aquário, armaria, tesouro, estoque) */
+function hd9Sync(to) { const H = hdRec(); if (!H) return; const m = { t: 'hdalas', a: H.alas || {}, d: hd9Deco(H) }; if (to) Net.toOne(to, m); else Net.toAll(m); }
 /* o que estiver no lugar da ala volta para o baú (canteiros devolvem a semente; obras e máquinas, o material) */
 function hd9Limpa(H, b) { const no = i => { const x = i % MAP_W, y = Math.floor(i / MAP_W); return x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h; }; H.bau = H.bau || {};
   for (const c of (H.cant || []).filter(c => no(c.i))) { hdTira(c.i); if (c.cult && HD2.cult[c.cult]) for (const [k, q] of Object.entries(HD2.cult[c.cult].sem || {})) H.bau[k] = (H.bau[k] || 0) + q; } H.cant = (H.cant || []).filter(c => !no(c.i));
@@ -81,21 +82,21 @@ if (typeof Nae !== 'undefined' && typeof hdTick === 'function') Nae.gancho('hdTi
 /* v1.246: o alçapão das alas fica entulhado até a obra do porão */
 function hd9FloorDenied(p, b, to) { if (!b || b.hdSub !== 'porao' || to >= 0) return false; const H = typeof hdRec === 'function' ? hdRec() : null; if (H && H.alas && H.alas.porao) return false; tell(p, 'O alçapão está entulhado: a obra do Porão (painel da casa) abre a passagem.'); return true; }
 /* v1.245 — os cômodos: tesouro (ouro guardado), armaria (armas expostas), aquário (peixes já pescados) e o trato do cavalo */
-function hd9Peixe(p, k) { try { const H = hdRec(); if (!H || !hdMembro(p, H) || !HD9.peixes.includes(k)) return; H.peixes = H.peixes || {}; H.peixes[k] = (H.peixes[k] || 0) + 1; } catch (e) { } }
+function hd9Peixe(p, k) { try { const H = hdRec(); if (!H || !hdMembro(p, H) || !HD9.peixes.includes(k)) return; H.peixes = H.peixes || {}; const novo = !H.peixes[k]; H.peixes[k] = (H.peixes[k] || 0) + 1; if (novo) hd9Sync(); } catch (e) { } }
 function hd9Casa(p, m, H) { const op = String(m.op || ''), A = H.alas || {}; if (p.downed) return true;
   if (!hdDentro(Math.floor(p.x), Math.floor(p.y))) { tell(p, 'Isso se faz na herdade.'); return true; }
   if (op === 'dep' || op === 'saq') { if (!A.porao) return true; const n = Math.max(0, Math.floor(+m.n || 0)); H.ouro = H.ouro || 0;
     if (op === 'dep') { const t = Math.min(n, p.gold | 0); if (!t) { tell(p, 'Diga quanto ouro guardar.'); return true; } p.gold -= t; H.ouro += t; tell(p, '💰 ' + t + ' de ouro guardados no tesouro do porão (total ' + H.ouro + ').'); }
     else { if (!hdDono(p, H)) { tell(p, 'Só o dono da herdade retira do tesouro.'); return true; } const t = Math.min(n, H.ouro); if (!t) { tell(p, 'Diga quanto ouro retirar.'); return true; } H.ouro -= t; p.gold = (p.gold | 0) + t; tell(p, '💰 ' + t + ' de ouro retirados do tesouro (restam ' + H.ouro + ').'); }
-    hdSalva(); sendStat(p); hdInfo(p); return true; }
+    hdSalva(); sendStat(p); hd9Sync(); hdInfo(p); return true; }
   if (op === 'poe' || op === 'tira') { if (!A.porao) return true; H.arm = H.arm || [];
     if (op === 'poe') { const k = String(m.k || ''); if (!LOOT[k] || !LOOT[k].wpn || !(p.inv[k] > 0)) return true; if (H.arm.length >= HD9.armMax) { tell(p, 'A armaria expõe até ' + HD9.armMax + ' armas.'); return true; } p.inv[k]--; if (!p.inv[k]) { delete p.inv[k]; if (Array.isArray(p.poc)) p.poc = p.poc.filter(x => x !== k); } H.arm.push(k); tell(p, '⚔ ' + LOOT[k].name + ' exposta na armaria.'); }
     else { const i = m.i | 0, k = H.arm[i]; if (!k) return true; if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return true; } H.arm.splice(i, 1); p.inv[k] = (p.inv[k] || 0) + 1; tell(p, '⚔ Você tirou ' + (LOOT[k] ? LOOT[k].name : k) + ' da armaria.'); }
-    hdSalva(); sendStat(p); hdInfo(p); return true; }
+    hdSalva(); sendStat(p); hd9Sync(); hdInfo(p); return true; }
   if (op === 'cpoe' || op === 'ctira') { if (!A.porao) return true; const k = String(m.k || ''); if (!HD9.contra.includes(k)) return true; H.contra = H.contra || {};
     if (op === 'cpoe') { const n = p.inv[k] | 0; if (!n) return true; delete p.inv[k]; if (Array.isArray(p.poc)) p.poc = p.poc.filter(x => x !== k); H.contra[k] = (H.contra[k] || 0) + n; tell(p, '🕯 ' + n + ' × ' + LOOT[k].name + ' no estoque escondido.'); }
     else { const n = H.contra[k] | 0; if (!n) return true; if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return true; } delete H.contra[k]; p.inv[k] = (p.inv[k] || 0) + n; tell(p, '🕯 Você tirou ' + n + ' × ' + LOOT[k].name + ' do estoque escondido.'); }
-    hdSalva(); sendStat(p); hdInfo(p); return true; }
+    hdSalva(); sendStat(p); hd9Sync(); hdInfo(p); return true; }
   if (op === 'cav') { if (!A.estab || typeof cvSolto !== 'function') return true; const h = cvSolto(p); if (!h) { tell(p, 'Você não tem cavalo solto para tratar.'); return true; } const r = cvRt(h);
     if (!hdDentro(Math.floor(r.x), Math.floor(r.y))) { tell(p, 'Traga ' + h.nome + ' para dentro da herdade.'); return true; } if (r.st && r.st !== 'ok') { tell(p, h.nome + ' está caído: precisa do tônico.'); return true; }
     const d = typeof estDay === 'function' ? estDay() : 0; if (h.hdTrat === d) { tell(p, h.nome + ' já foi tratado hoje.'); return true; } cvMigra(h); const nf = Object.values(h.fer).reduce((a, v) => a + v, 0) + (h.vida < h.vmax ? 1 : 0); if (!nf) { tell(p, h.nome + ' está inteiro.'); return true; }
@@ -109,7 +110,7 @@ if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho
 
 /* ================= CLIENTE ================= */
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'herdade9.progEvent', function (next, m, now) {
-  if (m.t === 'hdalas') { G.hdAlas = m.a || {}; let mud = false; try { for (const k in HD9.alas) { const bi = hd9Bi(k), b = BUILDINGS[bi]; if (b && b.lot && G.hdAlas[k] && typeof LOT_STASH !== 'undefined' && LOT_STASH[bi]) { if (lotBuild(bi, 'pedra')) mud = true; } } if (hd9Andares(G.hdAlas)) mud = true;
+  if (m.t === 'hdalas') { G.hdAlas = m.a || {}; if (m.d) G.hdDeco = m.d; let mud = false; try { for (const k in HD9.alas) { const bi = hd9Bi(k), b = BUILDINGS[bi]; if (b && b.lot && G.hdAlas[k] && typeof LOT_STASH !== 'undefined' && LOT_STASH[bi]) { if (lotBuild(bi, 'pedra')) mud = true; } } if (hd9Andares(G.hdAlas)) mud = true;
       if (mud) { if (typeof hdTerreno === 'function') hdTerreno(); if (typeof HD_FOTO !== 'undefined') for (const i in HD_FOTO) if (WORLD.obj[i] !== O.HDPROTO) WORLD.obj[i] = O.HDPROTO; if (typeof chunks !== 'undefined' && chunks.clear) chunks.clear(); } } catch (e) { console.warn('herdade9', e); } return true; }
   return next(m, now); }, 35873);
 /* painel: as alas no alto do Guia, com custo e botão */

@@ -2534,6 +2534,7 @@ function mInterior(b, fl = 0) {
   for (const f of L.F) {
     const cx = f.i + f.w / 2, cz = f.j + f.h / 2, g = grp();
     const backZ = f.j === 0, backX = f.i === 0;
+    if (f.hdx && typeof HFURN !== 'undefined' && HFURN[f.hdx]) { try { const sub = grp(); HFURN[f.hdx](sub, f, { w, h, b, fl }); sub.rotation.y = [0, Math.PI / 2, Math.PI, -Math.PI / 2][f.v | 0]; g.add(sub); } catch (e) { console.warn('móvel da Herdade', f.hdx, e); } } else   /* v1.252: móveis únicos da Herdade (js/herdade10.js) */
     switch (f.t) {
       case 'bed': g.add(wbox(0.9, 0.3, f.h - 0.15, 0, 0.15, 0, W_(), 2)); g.add(mk(new THREE.BoxGeometry(0.82, 0.14, f.h - 0.3).translate(0, 0.37, 0.02), cloth('#e8e0cc'))); g.add(mk(new THREE.BoxGeometry(0.86, 0.06, (f.h - 0.3) * 0.6).translate(0, 0.46, 0.2), cloth(['#7a2a2a', '#2a4a7a', '#3a6a3a'][f.i % 3]))); g.add(mk(new THREE.BoxGeometry(0.5, 0.1, 0.25).translate(0, 0.48, -(f.h - 0.3) / 2 + 0.15), cloth('#f4eedc'))); g.add(wbox(0.9, 0.7, 0.08, 0, 0.35, -(f.h - 0.15) / 2, DW(), 2)); break;
       case 'bunk': for (const y of [0.15, 1.0]) { g.add(wbox(0.85, 0.12, f.h - 0.2, 0, y + 0.12, 0, W_(), 2)); g.add(mk(new THREE.BoxGeometry(0.78, 0.1, f.h - 0.35).translate(0, y + 0.24, 0), cloth('#9a8a6a'))); } for (const [px, pz] of [[-0.4, -(f.h - 0.2) / 2], [0.4, -(f.h - 0.2) / 2], [-0.4, (f.h - 0.2) / 2], [0.4, (f.h - 0.2) / 2]]) g.add(wbox(0.06, 1.4, 0.06, px, 0.7, pz, DW(), 2)); break;
@@ -3144,7 +3145,7 @@ function mInterior(b, fl = 0) {
   return o;
 }
 function interiorSprite(b, fl = 0) {
-  const key = 'in|' + archKey(b) + '|' + (b.door || 'S') + '|' + fl + (b.lot ? '|lot' : '') + ((b.hd || b.hdAla) && fl === 0 && typeof hdCasaChave === 'function' ? '|p' + hdCasaChave(b) : '') + (b.mstyle ? '|' + b.mstyle : '') + (b.kind === 'castle' ? ((typeof G !== 'undefined' && G.rkHd) ? '|K' + G.rkHd : '') : '') + (typeof intEditB === 'function' && intEditB(b) ? '|E' + b.dbi : '') + (typeof decoKey === 'function' ? decoKey(b, fl) : '') + (typeof LUZ !== 'undefined' && LUZ.v ? '|L' + LUZ.v : '');   /* prédio editado ou decorado não divide o desenho com outro igual; cada versão da iluminação tem o seu */
+  const key = 'in|' + archKey(b) + '|' + (b.door || 'S') + '|' + fl + (b.lot ? '|lot' : '') + ((b.hd || b.hdAla) && fl === 0 && typeof hdCasaChave === 'function' ? '|p' + hdCasaChave(b) : '') + ((b.hdAla === 'sul' || b.hdSub === 'porao') && typeof hxDecoChave === 'function' ? '|x' + hxDecoChave(b) : '') + (b.mstyle ? '|' + b.mstyle : '') + (b.kind === 'castle' ? ((typeof G !== 'undefined' && G.rkHd) ? '|K' + G.rkHd : '') : '') + (typeof intEditB === 'function' && intEditB(b) ? '|E' + b.dbi : '') + (typeof decoKey === 'function' ? decoKey(b, fl) : '') + (typeof LUZ !== 'undefined' && LUZ.v ? '|L' + LUZ.v : '');   /* prédio editado ou decorado não divide o desenho com outro igual; cada versão da iluminação tem o seu */
   return scen3(key, () => b.kind === 'stairtower' ? placeRot(b, mStairTower({ ...localB(b), realDoor: b.door || 'S' }, true)) : placeRot(b, mInterior({ ...localB(b), realDoor: b.door || 'S' }, fl)));
 }
 // ============================================================
