@@ -35,7 +35,7 @@ const packCodeOf = p => p && p.pk && typeof packCode === 'function' ? packCode(p
 const packsS = () => (S.packs || (S.packs = {}));
 if (typeof CRIME_MS !== 'undefined') { CRIME_MS.theft = 120000; CRIME_TXT.theft = 'furto de mochila'; }
 /* mochila de quem acabou de entrar: a guardada; herói antigo (sem o campo) ganha a de viajante, a de hoje; herói novo, o saco */
-function packFromHello(m) { const v = m && m.pk; if (v && PACK_INFO[v.sz]) return { sz: v.sz, sk: PACK_STYLES[v.sk] ? v.sk : 'rustico' }; if (v === undefined) return m && m.lvl ? { sz: 'viajante', sk: 'rustico' } : { sz: 'saco', sk: 'rustico' }; return null; }
+function packFromHello(m) { const v = m && m.pk; if (v && PACK_INFO[v.sz]) return { sz: v.sz, sk: PACK_STYLES[v.sk] ? v.sk : 'rustico' }; if (v === undefined) return m && m.lvl > 1 ? { sz: 'viajante', sk: 'rustico' } : { sz: 'saco', sk: 'rustico' }; return null; }
 function packMine(p, P) { return !!(p && P && P.own === estOwner(p)); }
 function packNear(p, r) { let best = null, bd = r; for (const P of Object.values(packsS())) { if ((P.fl || 0) !== (p.fl || 0) || Math.abs((P.z || 0) - (p.z || 0)) > 0.6) continue; const d = dist(P.x, P.y, p.x, p.y); if (d <= bd) { bd = d; best = P; } } return best; }
 function packPrivate(p, x, y) { const bi = WORLD.bld[tileAt(x, y)]; if (!(bi >= 0) || !S.estate) return false;

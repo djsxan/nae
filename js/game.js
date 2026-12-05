@@ -1071,14 +1071,14 @@ canvas.addEventListener('mousedown', e => {
     return;
   }
   if (e.button !== 0 || me.carriedBy) return;
-  const w = screenToWorld(e.clientX, e.clientY), tx = Math.round(w.x), ty = Math.round(w.y);
-  if (!walkableTile(tx, ty, me.z)) return;
+  const w = screenToWorld(e.clientX, e.clientY); let tx = Math.round(w.x), ty = Math.round(w.y); G.l24r = null;
+  if (!walkableTile(tx, ty, me.z)) { const q = typeof l24Perto === 'function' && !(me.fl || 0) ? l24Perto(tx, ty, me.z, w.x, w.y) : null; if (!q) return; tx = q[0]; ty = q[1]; w.x = tx; w.y = ty; }   /* lista 24: clicou em árvore, pedra, parede ou água: vai até a casa livre mais perto */
   G.pendingNpc = null;
   if ((me.fl || 0) !== 0) { const w2 = screenToWorld(e.clientX, e.clientY); G.path = [[w2.x, w2.y]]; G.pathGoal = { x: Math.round(w2.x), y: Math.round(w2.y) }; return; }
   G.path = findPath(me.x, me.y, w.x, w.y, me.z, 0);
-  if ((!G.path || Math.hypot(w.x - me.x, w.y - me.y) > 18) && typeof cavRota === 'function' && WORLD.bld[tileAt(me.x, me.y)] < 0) { const r = cavRota(me.x, me.y, w.x, w.y); if (r && r.pts.length) { G.path = r.pts; G.autoRua = 1; } }   /* lista 21: longe, vai pelas ruas e estradas */
+  if ((!G.path || Math.hypot(w.x - me.x, w.y - me.y) > 40) && typeof cavRota === 'function' && WORLD.bld[tileAt(me.x, me.y)] < 0) { const r = cavRota(me.x, me.y, w.x, w.y); if (r && r.pts.length) { if (typeof l24Vai === 'function') l24Vai(r.pts, [w.x, w.y]); else { G.path = r.pts; G.autoRua = 1; } } }   /* lista 21: longe, vai pelas ruas e estradas */
   else G.autoRua = 0;
-  if (G.path && G.path.length) G.path[G.path.length - 1] = [w.x, w.y];
+  if (G.path && G.path.length && !G.l24r) G.path[G.path.length - 1] = [w.x, w.y];
   G.pathGoal = G.path ? { x: tx, y: ty } : null;
 });
 canvas.addEventListener('wheel', e => {

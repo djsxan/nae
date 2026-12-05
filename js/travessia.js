@@ -12,7 +12,7 @@ const TRAV = {
   passos: [null,
     { n: 'O resgate', d: 'Você acorda no porão do Bom Ganho. Fale com o contramestre Oren Salgado no píer (F perto dele): ele devolve o seu saco de viagem. Tire com B (vai para o chão, ou para a mesa se houver uma perto) e ponha de volta com B.' },
     { n: 'Comida e água', d: 'Coma o prato da Ti Benta no Caldeirão, na Rua da Baía (abra a mochila com I), e beba do odre que ela dá (0). Odre vazio enche em poços, rios e fontes.' },
-    { n: 'A foice', d: 'A Ti Benta emprestou uma foice: colha linho no mato alto atrás do Caldeirão (segure F perto do mato). Ela quer ' + 5 + ' molhos.' },
+    { n: 'A foice', d: 'A Ti Benta emprestou uma foice: colha linho no canteiro de mato alto em frente ao Caldeirão (a seta mostra). Segure F perto do mato, ou abra a roda de emojis (T) e escolha ⛏ Coleta automática → 🌿 Linho e plantas: o personagem colhe sozinho, de pé em pé, até você andar. Ela quer ' + 5 + ' molhos.' },
     { n: 'O machado e a picareta', d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até a porta do Defumadouro. Lá você ganha uma picareta: quebre uma pedra (segure F perto dela) e traga 2 minérios. Lenha e pedra pesam: repare na mochila.' },
     { n: 'A Feira do Butim', d: 'Venda a colher de prata ao Dário, na Feira do Butim (a pracinha morro acima). Ele compra também o linho que sobrou.' },
     { n: 'A adaga', d: 'Volte ao Oren, no píer: ele guardou uma lâmina para você.' },
@@ -46,11 +46,12 @@ function tvAlvo(p, T) { const n = id => { const e = S.npcs && S.npcs[id]; return
    aponta para o pé de capim mais perto de quem está jogando. */
 function tvMatoLista() { const now = Date.now(); if (S.tvMatoL && now - S.tvMatoL.t < 2000) return S.tvMatoL.L; const c = typeof tvB === 'function' && tvB('caldeirao'); if (!c) return [];
   const cx = Math.round(c.x + c.w / 2), cy = Math.round(c.y + c.h + 3), L = [], R = 14, ok = (x, y) => { const i = y * MAP_W + x; return inBounds(x, y) && WORLD.bld[i] < 0 && !WORLD.rdir[i] && [T.GRASS, T.SAND, T.DIRT, T.FOREST].includes(WORLD.ground[i]); };
-  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (!inBounds(x, y)) continue; const o = WORLD.obj[y * MAP_W + x]; if ((o === O.TALLGRASS || o === O.FERN) && ok(x, y)) L.push([x, y]); }
-  const voltando = (S.objBack || []).filter(q => q.o === O.TALLGRASS || q.o === O.FERN).length;
+  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (!inBounds(x, y)) continue; const o = WORLD.obj[y * MAP_W + x]; if (o === O.TALLGRASS && ok(x, y)) L.push([x, y]); }   /* lista 24: só o capim (a samambaia pede herbalista nível 2 e nem parece mato alto) */
+  const voltando = (S.objBack || []).filter(q => q.o === O.TALLGRASS).length;
   if (L.length + voltando < 8 && !S.tvMatoOk) { S.tvMatoOk = 1; for (let r = 1; r <= 8 && L.length < 12; r++) for (let a = 0; a < 16 && L.length < 12; a++) { const x = Math.round(cx + Math.cos(a * 0.393) * r), y = Math.round(cy + Math.sin(a * 0.393) * r * 0.7); if (ok(x, y) && WORLD.obj[y * MAP_W + x] === O.NONE && !L.some(q => q[0] === x && q[1] === y)) { setObj(y * MAP_W + x, O.TALLGRASS); L.push([x, y]); } } }
   S.tvMatoL = { t: now, L }; return L; }
-function tvMato(p) { const L = tvMatoLista(); let best = null, bd = 1e9; for (const [x, y] of L) { if (WORLD.obj[y * MAP_W + x] !== O.TALLGRASS && WORLD.obj[y * MAP_W + x] !== O.FERN) continue; const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = [x + 0.5, y + 0.5]; } } return best; }
+function tvMato(p) { const perto = L => { let best = null, bd = 1e9; for (const [x, y] of L) { if (WORLD.obj[y * MAP_W + x] !== O.TALLGRASS) continue; const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = [x, y]; } } return best; };
+  return perto(typeof TV_LINHO !== 'undefined' ? TV_LINHO : []) || perto(tvMatoLista()); }   /* lista 24: primeiro o canteiro atrás do Caldeirão (o centro da casa é o número inteiro) */
 const tvLenha = p => ((p.inv && p.inv.log) || 0) + ((p.inv && p.inv.hardwood) || 0);
 const tvMortos = T => Math.min(TRAV.lobos, Math.max(T.k || 0, (T.w || []).filter(id => !(S.monsters[id] && S.monsters[id].hp > 0)).length));
 function tvView(p) { const T = p.feats.trav; return { s: T.s, off: T.off ? 1 : 0, alvo: tvOn(p) ? tvAlvo(p, T) : null, sub: T.s === 1 ? [T.pk ? 1 : 0, T.poff ? 1 : 0, T.pon ? 1 : 0] : T.s === 2 ? [T.benta ? 1 : 0, T.ate ? 1 : 0, T.drank ? 1 : 0] : T.s === 3 ? [Math.min(TRAV.molhos, Math.max(0, ((p.inv && p.inv.flaxraw) || 0) - (T.fx0 || 0))), TRAV.molhos] : T.s === 4 ? [T.axe ? 1 : 0, T.pic ? TRAV.toras : Math.min(TRAV.toras, tvLenha(p)), TRAV.toras, T.pic ? 1 : 0, Math.min(TRAV.minerio, (p.inv && p.inv.ore) || 0), TRAV.minerio] : T.s === 5 ? [T.vendeu ? 1 : 0] : T.s === 7 ? [tvMortos(T), TRAV.lobos] : null }; }
@@ -58,7 +59,7 @@ function tvSend(p) { const v = tvView(p), k = JSON.stringify(v); if (k === p._tv
 function tvNext(p, extra) { const T = p.feats.trav, s = T.s, pr = TRAV.premio[s] || 0; let got = 0; if (pr) { got = s === 4 || s === 7 || typeof coroaPay !== 'function' ? pr : coroaPay(pr);   /* na Caveira quem paga é a tripulação; em Nae, o tesouro da Coroa */ p.gold = (p.gold || 0) + got; }
   T.s = s + 1; T.t = T.t || []; T.t[s] = Math.round((Date.now() - (T.st || Date.now())) / 1000);
   tell(p, '⚓ A Travessia: ' + TRAV.passos[s].n + ' ✔' + (got ? ' (+' + got + ' de ouro)' : '') + (T.s <= TRAV.N ? ' · Agora: ' + TRAV.passos[T.s].n + '.' : '') + (extra ? ' ' + extra : ''));
-  if (T.s === 3) { if (!p.inv.sickle) p.inv.sickle = 1; T.fx0 = p.inv.flaxraw || 0; }   /* a foice da Ti Benta */
+  if (T.s === 3) { if (!p.inv.sickle) p.inv.sickle = 1; T.fx0 = p.inv.flaxraw || 0; setTimeout(() => { if (S.players[p.id]) tell(p, '💡 Coleta automática: segure T para abrir a roda de emojis e escolha ⛏ Coleta automática → 🌿 Linho e plantas. O personagem vai sozinho de pé em pé de linho; ande para parar. Serve também para lenha e minério.'); }, 2500); }   /* a foice da Ti Benta */
   if (T.s === 7 && !(T.w && T.w.length)) tvLobos(p, T);
   if (T.s > TRAV.N) tvFim(p); sendStat(p); p._tvK = null; tvSend(p); }
 function tvFim(p, pulou) { const T = p.feats.trav; T.s = TRAV.N + 1; if (pulou) T.off = 1; for (const id of T.w || []) if (S.monsters[id] && !S.monsters[id].aggro) delete S.monsters[id]; if (!p.pk) p.pk = { sz: 'saco', sk: 'rustico' };   /* quem pula ou termina sem mochila leva o saco */
@@ -93,7 +94,7 @@ function tvTalk(p, id, say) { const T = p.feats.trav || {}, s = tvOn(p) ? T.s : 
   if (id === 'tv_benta') { if (s === 2 && !T.benta) { T.benta = 1; p.inv.caldeirada = (p.inv.caldeirada || 0) + 1; p.hasSkin = true; p.pots = p.pots || {}; p.pots.water = Math.max(p.pots.water || 0, 3); p._tvK = null; sendStat(p); say('Mais um que o mar trouxe, coitado. Tome uma caldeirada quente e este odre com água. Abra a mochila (I), coma, e beba do odre (0). Vazio, ele enche em poço, rio ou fonte.'); return; }
     if (s === 2 && !T.ate) { say('Coma primeiro! Mochila (I), clique na caldeirada.'); return; }
     if (s === 2 && !T.drank) { say('Agora beba do odre (0). Água é vida, filho.'); return; }
-    if (s === 3) { say('O mato alto fica atrás do Caldeirão. Segure F perto dele, com a foice. ' + TRAV.molhos + ' molhos de linho!'); return; }
+    if (s === 3) { say('O canteiro de mato alto fica aqui em frente, no campo. Segure F perto dele, com a foice, ou use a Coleta automática da roda de emojis (T). ' + TRAV.molhos + ' molhos de linho!'); return; }
     say(['Cozinho para pirata há trinta anos. Nenhum reclamou duas vezes.', 'Se cair por aí, a gente te cuida aqui na Caveira. Já vi muito marujo voltar machucado.', 'Antes isto aqui era a Ponta das Gaivotas, vila de pescador. Agora é da Capitã. O peixe é o mesmo.'][Math.floor(Math.random() * 3)]); return; }
   if (id === 'tv_ze') { if (s === 4 && !T.axe) { T.axe = 1; if (!p.inv.axe) p.inv.axe = 1; p._tvK = null; sendStat(p); say('O Defumadouro está sem lenha, e peixe sem fumaça não vende. Tome este machado: corte madeira no bosque ali perto (segure F perto de uma árvore) e traga ' + TRAV.toras + ' toras até a porta do Defumadouro. Lenha pesa, viu? Olhe a mochila.'); return; }
     if (s === 4) { say(tvLenha(p) >= TRAV.toras ? 'Isso! Leve até a porta do Defumadouro.' : 'Faltam toras: ' + tvLenha(p) + ' de ' + TRAV.toras + '. A árvore cai depois de uns golpes.'); return; }
@@ -109,6 +110,7 @@ if (typeof npcAction === 'function' && typeof S !== 'undefined') { const _naTV =
   if (m && m.n === 'cv_rubra' && (m.a === 'cvtalk' || m.a === 'cvcarta')) { const sn = S.npcs.cv_rubra, say = text => Net.toOne(p.id, { t: 'npc', n: 'cv_rubra', text }); p.feats = p.feats || {};
     if (sn && dist(p.x, p.y, sn.x, sn.y) <= 3.5) {
       if (m.a === 'cvcarta') { if (!p.inv.tv_passe) { say('Carta minha só leva quem tem o meu passe.'); return; } if (p.feats.cvCarta) { say('Você já levou a minha carta. Não abuse.'); return; } p.inv.tv_carta = 1; p.feats.cvCarta = 1; sendStat(p); say('Para o Corvin, em Nae. Em mãos, e sem abrir. Ele vai saber pagar.'); return; }
+      if (tvOn(p) && p.feats.trav.s === 8 && !p.feats.trav.cvok && typeof cvRec === 'function') { say('Mensageiro a pé não me serve. O Oren soltou o cavalo que vinha no porão do Bom Ganho e o bicho fugiu para o mato: vá buscá-lo, monte nele, e depois conversamos.'); return; }   /* lista 24: primeiro o cavalo, depois a carta */
       if (tvOn(p) && p.feats.trav.s === 8) { if (typeof hdCartaPara === 'function' && !p.feats.trav.her && hdCartaPara(p)) p.feats.trav.her = 1; p.inv.tv_passe = 1; sendStat(p); say('Então você é o marujo do Bom Ganho que raspou o meu casco. Escute o Código da Baía: a Guarda de Nae não passa do poste da caveira. Procurado aqui dorme em paz. A feira não paga imposto a rei nenhum. Briga é livre, mas quem bate em quem não reage paga multa, e quem insiste fica marcado. E recém-chegado é sagrado. Tome o meu passe: com ele você entra, sai e volta. Ah, e se for a Nae... tenho uma carta para um amigo. Se quiser levar, é só pedir.'); tvNext(p); return; } } }
   const d = m && TV_NPCS.find(q => q.id === m.n); if (!d || !/^tv/.test(m.a || '')) return _naTV.apply(this, arguments);
   const sn = S.npcs && S.npcs[d.id]; if (!sn) return; if (dist(p.x, p.y, sn.x, sn.y) > 3.5) { tell(p, 'Chegue mais perto para conversar.'); return; } p.feats = p.feats || {};
@@ -135,7 +137,7 @@ if (typeof hostOnClient === 'function' && typeof S !== 'undefined') { const _hoT
   const r = _hoTV.apply(this, arguments);
   if (m && m.t === 'hello' && typeof MAP_W !== 'undefined' && MAP_W >= 768) { const p = S.players[from]; if (p) { p.feats = p.feats || {}; const f0 = m.feats && typeof m.feats === 'object' ? m.feats : {}, t0 = f0.trav;
     if (t0 && typeof t0 === 'object' && isFinite(t0.s)) { let s = clamp(t0.s | 0, 1, 11); const velha = !t0.v; if (velha) s = s <= 4 ? 1 : s === 5 ? 9 : s <= 7 ? 10 : 11; else if (t0.v === 2) s = ({ 1: 1, 2: 2, 3: 5, 4: 7, 5: 8, 6: 9, 7: 10, 8: 11 })[clamp(t0.s | 0, 1, 8)];   /* Travessia antiga (Ponta das Gaivotas) e a de 7 passos (v2): cada passo vai para o seu lugar na de 10 */
-      const v3 = t0.v === 3; p.feats.trav = { s, v: 3, off: t0.off ? 1 : 0, st: Date.now(), t: Array.isArray(t0.t) ? t0.t.slice(0, 11).map(x => +x || 0) : [], pk: v3 && t0.pk ? 1 : 0, poff: v3 && t0.poff ? 1 : 0, pon: v3 && t0.pon ? 1 : 0, benta: !velha && t0.benta ? 1 : 0, ate: !velha && t0.ate ? 1 : 0, drank: v3 && t0.drank ? 1 : 0, fx0: v3 ? t0.fx0 | 0 : 0, axe: v3 && t0.axe ? 1 : 0, vendeu: !velha && t0.vendeu ? 1 : 0 };
+      const v3 = t0.v === 3; p.feats.trav = { s, v: 3, off: t0.off ? 1 : 0, st: Date.now(), t: Array.isArray(t0.t) ? t0.t.slice(0, 11).map(x => +x || 0) : [], pk: v3 && t0.pk ? 1 : 0, poff: v3 && t0.poff ? 1 : 0, pon: v3 && t0.pon ? 1 : 0, benta: !velha && t0.benta ? 1 : 0, ate: !velha && t0.ate ? 1 : 0, drank: v3 && t0.drank ? 1 : 0, fx0: v3 ? t0.fx0 | 0 : 0, axe: v3 && t0.axe ? 1 : 0, vendeu: !velha && t0.vendeu ? 1 : 0, her: v3 ? (t0.her | 0) : 0, cvok: v3 && t0.cvok ? 1 : 0, cvid: v3 && t0.cvid ? String(t0.cvid) : 0 };   /* lista 24: a herança e o cavalo não se perdem ao sair e voltar */
       if (s >= 2 && !p.pk && tvOn(p)) p.pk = { sz: 'saco', sk: 'rustico' };
       if (tvOn(p)) { if (!f0.tr) delete p.feats.tr; if (velha && s === 1) { p.inv.tv_colher = p.inv.tv_colher || 1; tvTp(p, 620.6, 688.5); } else if (!isFinite(m.px)) { const [x, y] = tvBen(); tvTp(p, x, y); } } }
     else if (!f0.tr && p.voc === 0 && !(p.lvl > 1) && m.trav === 1) tvStart(p);   /* herói novo: chega preso no Bom Ganho */
@@ -151,6 +153,17 @@ const TV_BOSQUE = (() => { if (typeof WORLD === 'undefined' || typeof MAP_W === 
     if (out.some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) < 3) || doors.some(([dx, dy]) => Math.abs(dx - x) <= 2 && Math.abs(dy - y) <= 2)) continue;
     let viz = 0; for (let k = 0; k < 4; k++) { const j = i + [1, -1, MAP_W, -MAP_W][k]; if (WORLD.bld[j] >= 0 || BLOCKING.has(WORLD.obj[j])) viz++; } if (viz) continue;
     WORLD.obj[i] = O.TREE; out.push([x + 0.5, y + 0.5]); } return out; })();
+/* o canteiro de linho da Ti Benta (lista 24, 05/12): a seta apontava para capim solto, que se confunde com o enfeite do chão
+   (e atrás da casa o telhado esconde tudo). Agora há um canteiro cerrado de mato alto em campo aberto, do lado da porta do
+   Caldeirão, sem prédio a menos de 4 casas para não ficar escondido, e é para ele que a missão aponta. */
+const TV_LINHO = (() => { if (typeof WORLD === 'undefined' || typeof MAP_W === 'undefined' || MAP_W < 768 || typeof BUILDINGS === 'undefined') return []; const c = tvB('caldeirao'); if (!c) return [];
+  const w = DOOR_V[c.door || 'S'], [px, py] = doorTile(c), fx = px + w[0] * 5, fy = py + w[1] * 5;
+  const livre = (x, y) => { if (!inBounds(x, y)) return false; const i = y * MAP_W + x; return WORLD.bld[i] < 0 && !WORLD.rdir[i] && [O.NONE, O.TALLGRASS, O.FERN, O.FLOWER].includes(WORLD.obj[i]) && [T.GRASS, T.FOREST].includes(WORLD.ground[i]); };
+  const aberto = (x, y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const i = (y + dy) * MAP_W + x + dx; if (inBounds(x + dx, y + dy) && (WORLD.bld[i] >= 0 || [O.PALM, O.TREE, O.PINE, O.OAK].includes(WORLD.obj[i]))) return false; } return true; };
+  const bloco = (x, y) => { const L = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dy) <= 2.3 && livre(x + dx, y + dy)) L.push([x + dx, y + dy]); return L; };
+  let best = null, bd = 1e9; for (let y = Math.round(fy) - 14; y <= Math.round(fy) + 14; y++) for (let x = Math.round(fx) - 14; x <= Math.round(fx) + 14; x++) { if (!livre(x, y) || !aberto(x, y)) continue; const L = bloco(x, y); if (L.length < 14) continue; const d = Math.hypot(x - fx, y - fy); if (d < bd) { bd = d; best = L; } }
+  if (!best) { for (let r = 2; r <= 14 && !best; r++) for (let a = 0; a < 24 && !best; a++) { const x = Math.round(fx + Math.cos(a * 0.262) * r), y = Math.round(fy + Math.sin(a * 0.262) * r), L = livre(x, y) ? bloco(x, y) : []; if (L.length >= 9) best = L; } }
+  for (const [x, y] of best || []) WORLD.obj[y * MAP_W + x] = O.TALLGRASS; return best || []; })();
 /* moradores da Travessia (a Ti Benta fica no balcão do Caldeirão) */
 if (typeof NPCS !== 'undefined' && typeof MAP_W !== 'undefined' && MAP_W >= 768) for (const d of TV_NPCS) { if (NPCS.some(q => q.id === d.id)) continue; let [x, y] = d.at;
   if (d.vk) { const b = tvB(d.vk); if (b) { const L = interiorLayout(b, 0).npc; if (L) [x, y] = bLocal(b, L.i, L.j); } }
@@ -170,7 +183,7 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
     let d = document.getElementById('trilha'); if (!d) { _trTV.apply(this, arguments); d = document.getElementById('trilha'); } if (!d) return; d.classList.remove('hidden');
     if (G.trMin) { d.innerHTML = '<button class="tr-mini" data-tr="min">⚓ A Travessia · ' + T.s + ' de ' + TRAV.N + '</button>'; return; }
     const P = TRAV.passos; let h = '<div class="tr-head"><b>⚓ A Travessia</b><span>' + T.s + ' de ' + TRAV.N + '</span><button data-tr="min" title="Recolher">–</button></div><ol>';
-    for (let i = 1; i <= TRAV.N; i++) { if (i === 9 && T.her === 1 && T.s === 9) { h += '<li class="cur">▶ ' + TV_HER.n + '<div class="tr-d">' + TV_HER.d + '</div></li><li>· ' + P[9].n + '</li>'; continue; }
+    for (let i = 1; i <= TRAV.N; i++) { if (i === 8 && T.cv === 1) { h += '<li class="cur">▶ ' + TV_CAV.n + '<div class="tr-d">' + TV_CAV.d + '</div></li><li>· ' + P[8].n + '</li>'; continue; } if (i === 8 && T.cv === 2) h += '<li class="ok">✔ ' + TV_CAV.n + '</li>';   /* lista 24: o cavalo vem antes da Capitã */ if (i === 9 && T.her === 1 && T.s === 9) { h += '<li class="cur">▶ ' + TV_HER.n + '<div class="tr-d">' + TV_HER.d + '</div></li><li>· ' + P[9].n + '</li>'; continue; }
       if (i === 9 && T.her === 2) h += '<li class="ok">✔ ' + TV_HER.n + '</li>';   /* v1.253.2: a herança cumprida continua na lista */ const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + (i < T.s ? '✔ ' : i === T.s ? '▶ ' : '· ') + P[i].n;
       if (i === T.s) { h += '<div class="tr-d">' + P[i].d + '</div>'; const sb = (names, flags) => '<div class="tr-sub">' + names.map((n, k) => (flags[k] ? '✔ ' : '○ ') + n).join(' · ') + '</div>';
         if (T.sub && i === 1) h += sb(['Ganhar o saco', 'Tirar (B)', 'Pôr de volta (B)'], T.sub); if (T.sub && i === 2) h += sb(['Ti Benta', 'Comer', 'Beber (0)'], T.sub);
@@ -207,7 +220,24 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') Nae.gancho('affTi
   for (const p of Object.values(S.players)) { const T = p.feats && p.feats.trav; if (!T || T.her !== 1) continue; const H = typeof hdRec === 'function' && hdRec();
     if (H && H.dono === estOwner(p)) { T.her = 2; p._tvK = null; tvSend(p); tell(p, '⚓ A herança ✔ · A casa da costa é sua (o painel dela explica como recuperar). Agora siga para Nae: fale com o guarda na Ponte da Guarda, ao norte.'); }
     else if (H && (H.dono || (H.carta && H.carta !== estOwner(p)))) { T.her = 0; p._tvK = null; tvSend(p); } } }, 35895);
-if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.her === 2) v.her = 2; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p) && typeof HD !== 'undefined') v.alvo = [HD.porta[0] + 0.5, HD.porta[1] + 1.5]; } return v; }; }
+if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.cvok) v.cv = 2; else if (T && T.s === 8 && typeof cvRec === 'function') { v.cv = 1; if (tvOn(p)) { const a = tvCavAlvo(p, T); if (a) v.alvo = a; } } if (T && T.her === 2) v.her = 2; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p) && typeof HD !== 'undefined') v.alvo = [HD.porta[0] + 0.5, HD.porta[1] + 1.5]; } return v; }; }
+
+/* ---- O cavalo (lista 24, 05/12): antes da corte da Capitã (e da carta), o recém-chegado resgata o cavalo que vinha no porão
+   do Bom Ganho e fugiu para o mato. O cavalo é dele: a missão termina quando ele monta (roda de emojis, T). ---- */
+const TV_CAV = { n: 'O cavalo', d: 'O cavalo que vinha no porão do Bom Ganho fugiu para o mato quando os piratas o desembarcaram. O Oren disse que é seu se você o buscar: siga a seta, chegue perto e abra a roda de emojis (T) → 🐴 Montar. Montado, W/A/S/D anda e Shift acelera; T → Descer do cavalo. U assobia e ele vem.' };
+function tvCavLugar() { const F = tvCar(), ok = (x, y) => inBounds(x, y) && canStand(x, y, 0) && WORLD.bld[y * MAP_W + x] < 0 && [T.GRASS, T.DIRT, T.FOREST, T.SAND].includes(WORLD.ground[y * MAP_W + x]) && WORLD.obj[y * MAP_W + x] === O.NONE;
+  for (let r = 7; r <= 18; r++) for (let a = 0; a < 16; a++) { const x = Math.round(F[0] + Math.cos(a * 0.393 + 3.9) * r), y = Math.round(F[1] - 5 + Math.sin(a * 0.393 + 3.9) * r * 0.6); if (ok(x, y) && ok(x + 1, y) && ok(x, y + 1) && ok(x - 1, y)) return [x, y]; }
+  return [Math.round(F[0]), Math.round(F[1]) - 7]; }
+function tvCavAlvo(p, T) { const L = typeof cvRec === 'function' && cvRec(), h = L && T.cvid && L.h[T.cvid]; if (!h) return null; const r = S.cvR && S.cvR[h.id]; return [Math.round((r ? r.x : h.x) * 10) / 10, Math.round((r ? r.y : h.y) * 10) / 10]; }
+function tvCavTick(p, T) { const L = cvRec(); if (!L) return; const meus = cvDe(p), feito = txt => { T.cvok = 1; p._tvK = null; tvSend(p); if (txt) tell(p, txt); };
+  const mont = p.cav && meus.find(h => h.id === p.cav); if (mont) { feito('⚓ O cavalo ✔ · ' + mont.nome + ' agora é seu. U assobia e ele vem; Shift acelera; T desce. Agora a Capitã Rubra, no Encalhado (desça do cavalo para entrar).'); return; }
+  if (T.cvid && L.h[T.cvid] && L.h[T.cvid].est !== 'morto' && L.h[T.cvid].dono === estOwner(p)) return;
+  if (meus.length) { const h = meus.find(q => q.est === 'solto'); if (h) { T.cvid = h.id; p._tvK = null; tvSend(p); return; } feito(''); return; }   /* já tem cavalo guardado no estábulo: segue adiante */
+  const [x, y] = tvCavLugar(), id = 'cv' + (++L.seq), nome = CAVJ.nomes[(L.seq * 7) % CAVJ.nomes.length]; L.h[id] = { id, dono: estOwner(p), nomeDono: p.name, nome, pel: 'baio', est: 'solto', x, y, fol: CAVJ.fol.max, vida: 100, vinc: 0 };
+  T.cvid = id; if (typeof estateSave === 'function') estateSave(); p._tvK = null; tvSend(p);
+  tell(p, '🐴 O Oren grita do píer: "Ei, marujo! O baio que vinha no porão fugiu para o mato quando o desembarcaram. Ninguém aqui quer correr atrás de cavalo: se você o pegar, é seu." Siga a seta, chegue perto e use a roda de emojis (T) → Montar.'); }
+if (typeof affTick === 'function' && typeof S !== 'undefined') Nae.gancho('affTick', 'travessia.cavalo', function (next, now) { next(now); if (now - (S.tvCavT || 0) < 1000) return; S.tvCavT = now; if (typeof cvRec !== 'function') return;
+  for (const p of Object.values(S.players)) { const T = p.feats && p.feats.trav; if (!T || T.s !== 8 || T.cvok || !tvOn(p)) continue; try { tvCavTick(p, T); } catch (e) { T.cvok = 1; } } }, 35896);
 
 /* lista 21: pedras para a missão da picareta — as rochas a até 25 casas do Defumadouro; se houver menos de 3, o mundo ganha
    pedras num lugar livre ali perto (elas voltam sozinhas depois de quebradas, como as outras) */

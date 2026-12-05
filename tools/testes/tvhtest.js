@@ -8,7 +8,7 @@ J.run(`(function () {
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), msgs = [], fala = [];
   Net.toOne = (id, m) => { if (m && m.t === 'err') msgs.push(id + ':' + m.text); if (m && m.t === 'npc') fala.push(m.text); }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } const _sys = sys; sys = t => msgs.push(t);
   initNpcs(); estateLoad(); const H = hdRec(); H.dono = null; H.carta = null;
-  const novo = (id, nm) => { hostOnClient(id, { t: 'hello', name: nm, cls: 'knight', lvl: 1, skin: '', ver: VERSION }); const p = S.players[id]; p.feats = p.feats || {}; p.feats.trav = { s: 8, v: 3, st: Date.now(), t: [] }; return p; };
+  const novo = (id, nm) => { hostOnClient(id, { t: 'hello', name: nm, cls: 'knight', lvl: 1, skin: '', ver: VERSION }); const p = S.players[id]; p.feats = p.feats || {}; p.feats.trav = { s: 8, v: 3, cvok: 1, st: Date.now(), t: [] }; return p; };
   const B = novo('B', 'Bartolina'), C = novo('C', 'Caio'), go = (p, id) => { const n = S.npcs[id]; Object.assign(p, { x: n.x + 0.8, y: n.y, fl: n.fl || 0, fb: n.fb ?? -1 }); };
   go(B, 'cv_rubra'); npcAction(B, { n: 'cv_rubra', a: 'cvtalk' }); const T = B.feats.trav;
   ok(T.s === 9 && T.her === 1 && B.inv.hd_carta === 1 && H.carta === estOwner(B), 'a Capitã Rubra entregou a carta da herança (passo 9 vira A herança)');
