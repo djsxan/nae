@@ -306,7 +306,9 @@ function hdLavInfo(p) { const H = hdRec(), d = estDay(), st = { arado: 0, verde:
 function hdInfo(p) { const H = hdRec(); if (!H) return; const dono = hdDono(p, H), membro = hdMembro(p, H), d = estDay();
   Net.toOne(p.id, { t: 'hdinfo', passo: H.passo, dono: H.nomeDono, eu: dono ? 'dono' : membro ? 'socio' : '', mato: H.mato, matoMeta: HD.mato, socios: H.socios.map(s => s.n), venda: H.venda,
     precisa: H.passo === 2 ? HD.telhado : H.passo === 3 ? HD.cerca : H.passo === 4 ? HD.plantar : null, falta: H.passo === 2 ? hdFalta(p, HD.telhado) : H.passo === 3 ? hdFalta(p, HD.cerca) : H.passo === 4 ? hdFalta(p, HD.plantar) : '',
-    bau: membro ? H.bau : null, cant: H.cant.map(c => ({ v: hdCantV(c), falta: Math.max(0, HD.cresce - (d - c.d0)) })), oferta: H.oferta ? { para: H.oferta.n, preco: H.oferta.preco, pmim: H.oferta.k === estOwner(p) } : null, rubra: hdPrecoRubra(), lav: membro && H.passo >= 5 ? hdLavInfo(p) : null }); }
+    bau: membro ? H.bau : null, cant: H.cant.map(c => ({ v: hdCantV(c), falta: Math.max(0, HD.cresce - (d - c.d0)) })), oferta: H.oferta ? { para: H.oferta.n, preco: H.oferta.preco, pmim: H.oferta.k === estOwner(p) } : null, rubra: hdPrecoRubra(), lav: membro && H.passo >= 5 ? hdLavInfoSeguro(p) : null }); }
+/* lista 23: se alguma parte do painel der erro (dados antigos de um mundo salvo), o painel abre mesmo assim e mostra o erro */
+function hdLavInfoSeguro(p) { try { return hdLavInfo(p); } catch (e) { console.warn('painel da herdade', e); try { tell(p, '⚠ Uma parte do painel da Herdade deu erro (' + String(e && e.message || e).slice(0, 90) + '). Mande esta mensagem para o Claude Code.'); } catch (e2) { } return { erro: 1 }; } }
 function hdPrecoRubra() { return HD.venda; }   /* + metade das máquinas, quando houver (etapa 4) */
 function hdLibera(motivo) { const H = hdRec(); for (const c of H.cant) hdTira(c.i); Object.assign(H, { dono: null, nomeDono: '', carta: null, socios: [], oferta: null, cant: [], venda: 'vendedor' }); hdApply(); hdSync(); hdSalva(); if (motivo) hdNews(motivo); }
 
@@ -384,9 +386,14 @@ function hdAguaPerto() { const me = G.me; if (!me || (me.fl || 0)) return false;
 function hdObjPerto(k, r) { const me = G.me; let best = -1, bd = r; for (const i in HD_FOTO) { if (HD_FOTO[i][0] !== k) continue; const x = i % MAP_W, y = Math.floor(i / MAP_W), dd = Math.hypot(x + 0.5 - me.x, y + 0.5 - me.y); if (dd < bd) { bd = dd; best = +i; } } return best; }
 function hdPocoPerto() { const me = G.me, px = Math.round(me.x), py = Math.round(me.y); let bd = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (WORLD.obj[(py + dy) * MAP_W + px + dx] === O.WELL) { const dd = Math.hypot(px + dx + 0.5 - me.x, py + dy + 0.5 - me.y); if (dd < 2.1 && (!bd || dd < bd)) bd = dd; } return bd; }
 function hdCantDist() { const c = hdCantPerto(); return c < 0 ? 99 : Math.hypot((c % MAP_W) + 0.5 - G.me.x, Math.floor(c / MAP_W) + 0.5 - G.me.y); }
+/* lista 23: porta da casa ou de qualquer ala de pé (a 2,2 casas), ou dentro de qualquer cômodo da Herdade sem fogão nem cama colados */
+function hdPortaPerto(me) { if (Math.hypot(me.x - HD.porta[0] - 0.5, me.y - HD.porta[1] - 0.5) < 2.2) return true; if (typeof BUILDINGS === 'undefined') return false;
+  for (const b of BUILDINGS) { if (!(b.hd || b.hdAla) || b.lot || b.portico) continue; const [dx, dy] = doorTile(b); if (Math.hypot(me.x - dx, me.y - dy) < 1.6) return true; }
+  const bi = WORLD.bld[tileAt(me.x, me.y)], b = bi >= 0 ? BUILDINGS[bi] : null; if (!b || !(b.hd || b.hdAla) || b.lot) return false;
+  const fog = typeof KITCHENS !== 'undefined' && KITCHENS.some(k => k.bi === bi && Math.hypot(k.x - me.x, k.y - me.y) < 1.2), cama = typeof BEDS !== 'undefined' && BEDS.some(q => q.bi === bi && !(q.fl) && Math.hypot(q.x - me.x, q.y - me.y) < 1.1); return !fog && !cama; }
 function hdF() { const me = G.me; if (!me || me.downed || typeof WORLD === 'undefined' || !hdOk()) return false; const H = G.hd || {};
+  if (!(me.fl || 0) && hdPortaPerto(me)) { Net.send({ t: 'hd', a: 'info' }); return true; }   /* lista 23: o painel vem primeiro perto de qualquer porta da casa (antes o regador vazio perto do poço velho roubava o F) */
   if (!(me.fl || 0) && me.inv && me.inv.regador && (H.rega | 0) < HD2.rega && hdPocoPerto() && hdPocoPerto() < hdCantDist()) { Net.send({ t: 'hd', a: 'encher' }); return true; }
-  if (!(me.fl || 0) && Math.hypot(me.x - HD.porta[0] - 0.5, me.y - HD.porta[1] - 0.5) < 2.2) { Net.send({ t: 'hd', a: 'info' }); return true; }
   if (WORLD.bld[tileAt(me.x, me.y)] === hdBi() && !(me.fl || 0) && typeof nearStove === 'function' && !nearStove(1.8) && !(typeof BEDS !== 'undefined' && BEDS.some(b => b.bi === hdBi() && Math.hypot(b.x - me.x, b.y - me.y) < 1.4))) { Net.send({ t: 'hd', a: 'info' }); return true; }
   if (hdDentro(me.x, me.y) && H.eu) { const cp = hdObjPerto('hdcompost', 1.6); if (cp >= 0) { Net.send({ t: 'hd', a: 'comp', i: cp }); return true; }
     if (hdObjPerto('hdestufa', 2.4) >= 0) { Net.send({ t: 'hd', a: 'info' }); return true; }
@@ -453,7 +460,7 @@ function drawHerdade(ctx, P, now) { const F = G.hdFish; if (!F) return; for (con
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'herdade.progEvent', function (next, m, now) {
   if (m.t === 'hdst') { for (const k in HD_FOTO) delete HD_FOTO[k]; for (const i in m.objs || {}) HD_FOTO[i] = m.objs[i]; G.hd = Object.assign(G.hd || {}, { passo: m.passo, dono: m.dono, eu: m.eu, rega: m.rega | 0 }); const b = BUILDINGS[hdBi()]; if (b) b.mstyle = m.passo <= 2 ? 'ruina' : undefined; return true; }
   if (m.t === 'hdo') { if (m.k) HD_FOTO[m.i] = [m.k, m.v | 0]; else delete HD_FOTO[m.i]; return true; }
-  if (m.t === 'hdinfo') { hdPainel(m); return true; }
+  if (m.t === 'hdinfo') { try { hdPainel(m); } catch (e) { console.warn('painel da herdade', e); if (typeof showToast === 'function') showToast('⚠ O painel da Herdade deu erro: ' + String(e && e.message || e).slice(0, 80) + ' — mande isto para o Claude Code.'); } return true; }   /* lista 23 */
   if (m.t === 'hdan') { const pn = performance.now(), A = G.hdAn = G.hdAn || {}, vivos = new Set(); for (const [id, mod, v, x, y, anda] of m.l) { vivos.add(id); const q = A[id]; const nx = x / 10, ny = y / 10; if (q) { q.px = q.x0 + (q.x1 - q.x0) * Math.min(1, (pn - q.t) / 1000); q.py = q.y0 + (q.y1 - q.y0) * Math.min(1, (pn - q.t) / 1000); Object.assign(q, { x0: q.px, y0: q.py, x1: nx, y1: ny, t: pn, mod, v, anda }); } else A[id] = { x0: nx, y0: ny, x1: nx, y1: ny, t: pn, mod, v, anda }; } for (const id in A) if (!vivos.has(id)) delete A[id]; G.hdAnT = pn; return true; }
   if (m.t === 'hdrega') { G.hd = Object.assign(G.hd || {}, { rega: m.n | 0 }); return true; }
   if (m.t === 'hdsem') { hdSemPainel(m); return true; }
