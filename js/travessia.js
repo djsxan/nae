@@ -37,10 +37,20 @@ const tvDef = () => { const b = BUILDINGS.find(q => q.name === 'Defumadouro'); i
 const tvCar = () => typeof CAVEIRA !== 'undefined' ? CAVEIRA.careen : [637, 670];
 function tvTp(p, x, y) { Object.assign(p, { x, y, z: 0, fl: 0, fb: -1 }); p.walking = false; Net.toOne(p.id, { t: 'tp', x, y, z: 0, fl: 0, fb: -1 }); }
 function tvAlvo(p, T) { const n = id => { const e = S.npcs && S.npcs[id]; return e && !e.dead ? [Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10] : null; };
-  switch (T.s) { case 1: return n('tv_oren'); case 2: return n('tv_benta'); case 3: { const c = typeof tvB === 'function' && tvB('caldeirao'); return c ? [c.x + c.w / 2, c.y + c.h + 3] : n('tv_benta'); }
+  switch (T.s) { case 1: return n('tv_oren'); case 2: return n('tv_benta'); case 3: { const m = tvMato(p); if (m) return m; const c = typeof tvB === 'function' && tvB('caldeirao'); return c ? [c.x + c.w / 2, c.y + c.h + 3] : n('tv_benta'); }   /* v1.253.2: a seta vai ao capim mais perto */
     case 4: if (T.pic) return ((p.inv && p.inv.ore) || 0) >= TRAV.minerio ? tvDef() : (tvPedras()[0] || tvDef()); return !T.axe ? n('tv_ze') : tvLenha(p) >= TRAV.toras ? tvDef() : (TV_BOSQUE[0] || tvDef()); case 5: return n('cv_dario'); case 6: return n('tv_oren');
     case 7: { const w = (T.w || []).map(id => S.monsters[id]).find(m => m && m.hp > 0); return w ? [Math.round(w.x), Math.round(w.y)] : tvCar(); }
     case 8: return n('cv_rubra'); case 9: return n('tv_guarda'); case 10: return typeof CITY_X1 !== 'undefined' ? [CITY_X1 + 2, CENTER + 4.5] : null; } return null; }
+/* v1.253.2 (05/12): o mato alto do linho — o capim e as samambaias a até 14 casas do ponto atrás do Caldeirão. Se houver
+   menos de 8, o mundo ganha um canteiro de capim ali (ele volta sozinho depois de colhido, como o resto). A seta da missão
+   aponta para o pé de capim mais perto de quem está jogando. */
+function tvMatoLista() { const now = Date.now(); if (S.tvMatoL && now - S.tvMatoL.t < 2000) return S.tvMatoL.L; const c = typeof tvB === 'function' && tvB('caldeirao'); if (!c) return [];
+  const cx = Math.round(c.x + c.w / 2), cy = Math.round(c.y + c.h + 3), L = [], R = 14, ok = (x, y) => { const i = y * MAP_W + x; return inBounds(x, y) && WORLD.bld[i] < 0 && !WORLD.rdir[i] && [T.GRASS, T.SAND, T.DIRT, T.FOREST].includes(WORLD.ground[i]); };
+  for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (!inBounds(x, y)) continue; const o = WORLD.obj[y * MAP_W + x]; if ((o === O.TALLGRASS || o === O.FERN) && ok(x, y)) L.push([x, y]); }
+  const voltando = (S.objBack || []).filter(q => q.o === O.TALLGRASS || q.o === O.FERN).length;
+  if (L.length + voltando < 8 && !S.tvMatoOk) { S.tvMatoOk = 1; for (let r = 1; r <= 8 && L.length < 12; r++) for (let a = 0; a < 16 && L.length < 12; a++) { const x = Math.round(cx + Math.cos(a * 0.393) * r), y = Math.round(cy + Math.sin(a * 0.393) * r * 0.7); if (ok(x, y) && WORLD.obj[y * MAP_W + x] === O.NONE && !L.some(q => q[0] === x && q[1] === y)) { setObj(y * MAP_W + x, O.TALLGRASS); L.push([x, y]); } } }
+  S.tvMatoL = { t: now, L }; return L; }
+function tvMato(p) { const L = tvMatoLista(); let best = null, bd = 1e9; for (const [x, y] of L) { if (WORLD.obj[y * MAP_W + x] !== O.TALLGRASS && WORLD.obj[y * MAP_W + x] !== O.FERN) continue; const d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = [x + 0.5, y + 0.5]; } } return best; }
 const tvLenha = p => ((p.inv && p.inv.log) || 0) + ((p.inv && p.inv.hardwood) || 0);
 const tvMortos = T => Math.min(TRAV.lobos, Math.max(T.k || 0, (T.w || []).filter(id => !(S.monsters[id] && S.monsters[id].hp > 0)).length));
 function tvView(p) { const T = p.feats.trav; return { s: T.s, off: T.off ? 1 : 0, alvo: tvOn(p) ? tvAlvo(p, T) : null, sub: T.s === 1 ? [T.pk ? 1 : 0, T.poff ? 1 : 0, T.pon ? 1 : 0] : T.s === 2 ? [T.benta ? 1 : 0, T.ate ? 1 : 0, T.drank ? 1 : 0] : T.s === 3 ? [Math.min(TRAV.molhos, Math.max(0, ((p.inv && p.inv.flaxraw) || 0) - (T.fx0 || 0))), TRAV.molhos] : T.s === 4 ? [T.axe ? 1 : 0, T.pic ? TRAV.toras : Math.min(TRAV.toras, tvLenha(p)), TRAV.toras, T.pic ? 1 : 0, Math.min(TRAV.minerio, (p.inv && p.inv.ore) || 0), TRAV.minerio] : T.s === 5 ? [T.vendeu ? 1 : 0] : T.s === 7 ? [tvMortos(T), TRAV.lobos] : null }; }
@@ -160,7 +170,8 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
     let d = document.getElementById('trilha'); if (!d) { _trTV.apply(this, arguments); d = document.getElementById('trilha'); } if (!d) return; d.classList.remove('hidden');
     if (G.trMin) { d.innerHTML = '<button class="tr-mini" data-tr="min">⚓ A Travessia · ' + T.s + ' de ' + TRAV.N + '</button>'; return; }
     const P = TRAV.passos; let h = '<div class="tr-head"><b>⚓ A Travessia</b><span>' + T.s + ' de ' + TRAV.N + '</span><button data-tr="min" title="Recolher">–</button></div><ol>';
-    for (let i = 1; i <= TRAV.N; i++) { if (i === 9 && T.her && T.s === 9) { h += '<li class="cur">▶ ' + TV_HER.n + '<div class="tr-d">' + TV_HER.d + '</div></li><li>· ' + P[9].n + '</li>'; continue; } const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + (i < T.s ? '✔ ' : i === T.s ? '▶ ' : '· ') + P[i].n;
+    for (let i = 1; i <= TRAV.N; i++) { if (i === 9 && T.her === 1 && T.s === 9) { h += '<li class="cur">▶ ' + TV_HER.n + '<div class="tr-d">' + TV_HER.d + '</div></li><li>· ' + P[9].n + '</li>'; continue; }
+      if (i === 9 && T.her === 2) h += '<li class="ok">✔ ' + TV_HER.n + '</li>';   /* v1.253.2: a herança cumprida continua na lista */ const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + (i < T.s ? '✔ ' : i === T.s ? '▶ ' : '· ') + P[i].n;
       if (i === T.s) { h += '<div class="tr-d">' + P[i].d + '</div>'; const sb = (names, flags) => '<div class="tr-sub">' + names.map((n, k) => (flags[k] ? '✔ ' : '○ ') + n).join(' · ') + '</div>';
         if (T.sub && i === 1) h += sb(['Ganhar o saco', 'Tirar (B)', 'Pôr de volta (B)'], T.sub); if (T.sub && i === 2) h += sb(['Ti Benta', 'Comer', 'Beber (0)'], T.sub);
         if (T.sub && i === 3) h += '<div class="tr-sub">Linho: ' + T.sub[0] + ' de ' + T.sub[1] + '</div>'; if (T.sub && i === 4) h += sb(['Machado do Zé', 'Toras ' + T.sub[1] + '/' + T.sub[2], 'Picareta: minério ' + (T.sub[4] || 0) + '/' + (T.sub[5] || 2)], [T.sub[0], T.sub[1] >= T.sub[2], T.sub[3] && T.sub[4] >= T.sub[5]]);
@@ -196,7 +207,7 @@ if (typeof affTick === 'function' && typeof S !== 'undefined') Nae.gancho('affTi
   for (const p of Object.values(S.players)) { const T = p.feats && p.feats.trav; if (!T || T.her !== 1) continue; const H = typeof hdRec === 'function' && hdRec();
     if (H && H.dono === estOwner(p)) { T.her = 2; p._tvK = null; tvSend(p); tell(p, '⚓ A herança ✔ · A casa da costa é sua (o painel dela explica como recuperar). Agora siga para Nae: fale com o guarda na Ponte da Guarda, ao norte.'); }
     else if (H && (H.dono || (H.carta && H.carta !== estOwner(p)))) { T.her = 0; p._tvK = null; tvSend(p); } } }, 35895);
-if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p) && typeof HD !== 'undefined') v.alvo = [HD.porta[0] + 0.5, HD.porta[1] + 1.5]; } return v; }; }
+if (typeof tvView === 'function') { const _tvvH = tvView; tvView = function (p) { const v = _tvvH(p), T = p.feats.trav; if (T && T.her === 2) v.her = 2; if (T && T.her === 1 && T.s === 9) { v.her = 1; if (tvOn(p) && typeof HD !== 'undefined') v.alvo = [HD.porta[0] + 0.5, HD.porta[1] + 1.5]; } return v; }; }
 
 /* lista 21: pedras para a missão da picareta — as rochas a até 25 casas do Defumadouro; se houver menos de 3, o mundo ganha
    pedras num lugar livre ali perto (elas voltam sozinhas depois de quebradas, como as outras) */
