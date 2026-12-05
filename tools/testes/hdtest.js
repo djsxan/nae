@@ -9,7 +9,7 @@ J.run(`(function () {
   const DAY = ESTATE_DAY_MS; hdObra = (p, ms, anim, fim) => fim();
   initNpcs(); estateLoad(); const H = hdRec(), bi = hdBi(), b = BUILDINGS[bi];
   /* 1. prédio, praia, ruína */
-  ok(BUILDINGS.slice(bi + 1).every(q => q.hdAla || q.hdSub) && BUILDINGS[bi - 1].name === 'O Encalhado' && b.name === 'Herdade da Baía', 'a casa vem no fim da lista (' + bi + '), depois do Encalhado; depois dela, só as alas');
+  ok(BUILDINGS.slice(bi + 1).every(q => q.hdAla || q.hdSub || q.vk === 'ferramentas') && BUILDINGS[bi - 1].name === 'O Encalhado' && b.name === 'Herdade da Baía', 'a casa vem no fim da lista (' + bi + '), depois do Encalhado; depois dela, só as alas');
   const c0 = hdCosta(634); ok(WORLD.ground[634 * MAP_W + c0 - 1] === T.SAND && WORLD.ground[630 * MAP_W + hdCosta(630) + 1] === T.BRIDGE && WORLD.ground[630 * MAP_W + hdCosta(630) + 4] !== T.BRIDGE, 'praia de areia na costa e o píer velho sobre a água');
   const pi = HD.porta[1] * MAP_W + HD.porta[0]; ok(WORLD.obj[pi] === O.LOG && b.mstyle === 'ruina', 'sem dono: casa em ruína com a porta tapada');
   ok(!PROPS.some(P => P.bi === bi), 'a casa não entra na imobiliária');

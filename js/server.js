@@ -1748,7 +1748,7 @@ function monsterThink(m, players, now, dt) {
   // fauna que foge: ao ser atacada, corre para longe de quem atacou
   if (d.beh === 'flee' && m.aggro) { m.flee = { from: m.aggro, until: now + 4500 }; m.aggro = null; }
   if (m.flee && m.flee.until > now) {
-    const pl = S.players[m.flee.from];
+    const pl = S.players[m.flee.from] || (m.flee.x != null ? m.flee : null);   /* lista 22: também foge de um ponto (o cavalo) */
     if (pl) { const ax = m.x - pl.x, ay = m.y - pl.y, l = Math.hypot(ax, ay) || 1; if (!moveToward(m, m.x + ax / l * 2, m.y + ay / l * 2, step * 1.35)) { const a = Math.random() * 6.28; moveToward(m, m.x + Math.cos(a), m.y + Math.sin(a), step); } }
     m.wander = null; return;
   }
@@ -4195,7 +4195,7 @@ function gather(p, m) {
   if (!p.inv[item] && Object.keys(p.inv).length >= invCapOf(p)) return stop('Sua mochila está cheia.');
   if ((p.cst ?? 0) < COLETA.cst) return stop('Cansado demais: descanse um pouco antes de continuar.');   /* economia (29/11): coletar cansa, gasta a ferramenta e nem todo golpe rende */
   p.cst -= COLETA.cst; p.cstT = now; p.food = Math.max(0, (p.food ?? 100) - COLETA.fome);
-  p.toolUse = p.toolUse || {}; p.toolUse[G0.tool] = (p.toolUse[G0.tool] || 0) + 1; if (p.toolUse[G0.tool] >= COLETA.usos) { p.toolUse[G0.tool] = 0; p.inv[G0.tool]--; if (p.inv[G0.tool] <= 0) delete p.inv[G0.tool]; tell(p, 'Seu ' + LOOT[G0.tool].name.toLowerCase() + ' quebrou de tanto uso. Há outro no Empório do Borin.'); }
+  p.toolUse = p.toolUse || {}; p.toolUse[G0.tool] = (p.toolUse[G0.tool] || 0) + 1; /* lista 22 (05/12): machado, picareta e foice não quebram mais (o usuário pediu que durem para sempre); o contador fica só como estatística */
   p.gatherT = now + COLETA.ms; if (Math.random() > (COLETA.rende[G0.tool] ?? 0.4)) { sendStat(p); return; }   /* golpe sem rendimento: segue o trabalho */
   p.inv[item] = (p.inv[item] || 0) + n; if (typeof empGather === 'function') empGather(p, item, x, y, COLL_ANIM[G0.tool]);
   if (o === O.TALLGRASS || o === O.FERN) { setObj(i, O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + 120000 }); }

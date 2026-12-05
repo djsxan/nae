@@ -37,7 +37,7 @@ J.run(`(function () {
   cvDesmonta(B); h.vinc = 0; Object.assign(B, { x: r.x + 80, y: r.y }); msgs.length = 0; cvMsg(B, { a: 'assobio' }); ok(!r.alvo && msgs.some(t => /longe demais/.test(t)), 'nível 1: a 80 casas não ouve o assobio');
   h.vinc = 300; cvMsg(B, { a: 'assobio' }); ok(r.alvo === 'B', 'nível 3: a 80 casas ouve'); r.alvo = null;
   /* 6. susto com monstro, solto */
-  h.vinc = 0; const mt = Object.keys(MON)[0]; S.monsters.m1 = { id: 'm1', type: mt, x: r.x + 3, y: r.y, hp: 50 }; Math.random = () => 0.1; r.vT = 0; ev.length = 0; cvViuMonstro(h, r, Date.now()); Math.random = _r;
+  h.vinc = 0; const mt = Object.keys(MON).find(k => !CVV.medo.includes(k));   /* lista 22: bicho pequeno (rato, aranha, javali...) não assusta: o teste usa um monstro de verdade */ S.monsters.m1 = { id: 'm1', type: mt, x: r.x + 3, y: r.y, hp: 50 }; Math.random = () => 0.1; r.vT = 0; ev.length = 0; cvViuMonstro(h, r, Date.now()); Math.random = _r;
   ok(r.susto && ev.some(m => m.t === 'cvempina'), 'monstro perto: o cavalo se assusta e empina');
   ok(!r.foge || r.foge.x < r.x, 'foge para longe do monstro');
   Object.assign(B, { x: r.x + 1, y: r.y }); msgs.length = 0; cvMsg(B, { a: 'montar' }); ok(!B.cav && msgs.some(t => /assustado/.test(t)), 'assustado não deixa montar');
@@ -45,10 +45,10 @@ J.run(`(function () {
   const vv = h.vinc; Object.assign(B, { x: r.x + 1, y: r.y }); cvMsg(B, { a: 'acalmar' }); ok(!r.susto && h.vinc === vv + CVV.calma, 'F acalma: +' + CVV.calma);
   delete S.monsters.m1;
   /* 7. montado: empina e derruba */
-  Object.assign(B, { x: r.x + 0.5, y: r.y }); cvMsg(B, { a: 'montar' }); ok(B.cav === h.id, 'montou de novo'); S.monsters.m2 = { id: 'm2', type: mt, x: r.x + 3, y: r.y, hp: 50 }; r.vT = 0; Math.random = () => 0.1; cvViuMonstro(h, r, Date.now()); Math.random = _r;
+  Object.assign(B, { x: r.x + 0.5, y: r.y }); cvMsg(B, { a: 'montar' }); ok(B.cav === h.id, 'montou de novo'); r.sustoCd = 0; S.monsters.m2 = { id: 'm2', type: mt, x: r.x + 3, y: r.y, hp: 50 }; r.vT = 0; Math.random = () => 0.1; cvViuMonstro(h, r, Date.now()); Math.random = _r;
   ok(!B.cav && msgs.some(t => /te derrubou/.test(t)), 'nível 1, susto montado: derrubou o cavaleiro');
   /* 8. nível 4 nunca se assusta */
-  delete S.monsters.m2; r.susto = 0; h.vinc = 700; S.monsters.m3 = { id: 'm3', type: mt, x: r.x + 3, y: r.y, hp: 50 }; r.vT = 0; Math.random = () => 0; cvViuMonstro(h, r, Date.now()); Math.random = _r; ok(!r.susto, 'nível 4 (Inseparável): monstro perto não assusta');
+  delete S.monsters.m2; r.susto = 0; r.sustoCd = 0; h.vinc = 700; S.monsters.m3 = { id: 'm3', type: mt, x: r.x + 3, y: r.y, hp: 50 }; r.vT = 0; Math.random = () => 0; cvViuMonstro(h, r, Date.now()); Math.random = _r; ok(!r.susto, 'nível 4 (Inseparável): monstro perto não assusta');
   delete S.monsters.m3;
   /* 9. a lista leva o vínculo para o dono */
   sent.length = 0; S.cvEnv = 0; Object.assign(B, { x: r.x + 1, y: r.y }); cvTick(Date.now()); const m = sent.find(q => q.t === 'cvs'); ok(m && m.l[0][14] === 700, 'a lista leva o vínculo do seu cavalo');

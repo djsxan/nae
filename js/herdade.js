@@ -85,7 +85,7 @@ if (typeof LOOT !== 'undefined') Object.assign(LOOT, {
   palha: { name: 'Palha', price: 1, icon: '🌾', color: '#d8c070', kg: 0.3, desc: 'Sobra do trigo e da cevada (e do mato limpo). Vira adubo na composteira e serve de forragem.' },
   adubo: { name: 'Adubo', price: 4, icon: '🟫', color: '#6a4a2a', kg: 1, desc: 'Da composteira. F num canteiro plantado: +50% na colheita.' },
   regador: { name: 'Regador', price: 15, icon: '🚿', color: '#7a8a9a', tool: 1, kg: 1.5, desc: 'Encha no poço (F com ele na mochila) e regue os canteiros (F). Leva 10 regas.' },
-  enxada: { name: 'Enxada', price: 10, icon: '⛏️', color: '#8a6a3a', tool: 1, kg: 1.5, desc: 'Para arar a terra da herdade: F num lugar limpo dentro da cerca.' },
+  enxada: { name: 'Enxada', price: 10, icon: '⛏️', color: '#8a6a3a', tool: 1, kg: 1.5, desc: 'Para arar a terra da herdade: clique direito num lugar limpo dentro da cerca.' },
   sem_cevada: { name: 'Sementes de Cevada', price: 4, icon: '🌱', color: '#c8a456', kg: 0.1, desc: 'Primavera a outono, 2 dias. Para cerveja e forragem.' },
   sem_linho: { name: 'Sementes de Linho', price: 4, icon: '🌱', color: '#6a8ad8', kg: 0.1, desc: 'Primavera e verão, 2 dias. Dá linho cru.' },
   muda_cana: { name: 'Muda de Cana', price: 6, icon: '🎋', color: '#7aa046', kg: 0.4, desc: 'Só no verão, 3 dias. Para garapa e rum.' },
@@ -220,7 +220,7 @@ function hdCant(p, i) { const H = hdRec(), c = H.cant.find(q => q.i === i), d = 
   tell(p, C.n + ': ' + (C.perene && c.prog >= C.dias ? 'pronta, dá uva no outono' : 'falta(m) ' + falta + ' dia(s)') + ' · regado hoje' + (c.adubo ? ' · adubado' : '') + (foraEst ? ' · fora da estação: quase não cresce' : '') + '.'); }
 function hdObraOk(H, o, i) { const ts = hdObraTiles(o, i); return ts.every(t => { const x = t % MAP_W, y = Math.floor(t / MAP_W); if (o === 'mq' && typeof hdMaqBi === 'function' && hdMaqBi(WORLD.bld[t])) return WORLD.obj[t] === O.NONE;   /* v1.250: dentro da Casa das Máquinas */ return hdDentro(x, y) && WORLD.obj[t] === O.NONE && WORLD.bld[t] < 0 && [T.GRASS, T.DIRT, T.FOREST, T.SAND].includes(WORLD.ground[t]) && !H.cant.some(c => c.i === t) && !(typeof hdReservado === 'function' && hdReservado(t)); }); }
 function hdLavMsg(p, m, H) { const a = m.a, d = estDay();
-  if (a === 'arar') { if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; } if (!p.inv.enxada) { tell(p, 'Precisa de uma enxada (Empório do Borin).'); return true; } const i = m.i | 0;
+  if (a === 'arar') { if ((p.fl || 0) || WORLD.bld[tileAt(p.x, p.y)] >= 0) return true; if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; } if (!p.inv.enxada) { tell(p, 'Precisa de uma enxada (Empório do Borin).'); return true; } const i = m.i | 0;
     if (H.cant.length >= HD2.maxCant) { tell(p, 'Já há ' + HD2.maxCant + ' canteiros.'); return true; } if (!hdObraOk(H, 'cant', i) || WORLD.ground[i] === T.SAND || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2) { tell(p, 'Aqui não dá para arar: um lugar limpo de terra ou capim, dentro da cerca.'); return true; }
     hdObra(p, 2000, 'reap', () => { if (!hdObraOk(H, 'cant', i)) return; H.cant.push({ i, cult: null, prog: 0, d0: estDay(), por: p.name }); hdPut(i, 'hdcant', 0); hdSalva(); tell(p, 'Terra arada. F no canteiro para semear.'); }); return true; }
   if (a === 'desfazer') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c || (c.cult && !c.morto)) return true; H.cant = H.cant.filter(q => q !== c); hdTira(c.i); hdSalva(); tell(p, 'Canteiro desfeito.'); return true; }
@@ -327,7 +327,7 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
     hdObra(p, 8000, 'chop', () => { if (!hdTem(p, HD.telhado)) return; hdGasta(p, HD.telhado); sendStat(p); hdAvanca(p, '✔ Telhado novo e a porta desimpedida: a casa tem cama, baú e fogão. Agora a cerca: ' + HD.cerca.log + ' toras. F na porta de novo.'); }); return; }
   if (a === 'cerca') { if (H.passo !== 3) return; if (!hdTem(p, HD.cerca)) { tell(p, 'Para a cerca faltam: ' + hdFalta(p, HD.cerca) + '.'); return; } if (!hdDentro(p.x, p.y)) return;
     hdObra(p, 9000, 'chop', () => { if (!hdTem(p, HD.cerca)) return; hdGasta(p, HD.cerca); sendStat(p); hdAvanca(p, '✔ Cerca de pé, com portão para a estrada, e a praia é só sua. Último passo: plantar o primeiro trigo (F num lugar limpo do terreno, com 2 espigas de trigo).'); }); return; }
-  if (a === 'plantar') { if (H.passo < 4) { tell(p, 'Primeiro erga a cerca.'); return; } const i = m.i | 0, x = i % MAP_W, y = Math.floor(i / MAP_W);
+  if (a === 'plantar') { if ((p.fl || 0) || WORLD.bld[tileAt(p.x, p.y)] >= 0) return; if (H.passo < 4) { tell(p, 'Primeiro erga a cerca.'); return; } const i = m.i | 0, x = i % MAP_W, y = Math.floor(i / MAP_W);
     if (!hdDentro(x, y) || WORLD.obj[i] !== O.NONE || WORLD.bld[i] >= 0 || ![T.GRASS, T.DIRT, T.FOREST].includes(WORLD.ground[i]) || dist(p.x, p.y, x + 0.5, y + 0.5) > 2) { tell(p, 'Aqui não dá para plantar: escolha um lugar limpo de terra ou capim, dentro da cerca.'); return; }
     if (typeof hdReservado === 'function' && hdReservado(i)) { tell(p, 'Esse chão fica guardado para as alas da casa.'); return; } if (H.cant.length >= HD.maxCant) { tell(p, 'Já há ' + HD.maxCant + ' canteiros (mais virá com a lavoura).'); return; } if (!hdTem(p, HD.plantar)) { tell(p, 'Para plantar precisa de ' + HD.plantar.wheat + ' espigas de trigo.'); return; }
     hdObra(p, 2500, 'reap', () => { if (WORLD.obj[i] !== O.NONE || !hdTem(p, HD.plantar)) return; hdGasta(p, HD.plantar); sendStat(p); H.cant.push({ i, cult: 'trigo', prog: 0, d0: estDay(), ag: estDay(), seca: 0, por: p.name }); hdPut(i, 'hdcant', 1);
@@ -394,8 +394,7 @@ function hdF() { const me = G.me; if (!me || me.downed || typeof WORLD === 'unde
     const cm = hdObjPerto('hdcolmeia', 1.5); if (cm >= 0) { Net.send({ t: 'hd', a: 'colmeia', i: cm }); return true; }
     const c = hdCantPerto(); if (c >= 0) { Net.send({ t: 'hd', a: 'cant', i: c }); return true; }
     const mt = hdNoMato(); if (mt >= 0 && H.passo >= 1) { Net.send({ t: 'hd', a: 'limpar', i: mt }); return true; }
-    if (H.passo === 4) { const l = hdLivre(); if (l >= 0 && hdCantPerto() < 0) { Net.send({ t: 'hd', a: 'plantar', i: l }); return true; } }
-    if (H.passo >= 5 && me.inv && me.inv.enxada) { const l = hdLivre(); if (l >= 0) { Net.send({ t: 'hd', a: 'arar', i: l }); return true; } } }
+    /* lista 22: arar e plantar saíram do F (o F arava um canteiro em vez de quebrar a pedra, até de dentro de casa): agora só pelo clique direito no chão */ }
   /* lista 21: a pesca saiu do F e foi para a roda de emojis (T, 🎣) */
   return false; }
 function hdPainel(m) { G.hd = Object.assign(G.hd || {}, { eu: m.eu, passo: m.passo }); let d = document.getElementById('hdp'); if (d) d.remove(); d = document.createElement('div'); d.id = 'hdp'; d.className = 'gpanel';

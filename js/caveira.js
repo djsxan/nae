@@ -125,6 +125,7 @@ const CV_NPCS = [
   { id: 'cv_olho', name: 'Bento Olho-de-Vidro', kind: 'cv_olho', vk: 'dados' },
   { id: 'cv_dario', name: 'Dário Mão-Leve, o Feirante', kind: 'cv_dario', at: [605.5, 643.5] },
   { id: 'cv_sombra', name: 'Sombra, o Contrabandista', kind: 'cv_sombra', at: [568.5, 646.5] },
+  { id: 'cv_ze', name: 'Zé Bigorna, o Ferramenteiro', kind: 'cv_ze', vk: 'ferramentas', stock: ['axe', 'pickaxe', 'sickle', 'enxada', 'regador', 'vara', 'martelo', 'escova'] },   /* lista 22 */
   { id: 'cv_juca', name: 'Juca Caolho', kind: 'cv_p1', route: [[582, 665], [596, 670], [608, 673], [622, 670], [634, 663]] },
   { id: 'cv_gancho', name: 'Gancho Ferreira', kind: 'cv_p2', route: [[604, 681], [612, 682], [618, 679], [626, 676]] },
   { id: 'cv_mara', name: 'Mara Sal', kind: 'cv_p3', route: [[606, 645], [607, 656], [607, 668], [611, 672]] },
@@ -133,6 +134,7 @@ const CV_NPCS = [
   { id: 'cv_nina', name: 'Nina Pólvora', kind: 'cv_p6', route: [[620, 676], [620, 686], [621, 680]] } ];
 const CV_TALK = {
   cv_rubra: ['Na Caveira manda quem é mais forte. Hoje sou eu. Amanhã, quem sabe.', 'A Coroa quer a minha cabeça. Que venha buscar: a barra é estreita e os canhões do forte ainda cospem.', 'Butim dividido em partes iguais, o capitão leva duas. É o Código.', 'Quem bate em quem não reage paga multa. Quem insiste, a tripulação ensina.'],
+  cv_ze: ['Ferramenta boa é a que dura. As minhas duram mais que o dono.', 'Machado, picareta, foice: tudo forjado aqui, sem passar pela Coroa.', 'A Herdade da costa? O velho Bartolomeu comprava enxada comigo.'],
   cv_tonho: ['Rum de verdade, não essa água colorida de Nae.', 'Aqui não tem imposto, tem conta. E conta se paga.', 'Briga, pode. Quebrar o barril, não.'],
   cv_olho: ['Os dados não mentem. Quem mente é o jogador.', 'Perdi o olho numa aposta. Ganhei o vidro na outra.', 'Dez moedas. Maior número leva tudo. Empate, ninguém perde.'],
   cv_dario: ['Compro de tudo e não pergunto de onde veio.', 'Sem imposto da Coroa: aqui o preço é o preço.', 'Gazua? Tenho. Para abrir o seu próprio baú, claro.'],
@@ -190,6 +192,7 @@ if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function' && typeof
     cv_tonho: look('knight', 'iron', '#5a3a22', '#e8dcc0', { x: { armor: 'leather', hair: tone('#1a1010'), beard: tone('#2a1a10'), skin: tone('#a87a58'), head: 'none', pirHat: 'bandana', pirTone: '#8a2a20' } }),
     cv_olho: look('archer', 'scout', '#2a2a3a', '#c8a040', { x: { armor: 'vest', hair: tone('#5a5a5a'), beard: tone('#6a6a6a'), skin: tone('#d8a880'), head: 'none', pirHat: 'tricorn', pirTone: '#2a2420' } }),
     cv_dario: look('archer', 'scout', '#6a4a2a', '#2f6a6a', { x: { armor: 'vest', hair: tone('#2a1a10'), skin: tone('#b88a68'), head: 'none', pirHat: 'bandana', pirTone: '#2f6a6a' } }),
+    cv_ze: look('knight', 'iron', '#4a3a2a', '#8a6a3a', { x: { armor: 'leather', hair: tone('#5a5048'), beard: tone('#6a6058'), skin: tone('#b08060'), head: 'none', pirHat: 'bandana', pirTone: '#3a3a3e' } }),
     cv_sombra: look('archer', 'scout', '#1a1a1e', '#3a3a3e', { x: { armor: 'vest', hair: tone('#0e0e10'), skin: tone('#9a7058'), head: 'hood', headTone: tone('#1a1a1e') } }),
     cv_p1: look('knight', 'iron', '#e8dcc0', '#3a2a1a', { x: { armor: 'leather', hair: tone('#3a2416'), beard: tone('#3a2416'), skin: tone('#c89870'), head: 'none', pirHat: 'bandana', pirTone: '#a8302a', weapon: 'sword' } }),
     cv_p2: look('knight', 'iron', '#3a3a4a', '#a8823a', { x: { armor: 'leather', hair: tone('#1a1010'), beard: tone('#1a1010'), skin: tone('#8a6048'), head: 'none', pirHat: 'tricorn', pirTone: '#1a1614' } }),
@@ -207,5 +210,6 @@ if (typeof NPC_DIALOG !== 'undefined') {
     cv_tonho: { greet: 'Barril Furado! Senta, bebe, paga. Nessa ordem.', opts: [buy('grog'), buy('caldeirada'), buy('sardinha'), talk] },
     cv_olho: { greet: 'Sente-se. Os dados estão com fome.', opts: [['🎲 Apostar ' + CV.aposta + ' de ouro nos dados', { a: 'cvdado' }], talk] },
     cv_dario: { greet: 'Feira do Butim! Compro e vendo, sem imposto e sem perguntas.', opts: [['💰 Vender o butim (menos comida e ferramentas)', { a: 'cvsell' }], ['💧 Odre de água — ' + (typeof ITEMS !== 'undefined' && ITEMS.water ? ITEMS.water.price : 12) + ' ouro', { a: 'cvodre' }], ['🪢 Corda — ' + (LOOT.rope ? LOOT.rope.price : '?') + ' ouro', { a: 'cvpot', item: 'rope' }], ['🗝 Gazua — ' + (LOOT.lockpick ? LOOT.lockpick.price : '?') + ' ouro', { a: 'cvpot', item: 'lockpick' }], talk] },
-    cv_sombra: { greet: '...Psst. Você não devia estar aqui.', opts: [talk] } });
+    cv_sombra: { greet: '...Psst. Você não devia estar aqui.', opts: [talk] },
+    cv_ze: { greet: 'Ferramentaria do Zé Bigorna! O que vai ser, marujo?', opts: [buy('axe'), buy('pickaxe'), buy('sickle'), buy('enxada'), buy('regador'), buy('vara'), buy('martelo'), buy('escova'), talk] } });
   for (const k of ['cv_p1', 'cv_p2', 'cv_p3', 'cv_p4', 'cv_p5', 'cv_p6']) NPC_DIALOG[k] = piratas; }
