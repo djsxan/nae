@@ -4198,7 +4198,7 @@ function gather(p, m) {
   p.toolUse = p.toolUse || {}; p.toolUse[G0.tool] = (p.toolUse[G0.tool] || 0) + 1; /* lista 22 (05/12): machado, picareta e foice não quebram mais (o usuário pediu que durem para sempre); o contador fica só como estatística */
   p.gatherT = now + COLETA.ms; if (Math.random() > (COLETA.rende[G0.tool] ?? 0.4)) { sendStat(p); return; }   /* golpe sem rendimento: segue o trabalho */
   p.inv[item] = (p.inv[item] || 0) + n; if (typeof empGather === 'function') empGather(p, item, x, y, COLL_ANIM[G0.tool]);
-  if (o === O.TALLGRASS || o === O.FERN) { setObj(i, O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + 120000 }); }
+  if (o === O.TALLGRASS || o === O.FERN) { if (!(typeof hdMatoColhido === 'function' && hdMatoColhido(p, i, o))) { setObj(i, O.NONE); (S.objBack = S.objBack || []).push({ i, o, at: now + 120000 }); } }   /* v1.253.1: na Herdade conta como mato limpo e não volta */
   else if (o === O.WHEAT) { setObj(i, O.WHEATSPROUT); (S.objBack = S.objBack || []).push({ i, o, at: now + 150000 }); }   // o trigo volta a crescer
   else if (G0.toco) { setObj(i, O.NONE); Net.toOne(p.id, { t: 'gstop' }); tell(p, 'Toco arrancado: aqui a árvore não volta a crescer.'); }   /* lista 21 */
   else {   // árvore e pedra aguentam alguns golpes; no último a árvore cai (vira toco) e a pedra se desfaz

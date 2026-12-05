@@ -5,29 +5,33 @@
 //  cair. Se um bicho o ataca, ele saca a arma, luta até matar o bicho e volta a coletar. Cansado, espera e continua.
 //  Tudo no cliente: usa a mesma coleta da tecla F (G.gath → mensagens 'gathering'/'gather'), que o anfitrião valida.
 // ============================================================
-const AC = { raio: 30, esperaMs: 2600, lutaR: 3.4, golpeMs: 650,
-  recursos: [{ k: 'log', n: 'Lenha (árvores e tocos)', i: '🪵', tool: 'axe', item: 'log' },
+/* v1.253.1 (05/12): a auto coleta nunca arranca toco (o toco é o que faz a árvore rebrotar); "Mato da Herdade" limpa
+   capim, moitas e flores dentro da cerca pelo mesmo pedido do F ('hd' limpar), e conta na missão de limpar o mato. */
+const AC = { raio: 30, matoMs: [1100, 2500], esperaMs: 2600, lutaR: 3.4, golpeMs: 650,
+  recursos: [{ k: 'mato', n: 'Mato da Herdade (limpar)', i: '🍃', hd: 1 }, { k: 'log', n: 'Lenha (árvores, sem os tocos)', i: '🪵', tool: 'axe', item: 'log' },
     { k: 'hardwood', n: 'Madeira de lei (carvalho)', i: '🌳', tool: 'axe', item: 'hardwood' },
     { k: 'ore', n: 'Minério (pedras e rochas)', i: '⛏', tool: 'pickaxe', item: 'ore' },
     { k: 'flaxraw', n: 'Linho e plantas', i: '🌿', tool: 'sickle', item: 'flaxraw' }] };
 if (typeof G !== 'undefined') G.acol = null;
 const acRec = k => AC.recursos.find(r => r.k === k);
-function acServe(i, R) { const G0 = typeof gatherOf === 'function' ? gatherOf(WORLD.obj[i]) : null; if (!G0 || G0.item !== R.item || G0.tool !== R.tool || WORLD.bld[i] >= 0) return null; const lv = typeof profLv === 'function' ? profLv(((G.me && G.me.prof) || {})[G0.prof]) : 1; return lv >= G0.min ? G0 : null; }
+function acServe(i, R) { if (R.hd) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return typeof HD_MATO === 'function' && typeof hdDentro === 'function' && hdDentro(x, y) && WORLD.bld[i] < 0 && HD_MATO().includes(WORLD.obj[i]) ? { hd: 1 } : null; }
+  const G0 = typeof gatherOf === 'function' ? gatherOf(WORLD.obj[i]) : null; if (!G0 || G0.toco || G0.item !== R.item || G0.tool !== R.tool || WORLD.bld[i] >= 0) return null; const lv = typeof profLv === 'function' ? profLv(((G.me && G.me.prof) || {})[G0.prof]) : 1; return lv >= G0.min ? G0 : null; }
 function acConta(R) { const me = G.me; if (!me) return 0; let n = 0; const px = Math.round(me.x), py = Math.round(me.y); for (let y = py - AC.raio; y <= py + AC.raio; y++) for (let x = px - AC.raio; x <= px + AC.raio; x++) { if (!inBounds(x, y)) continue; if (acServe(y * MAP_W + x, R)) n++; } return n; }
 function acPara(txt) { const A = G.acol; if (!A) return; G.acol = null; if (G.path && G.path === A.path) { G.path = null; G.pathGoal = null; } if (A.ligouAuto) { G.autoAtk = false; try { Net.send({ t: 'auto', on: 0 }); } catch (e) { } } if (txt && typeof showToast === 'function') showToast(txt); }
-function acComeca(k) { const R = acRec(k), me = G.me; if (!R || !me) return; if (!(me.inv && me.inv[R.tool])) { if (typeof showToast === 'function') showToast('Precisa de ' + ((LOOT[R.tool] && LOOT[R.tool].name) || R.tool).toLowerCase() + ' (Ferramentaria do Zé Bigorna ou Empório do Borin).'); return; }
+const acTemFerr = (me, R) => !R.tool || !!(me.inv && me.inv[R.tool]);
+function acComeca(k) { const R = acRec(k), me = G.me; if (!R || !me) return; if (!acTemFerr(me, R)) { if (typeof showToast === 'function') showToast('Precisa de ' + ((LOOT[R.tool] && LOOT[R.tool].name) || R.tool).toLowerCase() + ' (Ferramentaria do Zé Bigorna ou Empório do Borin).'); return; }
   G.acol = { k, fase: 'busca', ruins: new Set(), hp: me.hp ?? 100, t: 0, path: null, alvo: -1 }; if (typeof showToast === 'function') showToast(R.i + ' Coleta automática: ' + R.n.toLowerCase() + '. Ande para parar.'); }
 /* o próximo ponto: o mais perto que tenha caminho até a beira dele */
 function acProximo(A, R) { const me = G.me, px = Math.round(me.x), py = Math.round(me.y), C = [];
   for (let y = py - AC.raio; y <= py + AC.raio; y++) for (let x = px - AC.raio; x <= px + AC.raio; x++) { if (!inBounds(x, y)) continue; const i = y * MAP_W + x; if (A.ruins.has(i) || !acServe(i, R)) continue; C.push([Math.hypot(x - me.x, y - me.y), i, x, y]); }
-  C.sort((a, b) => a[0] - b[0]); for (const [d, i, x, y] of C.slice(0, 8)) { if (d <= 1.6) return { i, path: null }; const path = findPath(me.x, me.y, x, y, me.z, 1); if (path && path.length) return { i, path }; A.ruins.add(i); } return C.length ? { falhou: 1 } : null; }
+  C.sort((a, b) => a[0] - b[0]); for (const [d, i, x, y] of C.slice(0, 8)) { if (d <= 1.4) return { i, path: null }; const path = findPath(me.x, me.y, x, y, me.z, 1); if (path && path.length) return { i, path }; A.ruins.add(i); } return C.length ? { falhou: 1 } : null; }
 function acMonstroPerto(r) { const me = G.me; let best = null, bd = r; for (const id in (G.monsters || {})) { const m = G.monsters[id]; if (!m || m.hp <= 0 || m.dead) continue; const d = Math.hypot((m.rx ?? m.x) - me.x, (m.ry ?? m.y) - me.y); if (d < bd) { bd = d; best = m; } } return best; }
 function acTick(now) { const A = G.acol, me = G.me; if (!A || !me) return; const R = acRec(A.k); if (!R) { G.acol = null; return; }
   if (me.downed || (me.fl || 0) || (G.cav && G.cav.id) || G.riding) { acPara('Coleta automática parada.'); return; }
   if (typeof myInput === 'function' && myInput()) { acPara('Você andou: coleta automática parada.'); return; }
   if (G.path && G.path !== A.path) { acPara('Coleta automática parada.'); return; }
-  if (!(me.inv && me.inv[R.tool])) { acPara('Sem ' + ((LOOT[R.tool] && LOOT[R.tool].name) || R.tool).toLowerCase() + ': coleta automática parada.'); return; }
-  if (!(me.inv && me.inv[R.item]) && Object.keys(me.inv || {}).length >= (typeof invCapOf === 'function' ? invCapOf(me) : 24)) { acPara('🎒 Mochila cheia: coleta automática parada.'); return; }
+  if (!acTemFerr(me, R)) { acPara('Sem ' + ((LOOT[R.tool] && LOOT[R.tool].name) || R.tool).toLowerCase() + ': coleta automática parada.'); return; }
+  if (R.item && !(me.inv && me.inv[R.item]) && Object.keys(me.inv || {}).length >= (typeof invCapOf === 'function' ? invCapOf(me) : 24)) { acPara('🎒 Mochila cheia: coleta automática parada.'); return; }
   /* bicho atacou (a vida caiu com um monstro perto): luta até ele morrer */
   const hp = me.hp ?? 100; if (A.fase !== 'luta' && hp < A.hp - 0.5) { const m = acMonstroPerto(AC.lutaR); if (m) { A.fase = 'luta'; A.mid = m.id; A.t = 0; G.gath = null; if (me.shea) { if (typeof brigaSet === 'function') brigaSet(false); Net.send({ t: 'sheathe' }); } if ((me.cls === 'archer' || me.cls === 'mage') && !G.autoAtk) { G.autoAtk = true; A.ligouAuto = 1; Net.send({ t: 'auto', on: 1, slots: me.cls === 'mage' && typeof autoSlots === 'function' ? autoSlots() : undefined }); } if (typeof showToast === 'function') showToast('⚔ Um bicho atacou: lutando antes de voltar a coletar.'); } } A.hp = hp;
   if (A.fase === 'luta') { const m = G.monsters && G.monsters[A.mid]; if (!m || m.hp <= 0 || m.dead || Math.hypot((m.rx ?? m.x) - me.x, (m.ry ?? m.y) - me.y) > 12) { if (A.ligouAuto) { G.autoAtk = false; Net.send({ t: 'auto', on: 0 }); A.ligouAuto = 0; } if (G.briga && typeof brigaSet === 'function') brigaSet(false, 1); A.tentou = 0; A.fase = 'busca'; A.t = now + 700; if (G.path === A.path) G.path = null; A.path = null; return; }
@@ -42,12 +46,14 @@ function acTick(now) { const A = G.acol, me = G.me; if (!A || !me) return; const
   if (A.fase === 'anda') { const x = A.alvo % MAP_W, y = Math.floor(A.alvo / MAP_W), d = Math.hypot(x - me.x, y - me.y); if (!acServe(A.alvo, R)) { A.fase = 'busca'; if (G.path === A.path) G.path = null; A.path = null; return; }
     if (G.path && G.path === A.path && now - A.tAnda < 30000) return; if (G.path === A.path) G.path = null; A.path = null;
     if (d > 1.75) { A.ruins.add(A.alvo); A.fase = 'busca'; return; }
+    if (R.hd) { me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); Net.send({ t: 'hd', a: 'limpar', i: A.alvo }); A.fase = 'limpa'; A.t = now + AC.matoMs[me.inv && me.inv.sickle ? 0 : 1] + 600; A.tent = (A.tent || 0) + 1; return; }
     const G0 = acServe(A.alvo, R); me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); G.gath = { i: A.alvo, t0: now, ms: typeof gatherMs === 'function' ? gatherMs(G0) : 2600, G0, animT: 0, x: me.x, y: me.y }; A.fase = 'coleta'; return; }
+  if (A.fase === 'limpa') { if (!acServe(A.alvo, R)) { A.tent = 0; A.fase = 'busca'; return; } if (A.tent >= 3) { A.tent = 0; A.ruins.add(A.alvo); A.fase = 'busca'; return; } A.fase = 'anda'; A.path = null; return; }   /* não saiu: tenta de novo (o anfitrião pode estar ocupado), depois desiste deste */
   if (A.fase === 'coleta') { if (G.gath) return; if (acServe(A.alvo, R) && Math.hypot((A.alvo % MAP_W) - me.x, Math.floor(A.alvo / MAP_W) - me.y) <= 1.75) { A.fase = 'anda'; A.path = null; A.t = now + AC.esperaMs; return; } A.fase = 'busca'; A.t = now + 300; } }
 /* menu da escolha do recurso */
 function acMenu() { const me = G.me; if (!me) return; let d = document.getElementById('acmenu'); if (d) d.remove(); d = document.createElement('div'); d.id = 'acmenu'; d.className = 'gpanel lift-panel';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const op = R => { const tem = me.inv && me.inv[R.tool], n = tem ? acConta(R) : 0, sub = !tem ? 'Precisa de ' + esc(((LOOT[R.tool] && LOOT[R.tool].name) || R.tool).toLowerCase()) : n ? n + ' ponto' + (n > 1 ? 's' : '') + ' a até ' + AC.raio + ' casas' : 'nenhum por perto'; return '<button class="lift-btn' + (!tem || !n ? ' here' : '') + '" data-k="' + R.k + '"' + (!tem || !n ? ' disabled' : '') + '><span class="lift-n">' + R.i + '</span><span><b>' + esc(R.n) + '</b><br><small>' + sub + '</small></span></button>'; };
+  const op = R => { const tem = acTemFerr(me, R), n = tem ? acConta(R) : 0, sub = !tem ? 'Precisa de ' + esc(((LOOT[R.tool] && LOOT[R.tool].name) || R.tool).toLowerCase()) : n ? n + ' ponto' + (n > 1 ? 's' : '') + ' a até ' + AC.raio + ' casas' : 'nenhum por perto'; return '<button class="lift-btn' + (!tem || !n ? ' here' : '') + '" data-k="' + R.k + '"' + (!tem || !n ? ' disabled' : '') + '><span class="lift-n">' + R.i + '</span><span><b>' + esc(R.n) + '</b><br><small>' + sub + '</small></span></button>'; };
   d.innerHTML = '<div class="gp-head"><span>Coleta automática</span><button class="gp-x" data-x>✕</button></div><div class="lift-note">Ele vai de ponto em ponto até você andar ou a mochila encher. Se um bicho atacar, ele luta e volta a coletar.</div><div class="lift-list" style="padding-top:6px">' + AC.recursos.map(op).join('') + '</div>';
   document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => d.remove(); d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { d.remove(); acComeca(b.dataset.k); }); }
 if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = document.getElementById('acmenu'); if (d) d.remove(); } });

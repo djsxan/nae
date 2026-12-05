@@ -312,6 +312,12 @@ function hdLavInfoSeguro(p) { try { return hdLavInfo(p); } catch (e) { console.w
 function hdPrecoRubra() { return HD.venda; }   /* + metade das máquinas, quando houver (etapa 4) */
 function hdLibera(motivo) { const H = hdRec(); for (const c of H.cant) hdTira(c.i); Object.assign(H, { dono: null, nomeDono: '', carta: null, socios: [], oferta: null, cant: [], venda: 'vendedor' }); hdApply(); hdSync(); hdSalva(); if (motivo) hdNews(motivo); }
 
+/* v1.253.1: conta um mato limpo na missão (pelo F, pela auto coleta ou pela foice na coleta comum dentro da cerca) */
+function hdMatoConta(p, H) { if (H.passo === 1) { H.mato++; if (H.mato >= HD.mato) { hdAvanca(p, '✔ Mato limpo! Agora o telhado: ' + HD.telhado.log + ' toras de madeira e ' + HD.telhado.rope + ' cordas (as cordas do tio estão no baú). F na porta da casa para consertar.'); return; } }
+  hdSalva(); if (H.passo === 1 && H.mato % 5 === 0) tell(p, 'Mato limpo: ' + H.mato + ' de ' + HD.mato + '.'); }
+/* a coleta comum (foice no capim) dentro da cerca da Herdade: o mato não volta a crescer e conta na missão de quem é da casa */
+function hdMatoColhido(p, i, o) { const H = hdRec(); if (!H || !hdOk() || !H.dono) return false; const x = i % MAP_W, y = Math.floor(i / MAP_W); if (!hdDentro(x, y) || !HD_MATO().includes(o)) return false;
+  setObj(i, O.NONE); if (!H.lp.includes(i)) H.lp.push(i); if (hdMembro(p, H)) hdMatoConta(p, H); else hdSalva(); return true; }
 function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const a = m.a;
   if (a === 'info') { hdInfo(p); return; }
   if (a === 'pescar') { hdPesca(p); return; }
@@ -323,8 +329,7 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
   if (a === 'limpar') { if (H.passo < 1) return; const i = m.i | 0, x = i % MAP_W, y = Math.floor(i / MAP_W); if (!hdDentro(x, y) || !HD_MATO().includes(WORLD.obj[i]) || dist(p.x, p.y, x + 0.5, y + 0.5) > 2) return;
     hdObra(p, p.inv.sickle ? 900 : 2200, 'reap', () => { if (!HD_MATO().includes(WORLD.obj[i])) return; const o = WORLD.obj[i]; setObj(i, O.NONE); if (!H.lp.includes(i)) H.lp.push(i);
       const ganho = o === O.BERRY ? 'berries' : o === O.HERB ? 'herb' : null; if (ganho && (p.inv[ganho] || Object.keys(p.inv).length < invCapOf(p))) { p.inv[ganho] = (p.inv[ganho] || 0) + 1; sendStat(p); }
-      if (H.passo === 1) { H.mato++; if (H.mato >= HD.mato) { hdAvanca(p, '✔ Mato limpo! Agora o telhado: ' + HD.telhado.log + ' toras de madeira e ' + HD.telhado.rope + ' cordas (as cordas do tio estão no baú). F na porta da casa para consertar.'); return; } }
-      hdSalva(); if (H.passo === 1 && H.mato % 5 === 0) tell(p, 'Mato limpo: ' + H.mato + ' de ' + HD.mato + '.'); }); return; }
+      hdMatoConta(p, H); }); return; }
   if (a === 'telhado') { if (H.passo !== 2) return; if (!hdTem(p, HD.telhado)) { tell(p, 'Para o telhado faltam: ' + hdFalta(p, HD.telhado) + '.'); return; } if (dist(p.x, p.y, HD.porta[0] + 0.5, HD.porta[1] + 0.5) > 3) return;
     hdObra(p, 8000, 'chop', () => { if (!hdTem(p, HD.telhado)) return; hdGasta(p, HD.telhado); sendStat(p); hdAvanca(p, '✔ Telhado novo e a porta desimpedida: a casa tem cama, baú e fogão. Agora a cerca: ' + HD.cerca.log + ' toras. F na porta de novo.'); }); return; }
   if (a === 'cerca') { if (H.passo !== 3) return; if (!hdTem(p, HD.cerca)) { tell(p, 'Para a cerca faltam: ' + hdFalta(p, HD.cerca) + '.'); return; } if (!hdDentro(p.x, p.y)) return;
