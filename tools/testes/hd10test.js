@@ -11,7 +11,7 @@ J.run(`(function () {
   const Su = hd9Bi('sul'), Oe = hd9Bi('oeste'), bS = BUILDINGS[Su], bO = BUILDINGS[Oe], casa = BUILDINGS[hdBi()];
   ok(Su >= 0 && Oe >= 0 && bS.lot && bO.lot && Su > hdBi() && WORLD.bld[I(612, 634)] === -1 && WORLD.obj[I(612, 630)] === O.NONE && WORLD.ground[I(612, 630)] === T.GRASS, 'as duas alas existem no fim da lista, como lote invisível (capim limpo)');
   ok(bO.x + bO.w === casa.x && bO.y === casa.y && bS.x === bO.x && bS.y === bO.y + bO.h, 'do lado oeste da casa: a Oeste colada nela, a Sul logo abaixo');
-  ok(BUILDINGS.filter(b => b.hdAla).every(b => b.y > HD4.riacho.y + 1 || b.x + b.w <= HD4.riacho.x0 - 1) && !hdReservado(I(627, 629)) && !hdReservado(I(620, 627)) && !hdReservado(I(620, 625)), 'nenhuma ala pisa no riacho; a margem norte e o leste do deck ficam livres para as máquinas');
+  ok(BUILDINGS.filter(b => b.hdAla).every(b => b.y > HD4.riacho.y + 1 || b.x + b.w <= HD4.riacho.x0) && !hdReservado(I(627, 629)) && !hdReservado(I(621, 627)) && !hdReservado(I(622, 625)), 'nenhuma ala pisa no riacho; a margem norte e o leste do deck ficam livres para as máquinas');
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; H.v241 = 1; hdApply();
   Object.assign(B.inv, { log: 200, ore: 100, palha: 20, enxada: 1 }); B.gold = 1000;
   /* chão reservado */

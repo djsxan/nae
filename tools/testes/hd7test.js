@@ -3,7 +3,7 @@
 const { carregarJogo } = require('../carregar-jogo');
 const J = carregarJogo();
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
-J.run(`(function () {
+J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), msgs = [], env = [];
   Net.toOne = (id, m) => { if (m && m.t === 'err') msgs.push(m.text); env.push([id, m]); }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } const _sys = sys; sys = t => msgs.push(t);
   hdObra = (p, ms, anim, fim) => fim(); initNpcs(); estateLoad(); const H = hdRec();

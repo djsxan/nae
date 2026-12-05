@@ -11,7 +11,7 @@ J.run(`(function () {
   hdObra = (p, ms, anim, fim) => fim(); initNpcs(); estateLoad(); const H = hdRec(), B0 = HD.box;
   let area = 0; const T0 = []; for (let y = B0[1]; y <= B0[2]; y++) { const a = hdX0(y), b = hdX1(y); if (b >= a) { area += b - a + 1; T0.push([y, a, b]); } }
   ok(area >= 900 && area <= 1000, 'terreno com ' + area + ' casas (era 433)');
-  const hb = BUILDINGS[hdBi()], [nx, ny] = [HD4.riacho.x0, HD4.riacho.y]; ok(hb.x === HD.casa[0] && hb.y === HD.casa[1] && hb.y > ny && hb.y - ny <= 3 && nx >= hb.x && nx < hb.x + hb.w, 'a casa fica logo ao sul da nascente (' + hb.x + ',' + hb.y + '; nascente ' + nx + ',' + ny + ')');
+  const hb = BUILDINGS[hdBi()], [nx, ny] = [HD4.riacho.x0, HD4.riacho.y]; ok(hb.x === HD.casa[0] && hb.y === HD.casa[1] && hb.y > ny && hb.y - ny <= 3 && nx >= hb.x && nx <= hb.x + hb.w, 'a casa fica logo ao sul da nascente (desde a v1.250 ela nasce no canto nordeste, ao lado da Casa das Máquinas) (' + hb.x + ',' + hb.y + '; nascente ' + nx + ',' + ny + ')');
   ok(hdDentro(hb.x, hb.y) && hdDentro(HD.porta[0], HD.porta[1] + 1) && WORLD.bld[HD.porta[1] * MAP_W + HD.porta[0]] < 0 && WORLD.bld[(HD.porta[1] - 1) * MAP_W + HD.porta[0]] === hdBi(), 'a casa e a porta (virada para o sul) ficam dentro do terreno');
   const distT = (x, y) => { let d = 1e9; for (const [ty, a, b] of T0) { const dx = x < a ? a - x : x > b ? x - b : 0; d = Math.min(d, Math.hypot(dx, Math.abs(y - ty))); } return d; };
   let perto = []; BUILDINGS.forEach((b, i) => { if (i === hdBi() || b.hdAla || b.hdSub) return; let d = 1e9; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) d = Math.min(d, distT(x, y)); if (d < 13) perto.push((b.name || b.kind) + '@' + b.x + ',' + b.y + ' d' + d.toFixed(0)); });

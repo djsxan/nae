@@ -8,7 +8,7 @@
 //  entrada (põe na esteira) e baú de saída (recolhe). Teto de 12 máquinas (fontes contam), 60 esteiras, 40 eixos.
 //  Os itens andam na esteira à vista de quem está perto; longe, a conta continua igual. Tudo salvo em S.estate.hd.mq.
 // ============================================================
-const HD4 = { riacho: { y: 627, x0: 617 }, tick: 500, passo: 1000, maxMaq: 12, maxEst: 60, maxEixo: 40, maxBau: 6, maxDiv: 6, buf: 10, lenhaPor: 4,
+const HD4 = { riacho: { y: 627, x0: 620 }, tick: 500, passo: 1000, maxMaq: 12, maxEst: 60, maxEixo: 40, maxBau: 6, maxDiv: 6, buf: 10, lenhaPor: 4,
   pecas: {
     roda: { n: "Roda d'água", fonte: 10, need: { log: 8, ore: 4 }, maq: 1, mod: 'hdm_roda', agua: 1 },
     moinho: { n: 'Moinho de vento', fonte: 'vento', need: { log: 10, flaxraw: 2 }, maq: 1, mod: 'hdm_moinho' },
@@ -51,13 +51,15 @@ const hd4Gira = t => !!(HD4.pecas[t] && (HD4.pecas[t].fonte || HD4.pecas[t].rec 
 const hd4Usa = D => [...new Set(hd4Recs(D).flatMap(r => Object.keys(r.need)))];
 function hd4Vento() { const t = gameNow() / (ESTATE_DAY_MS / 6); const a = Math.sin(t * 1.3) * 0.5 + Math.sin(t * 0.37 + 2) * 0.5; return Math.round(8 + a * 4); }   /* 4 a 12 */
 function hd4Burro(H) { return H.anim.find(a => a.k === 'burro' && !(a.fome > 0)); }
+/* v1.250: a rede fica presa à peça como propriedade NÃO enumerável. Antes ela era comum, e como a rede lista as peças, o mundo salvo tinha uma referência circular: com qualquer máquina ligada a uma fonte, estateSave falhava e nada mais era gravado (desde a v1.228). A rede é recalculada a cada ciclo, não precisa ir para o arquivo. */
+function hd4PoeRede(a, R) { Object.defineProperty(a, 'rede', { value: R, writable: true, configurable: true, enumerable: false }); }
 /* redes: componentes ligados de fontes, eixos e máquinas */
-function hd4Redes() { const Q = hd4Rec(), H = hdRec(), by = {}, redes = []; for (const q of Q.p) by[q.i] = q; const seen = new Set(), liga = q => { const D = HD4.pecas[q.t]; return D.fonte || D.forca || q.t === 'eixo' || D.lenha; };
+function hd4Redes() { const Q = hd4Rec(), H = hdRec(), by = {}, redes = []; for (const q of Q.p) { if (Object.prototype.propertyIsEnumerable.call(q, 'rede')) delete q.rede; by[q.i] = q; } const seen = new Set(), liga = q => { const D = HD4.pecas[q.t]; return D.fonte || D.forca || q.t === 'eixo' || D.lenha; };
   for (const q of Q.p) { if (seen.has(q.i) || !liga(q)) continue; const R = { pecas: [], forca: 0, gasto: 0 }, fila = [q]; seen.add(q.i);
     while (fila.length) { const a = fila.pop(); R.pecas.push(a); const [x, y] = hd4Pos(a.i); for (const [dx, dy] of HD4_DIR) { const b = by[(y + dy) * MAP_W + x + dx]; if (b && !seen.has(b.i) && liga(b) && (a.t === 'eixo' || b.t === 'eixo' || HD4.pecas[a.t].fonte || HD4.pecas[b.t].fonte)) { seen.add(b.i); fila.push(b); } } }
     for (const a of R.pecas) { const D = HD4.pecas[a.t]; if (D.fonte === 'vento') R.forca += hd4Vento(); else if (D.burro) R.forca += hd4Burro(H) ? D.fonte : 0; else if (D.agua) R.forca += hd4NoRiacho(a.i) ? D.fonte : 0; else if (D.fonte) R.forca += D.fonte;
       if (D.forca && a.ativa) R.gasto += D.forca; }
-    R.k = R.gasto ? Math.min(1, R.forca / R.gasto) : (R.forca > 0 ? 1 : 0); for (const a of R.pecas) a.rede = R; redes.push(R); }
+    R.k = R.gasto ? Math.min(1, R.forca / R.gasto) : (R.forca > 0 ? 1 : 0); for (const a of R.pecas) hd4PoeRede(a, R); redes.push(R); }
   return redes; }
 function hd4Aceita(q, k) { const D = HD4.pecas[q.t]; if (D.rec || D.rc) return hd4Usa(D).includes(k) && Object.values(q.in || {}).reduce((s, n) => s + n, 0) < HD4.buf; if (q.t === 'saida') return true; if (D.lenha && k === 'firewood') return true; return false; }
 function hd4Poe(q, k) { if (q.t === 'saida') { q.bau = q.bau || {}; q.bau[k] = (q.bau[k] || 0) + 1; return; } if (HD4.pecas[q.t].lenha && k === 'firewood') { q.lenha = (q.lenha || 0) + HD4.lenhaPor; return; } q.in = q.in || {}; q.in[k] = (q.in[k] || 0) + 1; }
@@ -91,7 +93,7 @@ function hd4Tick(now) { const Q = hd4Rec(); if (!Q || !Q.p.length) return; if (S
 function hd4Conta(Q, t) { const D = HD4.pecas[t]; return D.maq ? Q.p.filter(q => HD4.pecas[q.t].maq).length : Q.p.filter(q => HD4.pecas[q.t].max === D.max).length; }
 function hd4Msg(p, m, H) { const a = m.a; if (!/^mq/.test(a || '')) return false; const Q = hd4Rec();
   if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; }
-  if (a === 'mqfaz') { const t = String(m.pc || ''), D = HD4.pecas[t], i = m.i | 0, d = (m.d | 0) & 3; if (!D) return true; const lim = D.maq ? HD4.maxMaq : HD4[D.max];
+  if (a === 'mqfaz') { const t = String(m.pc || ''), D = HD4.pecas[t], i = m.i | 0, d = (m.d | 0) & 3; if (!D) return true; { const f = typeof hd9TetoFalta === 'function' ? hd9TetoFalta(t, i) : ''; if (f) { tell(p, f); return true; } }   /* v1.250: máquinas só na Casa das Máquinas; fontes de força só ao ar livre */ const lim = D.maq ? HD4.maxMaq : HD4[D.max];
     if (hd4Conta(Q, t) >= lim) { tell(p, D.maq ? 'Já há ' + HD4.maxMaq + ' máquinas (as fontes de força contam).' : 'No máximo ' + lim + ' de ' + D.n.toLowerCase() + '.'); return true; }
     if (D.liv && !(Q.liv && Q.liv[t])) { tell(p, D.n + ': falta a planta (' + D.liv + ').'); return true; }
     const [x, y] = hd4Pos(i); const okAgua = D.areia ? (hdDentro(x, y) && WORLD.ground[i] === T.SAND && WORLD.obj[i] === O.NONE && !hd4Em(Q, i)) : D.agua ? hd4NoRiacho(i) && !hd4Em(Q, i) : (hdObraOk(H, 'mq', i) && !hd4NoRiacho(i));

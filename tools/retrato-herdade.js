@@ -6,7 +6,7 @@
 const { carregarJogo } = require('./carregar-jogo');
 const J = carregarJogo();
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
-J.run(`(function () {
+J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;
   const DIAS = ${+(process.env.DIAS || 7)}, DAY = ESTATE_DAY_MS, I = (x, y) => y * MAP_W + x, t0 = Date.now();
   Net.toOne = () => { }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } sys = () => { }; hdObra = (p, ms, anim, fim) => fim();
   initNpcs(); estateLoad(); const H = hdRec(), Q = hd4Rec();

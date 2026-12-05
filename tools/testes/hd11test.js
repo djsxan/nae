@@ -11,7 +11,7 @@ J.run(`(function () {
   hdObra = (p, ms, anim, fim) => fim(); initNpcs(); estateLoad(); const H = hdRec(), I = (x, y) => y * MAP_W + x, casa = BUILDINGS[hdBi()];
   const alas = ['oeste', 'sul', 'estab', 'deck'], A = k => BUILDINGS[hd9Bi(k)], toca = (p, q) => p.x < q.x + q.w + 0 && q.x < p.x + p.w + 0 ? (p.y + p.h === q.y || q.y + q.h === p.y) : p.y < q.y + q.h && q.y < p.y + p.h ? (p.x + p.w === q.x || q.x + q.w === p.x) : false;
   /* planta */
-  ok(alas.every(k => A(k) && A(k).lot) && Object.keys(HD9.alas).join() === 'oeste,sul,estab,deck,andar,porao', 'quatro alas (lotes invisíveis) e duas obras sem prédio: segundo andar e porão');
+  ok(alas.every(k => A(k) && A(k).lot) && Object.keys(HD9.alas).join() === 'oeste,sul,estab,deck,maq,andar,porao' && A('maq') && A('maq').lot, 'cinco alas (lotes invisíveis) e duas obras sem prédio: segundo andar e porão');
   ok(toca(A('oeste'), casa) && toca(A('deck'), casa) && toca(A('sul'), A('oeste')) && toca(A('estab'), A('oeste')), 'tudo colado: cozinha e deck encostam na casa; biblioteca e estábulo encostam na cozinha');
   ok(A('deck').x === casa.x + casa.w && A('deck').door === 'E' && A('deck').portico, 'o pórtico do deck fica do lado leste, de frente para o mar');
   { let livre = true; for (let y = 638; y <= 642; y++) for (let x = 610; x <= 634; x++) if (WORLD.bld[I(x, y)] >= 0 || hdReservado(I(x, y))) livre = false; ok(livre, 'a faixa ao sul da travessa voltou a ser chão livre'); }
@@ -86,6 +86,22 @@ J.run(`(function () {
     ok(r1.baia && r2.baia && r1.baia !== r2.baia && Bs.some(([x, y]) => x === r1.x && y === r1.y) && msgs.some(t => /ficou na baia/.test(t)), 'cavalo deixado no estábulo vai para uma baia livre (cada um na sua)');
     ok(L.h.b1.vida === 100 && L.h.b1.fer.FE === 0 && msgs.some(t => /tratado na baia/.test(t)), 'na baia é tratado de graça');
     r1.rider = 'B'; S.hd9BaiaT = 0; hd9BaiaTick(Date.now()); ok(!r1.baia && r2.baia, 'montar tira o cavalo da baia'); r1.rider = null; delete L.h.b1; delete L.h.b2; delete S.cvR.b1; delete S.cvR.b2; }
+  /* casa das máquinas e a regra do teto */
+  { const I2 = I, mq = () => A('maq'), bi = hd9Bi('maq'); ok(toca(mq(), casa) && toca(mq(), A('estab')) && HD4.riacho.x0 === mq().x + mq().w && WORLD.ground[I2(HD4.riacho.x0, HD4.riacho.y)] === T.SHALLOW && WORLD.ground[I2(618, 627)] !== T.SHALLOW, 'a Casa das Máquinas encosta na sala e no estábulo; o riacho nasce logo a leste dela');
+    for (const [x, y] of [[624, 622], [625, 622], [628, 622]]) setObj(I2(x, y), O.NONE); Object.assign(B.inv, { log: 900, ore: 900, flaxraw: 20 }); B.gold = 9000; naPorta(B); const Q = hd4Rec(), faz = (pc, x, y) => { Object.assign(B, { x: x + 0.5, y: y + 1.4, fl: 0 }); msgs.length = 0; hdMsg(B, { a: 'mqfaz', pc, i: I2(x, y), d: 0 }); return hd4Em(Q, I2(x, y)); };
+    ok(hd9SoDentro('debulha') && hd9SoDentro('forno') && !hd9SoDentro('roda') && !hd9SoDentro('moinho') && !hd9SoDentro('tracao') && !hd9SoDentro('eixo') && !hd9SoDentro('esteira') && hd9SoFora('roda') && !hd9SoFora('eixo'), 'só dentro: as máquinas; só fora: as fontes de força; eixos e esteiras nos dois');
+    ok(!faz('debulha', 624, 622) && msgs.some(t => /só se monta dentro da Casa das Máquinas/.test(t)) && msgs.some(t => /Erga a Casa das Máquinas/.test(t)), 'sem a ala, máquina ao relento não se monta, e o aviso manda erguer a ala');
+    naPorta(B); hdMsg(B, { a: 'ala', k: 'maq' }); const b = mq(), [dx, dy] = doorTile(b), wv = DOOR_V[b.door]; ok(H.alas.maq === 1 && !b.lot && canStand(dx + wv[0], dy + wv[1], 0) && canStand(dx, dy, 0), 'Casa das Máquinas de pé, com a porta do campo livre');
+    { const c = flood(617, 631); ok(c.maq >= 20 && edgeOk(617, 629, 617, 628), 'da sala entra-se nela pela porta interna (' + c.maq + ' casas)'); }
+    const d1 = faz('debulha', 617, 626); ok(d1 && d1.t === 'debulha' && S.hdObj[I2(617, 626)], 'dentro dela a debulhadora se monta');
+    ok(!faz('mo', 624, 622) && msgs.some(t => /só se monta dentro/.test(t)), 'fora, continua proibido');
+    ok(!faz('moinho', 616, 625) && msgs.some(t => /ao ar livre/.test(t)), 'fonte de força não entra na casa');
+    const rd = faz('roda', 620, 627), e1 = faz('eixo', 619, 627), e2 = faz('eixo', 618, 627), e3 = faz('eixo', 618, 626); hd4Redes(); ok(rd && e1 && e2 && e3 && d1.rede && d1.rede.forca === 10, 'a roda de água encostada na parede manda a força para dentro pelo eixo (rede com ' + (d1.rede ? d1.rede.forca : 0) + ')');
+    { let json = true; try { JSON.stringify(S.estate); } catch (e) { json = false; } let salvou = true; const f0 = HOSTSTORE.fail; HOSTSTORE.fail = 0; estateSave(); if (HOSTSTORE.fail) salvou = false; HOSTSTORE.fail = f0; ok(json && salvou && d1.rede && !Object.keys(d1).includes('rede'), 'com máquinas ligadas à roda, o mundo continua sendo salvo (a rede não entra no arquivo)'); }
+    /* migração: o que estava ao relento volta para o baú */
+    HD9.semTeto = 1; const f1 = faz('forno', 625, 622), m1 = faz('moinho', 628, 622); HD9.semTeto = 0; f1.in = { farinha: 3 }; H.v250 = 0; H.bau = {}; delete H.aviso250; hd9Migra250();
+    ok(!hd4Em(Q, I2(625, 622)) && hd4Em(Q, I2(628, 622)) && hd4Em(Q, I2(617, 626)) && H.bau.farinha === 3 && H.bau.ore >= 10 && H.aviso250 === 1 && !S.hdObj[I2(625, 622)], 'migração: o forno ao relento volta para o baú com o material e a farinha; o moinho e a debulhadora de dentro ficam');
+    msgs.length = 0; hd9Devolve(B); ok(!H.aviso250 && msgs.some(t => /sob teto/.test(t)), 'o dono é avisado uma vez'); naPorta(B); }
   /* quem tinha a fileira do sul e o porão antigo recebe de volta */
   { H.v247 = 0; H.alas = { oeste: 1, adega: 1, saber: 1, tesouro: 1, porao: 1, deck: 1 }; H.contra = { rum: 3 }; H.bau = {}; delete H.devolve; B.gold = 0; H.cant.push({ i: I(622, 630), cult: 'trigo', prog: 0 });
     hd9Migra247(); ok(!H.alas.adega && !H.alas.saber && !H.alas.tesouro && !H.alas.porao && H.alas.oeste === 1 && H.alas.deck === 1 && H.devolve === 300 + 400 + 600 + 800 && H.bau.log === 24 + 20 + 12 + 10 && H.bau.ore === 8 + 12 + 30 + 40 && H.bau.rum === 3, 'migração: alas do sul e porão antigo saem; material e estoque no baú, 2100 de ouro a devolver');

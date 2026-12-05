@@ -339,6 +339,7 @@ const HD_LADO = { S: { front: 'S', back: 'N', left: 'W', right: 'E' }, N: { fron
 function hdPortasDe(b) { if (!b || !b.hdPortas) return null; if (!b._hdP) b._hdP = b.hdPortas.map(([i, j, lado]) => { const [x, y] = bLocal(b, i, j), s = HD_LADO[b.door || 'S'][lado], v = DOOR_V[s]; return { x, y, s, i, j, lado, ox: x + v[0], oy: y + v[1] }; }); return b._hdP; }
 function hdPortaAberta(d) { const c = WORLD.bld[d.oy * MAP_W + d.ox]; return c >= 0 && !!BUILDINGS[c] && !BUILDINGS[c].lot; }
 /* a casa da Herdade e as alas de pé formam UMA casa: quem é do grupo, o prédio de verdade por trás da cópia local do desenho, e quais lados (no quadro local) encostam em outro cômodo de pé */
+const hdMaqBi = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && b.hdAla === 'maq' && !b.lot; };   /* v1.250: a casa das máquinas, único interior onde se montam máquinas */
 const hdBaiaBi = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && b.hdAla === 'estab' && !b.lot; };   /* v1.248: o único prédio em que cavalo entra */
 const HD_BAIAS = [[2, 0, 2, 2], [3, 0, 3, 2], [4, 0, 4, 2]];   /* divisórias das três baias do estábulo (quadro local) */
 const hdCasaBi = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && (b.hd || !!b.hdAla) && !b.lot; };
@@ -585,6 +586,7 @@ function interiorLayoutBase(b, fl = 0) {
     else if (vk === 'hd_sul') { put('bookwall', 0, 0, { w: 2 }); put('pond', 2, 0, { w: 2 }); put('armchair', 0, 2); put('desk', 0, 3); put('candles', 0, h - 1); put('plantpot', w - 1, h - 1, { block: false }); }   /* v1.247 Biblioteca e aquário (porta a leste, para o pátio; porta interna ao norte, para a cozinha) */
     else if (vk === 'hd_estab') { put('hay', 0, 2); put('bucket', 1, 0, { block: false }); put('barrel', 0, 3); put('hay', 2, 0, { block: false }); put('hay', 4, 0, { block: false }); }   /* v1.248 Estábulo: três baias (as divisórias são paredes finas), feno e balde; corredor a leste, com a porta interna para a cozinha */
     else if (vk === 'hd_deck') { put('armchair', w - 1, 1); put('armchair', w - 1, 3); put('plantpot', 0, h - 1, { block: false }); put('plantpot', w - 1, h - 1, { block: false }); }   /* v1.249 Pórtico: poltronas e vasos; a escada de mão sobe para o quarto de casal */
+    else if (vk === 'hd_maq') { }   /* v1.250 Casa das Máquinas: chão livre para as máquinas, eixos e esteiras */
     else if (vk === 'hd_oeste') { put('stove', 0, 0); put('counter', 1, 0, { w: 2 }); put('table', 0, 2); put('chair', 1, 2, { seat: 5 }); put('tinkerbench', w - 2, 2); put('crate', 0, h - 1); }   /* Ala Oeste: cozinha, despensa e a bancada da oficina; portas internas para a sala, a biblioteca e o estábulo */
     else if (vk === 'pagode') { put('altar', 0, 0, { w: 3 }); put('andon', 0, 1, { block: false }); put('andon', w - 1, 1, { block: false }); npcAt(1, 1); }
   } else if (k === 'house' && b.office === 'tattoo') {   // estúdio de tatuagem: a cadeira, a mesa das tintas, o quadro de desenhos e o baú do velho marinheiro
@@ -1800,7 +1802,7 @@ function generateWorld() {
     { x: 625, y: 659, ...BH('vila', 6, 4, 2.6, 1.2, 'Casa de Dados do Olho de Vidro', { door: 'S', cult: 'cav', vk: 'dados', floors: 1, gaiv: 1 }) },
     { x: 579, y: 642, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
     { x: 593, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
-  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 615, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1, hdPortas: [[0, 3, 'left'], [4, 3, 'right']] }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
+  if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 615, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1, hdPortas: [[0, 3, 'left'], [4, 3, 'right'], [2, 0, 'back']] }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
   if (!TEST3D && MAP_W >= 768) { BUILDINGS.push(   /* v1.244: alas da Herdade (a casa cresce em estágios): lotes invisíveis até a obra, no fim da lista */
     { x: 610, y: 633, ...BH('vila', 5, 4, 2.4, 1.2, 'Biblioteca da Herdade', { door: 'E', cult: 'cav', vk: 'hd_sul', floors: 1, gaiv: 1, hdAla: 'sul', hdPortas: [[3, 2, 'right']] }) },   /* v1.247: os quartos subiram; aqui ficam a biblioteca e o aquário */
     { x: 610, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Ala Oeste da Herdade', { door: 'S', cult: 'cav', vk: 'hd_oeste', floors: 2, stairs: { 0: 'ladder' }, gaiv: 1, hdAla: 'oeste', hdPortas: [[4, 3, 'right'], [4, 0, 'back']] }) });   /* v1.247: 2º andar (quarto de hóspedes), aberto pela obra do andar */
@@ -1811,7 +1813,8 @@ function generateWorld() {
     { x: 615, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, '', { door: 'N', cult: 'cav', floors: 1, lot: 1, hdSub: 'vago' }) },   /* v1.247: vaga (era a Ala do Saber): o índice fica, sem chão */
     { x: 620, y: 638, ...BH('vila', 5, 4, 2.4, 1.2, '', { door: 'N', cult: 'cav', floors: 1, lot: 1, hdSub: 'vago' }) },   /* v1.247: vaga (era a Sala do Tesouro) */
     { x: 620, y: 629, ...BH('vila', 5, 4, 2.4, 1.2, 'Deck do Mar da Herdade', { door: 'E', cult: 'cav', vk: 'hd_deck', floors: 2, stairs: { 0: 'ladder' }, gaiv: 1, hdAla: 'deck', portico: 1 }) });   /* v1.249: o térreo é um PÓRTICO aberto (sem paredes), embaixo do quarto de casal; dele sai a passarela do deque */   /* v1.247: colado no lado leste da casa; em cima, o quarto de casal com varanda para o mar */
-    for (let k = n0; k < BUILDINGS.length; k++) if (!BUILDINGS[k].hdSub) CITY_LOTS.push(k); }
+    for (let k = n0; k < BUILDINGS.length; k++) if (!BUILDINGS[k].hdSub) CITY_LOTS.push(k);
+    BUILDINGS.push({ x: 615, y: 623, ...BH('vila', 5, 6, 2.4, 1.2, 'Casa das Máquinas da Herdade', { door: 'N', cult: 'cav', vk: 'hd_maq', floors: 1, gaiv: 1, hdAla: 'maq', hdPortas: [[2, 0, 'back']] }) }); CITY_LOTS.push(BUILDINGS.length - 1); }   /* v1.250: ala das máquinas, ao norte da sala e à direita do estábulo (porta de fora ao norte, porta interna para a sala); sempre no fim da lista */
   if (!TEST3D) for (const bi of CITY_LOTS) { const b = BUILDINGS[bi]; if (!b) continue; delete b.seat; b._lotPend = 1; }   /* o lote nasce construído (casarão comum) e vira terreno vazio no fim do arquivo: lotPrepare guarda as duas versões para a obra */   /* terreno vazio cercado: fica na lista (os índices dos prédios salvos não mudam), mas não é desenhado nem mobiliado */
   BUILDINGS.forEach((b, bi) => {
     if (b.hdSub) return;   /* v1.247: prédio só de subsolo, não mexe no chão */
