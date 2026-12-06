@@ -334,7 +334,7 @@ ${fig(I.med, 'Os medalhões da borda esquerda', [[...at(MK.medalhoes.itens[0]), 
 ${tip('O segredo da tela', `Fique de olho no <b>aviso de ação</b>, a etiqueta escura que aparece embaixo do seu herói (veja a foto do quadro de avisos, no capítulo 7). Sempre que houver algo para fazer por perto (falar, beber, abrir um baú, sentar), ele aparece. Basta apertar ${K('F')}.`, 'key')}
 <h3>O menu do jogo</h3>
 <p>Aperte ${K('TAB')} para abrir o menu. O mundo continua andando enquanto ele está aberto, então feche antes de uma briga!</p>
-${fig(I.menu, 'O menu do jogo na aba Personagem', [[...at(MK.painel.abas), '<b>Abas</b>: personagem, habilidades, jornada, mapa, negócios, casas…'], [...at(MK.painel.barras), '<b>Barras</b>: vida, mana, estamina e experiência.'], [...at(MK.painel.corpo, 1.6), '<b>Corpo</b>: cada parte pode se ferir.'], [...at(MK.painel.sobrev, 1.6), '<b>Sobrevivência</b>: fome, sede e frio em números.'], [...at(MK.painel.mochila, 1.6), '<b>Mochila</b>: você começa com 3 poções de vida, 2 de mana, 3 bandagens e um cantil que nunca seca.']], '')}
+${fig(I.menu, 'O menu do jogo na aba Personagem', [[...at(MK.painel.abas), '<b>Abas</b>: personagem, talentos, habilidades, jornada, mapa, negócios, casas…'], [...at(MK.painel.barras), '<b>Barras</b>: vida, mana, estamina e experiência.'], [...at(MK.painel.corpo, 1.6), '<b>Corpo</b>: cada parte pode se ferir.'], [...at(MK.painel.sobrev, 1.6), '<b>Sobrevivência</b>: fome, sede e frio em números.'], [...at(MK.painel.mochila, 1.6), '<b>Mochila</b>: você começa com 3 poções de vida, 2 de mana, 3 bandagens e um cantil que nunca seca.']], '')}
 </section>
 
 <section class="ch" id="controles">${head(3, 'Dez teclas para começar. O resto vem com o tempo.')}
@@ -414,12 +414,29 @@ ${tip('Cuidado com o fôlego', 'Cada golpe, defesa e esquiva gasta fôlego (a ba
 </div>
 <p>Fome, sede ou frio no máximo tiram vida aos poucos. Correr e lutar dão mais fome e sede. O jogo avisa no chat antes: com fome, com sede, com frio e de novo quando começa a tirar vida.</p>
 <h3>Feridas</h3>
-<p>O corpo tem seis partes: cabeça, tronco, dois braços e duas pernas. Cada uma pode se ferir e sangrar. Perna ferida faz mancar; braço da arma ferido enfraquece o golpe.</p>
+<p>O corpo tem dez partes: cabeça, tronco, dois braços, duas mãos, duas pernas e dois pés. Cada uma pode se ferir e sangrar. Perna ou pé ferido faz mancar; braço ou mão da arma ferido enfraquece o golpe.</p>
 <ul class="plain">
 <li><b>Sangrando?</b> Bandagem (${K('B')}), fogo para cauterizar ou a Irmã Lúmina.</li>
 <li><b>Ferida grave sem tratar</b> pode infeccionar.</li>
 <li><b>Perdeu um membro?</b> O ferreiro faz prótese e a Irmã Lúmina devolve com um ritual (o primeiro é de graça).</li>
 </ul>
+<h3>Equipamento: o que você veste é o que protege</h3>
+<p>Abra o menu (${K('TAB')}) na aba <b>Personagem</b>. O herói aparece com os espaços em volta. Clique num espaço para escolher o que vai nele, ou arraste o item da mochila. O que está vestido aparece no corpo e <b>não ocupa a mochila</b>.</p>
+${fig('img/guia/inv-tela.jpg', 'A aba Personagem com a tela de equipamento', [], 'A ficha à esquerda; à direita, o herói com cabeça, tronco, pernas, pés e mãos de um lado, e costas, mãos da arma e do escudo, amuleto e anéis do outro. Embaixo, o cinto, as armas guardadas, as ferramentas, o espaço escondido e a mochila.')}
+<ul class="plain">
+<li><b>Armadura em peças.</b> Pano protege 10%, couro 20%, malha 30%, ferro 45% e aço 55%, cada peça na parte que cobre. Sem peça numa parte, o golpe ali entra inteiro.</li>
+<li><b>Cada guilda dá um kit.</b> Cavaleiro: cota de malha, elmo aberto e grevas. Arqueiro: couro da cabeça aos pés. Mago: manto, capuz e sapatos.</li>
+<li><b>Onde comprar.</b> Pano e couro na Alfaiataria; malha e ferro na Forja e na Armaria. O aço só se fabrica ou se acha no baú de um chefe.</li>
+<li><b>Gasta e conserta.</b> As armaduras gastam com os golpes. Conserte na Forja ou na Alfaiataria antes que cheguem a zero.</li>
+<li><b>Placas cansam</b> quem não é Cavaleiro.</li>
+</ul>
+${fig('img/guia/inv-kits.jpg', 'Roupa de baixo, os três kits, pano completo e aço completo', [], 'De frente e de costas: sem peças (roupa de baixo), o kit do Cavaleiro, o do Arqueiro, o do Mago, um conjunto de pano e as placas de aço.')}
+<p>Armas guardadas e ferramentas vão em <b>ganchos</b> e aparecem penduradas. A tecla ${K('O')} troca a arma da mão por uma das guardadas.</p>
+${fig('img/guia/inv-corpo.jpg', 'O herói com armas e ferramentas penduradas', [], 'Tudo junto, só as armas, só as ferramentas e com a tocha na mão.')}
+<p>O <b>cinto de uso rápido</b> leva quatro itens (comida, bebida, poção, bandagem). Use com ${K('Alt')} + ${K('1')} a ${K('4')} ou tocando nos botões do canto esquerdo da tela.</p>
+${fig('img/guia/inv-cinto.jpg', 'O cinto de uso rápido na tela do jogo', [], 'Os quatro botões do cinto, acima do peso da mochila.')}
+<p>A <b>tocha</b> (Empório) vai na mão do escudo e ilumina de verdade à noite e nos porões. <b>Amuleto</b> e <b>anéis</b> dão bônus pequenos e, com o item do <b>espaço escondido</b>, só aparecem se você for revistado.</p>
+${fig('img/guia/inv-tocha.jpg', 'Herói com a tocha acesa à noite', [], 'A luz da tocha em volta do herói; ao fundo, uma fogueira.')}
 </section>
 
 <section class="ch" id="lei">${head(9, 'Nae tem guardas, testemunhas e uma guilhotina na praça.')}
