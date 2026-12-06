@@ -17,7 +17,7 @@ J.run(`(function () {
   /* 3. jogar fora */
   B.inv.rattail = 5; hostOnClient('B', { t: 'descarta', k: 'rattail', q: 5 }); ok(!B.inv.rattail, 'jogou fora os rabos de rato');
   /* 4. mochila */
-  B.pk = { sz: 'saco', sk: 'rustico' }; ok(invCap(B) === 28, 'saco de viagem: 24 + 4 bolsos (o dobro)');
+  B.pk = { sz: 'saco', sk: 'rustico' }; ok(invCap(B) - (typeof ivOcupa === 'function' ? ivOcupa(B) : 0) === 28, 'saco de viagem: 24 + 4 bolsos (o dobro), fora o que está equipado');
   for (let k = 0; Object.keys(B.inv).length < invCap(B); k++) B.inv['x' + k] = 1; for (const k of Object.keys(B.inv)) if (!LOOT[k]) { LOOT[k] = { name: k, price: 1, icon: '•', color: '#888', kg: 0.1, desc: '' }; }
   const M = S.npcs.merchant; Object.assign(B, { x: M.x + 1, y: M.y, fl: M.fl || 0, fb: M.fb ?? -1 }); B.gold = 2000; tradeMsg(B, { npc: 'merchant', a: 'buy', k: 'pk_viajante_rustico', q: 1 });
   ok(B.pk.sz === 'viajante' && B.inv.pk_saco_rustico === 1, 'com a mochila cheia, comprou a de viajante: já está nas costas e a velha foi dobrada para dentro');

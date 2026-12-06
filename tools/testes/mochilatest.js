@@ -14,7 +14,7 @@ J.run(`(function () {
   ok(novo('V').pk && S.players.V.pk.sz === 'viajante', 'herói antigo (sem o campo) ganha a mochila de viajante');
   const N0 = novo('N', { lvl: 0 }); ok(N0.pk && N0.pk.sz === 'saco', 'herói novo ganha o saco de viagem');
   ok(!novo('Z', { pk: null }).pk, 'quem saiu sem mochila volta sem mochila');
-  ok(invCap(S.players.V) === 52 && invCap(N0) === 28 && invCap(S.players.Z) === 4, 'espaços = mochila + 4 bolsos (' + invCap(S.players.V) + ', ' + invCap(N0) + ', ' + invCap(S.players.Z) + ')');
+  const semEq = q => invCap(q) - (typeof ivOcupa === 'function' ? ivOcupa(q) : 0);   /* v1.259: o que está equipado (o kit da guilda) não ocupa a mochila */ ok(semEq(S.players.V) === 52 && semEq(N0) === 28 && semEq(S.players.Z) === 4, 'espaços = mochila + 4 bolsos (' + invCap(S.players.V) + ', ' + invCap(N0) + ', ' + invCap(S.players.Z) + ')');
   for (const id of ['N', 'Z']) delete S.players[id];
   /* 2: bolsos e tirar a mochila */
   const A = S.players.V; A.inv = { apple: 3, bread: 2, rope: 1, herb: 5, axe: 1 }; packPoc(A, { k: 'apple' }); packPoc(A, { k: 'axe' });

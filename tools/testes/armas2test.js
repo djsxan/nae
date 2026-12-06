@@ -28,7 +28,7 @@ J.run(`(function () {
   limpa(); passo(10); const g = mon(3.4, 0); golpe(K, 'stab'); passo(8); ok(g.hp < 99999, 'a estocada da lança acerta a 3,4 casas (goblin a ' + (g.x - K.x).toFixed(2) + ')'); limpa();
   /* 3: maça fura armadura, atordoa e não decepa */
   const D = novo('D', 'knight'); Object.assign(D, { x: X + 1.0, y: Y }); D.parry = null;
-  const dano = (pen) => { D.hp = D.maxHp; for (const k in D.body) D.body[k] = 100; D._armPen = pen; const h0 = D.hp; damagePlayer(D, 30, { x: X, y: Y, name: 'K' }, 0, 'torso'); D._armPen = 0; return h0 - D.hp; };
+  const dano = (pen) => { D.hp = D.maxHp; for (const k in D.body) D.body[k] = 100; D._armPen = pen; const h0 = D.hp; damagePlayer(D, 30, { x: X, y: Y, name: 'K' }, 0, null, 'torso');   /* v1.259: a parte exata (o tronco, coberto pela cota do kit); com a zona, parte dos golpes pegava a mão, sem peça */ D._armPen = 0; return h0 - D.hp; };
   const d0 = dano(0), d1 = dano(0.3); Object.assign(D, { x: X - 20, y: Y + 20 });   /* sai da frente durante os golpes nos monstros */ ok(d1 > d0, 'maça fura 30% da armadura do Cavaleiro (' + d0 + ' -> ' + d1 + ')');
   arma(K, 'mace'); let sev = 0, stun = 0; for (let i = 0; i < 40; i++) { limpa(); const m = mon(1.0, 0); golpe(K, 'over'); passo(8); if (m.lost) sev++; if (m.stunUntil > getT() - 1000) stun++; }
   arma(K, 'sword'); let stunE = 0; for (let i = 0; i < 40; i++) { limpa(); const m = mon(1.0, 0); golpe(K, 'over'); passo(8); if (m.stunUntil > getT() - 1000) stunE++; }
