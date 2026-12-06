@@ -18,7 +18,7 @@ if (typeof LOOT !== 'undefined') Object.assign(LOOT, {
   alforje_g: { name: 'Alforje Grande', price: 190, icon: '👝', color: '#6a4220', kg: 2, desc: 'Bolsa lateral para o cavalo: 16 tipos de item. Feito na selaria do Estábulo com couro curtido.' },
   sela_s: { name: 'Sela Simples', price: 80, icon: '🏇', color: '#8a5a2a', kg: 3, desc: 'Sela de couro cru: o cavalo cansa um pouco menos (+5 de fôlego). Perto do seu cavalo, T → Alforje e sela para pôr.' },
   sela_t: { name: 'Sela Trabalhada', price: 220, icon: '🏇', color: '#b8903a', kg: 3.5, desc: 'Sela de couro curtido com fivelas: +12 de fôlego. Feita na selaria do Estábulo.' } });
-function c26GearCode(h) { return ((L26.sela[h.sela] || {}).idx || 0) * 10 + ((L26.alf[h.alf] || {}).idx || 0); }
+function c26GearCode(h) { return (h.atr ? 100 : 0) + ((L26.sela[h.sela] || {}).idx || 0) * 10 + ((L26.alf[h.alf] || {}).idx || 0); }   /* v1.262: 100 = atrelado à carroça (arreio de tiro no desenho) */
 function c26SelaFol(h) { return (h && L26.sela[h.sela] && L26.sela[h.sela].fol) || 0; }
 
 /* ================= SERVIDOR: carroça ================= */
@@ -111,7 +111,7 @@ function a26Selaria(d) { if (!d || d.querySelector('.a26sel')) return; const inv
   box.innerHTML = '<b>🧵 Selaria</b> <small>alforje: bolsa lateral do cavalo · sela: o cavalo cansa menos</small><br>' + Object.entries(L26.alf).map(([k, D]) => linha(k, D)).join('<br>') + '<br>' + Object.entries(L26.sela).map(([k, D]) => linha(k, D)).join('<br>');
   d.appendChild(box); box.querySelectorAll('[data-a26]').forEach(b => b.onclick = () => Net.send({ t: 'cv', a: b.dataset.a26, k: b.dataset.k })); }
 /* desenho: sela e alforje presos ao esqueleto do cavalo (a pelagem vem como "baio~12": 1 = sela, 2 = alforje) */
-function c26Gear(R, pel) { const g = String(pel).split('~')[1] | 0; if (!g || !R || !R.coluna || typeof THREE === 'undefined') return; const s = Math.floor(g / 10), a = g % 10, G3 = new THREE.Group();
+function c26Gear(R, pel) { const g = String(pel).split('~')[1] | 0; if (!g || !R || !R.coluna || typeof THREE === 'undefined') return; const s = Math.floor(g / 10) % 10, a = g % 10, tiro = g >= 100, G3 = new THREE.Group();
   const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.8 : r }), cx = (m, w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); G3.add(o); return o; };
   if (s) { const couro = mat(s >= 2 ? '#4a2a10' : '#33200f'), det = s >= 2 ? new THREE.MeshStandardMaterial({ color: '#d0a850', roughness: 0.35, metalness: 0.7 }) : mat('#3a2616');
     cx(mat(s >= 2 ? '#5a1a16' : '#3a3228'), 0.34, 0.015, 0.36, 0, 0.165, 0.04); cx(couro, 0.24, 0.045, 0.28, 0, 0.19, 0.04); cx(couro, 0.2, 0.07, 0.05, 0, 0.225, 0.17); cx(couro, 0.22, 0.06, 0.05, 0, 0.215, -0.09);
@@ -119,6 +119,9 @@ function c26Gear(R, pel) { const g = String(pel).split('~')[1] | 0; if (!g || !R
   if (a) { const k = [0, 0.8, 1, 1.2][a], couro = mat(['', '#5a3a1c', '#4a2e16', '#3a2210'][a]), tampa = mat(['', '#4a2e16', '#3a2210', '#2a180a'][a]);
     cx(tampa, 0.5, 0.018, 0.1 * k, 0, 0.172, -0.18);   /* a tira que passa por cima do lombo */
     for (const x of [-1, 1]) { cx(couro, 0.09 * k, 0.17 * k, 0.2 * k, x * 0.255, 0.05, -0.18); cx(tampa, 0.1 * k, 0.07 * k, 0.21 * k, x * 0.26, 0.11, -0.18); cx(new THREE.MeshStandardMaterial({ color: '#c8a050', roughness: 0.4, metalness: 0.6 }), 0.012, 0.03, 0.03, x * (0.255 + 0.05 * k), 0.08, -0.18); } }
+  if (tiro) { const couro = mat('#2a1a0e'), fiv = new THREE.MeshStandardMaterial({ color: '#c8a050', roughness: 0.4, metalness: 0.6 });   /* arreio de tiro: coelheira no pescoço, cilha, tirantes dos dois lados até atrás */
+    const cil = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 5, 18), couro); cil.position.set(0, 0, 0.12); cil.scale.set(0.9, 1.05, 1); G3.add(cil); for (const x of [-1, 1]) { cx(couro, 0.016, 0.03, 0.62, x * 0.235, 0.03, -0.14); cx(fiv, 0.03, 0.045, 0.045, x * 0.24, 0.03, 0.14); }
+    if (R.pesc1) { const col = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.034, 6, 18), couro); col.rotation.x = Math.PI / 2; col.position.set(0, 0.04, 0); R.pesc1.add(col); } }
   R.coluna.add(G3); R._gear = G3; }
 
 if (typeof Nae !== 'undefined') {

@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.261.0';
+const VERSION = 'v1.262.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -348,7 +348,7 @@ const UNIFORMS = {
 const HEAVY = 0.7;   // carga a partir da qual o golpe é "forte" (letal em parte vital)
 const MELEE = { knight: { wpn: 'espada', reach: 1.0, dmg: 1.0, spd: 1.0 }, archer: { wpn: 'adaga', reach: 1.0, dmg: 0.7, spd: 1.0 }, mage: { wpn: 'cajado', reach: 1.0, dmg: 0.6, spd: 1.0 } };   /* etapa 4: alcance e velocidade vêm da arma (WEAPONS); a vocação só pesa no dano */
 // golpes: W preparação, R impacto, C recuperação (ms); alcance (tiles); arco (meio-ângulo, rad); dano; parte do corpo; fôlego
-const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 3.0), PVP_FLAME_K = +(globalThis.__PF || 1.15), PVP_MELEE_K = +(globalThis.__PM || 0.85), PVP_FIST_K = 1.1;   /* os punhos ficam com o peso de antes (a briga de rua não muda) */   /* combate etapa 3 (01/12): com combos e avanço, retrato COMBO=1 N=20: todos os pares entre 40 e 60% */   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
+const MON_DMG_K = 4, PVP_ARROW_K = +(globalThis.__PA || 2.35), PVP_FLAME_K = +(globalThis.__PF || 0.9), PVP_MELEE_K = +(globalThis.__PM || 1.0),   /* v1.262 (06/12): equilíbrio dos duelos medido com tools/retrato-pvp.js, 20 duelos por par (eram 3.0 / 1.15 / 0.85: Arqueiro e Mago venciam o Cavaleiro quase sempre) */ PVP_FIST_K = 1.1;   /* os punhos ficam com o peso de antes (a briga de rua não muda) */   /* combate etapa 3 (01/12): com combos e avanço, retrato COMBO=1 N=20: todos os pares entre 40 e 60% */   /* combate (29/11): flecha e Chamas contra jogadores (duelos parelhos entre vocações) */   /* combate (29/11): dano dos monstros contra jogadores; uma luta comum do mesmo nível tira 15 a 25% da vida */
 const COLETA = { ms: 2500, rende: { axe: 0.39, sickle: 0.39, pickaxe: 0.22 }, cst: 15, fome: 0.3, usos: 60 };   /* economia (29/11): coleta = espera entre golpes, chance de render, fôlego e fome por golpe, usos até a ferramenta quebrar (meta: 1,3 a 1,5 vez o turno) */
 const NPC_VIDA = { salFixo: 8, comida: 4, aluguel: 3, mensageiro: +(globalThis.__MSG || 15) };   /* economia (29/11): por dia, salário dos estabelecimentos fixos (paga a Coroa), comida (Padaria/Café) e aluguel (para o Banco) */
 const COROA = { imposto: 0.15, caixa: 600, parado: 0.5, isento: 60, rico: 0.3, teto: 3000 };   /* tesouro da Coroa (29/11): imposto sobre o lucro do dia dos negócios dos NPCs; sobre o caixa parado acima de 'caixa'; sobre a carteira dos moradores acima de 'isento'; teto do tesouro (o resto vira obras do reino) */

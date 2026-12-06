@@ -988,7 +988,7 @@ function flameTick(now) {
     const dt = (now - F.tick) / 1000; if (dt < 0.1) continue; F.tick = now;
     p.mp -= 6 * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStopSrv(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
     for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || dist(p.x, p.y, q.x, q.y) > 1.5 || now < (q._gustT || 0) || (q.cls === 'archer' && !q.atk)) continue;   /* só contra quem está golpeando colado: arqueiro atirando não é empurrado */   /* combate (29/11): lufada do Ar — quem cola no mago com o jato aceso é empurrado (4 s de recarga por alvo) */
-      q._gustT = now + 4000; const ga = Math.atan2(q.y - p.y, q.x - p.x), gx = q.x + Math.cos(ga) * 1.8, gy = q.y + Math.sin(ga) * 1.8; if (canStandZ(gx, gy, q.z || 0, 0.18, q.fl || 0, q.fb ?? -1)) { q.x = gx; q.y = gy; }
+      q._gustT = now + 6500;   /* v1.262: a lufada do Mago volta a cada 6,5 s por alvo (era 4 s) */ const ga = Math.atan2(q.y - p.y, q.x - p.x), gx = q.x + Math.cos(ga) * 1.8, gy = q.y + Math.sin(ga) * 1.8; if (canStandZ(gx, gy, q.z || 0, 0.18, q.fl || 0, q.fb ?? -1)) { q.x = gx; q.y = gy; }
       q.atk = null; q.parry = null; q.stunUntil = Math.max(q.stunUntil || 0, now + 400); Net.toOne(q.id, { t: 'push', a: ga, d: 1.8 }); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 400 }); tell(q, 'Uma lufada de ar do mago te empurrou para trás.'); }
     const st = flameStats(p), ca = Math.cos(F.a), sa = Math.sin(F.a);
     if (now - F.fx > 260) { F.fx = now; near(p.x, p.y, { t: 'flamefx', id: p.id, on: 1, a: +F.a.toFixed(3), r: +st.R.toFixed(2), fs: Math.round(elemStrength(p, 'fire')) }); }   /* força do Fogo: a cor passa do azul ao verde e ao roxo */
