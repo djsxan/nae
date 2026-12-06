@@ -212,7 +212,7 @@ const CVR = { coxa: 0.6, joelho: 0.72, abre: 0.4, gira: 0, pe: 0.2, tronco: 0.06
 /* o visual de quem monta é o mesmo do herói a pé (lista 19): skin, roupa casual (~c), sem capacete (~h), uniforme de trabalho,
    capa e a arma da vez — como em heroPoseFor/heroSprite3D */
 function cavRiderVisual(e) { if (!e || typeof e !== 'object') return null; const stb = e.stb || 0; let skin = String(e.skin || 'iron'); const cas = (stb & 2097152) && typeof casOk === 'function' && casOk(e.cas) ? e.cas : 0;
-  if (cas) skin += '~c' + cas; else if ((stb & 4194304) && typeof helmSkin === 'function' && helmSkin(e.cls, e.skin)) skin += '~h';
+  if (e.pcs) skin += '~p' + e.pcs;   /* inventário, etapa 3: as peças vestidas valem sobre a roupa casual e o capacete da skin */ else if (cas) skin += '~c' + cas; else if ((stb & 4194304) && typeof helmSkin === 'function' && helmSkin(e.cls, e.skin)) skin += '~h';
   const uni = (stb >> 7) & 7, cloak = (stb >> 16) & 15, wk = typeof G !== 'undefined' && e === G.me ? e.wpn : (typeof WPN_CODE !== 'undefined' ? WPN_CODE[(stb >>> 26) & 15] : '') || ((stb & 64) ? 'halberd' : (stb & 33554432) ? 'dagger' : ''), wpn = wk && typeof WEAPONS !== 'undefined' && WEAPONS[wk] && wk !== (typeof WPN_DEF !== 'undefined' ? WPN_DEF[e.cls] : '') ? wk : '';
   return { cls: e.cls, skin, color: e.color, uni, cloak, wpn }; }
 function cavRiderRigNpc(e, lugar) { const vk = e.kind + '#' + e.id, lk = 'npc:' + vk + (lugar ? '#' + lugar : ''); let E = CV_RIDER[lk]; if (E) return E; if (typeof buildHumanoid !== 'function' || typeof NPC_LOOKS === 'undefined' || !NPC_LOOKS[e.kind]) return null;

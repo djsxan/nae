@@ -106,7 +106,7 @@ function affPlace(R, dir, x) { const a = dir * Math.PI / 4, yaw = Math.atan2(0.5
   let minY = Infinity; for (const f of [R.LA.ft, R.LB.ft]) { f.getWorldPosition(t); minY = Math.min(minY, t.y); } R.root.position.set(x, -minY + 0.035 * R.root.scale.y, 0); R.root.updateMatrixWorld(true); }
 /* esqueleto próprio de cada um no par (não mexe nos esqueletos do cache dos sprites) */
 function affRigOf(slot, e, k) { let skin = String(e.skin || 'iron'); const cas = (e.stb & 2097152) && typeof casOk === 'function' && casOk(e.cas);
-  if (cas) skin += '~c' + e.cas; else if (typeof helmSkin === 'function' && helmSkin(e.cls, e.skin) && ((e.stb & 4194304) || /^kiss/.test(k))) skin += '~h';   /* para beijar, o capacete sai */
+  if (e.pcs) skin += '~p' + (/^kiss/.test(k) ? '0' + String(e.pcs).slice(1) : e.pcs);   /* inventário, etapa 3: peças; para beijar, o que cobre a cabeça sai */ else if (cas) skin += '~c' + e.cas; else if (typeof helmSkin === 'function' && helmSkin(e.cls, e.skin) && ((e.stb & 4194304) || /^kiss/.test(k))) skin += '~h';   /* para beijar, o capacete sai */
   const lk = slot + '|' + e.cls + ':' + skin + ':' + e.color; let R = AFF_RIG.get(lk);
   if (!R) { const L = heroLook(e.cls, skin, e.color); R = buildHumanoid(L); if (typeof epicHero === 'function') epicHero(R, L, 1, String(e.skin).split('~')[0]); AFF_RIG.set(lk, R); if (AFF_RIG.size > 24) AFF_RIG.delete(AFF_RIG.keys().next().value); }
   return { R, lk }; }
@@ -328,7 +328,7 @@ const affPartC = id => (G.players && G.players[id]) || (G.npcs && G.npcs[id]) ||
 const AFF_BATH = { knight: '#2a3a5a', archer: '#3a6a3a', mage: '#5a2a6a' };
 function affLook(e, k, bath) { let L;
   if (e.isNpc) { const kind = e.kind; L = typeof npcLookOf === 'function' && NPC_LOOKS[kind] ? npcLookOf(kind, e.id) : NPC_LOOKS[kind] ? NPC_LOOKS[kind]() : heroLook('knight', 'iron', '#888888'); L = Object.assign({}, L, { weapon: null, shield: null, quiver: false }); }
-  else { let skin = String(e.skin || 'iron'); const cas = (e.stb & 2097152) && typeof casOk === 'function' && casOk(e.cas); if (cas && !bath) skin += '~c' + e.cas; else if (!bath && typeof helmSkin === 'function' && helmSkin(e.cls, e.skin) && ((e.stb & 4194304) || /iss/.test(k))) skin += '~h'; L = heroLook(e.cls, skin, e.color); }
+  else { let skin = String(e.skin || 'iron'); const cas = (e.stb & 2097152) && typeof casOk === 'function' && casOk(e.cas); if (e.pcs && !bath) skin += '~p' + (/iss/.test(k) ? '0' + String(e.pcs).slice(1) : e.pcs); else if (cas && !bath) skin += '~c' + e.cas; else if (!bath && typeof helmSkin === 'function' && helmSkin(e.cls, e.skin) && ((e.stb & 4194304) || /iss/.test(k))) skin += '~h'; L = heroLook(e.cls, skin, e.color); }
   if (bath) Object.assign(L, { hair: L.hair || tone('#4a3424'), armor: 'bare', body: L.skin, body2: L.skin, legs: L.skin, boots: L.skin, head: 'none', cape: false, weapon: null, shield: null, pauldron: null, quiver: false, extra: null, pattern: null, trunks: (typeof BATH_TRUNKS !== 'undefined' && BATH_TRUNKS[e.cls]) || AFF_BATH[e.cls] || '#8a2a4a', kimonoC: null, helmHand: null, furisode: false, braids: L.braids });
   return L; }
 { const W = function (slot, e, k, bath) { const L = affLook(e, k, bath), lk = slot + '|' + (e.isNpc ? 'n:' + e.kind + '#' + e.id : e.cls + ':' + e.skin + ':' + e.color + ':' + ((e.stb & 2097152) ? e.cas : '') + ((e.stb & 4194304) || /iss/.test(k) ? 'h' : '')) + (bath ? ':bath' : '');
