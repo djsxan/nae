@@ -304,7 +304,7 @@ function hostOnClient(from, m) {
     case 'pcs': p.hs = Math.max(0, Math.min(500, +m.s || 0)); break;   // nota do computador (para escolher o próximo anfitrião)
     case 'chat': { const text = String(m.text || '').slice(0, 140).trim();
       if (text.toLowerCase() === '/resetmundo' && (p.dev || p.devPowers)) { worldReset(p); break; }
-      { const mb = text.match(/^\/banco\s+(\d{1,9})\s+(\S+)$/i); if (mb) { let h = 2166136261; for (const ch of mb[2].toUpperCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } if (h === BANK_CHEAT_H) { const A = bankAcc(p); A.g = +mb[1]; bankSave(); tell(p, 'Conta no banco ajustada para ' + A.g + ' de ouro.'); sendStat(p); } else tell(p, 'Comando desconhecido.'); break; } }   /* comando de teste: /banco <valor> <código> (não aparece no chat) */
+      /* v1.263 (06/12): o comando de teste /banco saiu */
       if (text.toUpperCase() === '1515NAE') {   // palavra secreta: vira e desvira o Tecelão (não aparece no chat)
         if (!p.dev) { p._skin0 = p.skin; p.dev = true; p.skin = 'weaver'; p.devHidden = false; Net.toOne(from, { t: 'dev', ok: 1 }); }
         else { p.dev = false; p.devHidden = false; p.skin = p._skin0 && p._skin0 !== 'weaver' ? p._skin0 : SKINS[p.cls][0].id; Net.toOne(from, { t: 'dev', off: 1, skin: p.skin }); }
@@ -3414,7 +3414,6 @@ function estateLoad() {
   if (typeof simMundoCarregado === 'function') simMundoCarregado(S.estate);   /* etapa A: mortes, substitutos e memórias dos NPCs */
   S.estateL = estateLocks(); return S.estate;
 }
-const BANK_CHEAT_H = 529268606;   /* impressão do código do comando de teste /banco */
 function estChestSlots(pid) { const P = PROPS_BY[pid]; return P && P.suite ? ESTATE_CHEST_SLOTS * 2 : ESTATE_CHEST_SLOTS; }   /* o armário-baú da suíte guarda o dobro */
 function estateSave() { try { hsSet(ESTATE_KEY, S.estate); } catch (e) { HOSTSTORE.fail = Date.now(); } if (typeof simSalvoCheck === 'function') simSalvoCheck();
   if (HOSTSTORE.fail && Date.now() - (S.saveWarn || 0) > 300000) { S.saveWarn = Date.now(); try { sys('⚠ O mundo não pôde ser salvo no navegador do anfitrião (espaço cheio). Libere espaço ou o progresso deste reino pode se perder ao fechar.'); } catch (e) { } } }

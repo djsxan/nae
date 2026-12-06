@@ -19,7 +19,7 @@ const SEG_TR = {
 };
 const SEG_NAMES = { f: ['Brites', 'Guiomar', 'Isolda', 'Leonor', 'Matilde', 'Urraca'], m: ['Bruno', 'Duarte', 'Fernão', 'Gonçalo', 'Nuno', 'Rodrigo', 'Martim', 'Vasco'] };
 const SEG_LOOKS = { f: ['v_segf'], m: ['v_segm', 'v_segm2'] };
-const EMP_TEST = true;   /* versão de teste: uma doméstica e um segurança de salário 0 sempre disponíveis */
+const EMP_TEST = false;   /* v1.263 (06/12): os dois empregados de teste de salário 0 saíram da lista da agência (quem já tinha contratado continua com eles) */ //   /* versão de teste: uma doméstica e um segurança de salário 0 sempre disponíveis */
 const empCap = r => r.tr === 'forte' ? 12 : 8;
 
 // ---------- servidor ----------
