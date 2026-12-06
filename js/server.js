@@ -455,7 +455,7 @@ function hostOnClient(from, m) {
       if (c.opened.has(p.id)) break;
       c.opened.add(p.id);
       const gold = rint(90, 160); p.gold += gold; p.pots.hp += 2;
-      const items = [MON[c.boss].trophy]; if (Math.random() < 0.5) items.push('gem');
+      const items = [MON[c.boss].trophy]; if (Math.random() < 0.5) items.push('gem'); if (typeof pc5Aco === 'function') { const aco = pc5Aco(); if (aco) items.push(aco); }   /* etapa 5: às vezes uma peça de aço */
       for (const k of items) if (k && LOOT[k]) { p.inv[k] = Math.min(999, (p.inv[k] || 0) + 1); Net.toOne(p.id, { t: 'loot', k }); }
       Net.toOne(p.id, { t: 'chestopen', id: c.id, gold, items }); sendStat(p);
       break;
@@ -5103,7 +5103,7 @@ function tradeMsg(p, m) {
 //  De cima pede alto; de baixo pede baixo; lateral pede o lado de onde vem a lâmina; estocada pede um dos lados.
 //  Escudo: bloqueia na direção certa gastando pouco fôlego, aguenta golpe carregado, para flechas e se desgasta.
 // ============================================================
-const hasShield = p => p && p.cls === 'knight' && p.voc !== 0 && !WEAPONS[wpnKey(p)].two && !p.sheathed && (p.shieldHp ?? 100) > 0;   /* etapa 4: escudo com arma de uma mão (espada ou adaga) */
+const hasShield = p => p && p.cls === 'knight' && p.voc !== 0 && !(p.eq && p.eq.secundaria === 'tocha' && (p.inv || {}).tocha > 0) /* etapa 5: a tocha ocupa a mão do escudo */ && !WEAPONS[wpnKey(p)].two && !p.sheathed && (p.shieldHp ?? 100) > 0;   /* etapa 4: escudo com arma de uma mão (espada ou adaga) */
 function blockEval(def, k, ax, ay, aa, now, W) {
   if (def.parry && def.sheathed && hasMove(def, 'kamae')) W = (W || 400) + 900;   /* postura de defesa: janela perfeita maior */
   if (!def.parry || Math.abs(angDiff(def.parry.a, Math.atan2(ay - def.y, ax - def.x))) > PARRY_ARC) return null;

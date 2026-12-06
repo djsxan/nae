@@ -55,7 +55,7 @@ function l24BauPainel(m) { G.l24bau = m; let d = document.getElementById('hdbau'
   d.querySelectorAll('.est-item').forEach(b => b.onclick = ev => { const tk = b.dataset.take, pt = b.dataset.put; Net.send({ t: 'hd', a: 'bau', op: tk ? 'take' : 'put', k: tk || pt, q: ev.shiftKey ? 999 : 1, ui: 'bau' }); }); }
 
 /* ---------- 5. ESC fecha as telas da Herdade ---------- */
-function l24Esc() { if (typeof document === 'undefined') return false; const L = Array.from(document.querySelectorAll('#hdbau, #hdp, .gpanel[id^="hd"], #acmenu, #cvp, #a26p')).filter(el => !el.classList.contains('hidden') && !el.hidden); if (!L.length) return false; const el = L[L.length - 1]; if (el.id === 'hdbau') l24BauFecha(); else el.remove(); return true; }
+function l24Esc() { if (typeof document === 'undefined') return false; const L = Array.from(document.querySelectorAll('#hdbau, #hdp, .gpanel[id^="hd"], #acmenu, #cvp, #a26p, #pc5rev')).filter(el => !el.classList.contains('hidden') && !el.hidden); if (!L.length) return false; const el = L[L.length - 1]; if (el.id === 'hdbau') l24BauFecha(); else el.remove(); return true; }
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('keydown', e => { if (e.key !== 'Escape') return; try { if (l24Esc()) { e.stopImmediatePropagation(); e.preventDefault(); } } catch (er) { } }, true);
 
 if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
