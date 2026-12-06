@@ -10,9 +10,9 @@ J.run(`(function () {
   Net.toOne = (id, m) => { if (m && m.t === 'err') msgs.push(m.text); }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } const _send = Net.send; Net.send = m => env.push(m); const _sys = sys; sys = t => msgs.push(t);
   initNpcs(); estateLoad(); const H = hdRec(), I = (x, y) => y * MAP_W + x; H.dono = 'x'; H.passo = 5; H.v241 = 1; hdApply();
   /* painel */
-  G.me = { id: 'B', x: 618.6, y: 634.3, rx: 618.6, ry: 634.3, fl: 0, inv: { regador: 1 }, dir: 0 }; G.hd = { eu: 'dono', passo: 5, rega: 0 };
-  ok(hdPocoPerto() > 0, 'o poço velho fica perto da porta (cenário do defeito)');
-  env.length = 0; hdF(); ok(env.length && env[0].a === 'info', 'com o regador vazio ao lado do poço, o F perto da porta abre o painel (antes enchia o regador)');
+  G.me = { id: 'B', x: 616.4, y: 634.4, rx: 616.4, ry: 634.4, fl: 0, inv: { regador: 1 }, dir: 0 }; G.hd = { eu: 'dono', passo: 5, rega: 0 };
+  ok(typeof l25QuadroPerto === 'function' && l25QuadroPerto(), 'o herói está no quadro da Herdade, ao lado da porta');
+  env.length = 0; hdF(); ok(env.length && env[0].a === 'info', 'com o regador vazio, o F no quadro ao lado da porta abre o painel (antes enchia o regador; lista 25: o painel fica no quadro)');
   Object.assign(G.me, { x: 619.6, y: 636.1, rx: 619.6, ry: 636.1 }); env.length = 0; hdF(); ok(env.length && env[0].a === 'encher', 'longe da porta, junto do poço, o F ainda enche o regador');
   ok(typeof hdLavInfoSeguro === 'function', 'o painel no servidor tem proteção contra erro');
   { const _l = hdLavInfo; hdLavInfo = () => { throw new Error('teste'); }; let r = null; try { r = hdLavInfoSeguro({ id: 'B' }); } catch (e) { r = 'quebrou'; } hdLavInfo = _l; ok(r && r.erro && msgs.some(t => /deu erro/.test(t)), 'se uma parte do painel dá erro, ele abre mesmo assim e avisa'); }
