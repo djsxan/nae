@@ -80,7 +80,7 @@ const FAQ = [
   ['Bloqueei e levei o golpe mesmo assim.', 'Você defendeu na altura errada. Golpe de cima pede defesa no alto, golpe de baixo embaixo, e a estocada só se defende de lado.'],
   ['Onde fica tal loja?', `Abra o mapa (${K('M')}), escolha Cidade e passe o mouse nos ícones. O mapa vai se revelando conforme você explora.`],
   ['Dá para jogar sem sangue?', 'Sim: em Configurações, opção Sangue, escolha Desligado.'],
-  ['Meu herói some se eu trocar de computador?', 'Ele fica salvo no navegador. Para levar, use Esc → Progresso → Exportar herói, e no outro computador, Importar herói.'],
+  ['Meu herói some se eu trocar de computador?', 'Ele fica salvo no navegador. Para levar, use TAB → Habilidades → Exportar herói, e no outro computador, Importar herói.'],
 ];
 
 const css = `

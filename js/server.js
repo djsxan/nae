@@ -4194,7 +4194,7 @@ function gather(p, m) {
   const rare = Math.random() < (G0.rp + lv * 0.012) * (buffOn(p, 'hypno') ? 1.25 : 1), item = rare ? G0.rare : G0.item, n = 1 + (lv >= 5 && Math.random() < 0.3 ? 1 : 0);
   if (!p.inv[item] && Object.keys(p.inv).length >= invCapOf(p)) return stop('Sua mochila está cheia.');
   if ((p.cst ?? 0) < COLETA.cst) return stop('Cansado demais: descanse um pouco antes de continuar.');   /* economia (29/11): coletar cansa, gasta a ferramenta e nem todo golpe rende */
-  p.cst -= COLETA.cst; p.cstT = now; p.food = Math.max(0, (p.food ?? 100) - COLETA.fome);
+  p.cst -= COLETA.cst; p.cstT = now + COLETA.ms - 600;   /* lista 25: enquanto trabalha o fôlego não volta entre um golpe e outro (a barra desce de verdade) */ p.food = Math.max(0, (p.food ?? 100) - COLETA.fome);
   p.toolUse = p.toolUse || {}; p.toolUse[G0.tool] = (p.toolUse[G0.tool] || 0) + 1; /* lista 22 (05/12): machado, picareta e foice não quebram mais (o usuário pediu que durem para sempre); o contador fica só como estatística */
   p.gatherT = now + COLETA.ms; if (Math.random() > (COLETA.rende[G0.tool] ?? 0.4)) { sendStat(p); return; }   /* golpe sem rendimento: segue o trabalho */
   p.inv[item] = (p.inv[item] || 0) + n; if (typeof empGather === 'function') empGather(p, item, x, y, COLL_ANIM[G0.tool]);

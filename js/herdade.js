@@ -327,6 +327,7 @@ function hdMsg(p, m) { const H = hdRec(); if (!H || !hdOk() || !m) return; const
     const ant = H.nomeDono; Object.assign(H, { dono: estOwner(p), nomeDono: p.name, socios: [], oferta: null }); sendStat(p); hdSync(); hdSalva(); hdNews(p.name + ' comprou de ' + ant + ' a herdade da costa, na Baía da Caveira.'); hdInfo(p); return; }
   if (!hdMembro(p, H)) { tell(p, 'Esta herdade não é sua.'); return; }
   if (a === 'limpar') { if (H.passo < 1) return; const i = m.i | 0, x = i % MAP_W, y = Math.floor(i / MAP_W); if (!hdDentro(x, y) || !HD_MATO().includes(WORLD.obj[i]) || dist(p.x, p.y, x + 0.5, y + 0.5) > 2) return;
+    p.cst = Math.max(0, (p.cst ?? 0) - 8); p.cstT = now_();   /* lista 25: limpar o mato também cansa um pouco */
     hdObra(p, p.inv.sickle ? 900 : 2200, 'reap', () => { if (!HD_MATO().includes(WORLD.obj[i])) return; const o = WORLD.obj[i]; setObj(i, O.NONE); if (!H.lp.includes(i)) H.lp.push(i);
       const ganho = o === O.BERRY ? 'berries' : o === O.HERB ? 'herb' : null; if (ganho && (p.inv[ganho] || Object.keys(p.inv).length < invCapOf(p))) { p.inv[ganho] = (p.inv[ganho] || 0) + 1; sendStat(p); }
       hdMatoConta(p, H); }); return; }
@@ -398,9 +399,10 @@ function hdPortaPerto(me) { if (Math.hypot(me.x - HD.porta[0] - 0.5, me.y - HD.p
   const bi = WORLD.bld[tileAt(me.x, me.y)], b = bi >= 0 ? BUILDINGS[bi] : null; if (!b || !(b.hd || b.hdAla) || b.lot) return false;
   const fog = typeof KITCHENS !== 'undefined' && KITCHENS.some(k => k.bi === bi && Math.hypot(k.x - me.x, k.y - me.y) < 1.2), cama = typeof BEDS !== 'undefined' && BEDS.some(q => q.bi === bi && !(q.fl) && Math.hypot(q.x - me.x, q.y - me.y) < 1.1); return !fog && !cama; }
 function hdF() { const me = G.me; if (!me || me.downed || typeof WORLD === 'undefined' || !hdOk()) return false; const H = G.hd || {};
-  if (!(me.fl || 0) && hdPortaPerto(me)) { Net.send({ t: 'hd', a: 'info' }); return true; }   /* lista 23: o painel vem primeiro perto de qualquer porta da casa (antes o regador vazio perto do poço velho roubava o F) */
+  if (!(me.fl || 0) && Math.hypot(me.x - HD.porta[0], me.y - HD.porta[1]) < 1.3) { Net.send({ t: 'hd', a: 'info' }); return true; }   /* lista 25: o painel abre no quadro ao lado da porta principal (js/lista25.js) ou colado nela; não mais em qualquer cômodo */
+  if (0 && hdPortaPerto(me)) { return true; }   /* lista 23: o painel vem primeiro perto de qualquer porta da casa (antes o regador vazio perto do poço velho roubava o F) */
   if (!(me.fl || 0) && me.inv && me.inv.regador && (H.rega | 0) < HD2.rega && hdPocoPerto() && hdPocoPerto() < hdCantDist()) { Net.send({ t: 'hd', a: 'encher' }); return true; }
-  if (WORLD.bld[tileAt(me.x, me.y)] === hdBi() && !(me.fl || 0) && typeof nearStove === 'function' && !nearStove(1.8) && !(typeof BEDS !== 'undefined' && BEDS.some(b => b.bi === hdBi() && Math.hypot(b.x - me.x, b.y - me.y) < 1.4))) { Net.send({ t: 'hd', a: 'info' }); return true; }
+  if (0 && WORLD.bld[tileAt(me.x, me.y)] === hdBi() && !(me.fl || 0) && typeof nearStove === 'function' && !nearStove(1.8) && !(typeof BEDS !== 'undefined' && BEDS.some(b => b.bi === hdBi() && Math.hypot(b.x - me.x, b.y - me.y) < 1.4))) { Net.send({ t: 'hd', a: 'info' }); return true; }
   if (hdDentro(me.x, me.y) && H.eu) { const cp = hdObjPerto('hdcompost', 1.6); if (cp >= 0) { Net.send({ t: 'hd', a: 'comp', i: cp }); return true; }
     if (hdObjPerto('hdestufa', 2.4) >= 0) { Net.send({ t: 'hd', a: 'info' }); return true; }
     const ab = hdObjPerto('hdgalinheiro', 1.9) >= 0 ? hdObjPerto('hdgalinheiro', 1.9) : hdObjPerto('hdcurral', 2.4); if (ab >= 0) { Net.send({ t: 'hd', a: 'abrigo', i: ab }); return true; }

@@ -5,7 +5,7 @@
 //  Os painéis antigos (inventário, árvore, jornada, mapa, negócios) são reaproveitados: entram na aba.
 // ============================================================
 const GM = { tab: 'char', on: false, built: false, biz: 'hub', notes: 'all', wv: null, wvTab: 'people', wvSel: null, wvT: 0, follow: null };
-const GM_TABS = [['char', 'Personagem', '🛡'], ['skills', 'Habilidades', '✦'], ['prog', 'Progresso', '📈'], ['journal', 'Jornada', '📜'], ['map', 'Mapa', '🗺'], ['biz', 'Negócios', '🏛'], ['craft', 'Receitas e ofícios', '⚒'], ['houses', 'Casas', '⚜'], ['notes', 'Avisos', '✉'], ['opts', 'Configurações', '⚙'], ['weaver', 'Tecelão', '👁']];   /* a aba Configurações fica escondida: o conteúdo vai para o menu do Esc */
+const GM_TABS = [['char', 'Personagem', '🛡'], ['skills', 'Talentos', '✦'], ['prog', 'Habilidades', '📈'], ['journal', 'Jornada', '📜'], ['map', 'Mapa', '🗺'], ['biz', 'Negócios', '🏛'], ['craft', 'Receitas e ofícios', '⚒'], ['houses', 'Casas', '⚜'], ['notes', 'Avisos', '✉'], ['opts', 'Configurações', '⚙'], ['weaver', 'Tecelão', '👁']];   /* a aba Configurações fica escondida: o conteúdo vai para o menu do Esc */
 const GM_KEYS = { i: 'char', k: 'skills', j: 'journal', m: 'map', n: 'biz', l: 'biz' };
 const gmEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const gmIsDev = () => !!G.dev;   // aba do Tecelão só no modo Tecelão (vocação normal joga como todo mundo)
@@ -31,6 +31,7 @@ function gmBuild() {
     const sec = [...left.querySelectorAll('.pz-sec')].find(e => /Habilidades por uso/.test(e.textContent)), use = left.querySelector('#pz-use'), P = pane('prog');
     P.innerHTML = '<div class="gp-note">Cada habilidade sobe com o uso: quanto mais você golpeia, apara, corre, cozinha ou lança magia, melhor fica. O bônus aparece à direita.</div>';
     if (sec) P.appendChild(sec); if (use) P.appendChild(use);
+    { const of = document.createElement('div'); of.innerHTML = '<div class="pz-sec">Ofícios</div><div class="gp-note">Lenhador, minerador e os outros ofícios sobem trabalhando: cada nível libera coletas novas e rende mais.</div><div id="pz-prof"></div>'; P.appendChild(of); }   /* lista 25: os ofícios ficam junto das outras habilidades */
     const io = document.createElement('div'); io.innerHTML = '<div class="pz-sec">Seu herói neste navegador</div><div class="gp-note">O herói fica salvo neste navegador. Exporte para guardar uma cópia ou levar para outro computador; importe o arquivo lá.</div><div class="wv-acts"><button class="est-btn" id="hero-exp">Exportar herói</button><label class="est-btn" style="cursor:pointer">Importar herói<input type="file" id="hero-imp" accept=".json,application/json" style="display:none"></label></div>';
     P.appendChild(io); heroIOWire(io);
   }
