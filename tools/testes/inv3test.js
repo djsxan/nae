@@ -8,7 +8,7 @@ J.run(`(function () {
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), env = [], rec = [], falas = [], todos = [];
   Net.toOne = (id, m) => { if (m) rec.push(m); }; Net.toAll = m => { if (m) todos.push(m); }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } Net.send = m => env.push(m); sys = () => { }; sendStat = () => { }; tell = (p, t) => falas.push(t);
   initNpcs(); estateLoad();
-  ok(Object.keys(PCA.p).length === 23 && PCA.porEsp.cabeca.length === 6 && PCA.porEsp.tronco.length === 6 && PCA.porEsp.pernas.length === 3 && PCA.porEsp.pes.length === 4 && PCA.porEsp.maos.length === 4, '19 formas (23 peças com as de aço) em cabeça, tronco, pernas, pés e mãos');
+  ok(Object.keys(PCA.p).filter(k => !/^pc_casa_/.test(k)).length === 23 && PCA.porEsp.cabeca.length === 6 && PCA.porEsp.tronco.filter(k => !/^pc_casa_/.test(k)).length === 6 && PCA.porEsp.pernas.length === 3 && PCA.porEsp.pes.length === 4 && PCA.porEsp.maos.length === 4, '19 formas (23 peças com as de aço) em cabeça, tronco, pernas, pés e mãos');
   ok(LOOT.pc_capuz.price === 20 && LOOT.pc_cota.price === 140 && LOOT.pc_grevas.price === 90 && LOOT.pc_peitoral_aco.price === 320 && LOOT.pc_cota.kg === 4 && LOOT.pc_luvas_couro.kg === 1, 'preço e peso por material; tronco e pernas o dobro');
   const novo = (id, cls, voc) => { const p = { id, name: id, cls, voc, lvl: 2, x: 300, y: 300, inv: {}, gold: 500, hp: 80, maxHp: 100, prof: {}, feats: {}, buffs: {}, pots: { hp: 0, mp: 0, band: 0 }, pk: { sz: 'saco', sk: 'rustico' }, color: '#888', skin: SKINS[cls][0].id, outfit: voc ? null : 'cas' }; S.players[id] = p; return p; };
   /* kits */

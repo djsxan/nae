@@ -404,7 +404,7 @@ function updateLocal(now, dt) {
   if (G.glide) { const kg = Math.min(1, (now - G.glide.t0) / G.glide.ms), e2 = kg * kg * (3 - 2 * kg); me.x = G.glide.x0 + (G.glide.x1 - G.glide.x0) * e2; me.y = G.glide.y0 + (G.glide.y1 - G.glide.y0) * e2; v = null; if (kg >= 1) G.glide = null; }   /* planando: por cima de muros e rios */
   if (G.dodge) { const kd = (now - G.dodge.t0) / (G.dodge.ms || DODGE.ms); if (kd >= 1 && !(G.dodge.dist && (G.dodge.k || 0) < 1)) G.dodge = null; else v = G.dodge.v; }   /* o Passo do Vento termina o trajeto mesmo com poucos quadros */
   if (G.push) { const kp = (now - G.push.t0) / 260; if (kp >= 1) G.push = null; else v = G.push.v; }
-  const running = !!v && !kneel && !((me.lost || 0) & 24) && !(me.body && Math.max(PART_STATE(me.body.legL), PART_STATE(me.body.legR)) >= 3) && G.keys.has('shift') && !crouchKey && !G.tired && !((me.lb | 0) >= 3) && !me.downed && !me.carrying && G.stam > 0;
+  const running = !!v && !kneel && !((me.lost || 0) & 24) && !(me.body && Math.max(PART_STATE(me.body.legL), PART_STATE(me.body.legR), PART_STATE(me.body.footL ?? 100), PART_STATE(me.body.footR ?? 100)) >= 3) && G.keys.has('shift') && !crouchKey && !G.tired && !((me.lb | 0) >= 3) && !me.downed && !me.carrying && G.stam > 0;
   if (running) { G.stam = Math.max(0, G.stam - STAM_DRAIN * dt * (typeof LOAD_BANDS !== 'undefined' ? Math.min(2, LOAD_BANDS[me.lb | 0].run) : 1)); G.stamT = now; if (G.stam <= 0) G.tired = true; }
   else if (now - G.stamT > STAM_DELAY) G.stam = Math.min(stamMax(), G.stam + STAM_REGEN * dt * (v ? 0.6 : me.sit ? 2.5 : 1) * ((me.food ?? 100) < 30 ? 0.6 : 1) * ((me.water ?? 100) < 30 ? 0.7 : 1) * ((me.cold || 0) > 50 ? 0.6 : 1) * (me.buffs && me.buffs.love > now ? 1.15 : 1));
   revealFog(me.x, me.y);

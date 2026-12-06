@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.258.0';
+const VERSION = 'v1.259.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -304,8 +304,8 @@ const DEV_HASH = 'f1ee529ef49111208f1c1646c53c8c311c9f093fd7891c1b46d77e98210b01
 const BASTION_RESPAWN = 45000, BOSS_RESPAWN = 150000, CHEST_MS = 120000, MAX_WILD = 600;   /* 30/11: o dobro de monstros, voltando na metade do tempo (eram 90 s, 5 min e 300) */
 const MON_MULT = 2, MON_RESP = 0.5;   /* vagas dos bastiões x2; ninhos rápidos e chefes com tempo próprio x0,5 */
 // ===== corpo: partes, feridas e sangramento (fase 1) =====
-const BODY_PARTS = ['head', 'torso', 'armA', 'armB', 'legL', 'legR'];
-const BODY_NAMES = { head: 'Cabeça', torso: 'Tronco', armA: 'Braço da arma', armB: 'Outro braço', legL: 'Perna esquerda', legR: 'Perna direita' };
+const BODY_PARTS = ['head', 'torso', 'armA', 'armB', 'handA', 'handB', 'legL', 'legR', 'footL', 'footR'];   /* inventário, etapa 4 (06/12): mãos e pés são membros de verdade */
+const BODY_NAMES = { head: 'Cabeça', torso: 'Tronco', armA: 'Braço da arma', armB: 'Outro braço', handA: 'Mão da arma', handB: 'Outra mão', legL: 'Perna esquerda', legR: 'Perna direita', footL: 'Pé esquerdo', footR: 'Pé direito' };
 const PART_STATE = h => h > 70 ? 0 : h > 40 ? 1 : h > 15 ? 2 : 3;   // 0 saudável · 1 ferido · 2 grave · 3 quebrado
 const PART_STATE_NAMES = ['saudável', 'ferido', 'grave', 'quebrado'];
 // onde cada porte de inimigo costuma acertar: [cabeça, tronco, braços, pernas]
@@ -431,7 +431,7 @@ const RECIPES = {
   tea:   { name: 'Chá de Ervas', need: { herb: 1 }, out: 'tea', desc: 'Mata a sede e baixa a febre.' },
 };
 const KNOCK_MS = 1700, PROSTH_PRICE = 30, RITUAL_PRICE = 120;
-const STRIKE_PART = { head: ['head', 'head', 'torso', 'armA'], legs: ['legL', 'legR', 'legL', 'torso'], torso: ['torso', 'torso', 'armA', 'armB'] };
+const STRIKE_PART = { head: ['head', 'head', 'torso', 'armA'], legs: ['legL', 'legR', 'legL', 'legR', 'legL', 'footL', 'torso', 'torso'], torso: ['torso', 'torso', 'torso', 'torso', 'armA', 'handA', 'armB', 'handB'] };   /* etapa 4: mãos e pés entram nos golpes mirados */
 const BUFF_NAMES = { luck: 'Sorte do Dragão', tipsy: 'Tonto (cerveja)', breath: 'Elixir do Fôlego', warm: 'Elixir da Brasa', weaver: 'Bênção do Tecelão', warcry: 'Grito de Guerra', wall: 'Muralha de Ferro', agile: 'Passo Ágil', bless: 'Bênção da Aurora', mead: 'Hidromel', whet: 'Lâmina Afiada', rested: 'Bem descansado', medgroup: 'Meditação em grupo', sapling: 'Sob a muda: cura, mana, fôlego, casca protetora (-15% de dano) e bichos calmos' };
 const BUFF_BITS = { wall: 16, agile: 32, bless: 64, warcry: 128 };
 
@@ -578,7 +578,7 @@ const useLvl = (p, k) => Math.floor(100 * (1 - Math.exp(-((p.use && p.use[k]) ||
 const useBonus = (p, k) => useLvl(p, k) / 100 * USE_MAX_BONUS;
 const meleeUseOf = p => wpnKey(p);   /* etapa 4: a perícia é a da arma na mão (espada, alabarda, adaga, cajado) */
 const MELEE_USE = { knight: 'sword', archer: 'dagger', mage: 'staff' }, RANGED_USE = { knight: 'sword', archer: 'bow', mage: 'magic' };
-const maxHpOf = p => Math.floor(maxHpFor(p.cls, p.lvl) * (1 + treeEff(p, 'hp') + useBonus(p, 'vigor')));
+const maxHpOf = p => Math.floor(maxHpFor(p.cls, p.lvl) * (1 + treeEff(p, 'hp') + useBonus(p, 'vigor') + (typeof pc4Joia === 'function' ? pc4Joia(p, 'vida') : 0)));
 // varinhas: o mago usa sozinho a melhor que carregar
 const WANDS = { wand_arcane: { dmg: 0.3, mp: 35 }, wand_fine: { dmg: 0.2, mp: 20 }, wand: { dmg: 0.1, mp: 10 } };
 const wandOf = p => p && p.cls === 'mage' && p.inv ? Object.keys(WANDS).find(k => p.inv[k] > 0) || null : null;
@@ -597,9 +597,9 @@ const repTitle = r => (REP_TITLES.find(([m]) => r >= m) || REP_TITLES[REP_TITLES
 const REP_PERKS = [[30, 'abaixo de 30: tudo 15% mais caro e as sentinelas ficam de olho'], [60, 'Respeitado: 5% de desconto nas compras'], [75, 'Honrado: 10% de desconto, imóveis 10% mais baratos e as sentinelas dão um aviso a mais'], [90, 'Herói de Nae: 15% de desconto e metade da pena na cadeia']];
 const repPriceMul = r => r >= 90 ? 0.85 : r >= 75 ? 0.9 : r >= 60 ? 0.95 : r < 30 ? 1.15 : 1;
 const wandBonus = p => { const k = wandOf(p), I = p && p.wandInfo; return k && I && I.k === k ? I : null; };   // madeira e núcleo da varinha que está na mão
-const maxMpOf = p => Math.floor(maxMpFor(p.cls, p.lvl) * (1 + treeEff(p, 'mp'))) + (wandOf(p) ? WANDS[wandOf(p)].mp + ((wandBonus(p) || {}).mp || 0) : 0);
+const maxMpOf = p => Math.floor(maxMpFor(p.cls, p.lvl) * (1 + treeEff(p, 'mp') + (typeof pc4Joia === 'function' ? pc4Joia(p, 'mana') : 0))) + (wandOf(p) ? WANDS[wandOf(p)].mp + ((wandBonus(p) || {}).mp || 0) : 0);
 // estamina única (corrida + combate): 400 + 5 por nível, mais os talentos e o uso de "Corrida"
-const cstMaxOf = p => Math.round((CST_MAX + 5 * Math.max(0, (p.lvl || 1) - 1)) * (1 + treeEff(p, 'cst') + treeEff(p, 'stam') + (p.use ? useBonus(p, 'run') : 0)));
+const cstMaxOf = p => Math.round((CST_MAX + 5 * Math.max(0, (p.lvl || 1) - 1)) * (1 + treeEff(p, 'cst') + treeEff(p, 'stam') + (p.use ? useBonus(p, 'run') : 0) + (typeof pc4Joia === 'function' ? pc4Joia(p, 'folego') : 0)));
 
 // arco: tempo de puxar, pegar flecha, soltar; segurar no máximo cansa e treme; velocidades em tiles/s
 const BOW = { draw: 1000, nock: 800, loose: 350, holdSway: 2000, holdDrain: 16, maxRange: 18, vMin: 5, vMax: 13, g: 9.8 };

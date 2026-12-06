@@ -168,7 +168,7 @@ function tickBastions(now) {
 // objetos do cenário que mudaram (levantados/quebrados) — todos os clientes recebem
 function bodyBits(p) {
   const extra = (p.parry ? 32 : 0) | (now_() < (p.stunUntil || 0) ? 64 : 0) | (p.duel ? 128 : 0);
-  if (!p.body) return extra; const leg = Math.max(PART_STATE(p.body.legL), PART_STATE(p.body.legR));
+  if (!p.body) return extra; const leg = Math.max(PART_STATE(p.body.legL), PART_STATE(p.body.legR), Math.min(2, PART_STATE(p.body.footL ?? 100)), Math.min(2, PART_STATE(p.body.footR ?? 100)));   /* etapa 4: pé ferido também faz mancar */
   let bl = 0; for (const k of BODY_PARTS) bl += p.bleed[k] || 0;
   return extra | leg | (PART_STATE(p.body.armA) >= 2 ? 4 : 0) | (PART_STATE(p.body.head) >= 2 ? 8 : 0) | (bl > 0 ? 16 : 0);
 }
@@ -584,7 +584,7 @@ function roll(p, mult = 1, tgt = null) {
   let dmg = rint(Math.floor(c.dmg[0][0] + c.dmg[0][1] * l), Math.floor(c.dmg[1][0] + c.dmg[1][1] * l)) * mult;
   if (buffOn(p, 'mead')) dmg *= 1.1;
   if (p.hp < p.maxHp * KNEEL_HP) dmg *= 0.7;   // de joelhos: golpes fracos
-  if (p.body) dmg *= ((p.lost || 0) & LOST.armA) ? (((p.pro || 0) & LOST.armA) ? 0.6 : 0.3) : ARM_DMG[PART_STATE(p.body.armA)];   // braço da arma ferido / perdido (gancho ajuda)
+  if (p.body) dmg *= ((p.lost || 0) & LOST.armA) ? (((p.pro || 0) & LOST.armA) ? 0.6 : 0.3) : ARM_DMG[Math.max(PART_STATE(p.body.armA), Math.min(2, PART_STATE(p.body.handA ?? 100)))];   /* etapa 4: mão da arma ferida pesa como o braço */   // braço da arma ferido / perdido (gancho ajuda)
   dmg *= p._aimMul || 1;
   if (buffOn(p, 'whet')) dmg *= 1.15;
   if (!p._melee && wandOf(p)) dmg *= 1 + WANDS[wandOf(p)].dmg + ((wandBonus(p) || {}).dmg || 0);
@@ -592,7 +592,7 @@ function roll(p, mult = 1, tgt = null) {
   dmg *= 1 + treeEff(p, 'dmg') + (p._el === 'fire' ? treeEff(p, 'fire') : p._el === 'ice' ? treeEff(p, 'ice') : 0) + useBonus(p, p._melee ? meleeUseOf(p) : RANGED_USE[p.cls]);
   if (tgt && MON[tgt.type] && MON[tgt.type].beh) dmg *= 1 + treeEff(p, 'beast');
   if (buffOn(p, 'banner')) dmg *= 1.15;
-  const crit = p._forceCrit || Math.random() < c.crit + (p.inv && p.inv.amulet_luck ? 0.05 : 0) + treeEff(p, 'crit') + (buffOn(p, 'agile') ? 0.1 : 0);
+  const crit = p._forceCrit || Math.random() < c.crit + (typeof pc4Joia === 'function' ? pc4Joia(p, 'crit') : (p.inv && p.inv.amulet_luck ? 0.05 : 0)) + treeEff(p, 'crit') + (buffOn(p, 'agile') ? 0.1 : 0);
   if (crit) dmg *= 1.8 + treeEff(p, 'critDmg');
   return { dmg: Math.max(1, Math.round(dmg)), crit };
 }
@@ -823,7 +823,8 @@ function damagePlayer(p, raw, m, delay = 0, zone = null, exactPart = null) {
     return;
   }
   const c = CLASSES[p.cls];
-  let mult = 1 - (p.outfit === 'cas' ? 0 : c.armor) * (1 - (p._armPen || 0));   /* roupa casual: a armadura de vocação não protege; a maça fura 30% dela */
+  const part = exactPart || (zone ? pick(STRIKE_PART[zone]) : pickPart(m));   /* inventário, etapa 4: a parte atingida se decide antes, porque só a peça que cobre essa parte protege (a proteção fixa da vocação saiu) */
+  let mult = 1 - (typeof pcaProt === 'function' ? pcaProt(p, part) : (p.outfit === 'cas' ? 0 : c.armor)) * (1 - (p._armPen || 0));   /* roupa casual: a armadura de vocação não protege; a maça fura 30% dela */
   if (buffOn(p, 'wall')) mult *= 0.4;
   if (buffOn(p, 'warcry')) mult *= 0.8;
   if (buffOn(p, 'bless')) mult *= 0.9;
@@ -836,7 +837,7 @@ function damagePlayer(p, raw, m, delay = 0, zone = null, exactPart = null) {
   if ((p.windSh || 0) > now_()) { if (m && m.cls === 'archer' && S.players[m.id]) { near(p.x, p.y, { t: 'evofx', id: p.id, x: p.x, y: p.y, k: 'deflect' }); return; } mult *= 0.7; if (m && S.monsters[m.id] && dist(m.x, m.y, p.x, p.y) < 2.2 && !(MON[m.type] && MON[m.type].big)) knockMon(m, p, now_()); }   /* Escudo de Vento: flechas desviam, menos dano, quem bate é jogado longe */
   useGain(p, 'vigor', 0.5);
   if (p.body && PART_STATE(p.body.armB) >= 2) mult = Math.min(1, mult * 1.25);
-  const part = exactPart || (zone ? pick(STRIKE_PART[zone]) : pickPart(m)), headK = part === 'head' ? 1.25 : 1;
+  const headK = part === 'head' ? 1.25 : 1;
   let dmg = Math.max(1, Math.round(raw * mult * headK));
   if ((p.prayShield || 0) > 0 && (p.prayUntil || 0) > now_()) { const ab = Math.min(p.prayShield, dmg); p.prayShield -= ab; dmg -= ab; if (dmg <= 0) { sfx(p.x, p.y, 'escudo', '#f0d878', delay); near(p.x, p.y, { t: 'evofx', id: p.id, x: p.x, y: p.y, k: 'pshit' }); return; } }   /* Escudo de Prece absorve o golpe */
   woundPart(p, part, dmg);
@@ -4191,7 +4192,7 @@ function gather(p, m) {
   if (now < (p.gatherT || 0)) return; p.taskT = now;
   if (!p.inv[G0.tool]) return stop('Você precisa de ' + LOOT[G0.tool].name.toLowerCase() + ' (Empório do Borin).');
   const lv = profLv((p.prof || {})[G0.prof]); if (lv < G0.min) return stop('Precisa de ' + PROFS[G0.prof] + ' nível ' + G0.min + ' para isso.');
-  const rare = Math.random() < (G0.rp + lv * 0.012) * (buffOn(p, 'hypno') ? 1.25 : 1), item = rare ? G0.rare : G0.item, n = 1 + (lv >= 5 && Math.random() < 0.3 ? 1 : 0);
+  const rare = Math.random() < (G0.rp + lv * 0.012 + (typeof pc4Joia === 'function' ? pc4Joia(p, 'raro') : 0)) * (buffOn(p, 'hypno') ? 1.25 : 1), item = rare ? G0.rare : G0.item, n = 1 + (lv >= 5 && Math.random() < 0.3 ? 1 : 0);
   if (!p.inv[item] && Object.keys(p.inv).length >= invCapOf(p)) return stop('Sua mochila está cheia.');
   if ((p.cst ?? 0) < COLETA.cst) return stop('Cansado demais: descanse um pouco antes de continuar.');   /* economia (29/11): coletar cansa, gasta a ferramenta e nem todo golpe rende */
   p.cst -= COLETA.cst; p.cstT = now + COLETA.ms - 600;   /* lista 25: enquanto trabalha o fôlego não volta entre um golpe e outro (a barra desce de verdade) */ p.food = Math.max(0, (p.food ?? 100) - COLETA.fome);
