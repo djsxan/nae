@@ -35,7 +35,7 @@ J.run(`(function () {
   E.carga.rum = 5; const g3 = B.gold; Math.random = () => 0.05; hdMsg(B, { a: 'esvende', id: 'tr_smug' }); Math.random = _r; ok(!E.carga.rum && B.gold < g3 && msgs.some(t => /Guarda pegou/.test(t)), 'a Guarda pegou: confisco e multa (-' + (g3 - B.gold) + ')');
   ok(B.wanted > now_() && (B.crimes || []).includes('contrabando') && B.sentence > 0, 'contrabando pego é crime leve: procurado e com pena');
   /* 8. estacionar e cofre comum */
-  Object.assign(B, { x: 625.5, y: 640.5, fl: 0 }); hdMsg(B, { a: 'espuxa' }); ok(!E.puxa && WORLD.obj[ci] === O.HDPROTO, 'estacionou dentro da cerca');
+  Object.assign(B, { x: 625.5, y: 640.5, fl: 0 }); hdMsg(B, { a: 'espuxa' }); ci = hd6Carroca(H).i;   /* v1.256: a carroça estaciona onde quem puxa está */ ok(!E.puxa && WORLD.obj[ci] === O.HDPROTO && hdDentro(ci % MAP_W, Math.floor(ci / MAP_W)), 'estacionou dentro da cerca');
   hdMsg(B, { a: 'venda', v: 'cofre' }); H.bau.tabua = 10; hdMsg(B, { a: 'escarrega' }); Object.assign(B, { x: (ci % MAP_W) + 0.5, y: Math.floor(ci / MAP_W) + 1.4 }); hdMsg(B, { a: 'espuxa' }); const mer = S.npcs.merchant; Object.assign(B, { x: mer.x + 1, y: mer.y, fl: mer.fl || 0 }); const g4 = B.gold; hdMsg(B, { a: 'esvende', id: 'merchant' });
   ok(B.gold === g4 && E.cofre > 0, 'no modo cofre comum, o ouro da venda foi para o cofre (' + E.cofre + ')');
   hdMsg(B, { a: 'essaca' }); ok(B.gold === g4 + E.vendas - (E.vendas - (B.gold - g4)) && E.cofre === 0, 'o dono sacou o cofre');
