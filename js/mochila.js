@@ -21,7 +21,7 @@ const WPN_KG = { dagger: 0.5, sword: 1.5, staff: 2, halberd: 3.5, waraxe: 2, mac
 Object.assign(ITEM_KG, { wp_waraxe: 2, wp_mace: 2.5, wp_spear: 2.5, wp_greatsword: 3.5 });
 function itemKg(k) { const qm = /^(wp_[a-z]+)_q\d$/.exec(k); if (qm) k = qm[1]; const L = typeof LOOT !== 'undefined' && LOOT[k]; if (L && L.kg != null) return L.kg; if (ITEM_KG[k] != null) return ITEM_KG[k]; if (L && L.tool) return 1.5; if (/wand/.test(k)) return 0.3; return 0.4; }
 const pocKeys = p => ((p && p.poc) || []).filter(k => p.inv && p.inv[k] > 0).slice(0, PACK.poc);
-const invCap = p => (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].slots : 0) + PACK.poc + (p && p._pkBuy ? 1 : 0);
+const invCap = p => (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].slots : 0) + PACK.poc + (p && p._pkBuy ? 1 : 0) + (typeof ivOcupa === 'function' && p ? ivOcupa(p) : 0);   /* inventário (06/12): o que está equipado (ferramentas, cinto, joias, escondido) não ocupa a mochila */
 function loadOf(p) { if (!p) return 0; let kg = 0; for (const k in p.inv || {}) kg += itemKg(k) * (p.inv[k] || 0); if (p.pk && PACK_INFO[p.pk.sz]) kg += PACK_INFO[p.pk.sz].kg;
   if (p.voc !== 0 && typeof wpnKey === 'function') { const w = wpnKey(p); if (WEAPONS[w] && !(p.inv && p.inv[WEAPONS[w].k] > 0)) kg += WPN_KG[w] || 1; } return kg; }
 const carryMax = p => (25 + 0.5 * ((p && p.lvl) || 1)) * (p && p.cls === 'knight' && p.voc !== 0 ? 1.2 : 1) + (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].carry || 0 : 0);
