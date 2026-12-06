@@ -58,7 +58,7 @@ function pcaAcaba(R, L) { if (typeof THREE === 'undefined' || !R) return; const 
   if (L.greave) for (const Lg of [R.LA, R.LB]) { if (!Lg || !Lg.kn) continue; const g = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.058, 0.26, 10), M(L.greave, 1)); g.position.set(0, -0.17, 0.008); Lg.kn.add(g); const j = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), M(L.greave, 1)); j.position.set(0, 0, 0.03); Lg.kn.add(j); } }
 
 /* ---------- servidor ---------- */
-function pcaKit(p) { if (!p || p.voc === 0 || !PCA.kit[p.cls]) return false; p.feats = p.feats || {}; if (p.feats.pck) return false; p.feats.pck = 1; const E = ivRec(p), dados = [];
+function pcaKit(p) { if (!p || p.voc === 0 || !PCA.kit[p.cls]) return false; if (p.voc == null && !(p.lvl > 1)) return false; p.feats = p.feats || {}; if (p.feats.pck) return false; p.feats.pck = 1; const E = ivRec(p), dados = [];
   for (const k of PCA.kit[p.cls]) { const e = PCA.p[k][0]; p.inv[k] = (p.inv[k] || 0) + 1; if (!E[e]) E[e] = k; dados.push(PCA.p[k][2].toLowerCase()); }
   tell(p, '🛡 Kit da guilda: ' + dados.join(', ') + '. Já está vestido; veja e troque em TAB → Personagem. A armadura agora são peças: o que você veste é o que aparece.'); sendStat(p); ivManda(p); return true; }
 
@@ -70,7 +70,7 @@ if (typeof Nae !== 'undefined') {
     /* mudou a peça: a ficha pública vai de novo para todos */
     if (typeof ivManda === 'function') Nae.gancho('ivManda', 'pecas.vis', function (next, p) { const antes = p._pcs; const r = next(p); try { const v = pcaVis(p); if (antes !== v) { p._pcs = v; Net.toAll({ t: 'pinfo', p: pinfo(p) }); } } catch (e) { } return r; }, 510);
     if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'pecas.kit', function (next, from, m) { const p0 = S.players[from], voc0 = p0 ? p0.voc : null, out0 = p0 ? p0.outfit : null; const r = next(from, m);
-      try { const p = S.players[from]; if (p && m) { if (m.t === 'hello') { try { pcaKit(p); } catch (e) { } setTimeout(() => { try { const q = S.players[from]; if (q) { if (!pcaKit(q)) ivManda(q); } } catch (e) { } }, 1300); } else if (voc0 === 0 && p.voc !== 0) pcaKit(p); else if (out0 !== p.outfit) ivManda(p); } } catch (e) { } return r; }, 500);
+      try { const p = S.players[from]; if (p && m) { if (m.t === 'hello') { try { const voc = p.voc != null ? p.voc : (m.lvl ? (m.voc === 0 ? 0 : 1) : 0); if (voc !== 0) pcaKit(p); } catch (e) { }   /* v1.260.1: nesta hora o jogo ainda não marcou o herói novo como plebeu (isso vem logo depois): sem a conta, o plebeu ganhava o kit do Cavaleiro */ setTimeout(() => { try { const q = S.players[from]; if (q) { if (!pcaKit(q)) ivManda(q); } } catch (e) { } }, 1300); } else if (voc0 === 0 && p.voc !== 0) pcaKit(p); else if (out0 !== p.outfit) ivManda(p); } } catch (e) { } return r; }, 500);
     /* lojas: pano e couro na Alfaiataria; malha e ferro na Forja e na Armaria (o aço só se fabrica ou se acha) */
     if (typeof TRADE !== 'undefined') { const poe = (tk, mats, q) => { const T0 = TRADE[tk]; if (!T0 || !T0.sell) return; for (const [k, v] of Object.entries(PCA.p)) if (mats.includes(v[1]) && T0.sell[k] == null) T0.sell[k] = q; };
       poe('st_tailor', ['pano', 'couro'], 2); poe('smith', ['malha', 'ferro'], 1); for (const tk of Object.keys(TRADE)) if (/arm/.test(tk) && tk !== 'smith') poe(tk, ['malha', 'ferro'], 2); } }

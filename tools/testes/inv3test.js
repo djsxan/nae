@@ -16,6 +16,9 @@ J.run(`(function () {
   ok(!pcaKit(kn) && kn.inv.pc_cota === 1, 'o kit vem uma vez só'); const ar = novo('ar', 'archer', 1); pcaKit(ar); ok(ar.eq.tronco === 'pc_corselete' && ar.eq.pernas === 'pc_perneiras' && ar.eq.maos === 'pc_luvas_couro' && ar.eq.cabeca === 'pc_gorro' && ar.eq.pes === 'pc_botas', 'arqueiro: corselete, perneiras, luvas, gorro e botas de couro');
   const mg = novo('mg', 'mage', 1); pcaKit(mg); ok(mg.eq.tronco === 'pc_manto' && mg.eq.cabeca === 'pc_capuz' && mg.eq.pes === 'pc_sapatos', 'mago: manto, capuz e sapatos'); const pl = novo('pl', 'knight', 0); ok(!pcaKit(pl) && !pl.inv.pc_cota, 'plebeu não recebe kit');
   ok(Object.keys(kn.inv).length === 3 && invCap(kn) === invCap(Object.assign({}, kn, { eq: null })) + 3, 'peça vestida não ocupa a mochila');
+  /* pelo olá de verdade: herói novo é plebeu e não recebe kit; quem já tinha vocação recebe */
+  { const _st = setTimeout; setTimeout = f => { try { f(); } catch (e) { } return 0; }; try { hostOnClient('n1', { t: 'hello', name: 'Novato', cls: 'knight', skin: '', ver: VERSION }); hostOnClient('n2', { t: 'hello', name: 'Veterana', cls: 'archer', lvl: 6, voc: 1, skin: '', ver: VERSION }); } finally { setTimeout = _st; }
+    const a = S.players.n1, b = S.players.n2; ok(a && a.voc === 0 && !a.inv.pc_cota && !(a.eq && a.eq.tronco) && !(a.feats && a.feats.pck), 'herói novo entra como plebeu e não recebe kit de guilda'); ok(b && b.voc === 1 && b.inv.pc_corselete === 1 && b.eq.tronco === 'pc_corselete', 'quem já tinha vocação recebe o kit ao entrar'); }
   /* vestir e tirar */
   const eq = (id, o) => hostOnClient(id, Object.assign({ t: 'eq' }, o)); kn.inv.pc_peitoral = 1; kn.inv.pc_capuz = 1;
   eq('kn', { a: 'poe', s: 'tronco', k: 'pc_peitoral' }); ok(kn.eq.tronco === 'pc_peitoral', 'trocar a peça do tronco'); falas.length = 0; eq('kn', { a: 'poe', s: 'tronco', k: 'pc_capuz' }); ok(kn.eq.tronco === 'pc_peitoral' && falas.length, 'capuz não vai no tronco');
