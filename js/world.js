@@ -1309,12 +1309,14 @@ function generateWorld() {
       let o = obj[i];
       if (trail && (z === Z.FOREST || z === Z.WILD || z === Z.FIELDS)) { obj[i] = O.NONE; ground[i] = T.DIRT; continue; }
       if (z === Z.FOREST || z === Z.WILD) {
-        if (clr < 0.3) {   // clareira: grama, flores, frutas e ervas
-          o = r < 0.05 ? O.FLOWER : r < 0.22 ? O.TALLGRASS : r < 0.235 ? O.BERRY : r < 0.245 ? O.HERB : r < 0.252 ? O.ROCK : O.NONE;
+        /* v1.268: densidade por região — Mata Antiga e Pinhal fechados; Sobreiros abertos (montado: campo com árvores espaçadas) */
+        const zr = zone[i], cork = zr === Z.CORK, thick = zr === Z.OLD || (ARRON && zr === Z.FOREST && arrRegion(x, y) === 'pinhal'), pinh = thick && zr === Z.FOREST;
+        if (clr < (cork ? 0.66 : thick ? 0.2 : 0.3)) {   // clareira: grama, flores, frutas e ervas
+          o = cork && r < 0.03 ? O.OAK : r < 0.05 ? O.FLOWER : r < 0.22 ? O.TALLGRASS : r < 0.235 ? O.BERRY : r < 0.245 ? O.HERB : r < 0.252 ? O.ROCK : O.NONE;
           if (g === T.FOREST) ground[i] = T.GRASS;
         } else {
-          const dense = clr > 0.45, treeP = dense ? 0.3 : 0.16;
-          if (r < treeP) o = z === Z.WILD ? (sp < 0.6 ? O.PINE : sp < 0.8 ? O.BIRCH : O.OAK) : (sp < 0.35 ? O.OAK : sp < 0.6 ? O.TREE : sp < 0.8 ? O.PINE : O.BIRCH);
+          const dense = !cork && clr > (thick ? 0.36 : 0.45), treeP = cork ? 0.09 : thick ? (dense ? 0.42 : 0.24) : dense ? 0.3 : 0.16;
+          if (r < treeP) o = pinh ? (sp < 0.7 ? O.PINE : sp < 0.85 ? O.TREE : O.BIRCH) : z === Z.WILD ? (sp < 0.6 ? O.PINE : sp < 0.8 ? O.BIRCH : O.OAK) : (sp < 0.35 ? O.OAK : sp < 0.6 ? O.TREE : sp < 0.8 ? O.PINE : O.BIRCH);
           else if (r < treeP + 0.06) o = r2 < 0.22 ? O.BERRY : O.BUSH;
           else if (r < treeP + 0.17) o = O.FERN;
           else if (r < treeP + 0.19) o = r2 < 0.5 ? O.LOG : O.ROOTS;
