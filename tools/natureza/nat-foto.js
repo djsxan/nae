@@ -26,6 +26,7 @@ const SPOTS = (process.env.SPOTS || 'mata:654.5:298.5:2.2,mataperto:654.5:298.5:
       }
       return out;
     });
+    if (process.env.OLI === '1') spots = await p.evaluate(() => { let best = null, bs = -1; for (let y = 8; y < MAP_H - 8; y++) for (let x = 8; x < MAP_W - 8; x++) { if (WORLD.obj[y * MAP_W + x] !== O.OLIVE || !natCipreste(x, y)) continue; let c = 0, k = 0; for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (WORLD.obj[(y + dy) * MAP_W + x + dx] === O.OLIVE) { c++; if (natCipreste(x + dx, y + dy)) k++; } const sc = c + k * 2; if (sc > bs) { bs = sc; best = [x, y]; } } return best ? [['olivais', best[0] + 1.5, best[1] + 1.5, 2.2], ['olivaisperto', best[0] + 1.5, best[1] + 1.5, 3.4]] : (() => { let n = 0, z8 = 0, cp = 0; for (let i = 0; i < MAP_W * MAP_H; i++) if (WORLD.obj[i] === O.OLIVE) { n++; if (WORLD.zone[i] === Z.OLIVE) z8++; if (natCipreste(i % MAP_W, Math.floor(i / MAP_W))) cp++; } throw new Error('oli ' + n + ' ' + z8 + ' ' + cp + ' ' + NAT_NOVA); })(); });
     if (process.env.FIND === '1') spots = await p.evaluate(() => {
       const tall = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.PALM]), out = [];
       for (const [n, ty, cx, cy] of [['pinheiro', O.PINE, 238, 210], ['arvore', O.TREE, 594, 618], ['arvore2', O.TREE, 520, 560], ['palmeira', O.PALM, 638, 694]]) {

@@ -6,7 +6,7 @@
 let SCALE = 2;                                  // pixels de tela por unidade de arte (zoom contínuo)
 const lightC = document.createElement('canvas'), lightX = lightC.getContext('2d');
 const shadowC = document.createElement('canvas'), shadowX = shadowC.getContext('2d');
-const holeC = document.createElement('canvas'), holeX = holeC.getContext('2d');
+const holeC = document.createElement('canvas'), holeX = holeC.getContext('2d'), trunkC = document.createElement('canvas'), trunkX = trunkC.getContext('2d');   /* trunkC: faixa do tronco da copa vazada */
 let lastFrameT = performance.now(), SPAWN_MUL = 1;
 
 function wind(x, y, now) { return Math.sin(now / 1400 + x * 0.37 + y * 0.21) + Math.sin(now / 530 + x * 1.1) * 0.35; }
@@ -659,7 +659,7 @@ function objSprite(o, x, y) {
     case O.STAGEFLOOR: return null;
     case O.GUILLOTINE: if (x !== STAGE.x) return natureSprite('guilp', 0); return natureSprite('guil', typeof guilState === 'function' ? guilState() : 0) || smallSprite('cart');
     case O.OAK: return (typeof NAT_NOVA !== 'undefined' && NAT_NOVA && natureSprite('velho', v)) || natureSprite('oak', v & 1) || treeSprite(v, 1, 3);   /* v1.266: carvalho velho */
-    case O.OLIVE: return natureSprite('olive', v & 1) || treeSprite(v, 1, 3);
+    case O.OLIVE: return (typeof natCipreste === 'function' && natCipreste(x, y) && natureSprite('cipr', v)) || natureSprite('olive', v & 1) || treeSprite(v, 1, 3);
     case O.GONDOLA: return natureSprite('gondola', 0) || treeSprite(v, 1, 3);
     case O.ARCHTARGET: return natureSprite('archtarget', 0) || treeSprite(v, 1, 3);
     case O.LIGHTHOUSE: return natureSprite('lighthouse', 0) || treeSprite(v, 1, 3);
@@ -1087,17 +1087,35 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     const l = x - s.ax, t = y - s.ay;
     return d > meD && meX > l - 20 && meX < l + s.w + 20 && meY > t - 20 && meY < t + s.h && (yf ?? y) > meY + 14;
   };
-  const drawHole = (s, x, y, alpha) => {
-    const l = x - s.ax, t = y - s.ay, kk = k;
-    const px0 = Math.max(0, Math.floor(l * kk)), py0 = Math.max(0, Math.floor(t * kk)), px1 = Math.min(holeC.width, Math.ceil((l + s.w) * kk)), py1 = Math.min(holeC.height, Math.ceil((t + s.h) * kk));
+  /* v1.267: copa vazada — furo suave na copa em volta de heróis e inimigos atrás dela; o tronco continua inteiro */
+  const COPA = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.copaOff, MP = [];
+  if (COPA && me) for (const id in G.monsters) { const e = G.monsters[id]; if (!e.visible || e.dieAt || (e.z || 0) >= 0.5 || Math.abs(e.rx - me.rx) + Math.abs(e.ry - me.ry) > 14) continue; const p = iso(e.rx, e.ry), big = MON[e.type] && MON[e.type].big; MP.push({ x: p.sx + ox, y: p.sy + oy - (big ? 34 : 20), d: e.rx + e.ry, r: big ? 1.45 : 0.85 }); }
+  const copaPts = (sp, x, y, d) => { let out = null; const ck = q => q.d < d && (covers(sp, x, y, q.x, q.y) || covers(sp, x, y, q.x, q.y - 16) || covers(sp, x, y, q.x - 9, q.y - 6) || covers(sp, x, y, q.x + 9, q.y - 6) || covers(sp, x, y, q.x, q.y + 12)); for (const q of PL) if (ck(q)) (out || (out = [])).push({ x: q.x, y: q.y, r: 1 }); for (const q of MP) if (ck(q)) (out || (out = [])).push(q); return out; };
+  const drawHole = (s, x, y, sw, pts) => {
+    const l = x - s.ax - 10, t = y - s.ay, kk = k, wd = s.w + 20;
+    const px0 = Math.max(0, Math.floor(l * kk)), py0 = Math.max(0, Math.floor(t * kk)), px1 = Math.min(holeC.width, Math.ceil((l + wd) * kk)), py1 = Math.min(holeC.height, Math.ceil((t + s.h + 2) * kk));
     if (px1 <= px0 || py1 <= py0) return;
     holeX.setTransform(1, 0, 0, 1, 0, 0); holeX.globalCompositeOperation = 'source-over'; holeX.clearRect(px0, py0, px1 - px0, py1 - py0);
-    holeX.setTransform(kk, 0, 0, kk, 0, 0); holeX.imageSmoothingEnabled = true; pblit(holeX, s, x, y, alpha);
+    holeX.setTransform(kk, 0, 0, kk, 0, 0); holeX.imageSmoothingEnabled = true; drawSway(holeX, s, x, y, sw);
     holeX.globalCompositeOperation = 'destination-out';
-    const R0 = 26, R1 = 58, g = holeX.createRadialGradient(meX, meY + 6, R0, meX, meY + 6, R1);
-    g.addColorStop(0, 'rgba(0,0,0,0.92)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    holeX.fillStyle = g; holeX.save(); holeX.translate(meX, meY + 6); holeX.scale(1, 1.25); holeX.translate(-meX, -meY - 6); holeX.fillRect(meX - R1, meY + 6 - R1, R1 * 2, R1 * 2); holeX.restore();
+    for (const p of pts) {
+      const cx = p.x, cy = p.y + 2, R1 = 60 * p.r, g = holeX.createRadialGradient(cx, cy, 0, cx, cy, R1);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.42, 'rgba(0,0,0,0.96)'); g.addColorStop(0.75, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      holeX.fillStyle = g; holeX.save(); holeX.translate(cx, cy); holeX.scale(1, 1.2); holeX.translate(-cx, -cy); holeX.fillRect(cx - R1, cy - R1, R1 * 2, R1 * 2); holeX.restore();
+    }
     holeX.globalCompositeOperation = 'source-over';
+    /* o tronco volta por cima, opaco no meio e com bordas suaves */
+    const tw = Math.max(3, s.w * 0.016), th = s.h * 0.28, bw = Math.ceil(tw * 2 * kk), bh = Math.ceil((th + 3) * kk);
+    if (bw > 0 && bh > 0) {
+      if (trunkC.width < bw) trunkC.width = bw; if (trunkC.height < bh) trunkC.height = bh;
+      trunkX.setTransform(1, 0, 0, 1, 0, 0); trunkX.globalCompositeOperation = 'source-over'; trunkX.clearRect(0, 0, bw, bh);
+      trunkX.setTransform(kk, 0, 0, kk, -(x - tw) * kk, -(y - th) * kk); trunkX.imageSmoothingEnabled = true; drawSway(trunkX, s, x, y, sw);
+      trunkX.setTransform(1, 0, 0, 1, 0, 0); trunkX.globalCompositeOperation = 'destination-in';
+      const gx = trunkX.createLinearGradient(0, 0, bw, 0); gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(0.32, 'rgba(0,0,0,1)'); gx.addColorStop(0.68, 'rgba(0,0,0,1)'); gx.addColorStop(1, 'rgba(0,0,0,0)'); trunkX.fillStyle = gx; trunkX.fillRect(0, 0, bw, bh);
+      const gy = trunkX.createLinearGradient(0, 0, 0, bh); gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(0.4, 'rgba(0,0,0,1)'); gy.addColorStop(1, 'rgba(0,0,0,1)'); trunkX.fillStyle = gy; trunkX.fillRect(0, 0, bw, bh);
+      trunkX.globalCompositeOperation = 'source-over';
+      holeX.setTransform(1, 0, 0, 1, 0, 0); holeX.drawImage(trunkC, 0, 0, bw, bh, Math.round((x - tw) * kk), Math.round((y - th) * kk), bw, bh);
+    }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(holeC, px0, py0, px1 - px0, py1 - py0, px0, py0, px1 - px0, py1 - py0); ctx.restore();
   };
   const blitV = (s, x, y, d, yf, alpha) => { const mine = s.h > 60 && occTest(s, x, y, d); pblit(ctx, s, x, y, mine ? 0.42 : alpha); };
@@ -1136,7 +1154,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
       if (it.o === O.TOWER && G.dev && G.hideKinds && G.hideKinds.includes('tower')) { } else if (it.o === O.TOWER) { const p = iso(it.x - 0.5, it.y - 0.5), s = towerSprite(WORLD.tvar[it.y * MAP_W + it.x], WORLD.toff[it.y * MAP_W + it.x]); blitV(s, p.sx + ox, p.sy + oy, it.d); return; }
       const s = it.spr || seasonTint(objSprite(it.o, it.x, it.y), it.o);   /* it.spr: barcos navegando (porto.js) */
       if (it.ghost) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = it.ghost === 1 ? '#5ad06a' : '#e05a4a'; { const o0 = iso(it.x, it.y), ddx = it.sx - o0.sx, ddy = it.sy - o0.sy; for (const [tx, ty] of it.tiles || [[it.x, it.y]]) { ctx.beginPath(); [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(([ax, ay], k) => { const q = iso(tx + ax, ty + ay); if (k) ctx.lineTo(q.sx + ddx, q.sy + ddy); else ctx.moveTo(q.sx + ddx, q.sy + ddy); }); ctx.closePath(); ctx.fill(); } } ctx.restore(); if (s) pblit(ctx, s, it.sx, it.sy, 0.62); return; }   /* v1.241: planta do martelo */
-      if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] * (0.7 + ATM.wind * 0.6) : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
+      if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] * (0.7 + ATM.wind * 0.6) : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); const cp = COPA && s.h > 60 && (SWAY[it.o] || it.o === O.PALM) ? copaPts(s, it.sx, it.sy, it.d) : null; if (cp) drawHole(s, it.sx, it.sy, sw, cp); else if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
       liveParts(ctx, it.o, it.sx, it.sy, it.x, it.y, now);
       if (it.o === O.MUSHROOM) { const z = zoneAt(it.x, it.y); if (z === Z.SWAMP || (z === Z.FOREST && hash2(it.x, it.y, 17) < 0.3)) G.lights.push({ x: it.sx, y: it.sy - 8, r: 16, c: '90,200,240', a: 0.6 }); }
       return;

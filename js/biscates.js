@@ -12,7 +12,7 @@ function bscSpots() { if (S.bscSp) return S.bscSp; const sp = S.bscSp = {};
   /* cais: primeiro trecho de ponte de madeira ao sul da muralha, na coluna do meio */
   for (let y = 236; y < MAP_H - 2; y++) if (WORLD.ground[y * MAP_W + CENTER] === T.BRIDGE) { let y1 = y; while (y1 < MAP_H - 2 && WORLD.ground[(y1 + 1) * MAP_W + CENTER] === T.BRIDGE) y1++; if (y1 - y >= 6) { sp.dock = [CENTER + 0.5, y1 - 0.5]; sp.shore = [CENTER - 2.5, y - 0.5]; break; } }
   /* oliveiras mais perto da cidade, com chão livre ao lado */
-  const ol = []; for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (WORLD.obj[y * MAP_W + x] === O.OLIVE) { const d = dist(x, y, CENTER, CENTER); if (d < 120) ol.push([x, y, d]); }
+  const ol = []; for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (WORLD.obj[y * MAP_W + x] === O.OLIVE && !(typeof natCipreste === 'function' && natCipreste(x, y))) { const d = dist(x, y, CENTER, CENTER); if (d < 120) ol.push([x, y, d]); }
   ol.sort((a, b) => a[2] - b[2]); sp.olives = []; for (const [x, y] of ol) { for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const tx = x + dx, ty = y + dy; if (walkableTile(tx, ty, 0)) { sp.olives.push([tx + 0.5, ty + 0.5]); break; } } if (sp.olives.length >= 16) break; }
   const st = BUILDINGS.findIndex(b => b.kind === 'stable'); sp.stableBi = st; sp.stable = st >= 0 ? bldFreeTiles(st).map(([x, y]) => [x + 0.5, y + 0.5]) : [];
   return sp; }

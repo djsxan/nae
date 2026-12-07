@@ -234,6 +234,8 @@ function natEspecie(z, x, y) {
   if (z === Z.FOREST) return h < 0.08 ? 'bordo' : null;
   return null;
 }
+/* v1.267: nos Olivais, cerca de 1 em 5 oliveiras vira cipreste (só o desenho; o biscate da colheita pula essas) */
+function natCipreste(x, y) { return NAT_NOVA && typeof Z !== 'undefined' && WORLD.zone[y * MAP_W + x] === Z.OLIVE && hash2(x, y, 6612) < 0.2; }
 
 if (NAT_NOVA && typeof S3 !== 'undefined' && S3.ok) {
   mTree = mTreeNat; mPine = mPineNat; if (typeof NATURE !== 'undefined' && NATURE.palm) NATURE.palm = [mPalmNat, NATURE.palm[1]];
