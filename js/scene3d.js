@@ -56,7 +56,7 @@ function shootScene(obj) {
   }
   x0 = Math.floor(x0 - 2); y0 = Math.floor(y0 - 2); x1 = Math.ceil(x1 + 2); y1 = Math.ceil(y1 + 2);
   const w = x1 - x0, h = y1 - y0;
-  const k = Math.min(SRS * (SET.quality === 'low' ? 0.6 : SET.quality === 'med' ? 0.8 : 1), 2800 / Math.max(w, h)), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
+  const k = Math.min(SRS * ((SET.quality === 'low' || SET.quality === 'vlow' || SET.quality === 'min') ? 0.6 : SET.quality === 'med' ? 0.8 : 1), 2800 / Math.max(w, h)), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
   // câmera: olha de (+x, +y) para baixo, 30° de inclinação (igual ao mapa)
   cam.position.set(60, 60 * Math.SQRT2 * Math.tan(Math.PI / 6), 60); cam.lookAt(0, 0, 0);
   cam.left = x0 / A3; cam.right = x1 / A3; cam.top = -y0 / A3; cam.bottom = -y1 / A3; cam.updateProjectionMatrix();

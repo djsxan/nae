@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.263.0';
+const VERSION = 'v1.264.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -31,13 +31,25 @@ const PLAYER_SPEED = 2.7;          // tiles por segundo (1 tile ≈ 2 m)
 // configurações do jogador (menu de pausa)
 // migração do nome antigo (World of Sxan) para Nae: copia os saves para as chaves novas
 try { for (const [a, b] of [['wos-settings', 'nae-settings'], ['wos-chars-v4', 'nae-chars-v4'], ['sxan_apple', 'nae_apple']]) { const v = localStorage.getItem(a); if (v != null && localStorage.getItem(b) == null) localStorage.setItem(b, v); } for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('wos-fog-')) { const n = 'nae-fog-' + k.slice(8); if (localStorage.getItem(n) == null) localStorage.setItem(n, localStorage.getItem(k)); } } } catch (e) { }
-const SET = (() => { const d = { quality: 'auto', bright: 1, zoom: 1, chat: 'fade', phys: 'ragdoll', blood: '1', tele: 'soft', duel: false, pad: (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 0.75 : 0.5 }; try { const S0 = Object.assign(d, JSON.parse(localStorage.getItem('nae-settings') || '{}')); if (!S0.qv) { S0.qv = 1; S0.quality = 'auto'; } return S0; } catch (e) { return d; } })();   /* v1.57: todos passam para a qualidade automática uma vez */
+const SET = (() => { const d = { quality: 'auto', bright: 1, zoom: 1, chat: 'fade', phys: 'ragdoll', blood: '1', tele: 'soft', duel: false, pad: (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 0.75 : 0.5 }; try { const S0 = Object.assign(d, JSON.parse(localStorage.getItem('nae-settings') || '{}')); if (!S0.qv) { S0.qv = 1; S0.quality = 'auto'; } if (!S0.qv2) { S0.qv2 = 1; if (S0.quality === 'high') S0.quality = 'ultra'; } return S0; } catch (e) { return d; } })();   /* v1.57: todos passam para a qualidade automática uma vez */
 // níveis de qualidade: resolução e efeitos (o 'auto' escolhe sozinho conforme o FPS)
 const QLEVELS = [{ n: 'Mínima', dpr: 0.7 }, { n: 'Muito baixa', dpr: 0.85 }, { n: 'Baixa', dpr: 1 }, { n: 'Média', dpr: 1.25 }, { n: 'Alta', dpr: 1.5 }, { n: 'Ultra', dpr: 2 }];
-const QFIXED = { low: 2, med: 3, high: 5 };
+const QFIXED = { min: 0, vlow: 1, low: 2, med: 3, high: 4, ultra: 5 };   /* v1.264: os seis níveis no menu; quem tinha 'Alta' (que era a Ultra) passou para 'ultra' */
 /* visual novo (rosto, cabelo, corpo e roupas) em teste: liga só neste navegador com ?visual=novo e desliga com ?visual=antigo */
 const VISUAL_NOVO = (() => { try { const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('visual') : null; if (q === 'antigo') localStorage.setItem('naeVisual', '0'); else if (q === 'novo') localStorage.removeItem('naeVisual'); return localStorage.getItem('naeVisual') !== '0'; } catch (e) { return true; } })();   /* visual novo ligado para todos desde a v1.157.0; ?visual=antigo desliga neste navegador, ?visual=novo religa */
-const VISUAL_Q = (() => { const q = SET && SET.quality; return q === 'low' ? 0 : q === 'med' ? 1 : 2; })();   /* 0 baixa, 1 média, 2 alta/automática */
+const VISUAL_Q = (() => { const q = SET && SET.quality; return q === 'low' || q === 'vlow' || q === 'min' ? 0 : q === 'med' ? 1 : 2; })();   /* 0 baixa, 1 média, 2 alta/automática */
+/* efeitos por nível de gráfico (v1.264, repaginada da natureza, etapa 1). O menu Avançado (SET.adv) troca cada um; 'auto' segue o nível.
+   vento 0 simples, 1 ondulado · nevoa (névoa de distância e de vale) 0/1 · parts 0 poucas, 1 normais, 2 muitas · grama 0 rala, 1 densa, 2 muito densa · cor (passe de cor) 0 sem, 1 simples, 2 completo · raios 0/1 · bloom 0/1 */
+const GFX_N = [
+  { vento: 0, nevoa: 0, parts: 0, grama: 0, cor: 0, raios: 0, bloom: 0 },   /* Mínima */
+  { vento: 0, nevoa: 0, parts: 0, grama: 0, cor: 0, raios: 0, bloom: 0 },   /* Muito baixa */
+  { vento: 0, nevoa: 0, parts: 1, grama: 1, cor: 1, raios: 0, bloom: 0 },   /* Baixa */
+  { vento: 0, nevoa: 0, parts: 1, grama: 1, cor: 1, raios: 0, bloom: 0 },   /* Média */
+  { vento: 1, nevoa: 1, parts: 2, grama: 1, cor: 2, raios: 1, bloom: 0 },   /* Alta */
+  { vento: 1, nevoa: 1, parts: 2, grama: 2, cor: 2, raios: 1, bloom: 1 },   /* Ultra */
+];
+const GFX_ADV = { vento: ['Simples', 'Ondulado'], nevoa: ['Desligada', 'Ligada'], parts: ['Poucas', 'Normais', 'Muitas'], grama: ['Rala', 'Densa', 'Muito densa'], cor: ['Desligado', 'Simples', 'Completo'] };
+function gfx(k) { const a = SET.adv && SET.adv[k]; if (a != null && a !== 'auto') return +a; const L = typeof qLevelNow === 'function' ? qLevelNow() : 4; return (GFX_N[L] || GFX_N[4])[k] || 0; }
 function saveSettings() { try { localStorage.setItem('nae-settings', JSON.stringify(SET)); } catch (e) { } }
 const STAIR_N = 5;                 // escadas: 5 tiles de rampa até o alto da muralha
 const SKIN_LVL = [1, 10, 20];      // nível para liberar cada skin (comum, rara, lendária)
