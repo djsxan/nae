@@ -658,7 +658,7 @@ function objSprite(o, x, y) {
     case O.VITRINE: return typeof vitrineSprite === 'function' ? vitrineSprite(i) : smallSprite('crate');
     case O.STAGEFLOOR: return null;
     case O.GUILLOTINE: if (x !== STAGE.x) return natureSprite('guilp', 0); return natureSprite('guil', typeof guilState === 'function' ? guilState() : 0) || smallSprite('cart');
-    case O.OAK: return natureSprite('oak', v & 1) || treeSprite(v, 1, 3);
+    case O.OAK: return (typeof NAT_NOVA !== 'undefined' && NAT_NOVA && natureSprite('velho', v)) || natureSprite('oak', v & 1) || treeSprite(v, 1, 3);   /* v1.266: carvalho velho */
     case O.OLIVE: return natureSprite('olive', v & 1) || treeSprite(v, 1, 3);
     case O.GONDOLA: return natureSprite('gondola', 0) || treeSprite(v, 1, 3);
     case O.ARCHTARGET: return natureSprite('archtarget', 0) || treeSprite(v, 1, 3);
@@ -675,7 +675,8 @@ function objSprite(o, x, y) {
     case O.BERRY: return natureSprite('berry', v & 1) || bushSprite(2);
     case O.HERB: return natureSprite('herb', v & 1) || grassSprite(v, 1, 0);
     case O.BOULDER: return natureSprite('boulder', v % 3) || rockSprite(1, 1);
-    case O.TREE: return treeSprite(v, 1, h > 0.88 && z !== Z.FOREST ? 2 : (TREE_TINT[z] || 0));
+    case O.TREE: { const ne = typeof natEspecie === 'function' ? natEspecie(z, x, y) : null, ns = ne && natureSprite(ne, v); if (ns) return ns; }   /* v1.266: espécies novas por região */
+      return treeSprite(v, 1, h > 0.88 && z !== Z.FOREST ? 2 : (TREE_TINT[z] || 0));
     case O.PINE: return pineSprite(v);
     case O.ROCK: return rockSprite(v, z === Z.FOREST || z === Z.SWAMP ? 1 : 0);
     case O.BUSH: return bushSprite(v);

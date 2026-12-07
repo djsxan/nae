@@ -152,7 +152,91 @@ function mPalmNat(v) {
   return g;
 }
 
+/* ---------- espécies novas (etapa 2, segunda parte) ---------- */
+const NAT_SP = {
+  flor: ['#c98e9c', '#d6a2ae', '#c29aa2'],
+  bordo: ['#94462e', '#a0522f', '#86402c', '#a8603a'],
+  castanha: ['#6a8a3a', '#74923e', '#628236', '#7e9a48'],
+  cipreste: ['#344e30', '#3a5634', '#30482c'],
+  velho: ['#56703a', '#5e783e', '#4e6836']
+};
+function natCol(R, pal) { const c = new THREE.Color(pal[Math.floor(R() * pal.length)]); c.offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.06, (R() - 0.5) * 0.05); return c.convertSRGBToLinear(); }
+function natCrown(g, R, tufts, base, opt) {
+  const cards = [], tc = opt.tc;
+  for (const t of tufts) {
+    natTuft(R, Object.assign({ n: Math.round(t.rx * (opt.dens || 150)), size: opt.size || 0.5, tc, reach: opt.reach || 1.1 }, t, { base: t.base || base }), cards);
+    if (!opt.noCore) { const core = jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, Math.floor(R() * 1e6)).scale(t.rx * 0.7, t.ry * 0.65, t.rx * 0.7).translate(t.cx, t.cy - 0.03, t.cz); g.add(mk(core, smat(null, '#' + (t.base || base).clone().convertLinearToSRGB().multiplyScalar(0.5).getHexString(), { rough: 1 }), false)); }
+  }
+  const m = mk(natCards(cards), natLeafMat(natLeafTex(), 0.85)); m.receiveShadow = false; g.add(m);
+}
+/* árvore florida: copa baixa e larga, rosa-claro com um pouco de verde, pétalas no chão */
+function mFlorNat(v) {
+  const R = rng(6101 + v * 29), bark = smat('bark', '#4e3e34', { bump: 2 }), g = grp();
+  const top = V3((R() - 0.5) * 0.3, 0.9 + R() * 0.1, (R() - 0.5) * 0.3);
+  g.add(limb(V3(0, -0.05, 0), V3(top.x * 0.5, 0.5, top.z * 0.5), 0.13, 0.1, bark, 8)); g.add(limb(V3(top.x * 0.5, 0.5, top.z * 0.5), top, 0.1, 0.07, bark, 7));
+  const base = natCol(R, NAT_SP.flor).multiplyScalar(0.92), green = natCol(R, NAT_LEAF[1]), tufts = [{ cx: top.x, cy: 1.65, cz: top.z, rx: 0.6, ry: 0.4 }];
+  const nT = 5 + Math.floor(R() * 2); for (let k = 0; k < nT; k++) { const a = k / nT * 6.28 + R() * 0.8, d = 0.55 + R() * 0.25; tufts.push({ cx: top.x + Math.cos(a) * d, cy: 1.25 + R() * 0.35, cz: top.z + Math.sin(a) * d, rx: 0.42 + R() * 0.12, ry: 0.28 + R() * 0.08, base: k % 3 === 2 ? green : null }); g.add(limb(top, V3(top.x + Math.cos(a) * d * 0.8, 1.15 + R() * 0.2, top.z + Math.sin(a) * d * 0.8), 0.06, 0.025, bark, 6)); }
+  natCrown(g, R, tufts, base, { tc: top, dens: 160 });
+  const pet = []; for (let k = 0; k < 22; k++) { const a = R() * 6.28, d = 0.25 + R() * 0.75, c = base.clone().multiplyScalar(0.75 + R() * 0.15); pet.push({ x: Math.cos(a) * d, y: 0.01, z: Math.sin(a) * d, nx: 0, ny: 1, nz: 0, c, s: 0.12 + R() * 0.08, rx: -Math.PI / 2, ry: 0, rz: R() * 6.28 }); }
+  { const m = mk(natCards(pet), natLeafMat(natLeafTex(), 0.9), false); m.receiveShadow = false; g.add(m); }
+  return g;
+}
+/* bordo: copa em camadas horizontais, folhagem vermelho-ferrugem, tronco escuro que se abre cedo */
+function mBordoNat(v) {
+  const R = rng(6201 + v * 23), bark = smat('bark', '#3e3430', { bump: 2 }), g = grp(), base = natCol(R, NAT_SP.bordo), tufts = [], top = V3(0, 0.75, 0);
+  g.add(limb(V3(0, -0.05, 0), top, 0.12, 0.09, bark, 8));
+  const lv = [[1.05, 0.95, 6], [1.55, 0.7, 5], [2.0, 0.42, 3]];
+  lv.forEach(([y, r, n], li) => { for (let k = 0; k < n; k++) { const a = k / n * 6.28 + R() * 0.9 + li, d = r * (0.6 + R() * 0.3); tufts.push({ cx: Math.cos(a) * d, cy: y + (R() - 0.5) * 0.12, cz: Math.sin(a) * d, rx: 0.38 + R() * 0.1, ry: 0.2 + R() * 0.05 }); if (li < 2) g.add(limb(top, V3(Math.cos(a) * d * 0.8, y - 0.1, Math.sin(a) * d * 0.8), 0.05, 0.02, bark, 6)); } });
+  natCrown(g, R, tufts, base, { tc: { x: 0, z: 0 }, dens: 170, size: 0.42 });
+  return g;
+}
+/* carvalho velho: tronco grosso e torto com musgo, copa baixa e muito larga, cipós pendurados */
+function mVelhoNat(v) {
+  const R = rng(6301 + v * 19), bark = smat('bark', '#4a4232', { bump: 2.4 }), moss = smat('bark', '#4a5a36', { bump: 1.6 }), g = grp(), base = natCol(R, NAT_SP.velho);
+  const p0 = V3(0, -0.05, 0), p1 = V3(0.12 * (R() - 0.5), 0.45, 0.1), p2 = V3((R() - 0.5) * 0.3, 1.05, (R() - 0.5) * 0.2);
+  g.add(limb(p0, p1, 0.3, 0.24, bark, 10)); g.add(limb(p1, p2, 0.24, 0.17, bark, 9));
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + R(); g.add(limb(V3(0, 0.1, 0), V3(Math.cos(a) * 0.45, -0.04, Math.sin(a) * 0.45), 0.12, 0.04, bark, 6)); }
+  const tufts = [{ cx: p2.x, cy: 2.0, cz: p2.z, rx: 0.7, ry: 0.4 }], nT = 6 + Math.floor(R() * 2), ends = [];
+  for (let k = 0; k < nT; k++) { const a = k / nT * 6.28 + R() * 0.6, d = 0.85 + R() * 0.35, e = V3(p2.x + Math.cos(a) * d, 1.5 + R() * 0.35, p2.z + Math.sin(a) * d); ends.push(e); tufts.push({ cx: e.x, cy: e.y + 0.1, cz: e.z, rx: 0.48 + R() * 0.14, ry: 0.3 + R() * 0.08 }); const mid = V3((p2.x + e.x) / 2, e.y - 0.25 + R() * 0.1, (p2.z + e.z) / 2); g.add(limb(p2, mid, 0.11, 0.07, k % 2 ? moss : bark, 7)); g.add(limb(mid, e, 0.07, 0.035, bark, 6)); }
+  natCrown(g, R, tufts, base, { tc: p2, dens: 140, reach: 1.5 });
+  const vine = smat(null, '#3e5a2c', { rough: 1 }), vc = []; for (const e of ends) for (let q = 0; q < 1 + (R() < 0.4 ? 1 : 0); q++) { const x = e.x + (R() - 0.5) * 0.4, z = e.z + (R() - 0.5) * 0.4, L = 0.5 + R() * 0.6, y0 = e.y - 0.05; g.add(mk(new THREE.CylinderGeometry(0.007, 0.004, L, 4).translate(x, y0 - L / 2, z), vine, false)); for (let j = 0; j < 6; j++) vc.push({ x: x + (R() - 0.5) * 0.05, y: y0 - L * (j + 0.5) / 6, z, nx: 0, ny: 0.3, nz: 1, c: base.clone().multiplyScalar(0.6), s: 0.12, rx: 0, ry: R() * 6.28, rz: R() * 6.28 }); }
+  { const m = mk(natCards(vc), natLeafMat(natLeafTex(), 0.9), false); m.receiveShadow = false; g.add(m); }
+  return g;
+}
+/* cipreste: coluna estreita e alta em chama, verde-escuro, ponta fina */
+function mCiprNat(v) {
+  const R = rng(6401 + v * 17), bark = smat('bark', '#4a3a2c', { bump: 1.6 }), g = grp(), base = natCol(R, NAT_SP.cipreste), H = 3.6 + R() * 0.9;
+  g.add(limb(V3(0, -0.05, 0), V3(0, 0.5, 0), 0.08, 0.06, bark, 7));
+  const tufts = [], n = 7; for (let k = 0; k < n; k++) { const t = k / (n - 1), y = 0.6 + t * (H - 0.9), r = 0.4 * Math.sin(Math.PI * (0.18 + t * 0.82)) * (1 - t * 0.35) + 0.06; tufts.push({ cx: (R() - 0.5) * 0.06, cy: y, cz: (R() - 0.5) * 0.06, rx: r, ry: 0.32 }); }
+  natCrown(g, R, tufts, base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.32, reach: 0.4 });
+  return g;
+}
+/* castanheiro: tronco reto e grosso, copa alta, larga e redonda, verde-amarelado */
+function mCastNat(v) {
+  const R = rng(6501 + v * 13), bark = smat('bark', '#56463a', { bump: 2.2 }), g = grp(), base = natCol(R, NAT_SP.castanha), top = V3((R() - 0.5) * 0.15, 1.25, (R() - 0.5) * 0.15);
+  g.add(limb(V3(0, -0.05, 0), top, 0.2, 0.14, bark, 9));
+  for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28 + R(); g.add(limb(V3(0, 0.12, 0), V3(Math.cos(a) * 0.32, -0.03, Math.sin(a) * 0.32), 0.09, 0.03, bark, 6)); }
+  const tufts = [{ cx: top.x, cy: 2.55, cz: top.z, rx: 0.7, ry: 0.5 }], nT = 6;
+  for (let k = 0; k < nT; k++) { const a = k / nT * 6.28 + R() * 0.7, d = 0.6 + R() * 0.2, hy = 1.85 + R() * 0.45; tufts.push({ cx: top.x + Math.cos(a) * d, cy: hy, cz: top.z + Math.sin(a) * d, rx: 0.5 + R() * 0.12, ry: 0.4 + R() * 0.08 }); g.add(limb(top, V3(top.x + Math.cos(a) * d * 0.75, hy - 0.2, top.z + Math.sin(a) * d * 0.75), 0.08, 0.04, bark, 6)); }
+  natCrown(g, R, tufts, base, { tc: top, dens: 150, size: 0.52 });
+  if (v === 1) { const ou = smat(null, '#9aa04a', { rough: 0.8 }); for (let k = 0; k < 14; k++) { const t = tufts[1 + k % nT], a = R() * 6.28; g.add(mk(new THREE.IcosahedronGeometry(0.05, 0).translate(t.cx + Math.cos(a) * t.rx * 0.9, t.cy - t.ry * 0.3, t.cz + Math.sin(a) * t.rx * 0.9), ou, false)); } }
+  return g;
+}
+
+/* onde cada espécie nasce (aprovado 07/12): troca só o desenho da árvore comum, sorteado pela posição, por região */
+function natEspecie(z, x, y) {
+  if (!NAT_NOVA || typeof Z === 'undefined') return null;
+  const h = hash2(x, y, 6611);
+  if (z === Z.FIELDS) return h < 0.15 ? 'flor' : h < 0.25 ? 'cast' : null;
+  if (z === Z.OLD) return h < 0.12 ? 'bordo' : null;
+  if (z === Z.OLIVE) return h < 0.25 ? 'cipr' : null;
+  if (z === Z.CORK) return h < 0.2 ? 'cast' : null;
+  if (z === Z.FOREST) return h < 0.08 ? 'bordo' : null;
+  return null;
+}
+
 if (NAT_NOVA && typeof S3 !== 'undefined' && S3.ok) {
   mTree = mTreeNat; mPine = mPineNat; if (typeof NATURE !== 'undefined' && NATURE.palm) NATURE.palm = [mPalmNat, NATURE.palm[1]];
+  if (typeof NATURE !== 'undefined') Object.assign(NATURE, { flor: [mFlorNat, 2.15], bordo: [mBordoNat, 2.15], velho: [mVelhoNat, 2.15], cipr: [mCiprNat, 2.15], cast: [mCastNat, 2.15] });
   if (typeof SC3 !== 'undefined') { for (const k of [...SC3.keys()]) if (/^(tr|pi)\||palm/.test(k)) SC3.delete(k); }
 }

@@ -13,6 +13,19 @@ const SPOTS = (process.env.SPOTS || 'mata:654.5:298.5:2.2,mataperto:654.5:298.5:
     await W(5000);
     await p.evaluate(() => { G.devTime = 'day'; window.seasonNow = () => ({ i: 1, k: 'summer', n: 'Verão', day: 3 }); if (typeof SC3 !== 'undefined' && SC3.clear) SC3.clear(); const me = S.players[G.myId]; if (me.feats && me.feats.trav) { me.feats.trav.off = 1; me._tvK = null; tvSend(me); } });
     let spots = SPOTS;
+    if (process.env.REG === '1') spots = await p.evaluate(() => {
+      const out = [], want = [['campos', Z.FIELDS, 'flor'], ['mata-antiga', Z.OLD, 'bordo'], ['olivais', Z.OLIVE, 'cipr'], ['sobreiros', Z.CORK, 'cast'], ['floresta', Z.FOREST, 'bordo']];
+      for (const [n, zz, sp] of want) {
+        let best = null, bs = -1;
+        for (let y = 8; y < MAP_H - 8; y += 2) for (let x = 8; x < MAP_W - 8; x += 2) {
+          const i = y * MAP_W + x; if (WORLD.zone[i] !== zz || WORLD.obj[i] !== O.TREE || natEspecie(zz, x, y) !== sp) continue;
+          let c = 0, s2 = 0; for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const j = (y + dy) * MAP_W + x + dx, o = WORLD.obj[j]; if (o === O.TREE || o === O.OAK || o === O.OLIVE) { c++; if (o === O.TREE && natEspecie(WORLD.zone[j], x + dx, y + dy)) s2++; if (o === O.OAK) s2++; } }
+          const sc = Math.min(c, 30) + s2 * 3; if (sc > bs) { bs = sc; best = [x, y]; }
+        }
+        if (best) out.push([n, best[0] + 2.5, best[1] + 2.5, 2.4]);
+      }
+      return out;
+    });
     if (process.env.FIND === '1') spots = await p.evaluate(() => {
       const tall = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.PALM]), out = [];
       for (const [n, ty, cx, cy] of [['pinheiro', O.PINE, 238, 210], ['arvore', O.TREE, 594, 618], ['arvore2', O.TREE, 520, 560], ['palmeira', O.PALM, 638, 694]]) {
