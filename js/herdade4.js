@@ -53,10 +53,17 @@ function hd4Vento() { const t = gameNow() / (ESTATE_DAY_MS / 6); const a = Math.
 function hd4Burro(H) { return H.anim.find(a => a.k === 'burro' && !(a.fome > 0)); }
 /* v1.250: a rede fica presa à peça como propriedade NÃO enumerável. Antes ela era comum, e como a rede lista as peças, o mundo salvo tinha uma referência circular: com qualquer máquina ligada a uma fonte, estateSave falhava e nada mais era gravado (desde a v1.228). A rede é recalculada a cada ciclo, não precisa ir para o arquivo. */
 function hd4PoeRede(a, R) { Object.defineProperty(a, 'rede', { value: R, writable: true, configurable: true, enumerable: false }); }
+/* v1.276 eixo-mestre: a Casa das Máquinas tem um eixo no teto. Tudo o que está montado dentro dela já está ligado a ele, e a
+   força chega por qualquer eixo ou fonte encostado, por fora, numa parede da casa da Herdade (qualquer ala de pé). */
+function hd4Mestre(Q, liga) { const M = new Set(); if (typeof hdMaqBi !== 'function' || typeof BUILDINGS === 'undefined' || !BUILDINGS.some((b, bi) => hdMaqBi(bi))) return M;
+  const casa = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && !b.lot && (!!b.hdAla || !!b.hd); };
+  for (const q of Q.p) { if (!liga(q)) continue; const bi = WORLD.bld[q.i]; if (hdMaqBi(bi)) { M.add(q.i); continue; } if (bi >= 0) continue; const D = HD4.pecas[q.t]; if (q.t !== 'eixo' && !D.fonte) continue; const [x, y] = hd4Pos(q.i); if (HD4_DIR.some(([dx, dy]) => casa(WORLD.bld[(y + dy) * MAP_W + x + dx]))) M.add(q.i); }
+  return M; }
 /* redes: componentes ligados de fontes, eixos e máquinas */
-function hd4Redes() { const Q = hd4Rec(), H = hdRec(), by = {}, redes = []; for (const q of Q.p) { if (Object.prototype.propertyIsEnumerable.call(q, 'rede')) delete q.rede; by[q.i] = q; } const seen = new Set(), liga = q => { const D = HD4.pecas[q.t]; return D.fonte || D.forca || q.t === 'eixo' || D.lenha; };
+function hd4Redes() { const Q = hd4Rec(), H = hdRec(), by = {}, redes = []; for (const q of Q.p) { if (Object.prototype.propertyIsEnumerable.call(q, 'rede')) delete q.rede; by[q.i] = q; } const seen = new Set(), liga = q => { const D = HD4.pecas[q.t]; return D.fonte || D.forca || q.t === 'eixo' || D.lenha; }, MS = hd4Mestre(Q, liga);
   for (const q of Q.p) { if (seen.has(q.i) || !liga(q)) continue; const R = { pecas: [], forca: 0, gasto: 0 }, fila = [q]; seen.add(q.i);
-    while (fila.length) { const a = fila.pop(); R.pecas.push(a); const [x, y] = hd4Pos(a.i); for (const [dx, dy] of HD4_DIR) { const b = by[(y + dy) * MAP_W + x + dx]; if (b && !seen.has(b.i) && liga(b) && (a.t === 'eixo' || b.t === 'eixo' || HD4.pecas[a.t].fonte || HD4.pecas[b.t].fonte)) { seen.add(b.i); fila.push(b); } } }
+    while (fila.length) { const a = fila.pop(); R.pecas.push(a); const [x, y] = hd4Pos(a.i); for (const [dx, dy] of HD4_DIR) { const b = by[(y + dy) * MAP_W + x + dx]; if (b && !seen.has(b.i) && liga(b) && (a.t === 'eixo' || b.t === 'eixo' || HD4.pecas[a.t].fonte || HD4.pecas[b.t].fonte)) { seen.add(b.i); fila.push(b); } }
+      if (MS.has(a.i)) { R.mestre = 1; for (const j of MS) if (!seen.has(j)) { seen.add(j); fila.push(by[j]); } } }
     for (const a of R.pecas) { const D = HD4.pecas[a.t]; if (D.fonte === 'vento') R.forca += hd4Vento(); else if (D.burro) R.forca += hd4Burro(H) ? D.fonte : 0; else if (D.agua) R.forca += hd4NoRiacho(a.i) ? D.fonte : 0; else if (D.fonte) R.forca += D.fonte;
       if (D.forca && a.ativa) R.gasto += D.forca; }
     R.k = R.gasto ? Math.min(1, R.forca / R.gasto) : (R.forca > 0 ? 1 : 0); for (const a of R.pecas) hd4PoeRede(a, R); redes.push(R); }
