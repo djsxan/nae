@@ -216,10 +216,11 @@ function chunkKey(cx, cy) { return cx * 1000 + cy; }
 /* v1.269: etapa 3 da natureza — grama densa (segue "Densidade da grama") e campos de flor por região, pintados no chão */
 let NATG = false;
 function natGrassTile(g2, p, i, x, y, gt, z, cols) {
-  const R = rng(i * 13 + 7), lv = typeof gfx === 'function' ? gfx('grama') : 1, nT = gt === T.FOREST ? 2 + lv : [3, 7, 12][lv] || 7;
+  const R = rng(i * 13 + 7), lv = typeof gfx === 'function' ? gfx('grama') : 1, nT = gt === T.FOREST ? 2 + lv : [3, 7, 12][lv] || 7, est = typeof natEst === 'function' ? natEst() : 'summer';   /* v1.272: o chão muda com a estação */
+  const EM = { autumn: [[178, 150, 82], 0.45], winter: [[196, 200, 186], 0.55], spring: [[118, 160, 70], 0.18] }[est], sc = c0 => EM ? c0.map((v, j) => Math.round(v + (EM[0][j] - v) * EM[1])) : c0;
   for (let k = 0; k < nT; k++) {
     const ox = (R() - 0.5) * 56, oy = (R() - 0.5) * 26; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue;
-    const c = cols[R() < 0.5 ? 2 : 0], lt = R() < 0.35 ? 1 : 0, nb = 3 + Math.floor(R() * 3), hb = 3 + R() * 3.5;
+    const c = sc(cols[R() < 0.5 ? 2 : 0]), lt = R() < 0.35 ? 1 : 0, nb = 3 + Math.floor(R() * 3), hb = 3 + R() * 3.5;
     for (let b = 0; b < nb; b++) {
       const lean = (b - (nb - 1) / 2) * 0.9 + (R() - 0.5) * 0.8, h = hb * (0.7 + R() * 0.45), bx = p.sx + ox + (R() - 0.5) * 2.2, by = p.sy + oy + (R() - 0.5) * 1.2;
       const dr = lt ? 30 : -6, dg = lt ? 34 : -4, db = lt ? 12 : -4;
@@ -227,10 +228,13 @@ function natGrassTile(g2, p, i, x, y, gt, z, cols) {
       g2.beginPath(); g2.moveTo(bx, by); g2.quadraticCurveTo(bx + lean * 0.4, by - h * 0.6, bx + lean, by - h); g2.stroke();
     }
   }
+  if (est === 'autumn') { const n = vnoise(x / 5, y / 5, 7311), q = Math.round(n * n * [5, 9, 13][lv] + (gt === T.FOREST ? 3 : 0)); for (let k = 0; k < q; k++) { const ox = (R() - 0.5) * 58, oy = (R() - 0.5) * 28; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue; g2.save(); g2.translate(p.sx + ox, p.sy + oy); g2.rotate(R() * 6.28); g2.fillStyle = ['#b0602a', '#c08a34', '#8a4a22', '#a87a30', '#9a3a1e'][Math.floor(R() * 5)]; g2.globalAlpha = 0.8; g2.beginPath(); g2.ellipse(0, 0, 1.6 + R(), 0.9 + R() * 0.4, 0, 0, 7); g2.fill(); g2.restore(); } }   /* folhas caídas */
+  if (est === 'winter') { const s = vnoise(x / 6, y / 6, 7321) * 0.7 + vnoise(x / 2, y / 2, 7322) * 0.3; if (s > 0.4) { const q = Math.round((s - 0.4) * 22) + 1; for (let k = 0; k < q; k++) { const ox = (R() - 0.5) * 50, oy = (R() - 0.5) * 22; g2.save(); g2.scale(1, 0.5); softDab(g2, p.sx + ox, (p.sy + oy) * 2, 9 + R() * 9, '#eef2f8', 0.5 + Math.min(0.45, (s - 0.4) * 1.6)); g2.restore(); } } return; }   /* manchas de neve; sem flores */
   if (gt !== T.GRASS) return;
+  if (est === 'spring' && lv > 0) for (let k = 0; k < 3; k++) { const ox = (R() - 0.5) * 54, oy = (R() - 0.5) * 24; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue; dab(g2, p.sx + ox, p.sy + oy - 1.5, 0.9, 0.75, R() < 0.5 ? '#f2f0e4' : '#e8d25a'); }   /* florzinhas soltas na primavera */
   const kind = natFlorKind(x, y, z); if (!kind) return;
-  const m = vnoise(x / 9, y / 9, 7301) * 0.75 + vnoise(x / 3.5, y / 3.5, 7302) * 0.25; if (m < 0.56) return;
-  const F = NAT_FLOR[kind], nF = Math.round((m - 0.56) * [40, 70, 95][lv]);
+  const thr = est === 'spring' ? 0.5 : est === 'autumn' ? 0.66 : 0.56, m = vnoise(x / 9, y / 9, 7301) * 0.75 + vnoise(x / 3.5, y / 3.5, 7302) * 0.25; if (m < thr) return;
+  const F = NAT_FLOR[kind], nF = Math.round((m - thr) * [40, 70, 95][lv] * (est === 'spring' ? 1.3 : 1));
   for (let k = 0; k < nF; k++) {
     const ox = (R() - 0.5) * 58, oy = (R() - 0.5) * 28; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1.05) continue;
     const fx = p.sx + ox, fy = p.sy + oy, col = F.c[Math.floor(R() * F.c.length)];

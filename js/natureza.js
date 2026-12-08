@@ -87,12 +87,13 @@ function mTreeNat(v, tint) {
   for (let k = 0; k < nT; k++) { const a = k / nT * Math.PI * 2 + R() * 0.9, d = 0.48 + R() * 0.22; tufts.push({ cx: top.x + Math.cos(a) * d, cy: 1.5 + R() * 0.45, cz: top.z + Math.sin(a) * d, rx: 0.42 + R() * 0.14, ry: 0.34 + R() * 0.1 }); }
   for (const t of tufts) {
     if (t.cx !== top.x) g.add(limb(V3(top.x, top.y - 0.05, top.z), V3(top.x + (t.cx - top.x) * 0.75, t.cy - 0.2, top.z + (t.cz - top.z) * 0.75), 0.06, 0.03, bark, 6));
+    if (NAT_BARE) { natTwigs(g, R, t, bark, top); continue; }   /* v1.272: inverno, galhos nus */
     natTuft(R, Object.assign({ n: Math.round(t.rx * 150), size: 0.5, base, tc, reach: 1.1 }, t), cards);
     const core = jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, Math.floor(R() * 1e6)).scale(t.rx * 0.7, t.ry * 0.65, t.rx * 0.7).translate(t.cx, t.cy - 0.03, t.cz);
     g.add(mk(core, smat(null, '#' + base.clone().convertLinearToSRGB().multiplyScalar(0.58).getHexString(), { rough: 1 })));
   }
-  { const m = mk(natCards(cards), natLeafMat(natLeafTex(), 0.85)); m.receiveShadow = false; g.add(m); }
-  if (tint === 0 && v === 1) for (let k = 0; k < 12; k++) { const t = tufts[k % tufts.length], a = R() * 6.28; g.add(mk(new THREE.SphereGeometry(0.035, 6, 5).translate(t.cx + Math.cos(a) * t.rx * 0.9, t.cy + (R() - 0.3) * t.ry, t.cz + Math.sin(a) * t.rx * 0.9), smat(null, '#9a2a1e', { rough: 0.4 }))); }
+  if (!NAT_BARE) { const m = mk(natCards(cards), natLeafMat(natLeafTex(), 0.85)); m.receiveShadow = false; g.add(m); }
+  if (tint === 0 && v === 1 && !NAT_BARE) for (let k = 0; k < 12; k++) { const t = tufts[k % tufts.length], a = R() * 6.28; g.add(mk(new THREE.SphereGeometry(0.035, 6, 5).translate(t.cx + Math.cos(a) * t.rx * 0.9, t.cy + (R() - 0.3) * t.ry, t.cz + Math.sin(a) * t.rx * 0.9), smat(null, '#9a2a1e', { rough: 0.4 }))); }
   return g;
 }
 
@@ -205,6 +206,7 @@ const NAT_SP = {
 };
 function natCol(R, pal) { const c = new THREE.Color(pal[Math.floor(R() * pal.length)]); c.offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.06, (R() - 0.5) * 0.05); return c.convertSRGBToLinear(); }
 function natCrown(g, R, tufts, base, opt) {
+  if (NAT_BARE && !opt.ever) { const bk = smat('bark', '#4a3e34', { bump: 1.5 }); for (const t of tufts) natTwigs(g, R, t, bk, opt.tc); return; }   /* v1.272: inverno, só os galhos (cipreste fica verde) */
   const cards = [], tc = opt.tc;
   for (const t of tufts) {
     natTuft(R, Object.assign({ n: Math.round(t.rx * (opt.dens || 150)), size: opt.size || 0.5, tc, reach: opt.reach || 1.1 }, t, { base: t.base || base }), cards);
@@ -220,7 +222,7 @@ function mFlorNat(v) {
   const base = natCol(R, NAT_SP.flor).multiplyScalar(0.92), green = natCol(R, NAT_LEAF[1]), tufts = [{ cx: top.x, cy: 1.65, cz: top.z, rx: 0.6, ry: 0.4 }];
   const nT = 5 + Math.floor(R() * 2); for (let k = 0; k < nT; k++) { const a = k / nT * 6.28 + R() * 0.8, d = 0.55 + R() * 0.25; tufts.push({ cx: top.x + Math.cos(a) * d, cy: 1.25 + R() * 0.35, cz: top.z + Math.sin(a) * d, rx: 0.42 + R() * 0.12, ry: 0.28 + R() * 0.08, base: k % 3 === 2 ? green : null }); g.add(limb(top, V3(top.x + Math.cos(a) * d * 0.8, 1.15 + R() * 0.2, top.z + Math.sin(a) * d * 0.8), 0.06, 0.025, bark, 6)); }
   natCrown(g, R, tufts, base, { tc: top, dens: 160 });
-  const pet = []; for (let k = 0; k < 22; k++) { const a = R() * 6.28, d = 0.25 + R() * 0.75, c = base.clone().multiplyScalar(0.75 + R() * 0.15); pet.push({ x: Math.cos(a) * d, y: 0.01, z: Math.sin(a) * d, nx: 0, ny: 1, nz: 0, c, s: 0.12 + R() * 0.08, rx: -Math.PI / 2, ry: 0, rz: R() * 6.28 }); }
+  const pet = []; if (!NAT_BARE) for (let k = 0; k < 22; k++) { const a = R() * 6.28, d = 0.25 + R() * 0.75, c = base.clone().multiplyScalar(0.75 + R() * 0.15); pet.push({ x: Math.cos(a) * d, y: 0.01, z: Math.sin(a) * d, nx: 0, ny: 1, nz: 0, c, s: 0.12 + R() * 0.08, rx: -Math.PI / 2, ry: 0, rz: R() * 6.28 }); }
   { const m = mk(natCards(pet), natLeafMat(natLeafTex(), 0.9), false); m.receiveShadow = false; g.add(m); }
   return g;
 }
@@ -251,7 +253,7 @@ function mCiprNat(v) {
   const R = rng(6401 + v * 17), bark = smat('bark', '#4a3a2c', { bump: 1.6 }), g = grp(), base = natCol(R, NAT_SP.cipreste), H = 3.6 + R() * 0.9;
   g.add(limb(V3(0, -0.05, 0), V3(0, 0.5, 0), 0.08, 0.06, bark, 7));
   const tufts = [], n = 7; for (let k = 0; k < n; k++) { const t = k / (n - 1), y = 0.6 + t * (H - 0.9), r = 0.4 * Math.sin(Math.PI * (0.18 + t * 0.82)) * (1 - t * 0.35) + 0.06; tufts.push({ cx: (R() - 0.5) * 0.06, cy: y, cz: (R() - 0.5) * 0.06, rx: r, ry: 0.32 }); }
-  natCrown(g, R, tufts, base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.32, reach: 0.4 });
+  natCrown(g, R, tufts, base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.32, reach: 0.4, ever: true });
   return g;
 }
 /* castanheiro: tronco reto e grosso, copa alta, larga e redonda, verde-amarelado */
@@ -262,7 +264,7 @@ function mCastNat(v) {
   const tufts = [{ cx: top.x, cy: 2.55, cz: top.z, rx: 0.7, ry: 0.5 }], nT = 6;
   for (let k = 0; k < nT; k++) { const a = k / nT * 6.28 + R() * 0.7, d = 0.6 + R() * 0.2, hy = 1.85 + R() * 0.45; tufts.push({ cx: top.x + Math.cos(a) * d, cy: hy, cz: top.z + Math.sin(a) * d, rx: 0.5 + R() * 0.12, ry: 0.4 + R() * 0.08 }); g.add(limb(top, V3(top.x + Math.cos(a) * d * 0.75, hy - 0.2, top.z + Math.sin(a) * d * 0.75), 0.08, 0.04, bark, 6)); }
   natCrown(g, R, tufts, base, { tc: top, dens: 150, size: 0.52 });
-  if (v === 1) { const ou = smat(null, '#9aa04a', { rough: 0.8 }); for (let k = 0; k < 14; k++) { const t = tufts[1 + k % nT], a = R() * 6.28; g.add(mk(new THREE.IcosahedronGeometry(0.05, 0).translate(t.cx + Math.cos(a) * t.rx * 0.9, t.cy - t.ry * 0.3, t.cz + Math.sin(a) * t.rx * 0.9), ou, false)); } }
+  if (v === 1 && !NAT_BARE) { const ou = smat(null, '#9aa04a', { rough: 0.8 }); for (let k = 0; k < 14; k++) { const t = tufts[1 + k % nT], a = R() * 6.28; g.add(mk(new THREE.IcosahedronGeometry(0.05, 0).translate(t.cx + Math.cos(a) * t.rx * 0.9, t.cy - t.ry * 0.3, t.cz + Math.sin(a) * t.rx * 0.9), ou, false)); } }
   return g;
 }
 
@@ -279,6 +281,31 @@ function natEspecie(z, x, y) {
 }
 /* v1.267: nos Olivais, cerca de 1 em 5 oliveiras vira cipreste (só o desenho; o biscate da colheita pula essas) */
 function natCipreste(x, y) { return NAT_NOVA && typeof Z !== 'undefined' && WORLD.zone[y * MAP_W + x] === Z.OLIVE && hash2(x, y, 6612) < 0.2; }
+
+/* ---- v1.272 (natureza, etapa 6): folhagem por estação. Primavera verde-clara e florida, verão como sempre, outono em ouro,
+   laranja e vermelho (cada árvore um tom, algumas ainda verdes), inverno com as árvores de folha nua (pinheiro e cipreste
+   ficam verdes). window.estOff volta ao jeito antigo (filtro de cor); window.natEstForce = 'autumn' etc. fixa a estação (fotos). ---- */
+let NAT_BARE = false, NAT_EST_K = null;
+const NAT_EST_BASE = { L: JSON.parse(JSON.stringify(NAT_LEAF)), S: JSON.parse(JSON.stringify(NAT_SP)) };
+const NAT_EST_PAL = {
+  spring: { L: { 0: ['#6e9040', '#78983f', '#668a3c', '#80a04a'], 1: ['#709442', '#7c9e46', '#688c3e', '#86a850'], 3: ['#587a3c', '#62823f', '#527438', '#6a8c44'] }, S: { castanha: ['#7c9e44', '#88a84c', '#749642'], velho: ['#68863f', '#708e44', '#607e3c'] } },
+  autumn: { L: { 0: ['#b8862c', '#c49432', '#a86a26', '#8a8a36'], 1: ['#b05a26', '#c0702c', '#a04a22', '#c8902e'], 2: ['#9a4a22', '#a85a26', '#8e3e1e', '#b06a2a'], 3: ['#6a7034', '#9a7a2c', '#58683a', '#b0782a'] },
+    S: { bordo: ['#a8301e', '#b83a22', '#962a1c', '#c04a26'], castanha: ['#b08a30', '#a0782a', '#c09a3a'], velho: ['#8a6a2c', '#9a7430', '#7a6a34'], flor: ['#b07a40', '#a86e3a', '#c08a4a'] } }
+};
+function natEst() { if (window.estOff || !NAT_NOVA) return 'summer'; return window.natEstForce || (typeof seasonNow === 'function' ? seasonNow().k : 'summer'); }
+function natSeasonCheck() { const k = natEst(); if (k === NAT_EST_K) return; NAT_EST_K = k;
+  const P = NAT_EST_PAL[k] || {}; for (const t in NAT_EST_BASE.L) NAT_LEAF[t] = ((P.L || {})[t] || NAT_EST_BASE.L[t]).slice(); for (const s in NAT_EST_BASE.S) NAT_SP[s] = ((P.S || {})[s] || NAT_EST_BASE.S[s]).slice();
+  NAT_BARE = k === 'winter';
+  if (typeof SC3 !== 'undefined') for (const key of [...SC3.keys()]) if (/^tr\||^nt\|(flor|bordo|velho|cipr|cast|birch|willow|oak)\|/.test(key)) SC3.delete(key); }
+/* galhos finos de uma copa sem folhas */
+function natTwigs(g, R, t, bark, tc) { const c0 = V3(tc ? t.cx * 0.6 + tc.x * 0.4 : t.cx, t.cy - t.ry * 0.5, tc ? t.cz * 0.6 + tc.z * 0.4 : t.cz), n = 6 + Math.floor(R() * 3);
+  for (let k = 0; k < n; k++) { const a = R() * 6.28, e = V3(t.cx + Math.cos(a) * t.rx * (0.6 + R() * 0.5), t.cy + (R() - 0.2) * t.ry * 1.1, t.cz + Math.sin(a) * t.rx * (0.6 + R() * 0.5)); g.add(limb(c0, e, 0.013, 0.004, bark, 4));
+    const m = V3((c0.x + e.x) / 2, (c0.y + e.y) / 2, (c0.z + e.z) / 2), b = R() * 6.28; g.add(limb(m, V3(m.x + Math.cos(b) * t.rx * 0.35, m.y + t.ry * (0.2 + R() * 0.4), m.z + Math.sin(b) * t.rx * 0.35), 0.006, 0.002, bark, 3)); } }
+/* bétula e salgueiro (modelos antigos) também ficam nus no inverno: a copa vira galhos finos e as cortinas do salgueiro somem */
+if (typeof NATURE !== 'undefined' && typeof crown === 'function') { let natOld = 0; const _cr = crown, _lc = leafCards;
+  crown = function (R, cx, cy, cz, rx, ry) { if (!natOld || !NAT_BARE) return _cr.apply(this, arguments); const g = grp(); natTwigs(g, R, { cx, cy, cz, rx, ry }, natOld === 2 ? smat(null, '#d8d2c4', { rough: 0.7 }) : smat('bark', '#4a3e34', { bump: 1.5 }), null); return g; };
+  leafCards = function () { return natOld && NAT_BARE ? new THREE.BufferGeometry() : _lc.apply(this, arguments); };
+  for (const [k, w] of [['birch', 2], ['willow', 1], ['oak', 1]]) if (NATURE[k]) { const f = NATURE[k][0]; NATURE[k] = [function () { natOld = w; try { return f.apply(this, arguments); } finally { natOld = 0; } }, NATURE[k][1]]; } }
 
 if (NAT_NOVA && typeof S3 !== 'undefined' && S3.ok) {
   mTree = mTreeNat; mPine = mPineNat; mBush = mBushNat; if (typeof NATURE !== 'undefined' && NATURE.palm) NATURE.palm = [mPalmNat, NATURE.palm[1]];

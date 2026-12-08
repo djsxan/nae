@@ -458,7 +458,8 @@ function stoolSprite() {
 const SEASON_PLANTS = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.BUSH, O.TALLGRASS, O.FERN, O.BERRY, O.FLOWER, O.HERB]);
 const _stint = new Map();
 function seasonTint(s, o) {
-  if (!s || !SEASON_PLANTS.has(o) || typeof seasonNow !== 'function') return s; const sk = seasonNow().k; if (sk === 'spring' || sk === 'summer') return s;
+  if (!s || !SEASON_PLANTS.has(o) || typeof seasonNow !== 'function') return s; if (typeof natEst === 'function' && NAT_NOVA && !window.estOff && (o === O.TREE || ((o === O.OAK || o === O.BIRCH || o === O.WILLOW) && natEst() === 'winter'))) return s;   /* v1.272: as árvores novas já vêm com a folhagem da estação */
+  const sk = typeof natEst === 'function' && window.natEstForce ? window.natEstForce : seasonNow().k; if (sk === 'spring' || sk === 'summer') return s;
   let m = _stint.get(s); if (!m) { m = {}; _stint.set(s, m); if (_stint.size > 600) _stint.delete(_stint.keys().next().value); }
   if (m[sk]) return m[sk];
   const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; const x = c.getContext('2d');
@@ -949,7 +950,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   drawWater(ctx, { x0: 0, y0: 0, x1: vw, y1: vh }, now, day);
   ctx.save(); ctx.translate(ox, oy); drawWaterDetail(ctx, minX, maxX, minY, maxY, now, day); ctx.restore();
   // 2) chão pintado
-  { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (ng !== (G._natG ?? -1)) { G._natG = ng; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
+  { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (typeof natSeasonCheck === 'function') natSeasonCheck(); const ngk = ng + '|' + (typeof natEst === 'function' ? natEst() : ''); if (ngk !== (G._natG ?? -1)) { G._natG = ngk; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
   let budget = G.started ? 2 : 6;
   const cx0 = Math.floor(-ox / CHUNK), cx1 = Math.floor((vw - ox) / CHUNK), cy0 = Math.floor(-oy / CHUNK), cy1 = Math.floor((vh - oy) / CHUNK);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
