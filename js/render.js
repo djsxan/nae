@@ -458,7 +458,7 @@ function stoolSprite() {
 const SEASON_PLANTS = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.BUSH, O.TALLGRASS, O.FERN, O.BERRY, O.FLOWER, O.HERB]);
 const _stint = new Map();
 function seasonTint(s, o) {
-  if (!s || !SEASON_PLANTS.has(o) || typeof seasonNow !== 'function') return s; if (typeof natEst === 'function' && NAT_NOVA && !window.estOff && (o === O.TREE || ((o === O.OAK || o === O.BIRCH || o === O.WILLOW) && natEst() === 'winter'))) return s;   /* v1.272: as árvores novas já vêm com a folhagem da estação */
+  if (!s || !SEASON_PLANTS.has(o) || typeof seasonNow !== 'function') return s; if (typeof natEst === 'function' && NAT_NOVA && !window.estOff && (o === O.TREE || o === O.PINE || o === O.OAK || o === O.BIRCH || o === O.BUSH || o === O.BERRY || (o === O.WILLOW && natEst() === 'winter'))) return s;   /* v1.272: as árvores novas já vêm com a folhagem da estação */
   const sk = typeof natEst === 'function' && window.natEstForce ? window.natEstForce : seasonNow().k; if (sk === 'spring' || sk === 'summer') return s;
   let m = _stint.get(s); if (!m) { m = {}; _stint.set(s, m); if (_stint.size > 600) _stint.delete(_stint.keys().next().value); }
   if (m[sk]) return m[sk];
@@ -832,7 +832,7 @@ function updateAtmosphere(px_, py, dt) {
   ATM.snow += ((nearMountain ? 1 : wint ? 0.35 + 0.65 * w.rain : 0) - ATM.snow) * k;
   ATM.rain += (clamp(w.rain + tgt.rainBias * (w.rain > 0 ? 1 : 0.35), 0, 1) * (nearMountain ? 0.3 : wint ? 0 : 1) - ATM.rain) * k;
   ATM.leaves = (ATM.leaves || 0) + ((sk === 'autumn' ? 0.6 + 0.4 * w.wind : 0) - (ATM.leaves || 0)) * k;
-  ATM.frost = (ATM.frost || 0) + ((wint ? 1 : 0) - (ATM.frost || 0)) * k;
+  ATM.frost = (ATM.frost || 0) + ((wint ? (typeof NAT_EST !== 'undefined' && NAT_NOVA && !window.estOff ? 0.25 : 1) : 0) - (ATM.frost || 0)) * k;   /* v1.272: com o chão nevado, a geada da tela fica fraca */
   ventoUpdate(w.rain); ATM.wind = VENTO.on ? VENTO.s * 1.2 : w.wind;   /* v1.270: força do vento pelo clima */
 }
 const FOG_TEX = (() => {
@@ -950,7 +950,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   drawWater(ctx, { x0: 0, y0: 0, x1: vw, y1: vh }, now, day);
   ctx.save(); ctx.translate(ox, oy); drawWaterDetail(ctx, minX, maxX, minY, maxY, now, day); ctx.restore();
   // 2) chão pintado
-  { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (typeof natSeasonCheck === 'function') natSeasonCheck(); const ngk = ng + '|' + (typeof natEst === 'function' ? natEst() : ''); if (ngk !== (G._natG ?? -1)) { G._natG = ngk; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
+  { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (typeof natSeasonCheck === 'function') natSeasonCheck(); const ngk = ng + '|' + (typeof NAT_EST_K !== 'undefined' ? NAT_EST_K : ''); if (ngk !== (G._natG ?? -1)) { G._natG = ngk; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
   let budget = G.started ? 2 : 6;
   const cx0 = Math.floor(-ox / CHUNK), cx1 = Math.floor((vw - ox) / CHUNK), cy0 = Math.floor(-oy / CHUNK), cy1 = Math.floor((vh - oy) / CHUNK);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
@@ -959,6 +959,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (!ch) { if (budget-- <= 0) continue; ch = buildChunk(cx, cy); chunks.set(key, ch); }
     ctx.drawImage(ch, cx * CHUNK + ox - 0.3, cy * CHUNK + oy - 0.3, CHUNK + 0.6, CHUNK + 0.6);
   }
+  if (typeof natPegDraw === 'function' && G.started) natPegDraw(ctx, ox, oy, now);   /* v1.272: pegadas na neve */
   if (typeof drawWeaverFlora === 'function' && G.started) { weaverFloraTick(now); drawWeaverFlora(ctx, ox, oy, now); }
   if ((ATM.frost || 0) > 0.02) { ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = 'rgba(215,224,238,' + (0.55 * ATM.frost).toFixed(3) + ')'; ctx.fillRect(-20, -20, vw + 40, vh + 40); ctx.restore(); }
   if (budget > 0) { outer: for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) { const key = chunkKey(cx, cy); if (!chunks.has(key)) { chunks.set(key, buildChunk(cx, cy)); break outer; } } }

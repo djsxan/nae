@@ -218,6 +218,8 @@ let NATG = false;
 function natGrassTile(g2, p, i, x, y, gt, z, cols) {
   const R = rng(i * 13 + 7), lv = typeof gfx === 'function' ? gfx('grama') : 1, nT = gt === T.FOREST ? 2 + lv : [3, 7, 12][lv] || 7, est = typeof natEst === 'function' ? natEst() : 'summer';   /* v1.272: o chão muda com a estação */
   const EM = { autumn: [[178, 150, 82], 0.45], winter: [[196, 200, 186], 0.55], spring: [[118, 160, 70], 0.18] }[est], sc = c0 => EM ? c0.map((v, j) => Math.round(v + (EM[0][j] - v) * EM[1])) : c0;
+  const snw = typeof NAT_EST !== 'undefined' && NAT_EST.snow > 0 ? natSnowCover(x, y, NAT_EST.snow) : 0;   /* v1.272: debaixo da neve só aparecem pontas secas de capim */
+  if (snw > 0.6) { const q = 1 + Math.floor(R() * (gt === T.FOREST ? 2 : 3)); for (let k = 0; k < q; k++) { const ox = (R() - 0.5) * 50, oy = (R() - 0.5) * 22; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue; for (let b = 0; b < 3; b++) { const bx = p.sx + ox + (b - 1) * 1.1, by = p.sy + oy, h = 1.6 + R() * 2.2; g2.strokeStyle = `rgba(${150 + Math.floor(R() * 30)},${126 + Math.floor(R() * 24)},${84 + Math.floor(R() * 20)},0.75)`; g2.lineWidth = 0.6; g2.beginPath(); g2.moveTo(bx, by); g2.lineTo(bx + (b - 1) * 0.8, by - h); g2.stroke(); } } return; }
   for (let k = 0; k < nT; k++) {
     const ox = (R() - 0.5) * 56, oy = (R() - 0.5) * 26; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue;
     const c = sc(cols[R() < 0.5 ? 2 : 0]), lt = R() < 0.35 ? 1 : 0, nb = 3 + Math.floor(R() * 3), hb = 3 + R() * 3.5;
@@ -229,7 +231,7 @@ function natGrassTile(g2, p, i, x, y, gt, z, cols) {
     }
   }
   if (est === 'autumn') { const n = vnoise(x / 5, y / 5, 7311), q = Math.round(n * n * [5, 9, 13][lv] + (gt === T.FOREST ? 3 : 0)); for (let k = 0; k < q; k++) { const ox = (R() - 0.5) * 58, oy = (R() - 0.5) * 28; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue; g2.save(); g2.translate(p.sx + ox, p.sy + oy); g2.rotate(R() * 6.28); g2.fillStyle = ['#b0602a', '#c08a34', '#8a4a22', '#a87a30', '#9a3a1e'][Math.floor(R() * 5)]; g2.globalAlpha = 0.8; g2.beginPath(); g2.ellipse(0, 0, 1.6 + R(), 0.9 + R() * 0.4, 0, 0, 7); g2.fill(); g2.restore(); } }   /* folhas caídas */
-  if (est === 'winter') { const s = vnoise(x / 6, y / 6, 7321) * 0.7 + vnoise(x / 2, y / 2, 7322) * 0.3; if (s > 0.4) { const q = Math.round((s - 0.4) * 22) + 1; for (let k = 0; k < q; k++) { const ox = (R() - 0.5) * 50, oy = (R() - 0.5) * 22; g2.save(); g2.scale(1, 0.5); softDab(g2, p.sx + ox, (p.sy + oy) * 2, 9 + R() * 9, '#eef2f8', 0.5 + Math.min(0.45, (s - 0.4) * 1.6)); g2.restore(); } } return; }   /* manchas de neve; sem flores */
+  if (est === 'winter') return;   /* sem flores no inverno (a neve vem do chão pintado) */
   if (gt !== T.GRASS) return;
   if (est === 'spring' && lv > 0) for (let k = 0; k < 3; k++) { const ox = (R() - 0.5) * 54, oy = (R() - 0.5) * 24; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue; dab(g2, p.sx + ox, p.sy + oy - 1.5, 0.9, 0.75, R() < 0.5 ? '#f2f0e4' : '#e8d25a'); }   /* florzinhas soltas na primavera */
   const kind = natFlorKind(x, y, z); if (!kind) return;
@@ -265,7 +267,7 @@ function buildChunk(cx, cy) {
   const can = document.createElement('canvas'); can.width = N; can.height = N;
   const g2 = can.getContext('2d');
   const img = g2.createImageData(N, N), D = img.data;
-  const tw = [0, 0, 0, 0], tm = [null, null, null, null], tz = [0, 0, 0, 0], sc = [0, 0, 0, 0];
+  const tw = [0, 0, 0, 0], tm = [null, null, null, null], tz = [0, 0, 0, 0], sc = [0, 0, 0, 0], sfq = [0, 0, 0, 0], snowA = typeof NAT_EST !== 'undefined' ? NAT_EST.snow : 0;   /* v1.272: neve no chão */
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const wx = X0 + (i + 0.5) / TEXR, wy = Y0 + (j + 0.5) / TEXR;
     const t = unIso(wx, wy);
@@ -282,21 +284,23 @@ function buildChunk(cx, cy) {
       const M = matTex(MAT_OF[gt] || 'grass');
       // mistura pela altura: pedras aparecem por cima da grama nas bordas
       const score = wgt + M.H[tk] * 0.45;
-      tw[n] = wgt; tm[n] = M; tz[n] = gt === T.GRASS ? zt : -1; sc[n] = score; if (score > best) best = score; n++;
+      tw[n] = wgt; tm[n] = M; tz[n] = gt === T.GRASS ? zt : -1; sc[n] = score; sfq[n] = snowA > 0 ? (NAT_SNOWF[gt] || 0) : 0; if (score > best) best = score; n++;
     }
     const k = (j * N + i) * 4;
     if (!n) { D[k + 3] = 0; continue; }
-    let r = 0, gg = 0, bb = 0, aw = 0;
+    let r = 0, gg = 0, bb = 0, aw = 0, sw = 0;
     for (let q = 0; q < n; q++) {
       const w = Math.max(0, sc[q] - (best - 0.22)); if (w <= 0) continue;
       const L = tm[q].L; let cr = L[tk * 3], cg = L[tk * 3 + 1], cb = L[tk * 3 + 2];
       if (tz[q] >= 0) { const zt2 = zoneTint(tz[q]); cr *= zt2[0]; cg *= zt2[1]; cb *= zt2[2]; }
-      r += cr * w; gg += cg * w; bb += cb * w; aw += w;
+      r += cr * w; gg += cg * w; bb += cb * w; aw += w; sw += sfq[q] * w;
     }
     r /= aw; gg /= aw; bb /= aw;
     // variação grande (manchas de luz e cor) para não repetir
     const big = 0.88 + vnoise(wx / 40, wy / 22, 5) * 0.2 + (vnoise(wx / 9, wy / 5, 6) - 0.5) * 0.06;
     r *= big; gg *= big; bb *= big;
+    if (snowA > 0 && sw > 0) { const cov = natSnowCover(t.x, t.y, snowA) * sw / aw; if (cov > 0.01) { const n2 = vnoise(wx / 7, wy / 4, 31), sb = 220 + tm[0].H[tk] * 26 + (n2 - 0.5) * 16, f = cov * (0.86 + Math.min(1, cov) * 0.14);   /* neve: branco-azulado com relevo leve */
+      r += (sb - 6 - r) * f; gg += (sb - gg) * f; bb += (Math.min(255, sb + 9) - bb) * f; } }
     if (water > 0.02) { const f = clamp(water * 2.2, 0, 1); r *= 1 - f * 0.4; gg *= 1 - f * 0.32; bb *= 1 - f * 0.2; }
     D[k] = clamp(r, 0, 255); D[k + 1] = clamp(gg, 0, 255); D[k + 2] = clamp(bb, 0, 255);
     D[k + 3] = Math.round(255 * clamp((1 - water) * 1.9 - 0.35, 0, 1));

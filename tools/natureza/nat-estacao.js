@@ -24,8 +24,16 @@ const SUF = process.env.OFF ? '-antes' : '', EST = [['primavera', 'spring', 0], 
       await p.evaluate((x, y, sc) => { const me = S.players[G.myId]; Object.assign(me, { x, y, fl: 0, fb: -1 }); Object.assign(G.me, { x, y, rx: x, ry: y, fl: 0 }); SCALE = sc; G.zoomUser = true; }, x, y, sc); await W(8000);
       await p.evaluate(off => { window.estOff = !!off; WT.ph = WT.cPh = 0.06; WT.rain = WT.cRain = 0; ATM.rain = 0; }, !!process.env.OFF);
       for (const [h, k, i] of EST) {
-        await p.evaluate((k, i) => { window.seasonNow = () => ({ i, k, n: k, day: 3 }); window.natEstForce = k; }, k, i); await W(11000);
+        await p.evaluate((k, i) => { window.seasonNow = () => ({ i, k, n: k, day: 3 }); window.natEstForce = k; }, k, i); await W(14000);
         await p.screenshot({ path: path.join(OUT, n + '-' + h + SUF + '.jpg'), type: 'jpeg', quality: 85 }); console.log(n, h); }
+      if (!process.env.OFF && (n === 'campo' || n === 'mata')) {   /* passagem gradual do outono para o inverno e o degelo */
+        for (const [h, k, i, tr] of [['outono-fim1', 'autumn', 2, 0.25], ['outono-fim2', 'autumn', 2, 0.5], ['outono-fim3', 'autumn', 2, 0.75], ['inverno-degelo', 'winter', 3, 0.5]]) {
+          await p.evaluate((k, i, tr) => { window.seasonNow = () => ({ i, k, n: k, day: 6 }); window.natEstForce = k; window.natTrForce = tr; }, k, i, tr); await W(11000);
+          await p.screenshot({ path: path.join(OUT, n + '-' + h + '.jpg'), type: 'jpeg', quality: 85 }); console.log(n, h); }
+        await p.evaluate(() => { window.seasonNow = () => ({ i: 3, k: 'winter', n: 'winter', day: 3 }); window.natEstForce = 'winter'; window.natTrForce = 0; }); await W(9000);
+        await p.evaluate(async (x0, y0) => { const me = S.players[G.myId], W2 = ms => new Promise(r => setTimeout(r, ms));   /* caminhada em curva para deixar pegadas */
+          for (let s = 0; s < 46; s++) { const a = s / 46 * 4.2, x = x0 - 3 + s * 0.13, y = y0 + 1.5 + Math.sin(a) * 1.6; Object.assign(me, { x, y }); Object.assign(G.me, { x, y, rx: x, ry: y }); if (G.players[G.myId]) Object.assign(G.players[G.myId], { rx: x, ry: y }); await W2(110); } }, x, y);
+        await W(1500); await p.screenshot({ path: path.join(OUT, n + '-pegadas.jpg'), type: 'jpeg', quality: 85 }); console.log(n, 'pegadas'); await p.evaluate((x, y) => { const me = S.players[G.myId]; Object.assign(me, { x, y }); Object.assign(G.me, { x, y, rx: x, ry: y }); window.natTrForce = 0; }, x, y); await W(3000); }
     }
     console.log('erros:', Object.keys(errs).length ? JSON.stringify(errs) : 'nenhum');
   } finally { await b.close().catch(() => { }); ed.kill(); }

@@ -87,12 +87,12 @@ function mTreeNat(v, tint) {
   for (let k = 0; k < nT; k++) { const a = k / nT * Math.PI * 2 + R() * 0.9, d = 0.48 + R() * 0.22; tufts.push({ cx: top.x + Math.cos(a) * d, cy: 1.5 + R() * 0.45, cz: top.z + Math.sin(a) * d, rx: 0.42 + R() * 0.14, ry: 0.34 + R() * 0.1 }); }
   for (const t of tufts) {
     if (t.cx !== top.x) g.add(limb(V3(top.x, top.y - 0.05, top.z), V3(top.x + (t.cx - top.x) * 0.75, t.cy - 0.2, top.z + (t.cz - top.z) * 0.75), 0.06, 0.03, bark, 6));
-    if (NAT_BARE) { natTwigs(g, R, t, bark, top); continue; }   /* v1.272: inverno, galhos nus */
+    if (NAT_BARE) { natTwigs(g, R, t, bark, top); if (NAT_SECO) natTuft(R, Object.assign({ n: Math.round(t.rx * 26), size: 0.4, base: natCol(R, NAT_SECO_PAL), tc, reach: 1.05 }, t), cards); continue; }   /* v1.272: inverno, galhos nus (ou com folhas secas) */
     natTuft(R, Object.assign({ n: Math.round(t.rx * 150), size: 0.5, base, tc, reach: 1.1 }, t), cards);
     const core = jitter(new THREE.IcosahedronGeometry(1, 1), 0.2, Math.floor(R() * 1e6)).scale(t.rx * 0.7, t.ry * 0.65, t.rx * 0.7).translate(t.cx, t.cy - 0.03, t.cz);
     g.add(mk(core, smat(null, '#' + base.clone().convertLinearToSRGB().multiplyScalar(0.58).getHexString(), { rough: 1 })));
   }
-  if (!NAT_BARE) { const m = mk(natCards(cards), natLeafMat(natLeafTex(), 0.85)); m.receiveShadow = false; g.add(m); }
+  if (cards.length) { const m = mk(natCards(cards), natLeafMat(natLeafTex(), 0.85)); m.receiveShadow = false; g.add(m); }
   if (tint === 0 && v === 1 && !NAT_BARE) for (let k = 0; k < 12; k++) { const t = tufts[k % tufts.length], a = R() * 6.28; g.add(mk(new THREE.SphereGeometry(0.035, 6, 5).translate(t.cx + Math.cos(a) * t.rx * 0.9, t.cy + (R() - 0.3) * t.ry, t.cz + Math.sin(a) * t.rx * 0.9), smat(null, '#9a2a1e', { rough: 0.4 }))); }
   return g;
 }
@@ -185,14 +185,14 @@ function natBushTufts(R) { const t = [{ cx: 0, cy: 0.3, cz: 0, rx: 0.34, ry: 0.2
 function mBushNat(v) {
   v = v | 0; const R = rng(5801 + v * 19), g = grp(), base = natBase(R, v === 1 ? 3 : 1).multiplyScalar(0.95);
   natCrown(g, R, natBushTufts(R), base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.17, reach: 1.0 });
-  if (v === 2) for (let k = 0; k < 14; k++) { const a = R() * 6.28; g.add(mk(new THREE.SphereGeometry(0.03, 6, 5).translate(Math.cos(a) * 0.33, 0.18 + R() * 0.25, Math.sin(a) * 0.33), smat(null, '#6a1a3a', { rough: 0.35 }))); }
+  if (v === 2 && !NAT_BARE) for (let k = 0; k < 14; k++) { const a = R() * 6.28; g.add(mk(new THREE.SphereGeometry(0.03, 6, 5).translate(Math.cos(a) * 0.33, 0.18 + R() * 0.25, Math.sin(a) * 0.33), smat(null, '#6a1a3a', { rough: 0.35 }))); }
   return g;
 }
 function mBerryNat(v) {
   v = v | 0; const R = rng(5901 + v * 7), g = grp(), base = natBase(R, 1).multiplyScalar(0.9);
   natCrown(g, R, natBushTufts(R), base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.17, reach: 1.0 });
   const berry = smat(null, v ? '#2a2a7a' : '#b81828', { rough: 0.3 });
-  for (let k = 0; k < 24; k++) { const a = R() * 6.28, el = R() * 1.1; g.add(mk(new THREE.SphereGeometry(0.028, 7, 5).translate(Math.cos(a) * 0.36 * Math.cos(el - 0.3), 0.16 + Math.sin(el) * 0.24, Math.sin(a) * 0.36 * Math.cos(el - 0.3)), berry)); }
+  if (!NAT_BARE) for (let k = 0; k < 24; k++) { const a = R() * 6.28, el = R() * 1.1; g.add(mk(new THREE.SphereGeometry(0.028, 7, 5).translate(Math.cos(a) * 0.36 * Math.cos(el - 0.3), 0.16 + Math.sin(el) * 0.24, Math.sin(a) * 0.36 * Math.cos(el - 0.3)), berry)); }
   return g;
 }
 
@@ -206,7 +206,8 @@ const NAT_SP = {
 };
 function natCol(R, pal) { const c = new THREE.Color(pal[Math.floor(R() * pal.length)]); c.offsetHSL((R() - 0.5) * 0.02, (R() - 0.5) * 0.06, (R() - 0.5) * 0.05); return c.convertSRGBToLinear(); }
 function natCrown(g, R, tufts, base, opt) {
-  if (NAT_BARE && !opt.ever) { const bk = smat('bark', '#4a3e34', { bump: 1.5 }); for (const t of tufts) natTwigs(g, R, t, bk, opt.tc); return; }   /* v1.272: inverno, só os galhos (cipreste fica verde) */
+  if (NAT_BARE && !opt.ever) { const bk = smat('bark', '#4a3e34', { bump: 1.5 }), cs = []; for (const t of tufts) { natTwigs(g, R, t, bk, opt.tc); if (NAT_SECO) natTuft(R, Object.assign({ n: Math.round(t.rx * (opt.dens || 150) * 0.18), size: (opt.size || 0.5) * 0.8, tc: opt.tc, reach: opt.reach || 1.1 }, t, { base: natCol(R, NAT_SECO_PAL) }), cs); }
+    if (cs.length) { const m = mk(natCards(cs), natLeafMat(natLeafTex(), 0.85)); m.receiveShadow = false; g.add(m); } return; }   /* v1.272: inverno, só os galhos (cipreste fica verde) */
   const cards = [], tc = opt.tc;
   for (const t of tufts) {
     natTuft(R, Object.assign({ n: Math.round(t.rx * (opt.dens || 150)), size: opt.size || 0.5, tc, reach: opt.reach || 1.1 }, t, { base: t.base || base }), cards);
@@ -282,33 +283,76 @@ function natEspecie(z, x, y) {
 /* v1.267: nos Olivais, cerca de 1 em 5 oliveiras vira cipreste (só o desenho; o biscate da colheita pula essas) */
 function natCipreste(x, y) { return NAT_NOVA && typeof Z !== 'undefined' && WORLD.zone[y * MAP_W + x] === Z.OLIVE && hash2(x, y, 6612) < 0.2; }
 
-/* ---- v1.272 (natureza, etapa 6): folhagem por estação. Primavera verde-clara e florida, verão como sempre, outono em ouro,
-   laranja e vermelho (cada árvore um tom, algumas ainda verdes), inverno com as árvores de folha nua (pinheiro e cipreste
-   ficam verdes). window.estOff volta ao jeito antigo (filtro de cor); window.natEstForce = 'autumn' etc. fixa a estação (fotos). ---- */
-let NAT_BARE = false, NAT_EST_K = null;
+/* ---- v1.272 (natureza, etapa 6): folhagem e chão por estação. Primavera verde-clara e florida, verão como sempre, outono
+   dourado (cada árvore um tom, alguns bordos vermelhos), inverno misto: a maioria das árvores de folha larga fica nua e
+   algumas guardam folhas secas marrons (pinheiro e cipreste ficam verdes); o chão fica todo coberto de neve e quem anda
+   deixa pegadas. A troca é gradual: nos 2 últimos dias de cada estação (4 passos) as cores vão mudando, as árvores vão
+   perdendo as folhas e a neve chega ou derrete. window.estOff volta ao jeito antigo (filtro de cor);
+   window.natEstForce = 'autumn' etc. fixa a estação e window.natTrForce (0–1) fixa a passagem (fotos). ---- */
+let NAT_BARE = false, NAT_SECO = false, NAT_EST_K = null;
+const NAT_EST = { k: 'summer', nk: 'autumn', tr: 0, snow: 0, bare: 0 };
 const NAT_EST_BASE = { L: JSON.parse(JSON.stringify(NAT_LEAF)), S: JSON.parse(JSON.stringify(NAT_SP)) };
+const NAT_SECO_PAL = ['#6a4a2a', '#76522e', '#5e4226', '#7e5a34', '#6e4c2c'];
 const NAT_EST_PAL = {
   spring: { L: { 0: ['#6e9040', '#78983f', '#668a3c', '#80a04a'], 1: ['#709442', '#7c9e46', '#688c3e', '#86a850'], 3: ['#587a3c', '#62823f', '#527438', '#6a8c44'] }, S: { castanha: ['#7c9e44', '#88a84c', '#749642'], velho: ['#68863f', '#708e44', '#607e3c'] } },
-  autumn: { L: { 0: ['#b8862c', '#c49432', '#a86a26', '#8a8a36'], 1: ['#b05a26', '#c0702c', '#a04a22', '#c8902e'], 2: ['#9a4a22', '#a85a26', '#8e3e1e', '#b06a2a'], 3: ['#6a7034', '#9a7a2c', '#58683a', '#b0782a'] },
-    S: { bordo: ['#a8301e', '#b83a22', '#962a1c', '#c04a26'], castanha: ['#b08a30', '#a0782a', '#c09a3a'], velho: ['#8a6a2c', '#9a7430', '#7a6a34'], flor: ['#b07a40', '#a86e3a', '#c08a4a'] } }
+  autumn: { L: { 0: ['#c8962e', '#d4a436', '#b8862a', '#c09a3a'], 1: ['#c8902e', '#d09a34', '#b87a2a', '#c4a040'], 2: ['#b8742a', '#c4862e', '#a8662a', '#c8962e'], 3: ['#9a8a34', '#b08e30', '#8a8238', '#c09a36'] },
+    S: { bordo: ['#b8482a', '#c4582c', '#a83c24', '#c86a2e'], castanha: ['#c09a34', '#b08a2e', '#d0a83c'], velho: ['#a07c30', '#ac8834', '#8e7434'], flor: ['#b08a40', '#a87e3a', '#c09a4a'] } }
 };
+const NAT_EST_NEXT = { spring: 'summer', summer: 'autumn', autumn: 'winter', winter: 'spring' };
 function natEst() { if (window.estOff || !NAT_NOVA) return 'summer'; return window.natEstForce || (typeof seasonNow === 'function' ? seasonNow().k : 'summer'); }
-function natSeasonCheck() { const k = natEst(); if (k === NAT_EST_K) return; NAT_EST_K = k;
-  const P = NAT_EST_PAL[k] || {}; for (const t in NAT_EST_BASE.L) NAT_LEAF[t] = ((P.L || {})[t] || NAT_EST_BASE.L[t]).slice(); for (const s in NAT_EST_BASE.S) NAT_SP[s] = ((P.S || {})[s] || NAT_EST_BASE.S[s]).slice();
-  NAT_BARE = k === 'winter';
-  if (typeof SC3 !== 'undefined') for (const key of [...SC3.keys()]) if (/^tr\||^nt\|(flor|bordo|velho|cipr|cast|birch|willow|oak)\|/.test(key)) SC3.delete(key); }
+function natEstTr() { if (window.estOff || !NAT_NOVA) return 0; if (window.natEstForce) return +window.natTrForce || 0;
+  if (typeof gameNow !== 'function' || typeof ESTATE_DAY_MS === 'undefined') return 0; const d = (gameNow() / ESTATE_DAY_MS) % 7; return Math.floor(clamp((d - 5) / 2, 0, 0.999) * 4) / 4; }
+/* paleta de uma estação (o inverno usa a da primavera: só aparece nas árvores que já brotaram no fim dele) */
+function natEstPal(k, part, key) { const P = NAT_EST_PAL[k === 'winter' ? 'spring' : k] || {}; return ((P[part] || {})[key] || NAT_EST_BASE[part][key]); }
+function natMixHex(a, b, f) { if (f <= 0) return a; const A = new THREE.Color(a), B = new THREE.Color(b); return '#' + A.lerp(B, f).getHexString(); }
+function natSnowAmt() { return NAT_EST.snow; }
+function natSeasonCheck() { const k = natEst(), tr = natEstTr(), key = k + '|' + tr; if (key === NAT_EST_K) return; NAT_EST_K = key;
+  const nk = NAT_EST_NEXT[k]; Object.assign(NAT_EST, { k, nk, tr, snow: k === 'winter' ? 1 - tr : k === 'autumn' ? tr * 0.8 : 0, bare: k === 'winter' ? 1 - tr : k === 'autumn' ? tr : 0 });
+  const mixP = (part, key) => { const a = natEstPal(k, part, key), b = nk === 'winter' ? NAT_SECO_PAL : natEstPal(nk, part, key); return a.map((c, i) => natMixHex(c, b[i % b.length], tr)); };   /* no fim do outono as folhas vão secando */
+  for (const t in NAT_EST_BASE.L) NAT_LEAF[t] = mixP('L', t); for (const s in NAT_EST_BASE.S) NAT_SP[s] = mixP('S', s);
+  if (typeof SC3 !== 'undefined') for (const sk of [...SC3.keys()]) if (/^tr\||^bu\||^nt\|(flor|bordo|velho|cipr|cast|birch|willow|oak|berry)\|/.test(sk)) { const s0 = SC3.get(sk); if (s0 && NAT_STALE.size < 300) NAT_STALE.set(sk, s0); SC3.delete(sk); if (s0 && typeof S3 !== 'undefined') { const ar = s0.c.width * s0.c.height; if (S3.pin && S3.pin.has(sk)) { S3.pin.delete(sk); S3.pinPx = Math.max(0, (S3.pinPx || 0) - ar); } else S3.px = Math.max(0, (S3.px || 0) - ar); } }   /* a conta da memória de imagens tem que descer junto */ }
+/* enquanto a árvore da estação nova não fica pronta, continua aparecendo a da estação anterior (nada de piscar o desenho pintado) */
+const NAT_STALE = new Map();
+if (typeof scen3 === 'function') { const _s3 = scen3; scen3 = function (key, make) { const r = _s3(key, make); if (NAT_STALE.size) { if (r) NAT_STALE.delete(key); else if (r == null && NAT_STALE.has(key) && !SC3.has(key)) return NAT_STALE.get(key); } return r; }; }
+/* cada modelo (espécie, variante, tom) decide se está com folha, nu ou com folha seca (inverno misto: ~1 em 3 guarda folhas secas) */
+function natHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10007) / 10007; }
+function natTreeMode(kind, v, tint) { if (NAT_EST.bare <= 0) return 'leaf'; const id = kind + '|' + v + '|' + (tint || 0); if (natHash(id) >= NAT_EST.bare) return 'leaf';
+  return kind !== 'birch' && kind !== 'willow' && natHash('seco|' + id) < 0.34 ? 'seco' : 'bare'; }
 /* galhos finos de uma copa sem folhas */
 function natTwigs(g, R, t, bark, tc) { const c0 = V3(tc ? t.cx * 0.6 + tc.x * 0.4 : t.cx, t.cy - t.ry * 0.5, tc ? t.cz * 0.6 + tc.z * 0.4 : t.cz), n = 6 + Math.floor(R() * 3);
   for (let k = 0; k < n; k++) { const a = R() * 6.28, e = V3(t.cx + Math.cos(a) * t.rx * (0.6 + R() * 0.5), t.cy + (R() - 0.2) * t.ry * 1.1, t.cz + Math.sin(a) * t.rx * (0.6 + R() * 0.5)); g.add(limb(c0, e, 0.013, 0.004, bark, 4));
     const m = V3((c0.x + e.x) / 2, (c0.y + e.y) / 2, (c0.z + e.z) / 2), b = R() * 6.28; g.add(limb(m, V3(m.x + Math.cos(b) * t.rx * 0.35, m.y + t.ry * (0.2 + R() * 0.4), m.z + Math.sin(b) * t.rx * 0.35), 0.006, 0.002, bark, 3)); } }
-/* bétula e salgueiro (modelos antigos) também ficam nus no inverno: a copa vira galhos finos e as cortinas do salgueiro somem */
+/* bétula, salgueiro e carvalho (modelos antigos): ficam nus no inverno (o carvalho pode guardar folhas secas) e mudam de cor nas outras estações */
 if (typeof NATURE !== 'undefined' && typeof crown === 'function') { let natOld = 0; const _cr = crown, _lc = leafCards;
-  crown = function (R, cx, cy, cz, rx, ry) { if (!natOld || !NAT_BARE) return _cr.apply(this, arguments); const g = grp(); natTwigs(g, R, { cx, cy, cz, rx, ry }, natOld === 2 ? smat(null, '#d8d2c4', { rough: 0.7 }) : smat('bark', '#4a3e34', { bump: 1.5 }), null); return g; };
+  crown = function (R, cx, cy, cz, rx, ry, n, size, leafM, core) { if (!natOld) return _cr.apply(this, arguments);
+    if (NAT_BARE) { const g = grp(); natTwigs(g, R, { cx, cy, cz, rx, ry }, natOld === 2 ? smat(null, '#d8d2c4', { rough: 0.7 }) : smat('bark', '#4a3e34', { bump: 1.5 }), null);
+      if (NAT_SECO) g.add(_cr(R, cx, cy, cz, rx * 0.85, ry * 0.85, Math.max(4, Math.round(n * 0.18)), size, smat(null, NAT_SECO_PAL[Math.floor(R() * NAT_SECO_PAL.length)], { leafMap: leafTex(), rough: 0.85 }), null)); return g; }
+    if (natOld !== 3 && (NAT_EST.k !== 'summer' || NAT_EST.tr > 0)) { const pal = NAT_LEAF[natOld === 2 ? 1 : 0] || NAT_LEAF[0]; return _cr(R, cx, cy, cz, rx, ry, n, size, smat(null, pal[Math.floor(R() * pal.length)], { leafMap: leafTex(), rough: 0.85, side: leafM && leafM.side }), core); }
+    return _cr.apply(this, arguments); };
   leafCards = function () { return natOld && NAT_BARE ? new THREE.BufferGeometry() : _lc.apply(this, arguments); };
-  for (const [k, w] of [['birch', 2], ['willow', 1], ['oak', 1]]) if (NATURE[k]) { const f = NATURE[k][0]; NATURE[k] = [function () { natOld = w; try { return f.apply(this, arguments); } finally { natOld = 0; } }, NATURE[k][1]]; } }
+  for (const [k, w] of [['birch', 2], ['willow', 3], ['oak', 1]]) if (NATURE[k]) { const f = NATURE[k][0]; NATURE[k] = [function () { natOld = w; try { return f.apply(this, arguments); } finally { natOld = 0; } }, NATURE[k][1]]; } }
+/* pegadas na neve: heróis, NPCs e bichos deixam marcas que somem em 2 minutos */
+const NAT_SNOWF = { [T.GRASS]: 1, [T.FOREST]: 1, [T.DIRT]: 0.95, [T.DEAD]: 1, [T.SWAMP]: 0.8, [T.SAND]: 0.6, [T.STONE]: 0.75, [T.COBBLE]: 0.5, [T.BRIDGE]: 0.6, [T.CLIFF]: 0.85 };
+function natSnowCover(x, y, s) { const m = vnoise(x / 6, y / 6, 7321) * 0.7 + vnoise(x / 2, y / 2, 7322) * 0.3; return clamp((m - (1 - s)) * 5 + 0.5, 0, 1); }
+function natSnowAt(x, y) { const s = NAT_EST.snow; if (s <= 0) return 0; const xi = Math.round(x), yi = Math.round(y); if (!inBounds(xi, yi)) return 0; const i = yi * MAP_W + xi;
+  if (WORLD.bld && WORLD.bld[i] >= 0) return 0; return natSnowCover(x, y, s) * (NAT_SNOWF[WORLD.ground[i]] || 0); }
+const NAT_PEG = [], NAT_PEG_L = new Map();
+function natPegTick(now) { if (NAT_EST.snow <= 0) { NAT_PEG.length = 0; NAT_PEG_L.clear(); return; }
+  const one = (id, e, big) => { if (!e || e.visible === false || e.dead || (e.z || 0) > 0.05) return; const x = e.rx ?? e.x, y = e.ry ?? e.y; if (x == null) return; const L = NAT_PEG_L.get(id);
+    if (!L) { NAT_PEG_L.set(id, { x, y, s: 0 }); return; } const dx = x - L.x, dy = y - L.y, d = Math.hypot(dx, dy); if (d > 3) { L.x = x; L.y = y; return; } if (d < (big ? 0.42 : 0.3)) return;
+    if (natSnowAt(x, y) > 0.45) NAT_PEG.push({ x, y, dx: dx / d, dy: dy / d, s: L.s, t: now, big }); L.x = x; L.y = y; L.s ^= 1; };
+  for (const id in G.players) one('p' + id, G.players[id], 0); for (const id in (G.npcs || {})) one('n' + id, G.npcs[id], 0); for (const id in (G.monsters || {})) one('m' + id, G.monsters[id], 1);
+  while (NAT_PEG.length > 900 || (NAT_PEG.length && now - NAT_PEG[0].t > 120000)) NAT_PEG.shift(); if (NAT_PEG_L.size > 600) NAT_PEG_L.clear(); }
+function natPegDraw(ctx, ox, oy, now) { if (!NAT_NOVA || window.estOff) return; natPegTick(now); if (!NAT_PEG.length) return;
+  for (const p of NAT_PEG) { const a = 1 - (now - p.t) / 120000; if (a <= 0) continue; const q = iso(p.x, p.y), sd = (p.s ? 1 : -1) * (p.big ? 4 : 2.8);
+    ctx.save(); ctx.translate(q.sx + ox, q.sy + oy); ctx.scale(1, 0.5); ctx.rotate(Math.atan2(p.dx + p.dy, p.dx - p.dy));
+    ctx.fillStyle = `rgba(78,92,124,${(0.78 * a).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(0, sd, p.big ? 4.4 : 5.4, p.big ? 3.4 : 2.7, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = `rgba(255,255,255,${(0.35 * a).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(0.6, sd + 1.8, p.big ? 3.2 : 4, 0.8, 0, 0, 6.283); ctx.fill(); ctx.restore(); } }
 
 if (NAT_NOVA && typeof S3 !== 'undefined' && S3.ok) {
   mTree = mTreeNat; mPine = mPineNat; mBush = mBushNat; if (typeof NATURE !== 'undefined' && NATURE.palm) NATURE.palm = [mPalmNat, NATURE.palm[1]];
   if (typeof NATURE !== 'undefined') Object.assign(NATURE, { flor: [mFlorNat, 2.15], bordo: [mBordoNat, 2.15], velho: [mVelhoNat, 2.15], cipr: [mCiprNat, 2.15], cast: [mCastNat, 2.15], fern: [mFernNat, 1.15], berry: [mBerryNat, 1.05] });
   if (typeof SC3 !== 'undefined') { for (const k of [...SC3.keys()]) if (/^(tr|pi)\||palm|^nt\|(fern|berry)\||^bu\|/.test(k)) SC3.delete(k); }
+  { const natEstWrap = (f, kind) => function (v, tint) { const m = natTreeMode(kind, v, tint); NAT_BARE = m !== 'leaf'; NAT_SECO = m === 'seco'; try { return f.apply(this, arguments); } finally { NAT_BARE = NAT_SECO = false; } };   /* v1.272: cada modelo pega o modo da estação */
+    mTree = natEstWrap(mTree, 'tr'); mBush = natEstWrap(mBush, 'bu'); if (typeof NATURE !== 'undefined') for (const k of ['flor', 'bordo', 'velho', 'cipr', 'cast', 'berry', 'birch', 'willow', 'oak']) if (NATURE[k]) NATURE[k] = [natEstWrap(NATURE[k][0], k), NATURE[k][1]]; }
 }
