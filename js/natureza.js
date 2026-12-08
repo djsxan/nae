@@ -152,6 +152,49 @@ function mPalmNat(v) {
   return g;
 }
 
+/* ---------- etapa 3: samambaia nova (a antiga, de cartões com dois lados, virava rabisco escuro no chão) ---------- */
+function mFernNat(v) {
+  v = v | 0; const R = rng(5701 + v * 17), g = grp(), pos = [], col = [], nor = [], idx = [], cc = new THREE.Color();
+  const base = new THREE.Color(['#41692b', '#476f2e', '#3d6330'][v % 3]).convertSRGBToLinear();
+  let vi = 0;
+  const quad = (p0, p1, p2, p3, ca, cb, nrm) => { for (const [p, c] of [[p0, ca], [p1, ca], [p2, cb], [p3, cb]]) { pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); nor.push(nrm.x, nrm.y, nrm.z); } idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3, vi, vi + 2, vi + 1, vi, vi + 3, vi + 2); vi += 4; };
+  const nF = 9 + Math.floor(R() * 4);
+  for (let f = 0; f < nF; f++) {
+    const a = f / nF * Math.PI * 2 + R() * 0.5, L = 0.3 + R() * 0.16, rise = 0.2 + R() * 0.1, dir = V3(Math.cos(a), 0, Math.sin(a)), side = V3(-dir.z, 0, dir.x), N = 12, sp = [];
+    for (let q = 0; q <= N; q++) { const t = q / N; sp.push(V3(dir.x * t * L, rise * Math.sin(t * Math.PI * 0.75) - t * t * 0.12, dir.z * t * L)); }
+    const fc = new THREE.Color().copy(base).multiplyScalar(0.85 + R() * 0.3);
+    for (let q = 1; q < N; q++) {
+      const t = q / N, p = sp[q], len = 0.1 * Math.sin(Math.min(1, t * 1.1) * Math.PI) + 0.018, w = 0.016 * (1 - t * 0.5);
+      for (const sd of [-1, 1]) {
+        const tip = V3(p.x + side.x * sd * len + dir.x * len * 0.45, p.y - len * 0.35, p.z + side.z * sd * len + dir.z * len * 0.45);
+        const b0 = V3(p.x - dir.x * w, p.y, p.z - dir.z * w), b1 = V3(p.x + dir.x * w, p.y, p.z + dir.z * w);
+        const t0 = V3(tip.x - dir.x * w * 0.25, tip.y, tip.z - dir.z * w * 0.25), t1 = V3(tip.x + dir.x * w * 0.25, tip.y, tip.z + dir.z * w * 0.25);
+        cc.copy(fc).multiplyScalar(0.5 + 0.35 * t); const ct = cc.clone().multiplyScalar(1.08);
+        quad(b0, b1, t1, t0, cc.clone(), ct, V3(side.x * sd * 0.55, 0.8, side.z * sd * 0.55).normalize());
+      }
+    }
+  }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); fg.setIndex(idx);
+  const m = mk(fg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.FrontSide })); m.receiveShadow = false; g.add(m);
+  return g;
+}
+
+/* arbusto e arbusto de frutas no estilo das copas novas (o antigo era granulado e escuro) */
+function natBushTufts(R) { const t = [{ cx: 0, cy: 0.3, cz: 0, rx: 0.34, ry: 0.27 }]; const n = 3 + Math.floor(R() * 2); for (let k = 0; k < n; k++) { const a = k / n * 6.28 + R() * 0.8, d = 0.2 + R() * 0.08; t.push({ cx: Math.cos(a) * d, cy: 0.2 + R() * 0.06, cz: Math.sin(a) * d, rx: 0.25 + R() * 0.05, ry: 0.19 + R() * 0.04 }); } return t; }
+function mBushNat(v) {
+  v = v | 0; const R = rng(5801 + v * 19), g = grp(), base = natBase(R, v === 1 ? 3 : 1).multiplyScalar(0.95);
+  natCrown(g, R, natBushTufts(R), base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.17, reach: 1.0 });
+  if (v === 2) for (let k = 0; k < 14; k++) { const a = R() * 6.28; g.add(mk(new THREE.SphereGeometry(0.03, 6, 5).translate(Math.cos(a) * 0.33, 0.18 + R() * 0.25, Math.sin(a) * 0.33), smat(null, '#6a1a3a', { rough: 0.35 }))); }
+  return g;
+}
+function mBerryNat(v) {
+  v = v | 0; const R = rng(5901 + v * 7), g = grp(), base = natBase(R, 1).multiplyScalar(0.9);
+  natCrown(g, R, natBushTufts(R), base, { tc: { x: 0, z: 0 }, dens: 260, size: 0.17, reach: 1.0 });
+  const berry = smat(null, v ? '#2a2a7a' : '#b81828', { rough: 0.3 });
+  for (let k = 0; k < 24; k++) { const a = R() * 6.28, el = R() * 1.1; g.add(mk(new THREE.SphereGeometry(0.028, 7, 5).translate(Math.cos(a) * 0.36 * Math.cos(el - 0.3), 0.16 + Math.sin(el) * 0.24, Math.sin(a) * 0.36 * Math.cos(el - 0.3)), berry)); }
+  return g;
+}
+
 /* ---------- espécies novas (etapa 2, segunda parte) ---------- */
 const NAT_SP = {
   flor: ['#c98e9c', '#d6a2ae', '#c29aa2'],
@@ -238,7 +281,7 @@ function natEspecie(z, x, y) {
 function natCipreste(x, y) { return NAT_NOVA && typeof Z !== 'undefined' && WORLD.zone[y * MAP_W + x] === Z.OLIVE && hash2(x, y, 6612) < 0.2; }
 
 if (NAT_NOVA && typeof S3 !== 'undefined' && S3.ok) {
-  mTree = mTreeNat; mPine = mPineNat; if (typeof NATURE !== 'undefined' && NATURE.palm) NATURE.palm = [mPalmNat, NATURE.palm[1]];
-  if (typeof NATURE !== 'undefined') Object.assign(NATURE, { flor: [mFlorNat, 2.15], bordo: [mBordoNat, 2.15], velho: [mVelhoNat, 2.15], cipr: [mCiprNat, 2.15], cast: [mCastNat, 2.15] });
-  if (typeof SC3 !== 'undefined') { for (const k of [...SC3.keys()]) if (/^(tr|pi)\||palm/.test(k)) SC3.delete(k); }
+  mTree = mTreeNat; mPine = mPineNat; mBush = mBushNat; if (typeof NATURE !== 'undefined' && NATURE.palm) NATURE.palm = [mPalmNat, NATURE.palm[1]];
+  if (typeof NATURE !== 'undefined') Object.assign(NATURE, { flor: [mFlorNat, 2.15], bordo: [mBordoNat, 2.15], velho: [mVelhoNat, 2.15], cipr: [mCiprNat, 2.15], cast: [mCastNat, 2.15], fern: [mFernNat, 1.15], berry: [mBerryNat, 1.05] });
+  if (typeof SC3 !== 'undefined') { for (const k of [...SC3.keys()]) if (/^(tr|pi)\||palm|^nt\|(fern|berry)\||^bu\|/.test(k)) SC3.delete(k); }
 }

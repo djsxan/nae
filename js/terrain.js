@@ -213,6 +213,49 @@ function tileInfo(x, y) {
 const chunks = new Map();
 function chunkKey(cx, cy) { return cx * 1000 + cy; }
 
+/* v1.269: etapa 3 da natureza — grama densa (segue "Densidade da grama") e campos de flor por região, pintados no chão */
+let NATG = false;
+function natGrassTile(g2, p, i, x, y, gt, z, cols) {
+  const R = rng(i * 13 + 7), lv = typeof gfx === 'function' ? gfx('grama') : 1, nT = gt === T.FOREST ? 2 + lv : [3, 7, 12][lv] || 7;
+  for (let k = 0; k < nT; k++) {
+    const ox = (R() - 0.5) * 56, oy = (R() - 0.5) * 26; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue;
+    const c = cols[R() < 0.5 ? 2 : 0], lt = R() < 0.35 ? 1 : 0, nb = 3 + Math.floor(R() * 3), hb = 3 + R() * 3.5;
+    for (let b = 0; b < nb; b++) {
+      const lean = (b - (nb - 1) / 2) * 0.9 + (R() - 0.5) * 0.8, h = hb * (0.7 + R() * 0.45), bx = p.sx + ox + (R() - 0.5) * 2.2, by = p.sy + oy + (R() - 0.5) * 1.2;
+      const dr = lt ? 30 : -6, dg = lt ? 34 : -4, db = lt ? 12 : -4;
+      g2.strokeStyle = `rgba(${c[0] + dr},${c[1] + dg},${c[2] + db},${0.5 + R() * 0.35})`; g2.lineWidth = 0.65;
+      g2.beginPath(); g2.moveTo(bx, by); g2.quadraticCurveTo(bx + lean * 0.4, by - h * 0.6, bx + lean, by - h); g2.stroke();
+    }
+  }
+  if (gt !== T.GRASS) return;
+  const kind = natFlorKind(x, y, z); if (!kind) return;
+  const m = vnoise(x / 9, y / 9, 7301) * 0.75 + vnoise(x / 3.5, y / 3.5, 7302) * 0.25; if (m < 0.56) return;
+  const F = NAT_FLOR[kind], nF = Math.round((m - 0.56) * [40, 70, 95][lv]);
+  for (let k = 0; k < nF; k++) {
+    const ox = (R() - 0.5) * 58, oy = (R() - 0.5) * 28; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1.05) continue;
+    const fx = p.sx + ox, fy = p.sy + oy, col = F.c[Math.floor(R() * F.c.length)];
+    if (F.capim) { g2.strokeStyle = col; g2.lineWidth = 0.7; g2.beginPath(); g2.moveTo(fx, fy); g2.quadraticCurveTo(fx + 1, fy - 4, fx + 2 + R() * 2, fy - 7 - R() * 3); g2.stroke(); continue; }
+    const hs = 2 + R() * 2.5; g2.strokeStyle = 'rgba(58,96,38,0.8)'; g2.lineWidth = 0.55; g2.beginPath(); g2.moveTo(fx, fy); g2.lineTo(fx + (R() - 0.5), fy - hs); g2.stroke();
+    if (F.espiga) { for (let q = 0; q < 3; q++) dab(g2, fx, fy - hs - q * 1.1, 0.9, 0.8, col); continue; }
+    dab(g2, fx, fy - hs, F.r, F.r * 0.8, col); if (F.miolo) dab(g2, fx, fy - hs - 0.2, F.r * 0.4, F.r * 0.35, F.miolo);
+  }
+}
+const NAT_FLOR = {
+  campos: { c: ['#c23a2a', '#d0462e', '#b83226', '#eeeadc', '#f2eee2'], r: 1.35, miolo: null },
+  lavanda: { c: ['#8a78c4', '#9686d0', '#7a6ab4'], espiga: 1 },
+  amarela: { c: ['#e0b83a', '#e8c64a', '#d4aa30'], r: 1.2, miolo: '#9a6a20' },
+  praia: { c: ['#f2f0e8', '#ece8dc', '#f6f2ea'], r: 1.15, miolo: '#d8c060' },
+  ferrugem: { c: ['rgba(168,100,58,0.85)', 'rgba(150,86,48,0.85)', 'rgba(184,118,66,0.85)'], capim: 1 }
+};
+function natFlorKind(x, y, z) {
+  if (z === Z.VILLAGE) return null;
+  if (z === Z.OLIVE) return 'lavanda';
+  if (z === Z.CORK) return 'amarela';
+  if (z === Z.FIELDS) { if (typeof arrRegion === 'function' && arrRegion(x, y) === 'oeste') return 'ferrugem'; return 'campos'; }
+  if (z === Z.ORCS && typeof arrRegion === 'function' && arrRegion(x, y) === 'oeste') return 'ferrugem';
+  for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const xx = x + dx, yy = y + dy; if (inBounds(xx, yy) && WORLD.ground[yy * MAP_W + xx] === T.SAND) return 'praia'; }
+  return null;
+}
 function buildChunk(cx, cy) {
   const X0 = cx * CHUNK, Y0 = cy * CHUNK, N = Math.ceil(CHUNK * TEXR);
   const can = document.createElement('canvas'); can.width = N; can.height = N;
@@ -265,7 +308,8 @@ function buildChunk(cx, cy) {
     const R = rng(i * 7 + 3);
     if (gt === T.GRASS || gt === T.FOREST) {
       const cols = matCols(gt, z);
-      for (let k = 0; k < 5; k++) {
+      if (NATG) natGrassTile(g2, p, i, x, y, gt, z, cols);
+      else for (let k = 0; k < 5; k++) {
         const ox = (R() - 0.5) * 56, oy = (R() - 0.5) * 26; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue;
         const c = cols[R() < 0.5 ? 2 : 0], h = 3 + R() * 4;
         g2.strokeStyle = `rgba(${c[0] + 18},${c[1] + 22},${c[2] + 10},${0.55 + R() * 0.3})`; g2.lineWidth = 0.7;

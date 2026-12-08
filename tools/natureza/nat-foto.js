@@ -12,6 +12,8 @@ const SPOTS = (process.env.SPOTS || 'mata:654.5:298.5:2.2,mataperto:654.5:298.5:
     for (let k = 0; k < 300; k++) { if (await p.evaluate(() => typeof G !== 'undefined' && !!G.started && !!G.me && !document.getElementById('prebake')).catch(() => false)) break; await W(1000); }
     await W(5000);
     await p.evaluate(() => { G.devTime = 'day'; window.seasonNow = () => ({ i: 1, k: 'summer', n: 'Verão', day: 3 }); if (typeof SC3 !== 'undefined' && SC3.clear) SC3.clear(); const me = S.players[G.myId]; if (me.feats && me.feats.trav) { me.feats.trav.off = 1; me._tvK = null; tvSend(me); } });
+    if (process.env.CHAOOFF) await p.evaluate(() => { window.chaoOff = true; });
+    if (process.env.HIDE) await p.evaluate(h => { const ks = h.split('+').map(k => O[k]), o0 = objSprite; objSprite = (k, x, y) => ks.includes(k) ? null : o0(k, x, y); }, process.env.HIDE);
     let spots = SPOTS;
     if (process.env.REG === '1') spots = await p.evaluate(() => {
       const out = [], want = [['campos', Z.FIELDS, 'flor'], ['mata-antiga', Z.OLD, 'bordo'], ['olivais', Z.OLIVE, 'cipr'], ['sobreiros', Z.CORK, 'cast'], ['floresta', Z.FOREST, 'bordo']];
@@ -27,6 +29,7 @@ const SPOTS = (process.env.SPOTS || 'mata:654.5:298.5:2.2,mataperto:654.5:298.5:
       return out;
     });
     if (process.env.OLI === '1') spots = await p.evaluate(() => { let best = null, bs = -1; for (let y = 8; y < MAP_H - 8; y++) for (let x = 8; x < MAP_W - 8; x++) { if (WORLD.obj[y * MAP_W + x] !== O.OLIVE || !natCipreste(x, y)) continue; let c = 0, k = 0; for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (WORLD.obj[(y + dy) * MAP_W + x + dx] === O.OLIVE) { c++; if (natCipreste(x + dx, y + dy)) k++; } const sc = c + k * 2; if (sc > bs) { bs = sc; best = [x, y]; } } return best ? [['olivais', best[0] + 1.5, best[1] + 1.5, 2.2], ['olivaisperto', best[0] + 1.5, best[1] + 1.5, 3.4]] : (() => { let n = 0, z8 = 0, cp = 0; for (let i = 0; i < MAP_W * MAP_H; i++) if (WORLD.obj[i] === O.OLIVE) { n++; if (WORLD.zone[i] === Z.OLIVE) z8++; if (natCipreste(i % MAP_W, Math.floor(i / MAP_W))) cp++; } throw new Error('oli ' + n + ' ' + z8 + ' ' + cp + ' ' + NAT_NOVA); })(); });
+    if (process.env.FLOR === '1') spots = await p.evaluate(() => { const TALL = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.OLIVE, O.PALM]), best = {}; for (let y = 10; y < MAP_H - 10; y += 2) for (let x = 10; x < MAP_W - 10; x += 2) { const i = y * MAP_W + x; if (WORLD.ground[i] !== T.GRASS) continue; const k = natFlorKind(x, y, WORLD.zone[i]); if (!k) continue; const m = vnoise(x / 9, y / 9, 7301) * 0.75 + vnoise(x / 3.5, y / 3.5, 7302) * 0.25; if (m < 0.66) continue; let tall = 0, gr = 0; for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const j = (y + dy) * MAP_W + x + dx; if (TALL.has(WORLD.obj[j])) tall++; if (WORLD.ground[j] === T.GRASS) gr++; } const sc = m * 100 + gr * 0.3 - tall * 4; if (!best[k] || sc > best[k][0]) best[k] = [sc, x, y]; } return Object.entries(best).map(([k, b]) => [k, b[1] + 0.5, b[2] + 0.5, 2.6]); });
     if (process.env.FIND === '1') spots = await p.evaluate(() => {
       const tall = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.PALM]), out = [];
       for (const [n, ty, cx, cy] of [['pinheiro', O.PINE, 238, 210], ['arvore', O.TREE, 594, 618], ['arvore2', O.TREE, 520, 560], ['palmeira', O.PALM, 638, 694]]) {
