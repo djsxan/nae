@@ -9,7 +9,29 @@ const shadowC = document.createElement('canvas'), shadowX = shadowC.getContext('
 const holeC = document.createElement('canvas'), holeX = holeC.getContext('2d'), trunkC = document.createElement('canvas'), trunkX = trunkC.getContext('2d');   /* trunkC: faixa do tronco da copa vazada */
 let lastFrameT = performance.now(), SPAWN_MUL = 1;
 
-function wind(x, y, now) { return Math.sin(now / 1400 + x * 0.37 + y * 0.21) + Math.sin(now / 530 + x * 1.1) * 0.35; }
+// v1.270 (natureza, etapa 4): vento com clima. Força s (0 calmo .. 1 tempestade) e direção que gira devagar, iguais para todos (relógio).
+//   Simples: o balanço de sempre, mais forte com vento. Ondulado: rajadas em ondas que atravessam campos e copas na direção do vento.
+//   window.ventoOff volta ao vento antigo; window.ventoForce = { s, a } fixa força e ângulo (fotos e Tecelão).
+const VENTO = { s: 0.4, dx: 0.7, dy: 0.7, lean: 0, ond: false, on: false, nome: 'calmo' };
+function ventoUpdate(rain) {
+  const t = Date.now() / 1000, f = window.ventoForce;
+  VENTO.on = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.ventoOff;
+  VENTO.ond = VENTO.on && (typeof gfx === 'function' ? gfx('vento') : 0) >= 1;
+  const n = (Math.sin(t / 210) + Math.sin(t / 77 + 2) * 0.5) / 1.5, q = (n + 1) / 2;
+  let s = 0.12 + 0.6 * q * q * (3 - 2 * q);
+  if (rain > 0.5) s = Math.max(s, 0.62 + 0.38 * Math.min(1, (rain - 0.5) / 0.4));
+  const a = f && f.a != null ? f.a : t / 900 + 0.6;
+  VENTO.s = f && f.s != null ? f.s : s; VENTO.dx = Math.cos(a); VENTO.dy = Math.sin(a);
+  const l = (VENTO.dx - VENTO.dy) * 0.7071; VENTO.lean = Math.abs(l) < 0.35 ? (l < 0 ? -0.35 : 0.35) : l;   /* na tela o vento sempre empurra um pouco para o lado */
+  VENTO.nome = VENTO.s < 0.36 ? 'calmo' : VENTO.s < 0.74 ? 'ventoso' : 'tempestade';
+}
+function wind(x, y, now) {
+  if (!VENTO.on) return (Math.sin(now / 1400 + x * 0.37 + y * 0.21) + Math.sin(now / 530 + x * 1.1) * 0.35) * (0.7 + ATM.wind * 0.6);
+  const s = VENTO.s, L = VENTO.lean, fl = Math.sin(now / (1400 - s * 700) + x * 0.37 + y * 0.21) + Math.sin(now / (530 - s * 250) + x * 1.1) * 0.35;
+  if (!VENTO.ond) return fl * (0.55 + s * 0.9) + L * s * s * 1.4;
+  const ph = (x * VENTO.dx + y * VENTO.dy) * 0.34 - now / 1000 * (0.6 + s * 1.3), g = Math.pow(0.5 + 0.5 * Math.sin(ph), 3), gg = 0.5 + 0.5 * Math.sin(ph * 0.31 + 1.7);
+  return fl * (0.3 + s * 0.45) + L * (s * s * 1.4 + g * (0.5 + gg * 0.9) * (0.35 + s * 1.5));
+}
 
 // ---------- dia e noite (igual para todos: usa o relógio) ----------
 const DAY_CYCLE_MS = 12 * 60 * 1000;
@@ -51,7 +73,7 @@ function spawnPart(kind, x, y, extra) {
   switch (kind) {
     case 'smoke': p.life = 2600; p.vx = 0.002; p.vy = -0.006; break;
     case 'ember': p.life = 900; p.vx = (Math.random() - 0.5) * 0.01; p.vy = -0.02; break;
-    case 'leaf': p.life = 4200; p.vy = 0.006; p.vx = 0.004; p.color = p.color || (Math.random() < 0.5 ? '#6a9a42' : '#b8902a'); break;
+    case 'leaf': p.life = 4200; p.vy = 0.006; p.vx = VENTO.on ? Math.sign(VENTO.lean) * (0.004 + VENTO.s * VENTO.s * 0.05) : 0.004; p.color = p.color || (Math.random() < 0.5 ? '#6a9a42' : '#b8902a'); break;
     case 'butterfly': p.life = 7000; p.color = pick(['#e889b0', '#e8d04a', '#a8c8f0', '#f0a860', '#f2ede0']); break;
     case 'firefly': p.life = 5000; break;
     case 'chip': p.life = 650 + Math.random() * 250; { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, s = 0.03 + Math.random() * 0.05; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; } break;
@@ -810,7 +832,7 @@ function updateAtmosphere(px_, py, dt) {
   ATM.rain += (clamp(w.rain + tgt.rainBias * (w.rain > 0 ? 1 : 0.35), 0, 1) * (nearMountain ? 0.3 : wint ? 0 : 1) - ATM.rain) * k;
   ATM.leaves = (ATM.leaves || 0) + ((sk === 'autumn' ? 0.6 + 0.4 * w.wind : 0) - (ATM.leaves || 0)) * k;
   ATM.frost = (ATM.frost || 0) + ((wint ? 1 : 0) - (ATM.frost || 0)) * k;
-  ATM.wind = w.wind;
+  ventoUpdate(w.rain); ATM.wind = VENTO.on ? VENTO.s * 1.2 : w.wind;   /* v1.270: força do vento pelo clima */
 }
 const FOG_TEX = (() => {
   const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S;
@@ -868,6 +890,16 @@ function drawAtmosphere(ctx, W, H, now, day, cam) {
     for (let k = 0; k < 26 * ATM.leaves; k++) { const sp = 0.4 + hash2(k, 4, 9) * 0.6, x = (hash2(k, 5, 9) * W + t * 40 * (0.3 + ATM.wind) * sp + Math.sin(t * 0.8 + k) * 22) % W, y = (hash2(k, 6, 9) * H + t * 22 * sp) % H, a = t * (1 + sp) + k;
       ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(1, Math.abs(Math.cos(a * 1.3)) * 0.8 + 0.2); ctx.fillStyle = ['#c8642a', '#d89a3a', '#a8402a', '#e0b048'][k % 4]; ctx.globalAlpha = 0.75 * ATM.leaves; ctx.beginPath(); ctx.ellipse(0, 0, 3 + sp * 2, 1.6 + sp, 0, 0, 7); ctx.fill(); ctx.restore(); }
   }
+  if (VENTO.on && VENTO.s > 0.3 && (typeof gfx !== 'function' || gfx('parts') > 0)) {   /* v1.270: rastros de vento (fios claros que correm na direção do vento) e, na tempestade, folhas arrancadas voando */
+    const s = VENTO.s, ex = VENTO.dx - VENTO.dy, ey = (VENTO.dx + VENTO.dy) * 0.5, el = Math.hypot(ex, ey) || 1, ux = ex / el, uy = ey / el, sp = 220 + s * 520, ox = G.view ? G.view.ox : 0, oy = G.view ? G.view.oy : 0;
+    const n = Math.round((s - 0.3) * (VENTO.ond ? 26 : 13)); ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
+    for (let k = 0; k < n; k++) { const P = 2.2 + hash2(k, 7, 31) * 1.6, tt = t + hash2(k, 8, 31) * P, ci = Math.floor(tt / P), ph = tt / P - ci, len = 70 + s * 150 + hash2(k, ci, 33) * 60;
+      const x0 = ((hash2(k, ci, 34) * (W + 600) - ox * 0.6) % (W + 600) + W + 600) % (W + 600) - 300, y0 = ((hash2(k, ci, 35) * (H + 300) - oy * 0.6) % (H + 300) + H + 300) % (H + 300) - 150, hd = ph * sp * P * 0.55, cu = 5 + s * 8, a0 = Math.sin(ph * Math.PI) * (0.16 + s * 0.3);
+      let px0 = null, py0 = null; for (let j = 0; j <= 10; j++) { const d = hd - j / 10 * len, wob = Math.sin(d * 0.03 + k + ci) * cu, px1 = x0 + ux * d - uy * wob, py1 = y0 + uy * d + ux * wob; if (px0 !== null) { ctx.strokeStyle = 'rgba(236,242,248,' + (a0 * (1 - j / 10)).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke(); } px0 = px1; py0 = py1; } }
+    if (s > 0.68 && (typeof seasonNow !== 'function' || seasonNow().k !== 'winter')) { const m = Math.round((s - 0.68) / 0.32 * 46);
+      for (let k = 0; k < m; k++) { const v = 0.6 + hash2(k, 4, 37) * 0.7, x = ((hash2(k, 5, 37) * (W + 200) + t * sp * v * ux - ox * 0.8) % (W + 200) + W + 200) % (W + 200) - 100, y = ((hash2(k, 6, 37) * (H + 200) + t * sp * v * uy + t * 30 + Math.sin(t * 2.4 + k) * 26 - oy * 0.8) % (H + 200) + H + 200) % (H + 200) - 100, a = t * (2 + v * 3) + k;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(1, Math.abs(Math.cos(a * 1.7)) * 0.8 + 0.2); ctx.fillStyle = ['#a8cc62', '#d2b850', '#86b048', '#c08a44'][k % 4]; ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.ellipse(0, 0, 3.6 + v * 2.2, 1.7 + v * 1, 0, 0, 7); ctx.fill(); ctx.restore(); } }
+    ctx.restore(); }
   if (ATM.snow > 0.02) {
     ctx.fillStyle = `rgba(245,250,255,${0.8 * ATM.snow})`;
     for (let k = 0; k < 160 * ATM.snow; k++) { const sp = 0.5 + hash2(k, 1, 9) * 0.7, x = (hash2(k, 2, 9) * W + t * 30 * ATM.wind * sp + Math.sin(t + k) * 12) % W, y = (hash2(k, 3, 9) * H + t * 50 * sp) % H, r = 1 + sp * 1.6; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
@@ -1155,7 +1187,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
       if (it.o === O.TOWER && G.dev && G.hideKinds && G.hideKinds.includes('tower')) { } else if (it.o === O.TOWER) { const p = iso(it.x - 0.5, it.y - 0.5), s = towerSprite(WORLD.tvar[it.y * MAP_W + it.x], WORLD.toff[it.y * MAP_W + it.x]); blitV(s, p.sx + ox, p.sy + oy, it.d); return; }
       const s = it.spr || seasonTint(objSprite(it.o, it.x, it.y), it.o);   /* it.spr: barcos navegando (porto.js) */
       if (it.ghost) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = it.ghost === 1 ? '#5ad06a' : '#e05a4a'; { const o0 = iso(it.x, it.y), ddx = it.sx - o0.sx, ddy = it.sy - o0.sy; for (const [tx, ty] of it.tiles || [[it.x, it.y]]) { ctx.beginPath(); [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(([ax, ay], k) => { const q = iso(tx + ax, ty + ay); if (k) ctx.lineTo(q.sx + ddx, q.sy + ddy); else ctx.moveTo(q.sx + ddx, q.sy + ddy); }); ctx.closePath(); ctx.fill(); } } ctx.restore(); if (s) pblit(ctx, s, it.sx, it.sy, 0.62); return; }   /* v1.241: planta do martelo */
-      if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] * (0.7 + ATM.wind * 0.6) : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); const cp = COPA && s.h > 60 && (SWAY[it.o] || it.o === O.PALM) ? copaPts(s, it.sx, it.sy, it.d) : null; if (cp) drawHole(s, it.sx, it.sy, sw, cp); else if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
+      if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); const cp = COPA && s.h > 60 && (SWAY[it.o] || it.o === O.PALM) ? copaPts(s, it.sx, it.sy, it.d) : null; if (cp) drawHole(s, it.sx, it.sy, sw, cp); else if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
       liveParts(ctx, it.o, it.sx, it.sy, it.x, it.y, now);
       if (it.o === O.MUSHROOM) { const z = zoneAt(it.x, it.y); if (z === Z.SWAMP || (z === Z.FOREST && hash2(it.x, it.y, 17) < 0.3)) G.lights.push({ x: it.sx, y: it.sy - 8, r: 16, c: '90,200,240', a: 0.6 }); }
       return;
@@ -1369,7 +1401,7 @@ function targetRing(ctx, sx, sy, now) {
 }
 function ambient(visTrees, visFlowers, visGrass, night) {
   if (G.parts.length > 280) return;
-  if (visTrees.length && Math.random() < 0.06 * (0.6 + ATM.wind)) { const t = pick(visTrees); spawnPart('leaf', t.wx + (Math.random() - 0.5) * 32, t.wy - 60); }
+  if (visTrees.length && Math.random() < 0.06 * (0.6 + ATM.wind) * (VENTO.on && VENTO.s > 0.6 ? 1 + (VENTO.s - 0.6) * 8 : 1)) { const t = pick(visTrees); spawnPart('leaf', t.wx + (Math.random() - 0.5) * 32, t.wy - 60); }
   let nb = 0, nf = 0;
   for (const p of G.parts) { if (p.kind === 'butterfly') nb++; else if (p.kind === 'firefly') nf++; }
   if (!night && ATM.rain < 0.3 && visFlowers.length && nb < 5 && Math.random() < 0.03) { const t = pick(visFlowers); spawnPart('butterfly', t.wx, t.wy); }
