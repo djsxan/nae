@@ -740,7 +740,7 @@ function objSprite(o, x, y) {
     case O.LAMP: return animSprite('lamp');
     case O.BANNER: return animSprite('banner');
     case O.FOUNTAIN: return animSprite('fountain');
-    case O.FENCE: { const isF = j => WORLD.obj[j] === O.FENCE || WORLD.obj[j] === O.TORCH; return fenceSprite(isF(i - 1) || isF(i + 1)); }
+    case O.FENCE: { const isF = j => WORLD.obj[j] === O.FENCE || WORLD.obj[j] === O.TORCH || WORLD.obj[j] === O.PORTEIRA, mk = (isF(i - 1) ? 1 : 0) | (isF(i + 1) ? 2 : 0) | (isF(i - MAP_W) ? 4 : 0) | (isF(i + MAP_W) ? 8 : 0);   /* lista 26: quinas e encontros de cerca se juntam (1 oeste, 2 leste, 4 norte, 8 sul) */ return fenceSprite((mk & 3) && (mk & 12) ? mk : !!(mk & 3)); }
     case O.WALL: { const wd = WORLD.wdir[i], ax = wd === 3 || wd === 4, isT = j => WORLD.obj[j] === O.PART || WORLD.obj[j] === O.TOWER, e = (isT(ax ? i - 1 : i - MAP_W) ? 1 : 0) | (isT(ax ? i + 1 : i + MAP_W) ? 2 : 0); return wallSprite(v, false, h < 0.35, wd, e); }
     case O.LOWWALL: return wallSprite(v, true, typeof hdMuroHera === 'function' && hdMuroHera(i));   /* v1.242: a muralha da Herdade tem hera */
     case O.PORTEIRA: return smallSprite('porteira');

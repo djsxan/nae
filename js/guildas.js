@@ -70,7 +70,7 @@ function gdPlebSave(name) { try { return loadChars()[String(name || '').trim().t
 /* entrar no mundo: sem herói salvo desta vocação, mas com plebeu salvo, continua o plebeu */
 if (typeof helloMsg === 'function' && typeof G !== 'undefined') { const _hmGd = helloMsg; helloMsg = function () { const r = _hmGd.apply(this, arguments);
   try { const name = r.name || ($('name') && $('name').value) || '', has = loadChars()[_ckGdKey(name, chosenClass)], pl = gdPlebSave(name);
-    if (!has && pl) { for (const k of ['lvl', 'xp', 'gold', 'pots', 'food', 'water', 'infect', 'inv', 'quests', 'qdone', 'prof', 'feats', 'body', 'bleed', 'lost', 'pro', 'jailLeft', 'use', 'hasSkin', 'cloak']) if (pl[k] !== undefined) r[k] = pl[k]; if (pl.uid) { r.uid = pl.uid; G.myUid = pl.uid; } r.voc = 0; r.tree = {}; }
+    if (!has && pl) { for (const k of ['lvl', 'xp', 'gold', 'pots', 'food', 'water', 'infect', 'inv', 'quests', 'qdone', 'prof', 'feats', 'body', 'bleed', 'lost', 'pro', 'jailLeft', 'use', 'hasSkin', 'cloak', 'wdur']) if (pl[k] !== undefined) r[k] = pl[k]; if ('pk' in pl) r.pk = pl.pk || null; if (Array.isArray(pl.poc)) r.poc = pl.poc; if (pl.eq && pl.eq.v) r.eq = pl.eq;   /* lista 26: a mochila, os bolsos, o equipamento e o desgaste do plebeu também voltam (a mochila virava o saco comum a cada entrada) */ if (pl.uid) { r.uid = pl.uid; G.myUid = pl.uid; } r.voc = 0; r.tree = {}; }
     else if (!has && !pl) r.voc = 0; else r.voc = 1; } catch (e) { }
   return r; }; }
 function _ckGdKey(name, cls) { return String(name || '').trim().toLowerCase() + '|' + cls; }

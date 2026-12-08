@@ -1091,6 +1091,10 @@ function mTable() {
   return o;
 }
 function mFence(alongX) {
+  if (typeof alongX === 'number') {   /* lista 26: quina ou encontro (máscara 1 oeste, 2 leste, 4 norte, 8 sul): mourão no meio e meio lance para cada vizinho */
+    const o = grp(), m = smat('wood', '#7a5a38'), R = rng(40 + alongX); const c = wbox(0.09, 1.04, 0.09, 0, 0.52, 0, m, 2); c.rotation.z = (R() - 0.5) * 0.06; o.add(c);
+    for (const [bit, dx, dz] of [[1, -1, 0], [2, 1, 0], [4, 0, -1], [8, 0, 1]]) { if (!(alongX & bit)) continue; const p = wbox(0.08, 1.0, 0.08, dx * 0.5, 0.5, dz * 0.5, m, 2); p.rotation.z = (R() - 0.5) * 0.08; o.add(p); for (const y of [0.35, 0.75]) o.add(wbox(dx ? 0.54 : 0.05, 0.08, dx ? 0.05 : 0.54, dx * 0.27, y, dz * 0.27, m, 2)); }
+    return o; }
   const o = grp(), m = smat('wood', '#7a5a38'), R = rng(alongX ? 3 : 4);
   for (const t of [-0.5, 0.5]) { const p = wbox(0.08, 1.0, 0.08, alongX ? t : 0, 0.5, alongX ? 0 : t, m, 2); p.rotation.z = (R() - 0.5) * 0.08; o.add(p); }
   for (const y of [0.35, 0.75]) o.add(wbox(alongX ? 1.08 : 0.05, 0.08, alongX ? 0.05 : 1.08, 0, y, 0, m, 2));
@@ -3173,7 +3177,7 @@ function interiorSprite(b, fl = 0) {
   const origAnim = window.animSprite;
   const PA = { torch: 0.8, campfire: 0.7, brazier: 0.6, lamp: 1, banner: 1, fountain: 1.15 };
   window.animSprite = function (kind) { const f = ANIM[kind]; return (f && scen3(`an|${kind}`, () => sc(f(), PA[kind] || 1))) || origAnim(kind); };
-  wrap('fenceSprite', a => `fe|${a ? 1 : 0}`, a => { const g = mFence(a); g.scale.set(1, 0.6, 1); return g; });
+  wrap('fenceSprite', a => `fe|${typeof a === 'number' ? 'm' + a : a ? 1 : 0}`, a => { const g = mFence(a); g.scale.set(1, 0.6, 1); return g; });
   wrap('wallSprite', (v, low, ivy, od, e) => `wa|${v}|${low ? 1 : 0}|${ivy ? 1 : 0}|${od | 0}|${e | 0}`, (v, low, ivy, od, e) => mWall(v, low, ivy, od, e | 0));
   wrap('gateSprite', a => `ga|${a ? 1 : 0}`, a => mGate(a));
   wrap('towerSprite', (v, off) => `to|${v}|${off ?? 4}`, (v, off) => { const g = mTower(v), o = off ?? 4; g.position.set((Math.floor(o / 3) - 1) * 0.5, 0, (o % 3 - 1) * 0.5); return grp(g); });

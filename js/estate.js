@@ -278,7 +278,7 @@ function bizRender() {
   const working = G.shiftUntil > performance.now();
   let h = '<div class="biz-top"><div class="biz-cofre"><small>Conta no banco</small><b>' + Math.floor(B.cofre) + '</b><small>lucro entra aqui · sacar só no banco</small></div>' +
     '<div class="biz-st ' + (B.closed ? 'off' : 'on') + '">' + (B.closed ? '⛔ Parado: falta ouro no banco para o salário' : '✅ Funcionando') + '</div>' +
-    '<div class="biz-btns">' + (m.at ? '<button class="est-btn" data-bshift>' + (working ? 'Parar o turno' : 'Trabalhar um turno (1 min 15 s)') + '</button>' : '') + '</div></div>';
+    '<div class="biz-btns">' + (m.at ? '<button class="est-btn" data-bshift>' + (working ? 'Parar o turno' : 'Trabalhar um turno (uns 40 s)') + '</button>' : '') + '</div></div>';
   if (G.biz.tab === 'geral' && m.info && m.info.sellv != null) h += '<div class="biz-sell"><button class="est-btn ghost" data-bsell>Vender o negócio por ' + m.info.sellv + '</button><small>' + (m.mode === 'own' ? 'o que você pagou' : 'a caução') + (m.info.upv ? ' + ' + m.info.upv + ' das melhorias (elas ficam no negócio para o próximo dono)' : '') + '</small></div>';
   if (G.biz.tab === 'geral') {
     { const tax = m.mode === 'own' ? 1 : P.rent, net = d => Math.round(d.rev + (d.xfer || 0) - d.cost - tax), today = net(B.today), week = [...B.hist, B.today].reduce((a, d) => a + net(d), 0), st = shop ? B.stock : (B.store || {}), idle = Object.keys(st).filter(g => g !== 'serve').reduce((a, g) => a + Math.floor(st[g] || 0), 0);

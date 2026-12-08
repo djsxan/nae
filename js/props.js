@@ -240,6 +240,7 @@ function smallSprite(kind, v = 0, w) {
   }
 }
 function fenceSprite(alongX) {
+  if (typeof alongX === 'number') alongX = true;   /* quina (máscara): no desenho pintado de reserva vale o lance ao longo de x */
   return paint(`fence|${alongX}`, 76, 66, 38, 54, (c, R) => {
     const dx = alongX ? 16 : -16;
     for (const k of [-1, 0, 1]) {

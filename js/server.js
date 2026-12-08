@@ -4254,7 +4254,7 @@ function jobMsg(p, m) {
 }
 function jobView(p) { const J = p.job; return J ? { title: J.title, pay: J.pay, i: J.i, n: J.steps.length, step: J.steps[J.i], carry: !!p.pkg } : null; }
 // ---------- turno num negócio: F no balcão/bancada, fica 1 hora do jogo (30 s) trabalhando; sair no meio paga a parte feita ----------
-const SHIFT_MS = BIZ_HOUR_MS * 2.5;   // turno: 2,5 horas do jogo (1 min e 15 s)
+const SHIFT_MS = BIZ_HOUR_MS * 1.25;   // turno: 1 hora e 15 min do jogo (uns 38 s; lista 26: era o dobro)
 function shiftMsg(p, m) {
   const now = now_();
   if (m.a === 'start') {
@@ -4264,7 +4264,7 @@ function shiftMsg(p, m) {
     const shop = ['shop', 'tavern', 'boutique', 'fruithouse'].includes(b.kind), prof = shop ? 'comerciante' : 'artesao';
     p.uni = b.kind === 'bank' ? 6 : b.kind === 'smith' ? 1 : b.kind === 'workshop' ? ({ saw: 1, carp: 1, mine: 7, farm: 7, alch: 2 })[b.wk] || 1 : b.shopType === 'apoth' ? 2 : 3;
     p.shift = { bi, t0: now, until: now + SHIFT_MS, prof, pid: P && S.estate && S.estate.r[P.id] ? P.id : null, x: p.x, y: p.y, rev0: P && S.estate && S.estate.r[P.id] && S.estate.r[P.id].biz ? S.estate.r[P.id].biz.today.rev : 0 };
-    tell(p, 'Você começou um turno em ' + (b.name || 'um negócio') + '. Fique por aqui até o fim (1 min e 15 s).'); Net.toOne(p.id, { t: 'shift', on: 1, ms: SHIFT_MS }); return;
+    tell(p, 'Você começou um turno em ' + (b.name || 'um negócio') + '. Fique por aqui até o fim (uns 40 s).'); Net.toOne(p.id, { t: 'shift', on: 1, ms: SHIFT_MS }); return;
   }
   if (m.a === 'stop') shiftEnd(p, false);
 }

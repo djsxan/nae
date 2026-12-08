@@ -7,7 +7,7 @@
 //  nobres; presos NPC: espiões, rebeldes, capangas) e tortura: 40% de arrancar um segredo por sessão,
 //  ferimentos, e na terceira sessão o preso pode morrer (jogador só desmaia).
 // ============================================================
-const KC = { thr: [[9, 12], [14, 17]], contract: 3, shiftMs: 75000, inviteFavor: 30, torture: 0.4, deathAt: 3, deathChance: 0.5, scribeSec: 0.1, maxNpcPris: 2,
+const KC = { thr: [[9, 12], [14, 17]], contract: 3, shiftMs: 37500, inviteFavor: 30, torture: 0.4, deathAt: 3, deathChance: 0.5, scribeSec: 0.1, maxNpcPris: 2,
   jobs: { guard: { n: 'Guarda real', boss: 'k_cmd', pay: 40, fl: [-2, -1, 0, 1, 2, 3, 4], night: 1 }, serv: { n: 'Serviçal', boss: 'k_cook', pay: 30, fl: [0, 1, 3, 4] }, scribe: { n: 'Escriba', boss: 'k_maester', pay: 35, fl: [0, 2] }, jailer: { n: 'Carcereiro', boss: 'k_jailer', pay: 35, fl: [-2, -1, 0], night: 1 }, torturer: { n: 'Torturador', boss: 'k_jailer', pay: 45, fl: [-2, -1, 0] } },
   crownCrimes: /realeza|traição|rebeli|regic/i };
 

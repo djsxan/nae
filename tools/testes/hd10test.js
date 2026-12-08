@@ -21,7 +21,7 @@ J.run(`(function () {
   Object.assign(B, { x: 660.5, y: 610.5 }); msgs.length = 0; hdMsg(B, { a: 'ala', k: 'sul' }); ok(!(H.alas && H.alas.sul) && msgs.some(t => /perto da casa/.test(t)), 'longe da casa a obra não começa');
   Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.5 }); B.gold = 100; hdMsg(B, { a: 'ala', k: 'sul' }); ok(!(H.alas && H.alas.sul) && msgs.some(t => /de ouro/.test(t)), 'sem o ouro não constrói');
   B.gold = 1000; H.cant.push({ i: I(613, 637), cult: 'trigo', prog: 0 }); H.bau = {}; env.length = 0; const l0 = B.inv.log; hdMsg(B, { a: 'ala', k: 'sul' });
-  ok(H.alas.sul === 1 && !bS.lot && WORLD.bld[I(612, 634)] === Su && B.inv.log === l0 - 24 && B.gold === 700, 'Biblioteca e Aquário construída: custou 24 toras, 8 minérios e 300 de ouro');
+  ok(H.alas.sul === 1 && !bS.lot && WORLD.bld[I(612, 634)] === Su && B.inv.log === l0 - 10 && B.gold === 700, 'Biblioteca e Aquário construída: custou 10 toras, 3 minérios e 300 de ouro');
   const [dx, dy] = doorTile(bS), w = DOOR_V[bS.door]; ok(!BEDS.some(q => q.bi === Su) && interiorLayout(bS, 0).F.some(f => f.t === 'pond') && interiorLayout(bS, 0).F.some(f => f.t === 'bookwall') && bS.door === 'E' && canStand(dx + w[0], dy + w[1], 0) && canStand(dx, dy, 0), 'é a biblioteca com o aquário (sem camas: os quartos subiram) e a porta dá para o pátio');
   ok(!H.cant.some(c => c.i === I(613, 637)) && H.bau.wheat >= 1, 'o canteiro que estava no lugar voltou para o baú como semente');
   ok(env.some(m => m && m.t === 'hdalas' && m.a.sul === 1), 'os clientes recebem a lista das alas');
