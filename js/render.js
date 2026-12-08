@@ -825,7 +825,7 @@ function updateAtmosphere(px_, py, dt) {
   const nearMountain = dist(px_, py, MOUNTAIN.x, MOUNTAIN.y) < MOUNTAIN.r + 10 ? 1 : 0;
   const w = weatherNow();
   const k = Math.min(1, dt * 0.0012);
-  for (const key of ['ta', 'fog', 'rays', 'crows', 'embers', 'dust']) ATM[key] += (tgt[key] - ATM[key]) * k;
+  for (const key of ['ta', 'fog', 'rays', 'crows', 'embers', 'dust']) ATM[key] += (tgt[key] + (key === 'fog' && typeof ceuFogAdd === 'function' ? ceuFogAdd(z) : 0) - ATM[key]) * k;   /* v1.271: névoa da manhã */
   for (let i = 0; i < 3; i++) { ATM.tint[i] += (tgt.tint[i] - ATM.tint[i]) * k; ATM.fogC[i] += (tgt.fogC[i] - ATM.fogC[i]) * k; }
   const sk = typeof seasonNow === 'function' ? seasonNow().k : 'spring', wint = sk === 'winter';
   ATM.snow += ((nearMountain ? 1 : wint ? 0.35 + 0.65 * w.rain : 0) - ATM.snow) * k;
@@ -860,7 +860,7 @@ function drawAtmosphere(ctx, W, H, now, day, cam) {
     ctx.globalCompositeOperation = 'source-over';
   }
   // raios de sol entre as árvores (de dia)
-  if (ATM.rays > 0.05 && !day.night) {
+  if (typeof ceuRays === 'function' && ceuRays(ctx, W, H, t, day)) { } else if (ATM.rays > 0.05 && !day.night) {   /* v1.271: raios novos inclinados pelo sol */
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 5; k++) {
       const x = ((k * 397 + t * 8) % (W + 400)) - 200, w2 = 60 + hash2(k, 1, 2) * 90, a = ATM.rays * (0.05 + Math.sin(t * 0.4 + k) * 0.03) * (1 - day.dark);
@@ -1380,6 +1380,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   ctx.fillStyle = day.night ? 'rgba(60,80,150,0.35)' : `rgba(${ATM.tint.map(Math.round).join(',')},${0.25 + ATM.ta})`; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'source-over';
   }
+  if (typeof ceuDraw === 'function') ceuDraw(ctx, W, H, day, now);   /* v1.271: hora dourada, névoa de distância e passe de cor */
   if (!VIGNETTE || VIGNETTE.width !== W || VIGNETTE.height !== H) {
     VIGNETTE = document.createElement('canvas'); VIGNETTE.width = W; VIGNETTE.height = H;
     const v = VIGNETTE.getContext('2d'), g = v.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
