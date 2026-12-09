@@ -161,7 +161,7 @@ function mHdSerra(v) { const g = grp(), M = HD3.M(); for (const x of [-0.6, 0.6]
   hdBox(g, M.dwood, 0.06, 0.06, 0.9, 0.6, 0.75, -0.4, 0.4); return g; }
 /* esteira de roletes (1 casa) com o que estiver passando: v0 vazia, v1 trigo, v2 farinha, v3 pão, v4 tábuas */
 function mHdEsteira(v) { const g = grp(), M = HD3.M(); for (const z of [-0.3, 0.3]) hdBox(g, M.dwood, 1.0, 0.1, 0.05, 0, 0.32, z); for (const x of [-0.4, 0.4]) for (const z of [-0.3, 0.3]) hdBox(g, M.dwood, 0.05, 0.3, 0.05, x, 0.15, z);
-  for (let k = 0; k < 7; k++) hdCyl(g, smat(null, '#9a8a70', { rough: 0.5 }), 0.04, 0.04, 0.56, -0.42 + k * 0.14, 0.34, 0, 8, Math.PI / 2);
+  for (let k = 0; k < 7; k++) { const rx = -0.42 + k * 0.14 + ((v | 0) % 4) * 0.035; if (rx > 0.45) continue; hdCyl(g, smat(null, k % 2 ? '#9a8a70' : '#7c6e58', { rough: 0.5 }), 0.04, 0.04, 0.56, rx, 0.34, 0, 8, Math.PI / 2); }   /* v1.278: os roletes andam (4 quadros) quando há carga */
   if (v === 1) hdBall(g, smat(null, '#d8b450', { rough: 1 }), 0.14, 0, 0.45, 0, 1.4, 0.6, 1); if (v === 2) hdBall(g, smat('cloth', '#efe8d8'), 0.14, 0, 0.5, 0, 1, 1.2, 1);
   if (v === 3) for (let k = 0; k < 2; k++) hdBall(g, smat(null, '#c8904a', { rough: 0.7 }), 0.1, -0.12 + k * 0.24, 0.45, 0, 1.3, 0.7, 0.9); if (v === 4) for (let k = 0; k < 3; k++) hdBox(g, M.wood, 0.7, 0.04, 0.12, 0, 0.42 + k * 0.045, -0.12 + k * 0.12);
   return g; }

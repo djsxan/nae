@@ -8,7 +8,7 @@
 //  entrada (põe na esteira) e baú de saída (recolhe). Teto de 12 máquinas (fontes contam), 60 esteiras, 40 eixos.
 //  Os itens andam na esteira à vista de quem está perto; longe, a conta continua igual. Tudo salvo em S.estate.hd.mq.
 // ============================================================
-const HD4 = { riacho: { y: 627, x0: 620 }, tick: 500, passo: 1000, maxMaq: 12, maxEst: 60, maxEixo: 40, maxBau: 6, maxDiv: 6, buf: 10, lenhaPor: 4,
+const HD4 = { itemAlt: 11, riacho: { y: 627, x0: 620 }, tick: 500, passo: 1000, maxMaq: 12, maxEst: 60, maxEixo: 40, maxBau: 6, maxDiv: 6, buf: 10, lenhaPor: 4,
   pecas: {
     roda: { n: "Roda d'água", fonte: 10, need: { log: 8, ore: 4 }, maq: 1, mod: 'hdm_roda', agua: 1 },
     moinho: { n: 'Moinho de vento', fonte: 'vento', need: { log: 10, flaxraw: 2 }, maq: 1, mod: 'hdm_moinho' },
@@ -57,7 +57,7 @@ function hd4PoeRede(a, R) { Object.defineProperty(a, 'rede', { value: R, writabl
    força chega por qualquer eixo ou fonte encostado, por fora, numa parede da casa da Herdade (qualquer ala de pé). */
 function hd4Mestre(Q, liga) { const M = new Set(); if (typeof hdMaqBi !== 'function' || typeof BUILDINGS === 'undefined' || !BUILDINGS.some((b, bi) => hdMaqBi(bi))) return M;
   const casa = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && !b.lot && (!!b.hdAla || !!b.hd); };
-  for (const q of Q.p) { if (!liga(q)) continue; const bi = WORLD.bld[q.i]; if (hdMaqBi(bi)) { M.add(q.i); continue; } if (bi >= 0) continue; const D = HD4.pecas[q.t]; if (q.t !== 'eixo' && !D.fonte) continue; const [x, y] = hd4Pos(q.i); if (HD4_DIR.some(([dx, dy]) => casa(WORLD.bld[(y + dy) * MAP_W + x + dx]))) M.add(q.i); }
+  for (const q of Q.p) { if (!liga(q)) continue; const bi = WORLD.bld[q.i]; if (hdMaqBi(bi)) { M.add(q.i); continue; } if (bi >= 0) continue; const D = HD4.pecas[q.t]; if (D.fonte) { M.add(q.i); continue; }   /* v1.278: qualquer fonte de força da Herdade gira o eixo-mestre, sem precisar encostar na parede */ if (q.t !== 'eixo') continue; const [x, y] = hd4Pos(q.i); if (HD4_DIR.some(([dx, dy]) => casa(WORLD.bld[(y + dy) * MAP_W + x + dx]))) M.add(q.i); }
   return M; }
 /* redes: componentes ligados de fontes, eixos e máquinas */
 function hd4Redes() { const Q = hd4Rec(), H = hdRec(), by = {}, redes = []; for (const q of Q.p) { if (Object.prototype.propertyIsEnumerable.call(q, 'rede')) delete q.rede; by[q.i] = q; } const seen = new Set(), liga = q => { const D = HD4.pecas[q.t]; return D.fonte || D.forca || q.t === 'eixo' || D.lenha; }, MS = hd4Mestre(Q, liga);
@@ -89,7 +89,7 @@ function hd4Passo(dt) { const Q = hd4Rec(); if (!Q || !Q.p.length) return; const
   /* baús de entrada: um item por segundo na esteira da frente */
   for (const q of Q.p) { if (q.t !== 'entrada') continue; q.t0 = (q.t0 || 0) + dt / HD4.passo; if (q.t0 < 1) continue; q.t0 = 0; const k = Object.keys(q.bau || {}).find(kk => q.bau[kk] > 0); if (k && entrega(q, k)) { q.bau[k]--; if (!q.bau[k]) delete q.bau[k]; } } }
 function hd4Envia() { const Q = hd4Rec(); if (!Q || !Q.p.length) return; const L = [], E = [];
-  for (const q of Q.p) { const [x, y] = hd4Pos(q.i); if ((q.t === 'esteira' || q.t === 'divisor') && q.it) { const [dx, dy] = HD4_DIR[q.d & 3], t = Math.min(1, q.t0 || 0) - 0.5; L.push([Math.round((x + 0.5 + dx * t) * 10), Math.round((y + 0.5 + dy * t) * 10), HD4_ITEM[q.it] ?? 7]); } }
+  for (const q of Q.p) { const [x, y] = hd4Pos(q.i); if ((q.t === 'esteira' || q.t === 'divisor') && q.it) { const [dx, dy] = HD4_DIR[q.d & 3], t = Math.min(1, q.t0 || 0) - 0.5; L.push([Math.round((x + dx * t) * 20), Math.round((y + dy * t) * 20), HD4_ITEM[q.it] ?? 7, q.d & 3, (q.t0 || 0) < 1 ? 1 : 0]); } }   /* v1.278: no centro da casa (número inteiro), em vigésimos, com o rumo para o cliente alisar o passo */
   for (const p of Object.values(S.players)) if (!(p.fl || 0) && Math.abs(p.x - 628) < 40 && Math.abs(p.y - 636) < 40) Net.toOne(p.id, { t: 'hdbelt', l: L }); }
 /* coloca no mundo o que está salvo (e marca as que giram) */
 function hd4Apply() { const Q = hd4Rec(); if (!Q) return; for (const q of Q.p) { const D = HD4.pecas[q.t], v = (q.d & 3) * 10 + (q.on && hd4Gira(q.t) ? 1 : 0); hdPut(q.i, D.mod, v); } }
@@ -116,7 +116,7 @@ function hd4Msg(p, m, H) { const a = m.a; if (!/^mq/.test(a || '')) return false
       if (D.rec || D.rc) { let n = 0; for (const k of hd4Usa(D).concat(D.lenha ? ['firewood'] : [])) { const q = p.inv[k] || 0; if (!q) continue; for (let j = 0; j < q && (k === 'firewood' || Object.values(alvo.in || {}).reduce((s, x) => s + x, 0) < HD4.buf); j++) { hd4Poe(alvo, k); p.inv[k]--; n++; } if (!p.inv[k]) delete p.inv[k]; } if (n) tell(p, 'Você pôs ' + n + ' na ' + D.n.toLowerCase() + '.'); }
       if (Object.keys(g).length) { hdDar(p, g); tell(p, 'Recolheu: ' + Object.entries(g).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') + '.'); }
       else if (alvo.t === 'saida') tell(p, 'O baú de saída está vazio.');
-      else tell(p, D.n + ': ' + (alvo.on ? 'trabalhando' : D.lenha ? ((alvo.lenha || 0) ? 'parado (sem nada para assar)' : 'sem lenha') : (alvo.rede && alvo.rede.forca > 0 ? 'parada (nada para fazer)' : 'sem força: ligue a um eixo de uma roda ou moinho')) + (D.lenha ? ' · lenha para ' + (alvo.lenha || 0) : '') + ' · feitos ' + (alvo.feitos || 0) + '.');
+      else tell(p, D.n + ': ' + (alvo.on ? 'trabalhando' : D.lenha ? ((alvo.lenha || 0) ? 'parado (sem nada para assar)' : 'sem lenha') : (alvo.rede && alvo.rede.forca > 0 ? 'parada (nada para fazer)' : (typeof hdMaqBi === 'function' && hdMaqBi(WORLD.bld[alvo.i]) ? 'sem força: monte uma fonte ao ar livre, em qualquer lugar da Herdade (roda d’água no riacho, moinho de vento ou roda de tração com burro)' : 'sem força: ligue a um eixo de uma roda ou moinho'))) + (D.lenha ? ' · lenha para ' + (alvo.lenha || 0) : '') + ' · feitos ' + (alvo.feitos || 0) + '.');
       sendStat(p); hdSalva(); return true; }
     if (alvo.t === 'entrada') { let n = 0; for (const k of Object.keys(HD4_ITEM).concat(['firewood'])) { const q = p.inv[k] || 0; if (!q) continue; alvo.bau = alvo.bau || {}; alvo.bau[k] = (alvo.bau[k] || 0) + q; delete p.inv[k]; n += q; }
       tell(p, n ? 'Você pôs ' + n + ' itens no baú de entrada: eles saem um por segundo na esteira da frente.' : 'Baú de entrada: ' + Object.entries(alvo.bau || {}).map(([k, q]) => q + ' ' + hdNomeK(k).toLowerCase()).join(', ') + ' (traga trigo, grão, farinha, toras ou batatas).'); sendStat(p); hdSalva(); return true; }
@@ -159,11 +159,14 @@ const hd4Vira = f => v => { v = v | 0; const fr = v % 10, g = f(fr ? fr - 1 : 0,
 if (typeof NATURE !== 'undefined' && typeof mHdMoinho === 'function') Object.assign(NATURE, {
   hdm_roda: [hd4Vira((f, on) => mWaterWheel(f * 2)), 1.0], hdm_moinho: [hd4Vira(f => mHdMoinho(f * 2)), 0.85], hdm_tracao: [hd4Vira(f => mHdTracao(f * 3)), 0.8],
   hdm_debulha: [hd4Vira(f => mHdDebulha(f)), 0.85], hdm_mo: [hd4Vira(f => mHdMo(f * 2)), 0.85], hdm_forno: [hd4Vira((f, on) => mHdForno(on ? 1 : 0)), 0.85], hdm_serra: [hd4Vira(f => mHdSerra(f)), 0.85],
-  hdm_esteira: [hd4Vira(() => mHdEsteira(0)), 1.0], hdm_eixo: [hd4Vira(() => mHd4Eixo()), 1.0], hdm_divisor: [hd4Vira(() => mHd4Divisor()), 1.0], hdm_entrada: [hd4Vira(() => mHd4Bau(false)), 0.9], hdm_saida: [hd4Vira(() => mHd4Bau(true)), 0.9],
+  hdm_esteira: [hd4Vira(f => mHdEsteira(f)), 1.0], hdm_eixo: [hd4Vira(() => mHd4Eixo()), 1.0], hdm_divisor: [hd4Vira(() => mHd4Divisor()), 1.0], hdm_entrada: [hd4Vira(() => mHd4Bau(false)), 0.9], hdm_saida: [hd4Vira(() => mHd4Bau(true)), 0.9],
   hditem: [mHd4Item, 1.0], hdburrov: [typeof hdVira === 'function' ? hdVira(() => mHdBurro()) : mHdBurro, 1.0] });
 /* as que giram trocam de quadro com o tempo */
-if (typeof objSprite === 'function' && typeof O !== 'undefined') { const _osH4 = objSprite; objSprite = function (o, x, y) { if (o === O.HDPROTO && x != null) { const q = HD_FOTO[y * MAP_W + x]; if (q && /^hdm_/.test(q[0]) && q[1] % 10 === 1) return natureSprite(q[0], q[1] - 1 + 1 + Math.floor(performance.now() / 200) % 4); } return _osH4.apply(this, arguments); }; }
+if (typeof objSprite === 'function' && typeof O !== 'undefined') { const _osH4 = objSprite; objSprite = function (o, x, y) { if (o === O.HDPROTO && x != null) { const q = HD_FOTO[y * MAP_W + x]; if (q && /^hdm_/.test(q[0]) && q[1] % 10 === 1) return natureSprite(q[0], q[1] - 1 + 1 + Math.floor(performance.now() / 200) % 4);
+    if (q && q[0] === 'hdm_esteira' && q[1] % 10 === 0 && G.hdBelt && G.hdBelt.length && performance.now() - (G.hdBeltT || 0) < 3000) return natureSprite(q[0], q[1] + 1 + Math.floor(performance.now() / 150) % 4) || natureSprite(q[0], q[1]); }   /* v1.278: esteira com carga na linha rola */ return _osH4.apply(this, arguments); }; }
 /* itens andando nas esteiras */
-function hd4BeltItems(items, ox, oy) { const L = G.hdBelt; if (!L || !G.me || performance.now() - (G.hdBeltT || 0) > 3000) return; for (const [x10, y10, c] of L) { const x = x10 / 10, y = y10 / 10, s = natureSprite('hditem', c); if (!s) continue; const p = iso(x, y); items.push({ d: x + y + 0.05, k: 0, o: O.HDPROTO, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy - 8, spr: s }); } }
+function hd4BeltItems(items, ox, oy) { const L = G.hdBelt; if (!L || !G.me || performance.now() - (G.hdBeltT || 0) > 3000) return; const dentro = !!(typeof hdCasaBi === 'function' && !(G.me.fl || 0) && hdCasaBi(bldAt(G.me.rx, G.me.ry))), av = Math.min(0.5, (performance.now() - (G.hdBeltT || 0)) / 1000);
+  for (const [x20, y20, c, d, mv] of L) { const [dx, dy] = HD4_DIR[d & 3] || [0, 0], x = x20 / 20 + (mv ? dx * av : 0), y = y20 / 20 + (mv ? dy * av : 0), s = natureSprite('hditem', c); if (!s) continue; const p = iso(x, y), tx = Math.round(x), ty = Math.round(y), casa = typeof hdCasaBi === 'function' && hdCasaBi(WORLD.bld[ty * MAP_W + tx]); if (casa && !dentro) continue;
+    items.push({ d: x + y + 0.05, k: 0, o: O.HDPROTO, x: tx, y: ty, sx: p.sx + ox, sy: p.sy + oy - HD4.itemAlt, spr: s, inside: !!casa }); } }
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'herdade4.esteira', function (next, items, ox, oy) { next(items, ox, oy); try { hd4BeltItems(items, ox, oy); } catch (e) { } }, 35860);
 if (typeof progEvent === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('progEvent', 'herdade4.progEvent', function (next, m, now) { if (m.t === 'hdbelt') { G.hdBelt = m.l; G.hdBeltT = performance.now(); return true; } return next(m, now); }, 35860);

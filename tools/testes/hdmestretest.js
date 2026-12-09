@@ -29,13 +29,13 @@ J.run(`(function () {
   /* sem a roda: um moinho longe não basta; com um eixo até a parede, basta */
   tira(roda); hd4Redes(); ok(!hd4Em(Q, I(rx, RY)) && mo.rede.forca === 0, 'sem a roda, a força acaba');
   let livre = null; for (let y = 634; y <= 641 && !livre; y++) for (let x = 626; x <= 636 && !livre; x++) if ([0, 1, 2].every(k => hdObraOk(H, 'mq', I(x + k, y)))) livre = [x, y];
-  const mv = faz('moinho', livre[0], livre[1]); hd4Redes(); ok(!!mv && mv.rede !== mo.rede && mo.rede.forca === 0, 'moinho longe da casa, sem eixo até a parede: não liga');
+  const mv = faz('moinho', livre[0], livre[1]); hd4Redes(); ok(!!mv && mv.rede === mo.rede && mo.rede.forca >= 4, 'v1.278: moinho longe da casa, sem eixo nenhum, já move a Casa das Máquinas (' + mo.rede.forca + ')'); tira(mv); hd4Redes(); ok(mo.rede.forca === 0, 'sem o moinho, a força acaba');
   /* procura uma casa livre encostada por fora numa parede da casa da Herdade */
   const casa = bi => { const b = bi >= 0 ? BUILDINGS[bi] : null; return !!b && !b.lot && (!!b.hdAla || !!b.hd); }; let parede = null;
   for (let y = HD.box[1] + 1; y < HD.box[2] && !parede; y++) for (let x = HD.box[0] + 1; x < HD.box[0] + 30 && !parede; x++) { const i = I(x, y); if (WORLD.bld[i] >= 0 || !hdObraOk(H, 'mq', i) || hd4NoRiacho(i)) continue; if (HD4_DIR.some(([dx, dy]) => casa(WORLD.bld[I(x + dx, y + dy)]))) parede = [x, y]; }
   ok(!!parede, 'há lugar livre encostado numa parede da casa');
   const ex = faz('eixo', parede[0], parede[1]); hd4Redes(); ok(!!ex && ex.rede === mo.rede && mo.rede.forca === 0, 'um eixo encostado na parede entra no eixo-mestre (sozinho não dá força)');
-  tira(ex); tira(mv); const mv2 = faz('moinho', parede[0], parede[1]); hd4Redes(); ok(!!mv2 && mv2.rede === mo.rede && mo.rede.forca >= 4, 'moinho encostado na parede de uma ala: força para a Casa das Máquinas (' + mo.rede.forca + ')');
+  tira(ex); const mv2 = faz('moinho', parede[0], parede[1]); hd4Redes(); ok(!!mv2 && mv2.rede === mo.rede && mo.rede.forca >= 4, 'moinho encostado na parede de uma ala: força para a Casa das Máquinas (' + mo.rede.forca + ')');
   /* ao ar livre nada muda */
   HD9.semTeto = 1; const fora = faz('debulha', livre[0] + 1, livre[1] + 1); HD9.semTeto = 0; hd4Redes(); ok(!!fora && fora.rede !== mo.rede && !(fora.rede && fora.rede.mestre), 'máquina ao ar livre, longe da parede, não entra no eixo-mestre');
   console.log(out.join('\\n')); console.log(out.some(l => /^FAIL/.test(l)) ? 'FALHOU' : 'tudo ok');
