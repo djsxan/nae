@@ -19,6 +19,11 @@ const SEG_TR = {
 };
 const SEG_NAMES = { f: ['Brites', 'Guiomar', 'Isolda', 'Leonor', 'Matilde', 'Urraca'], m: ['Bruno', 'Duarte', 'Fernão', 'Gonçalo', 'Nuno', 'Rodrigo', 'Martim', 'Vasco'] };
 const SEG_LOOKS = { f: ['v_segf'], m: ['v_segm', 'v_segm2'] };
+/* v1.279: cada segurança chega com a arma dele (o arqueiro luta de longe); no futuro dá para investir nas armas e armaduras */
+const SEG_ARMAS = ['sword', 'sword', 'waraxe', 'mace', 'spear', 'halberd', 'greatsword', 'bow', 'bow'];
+const SEG_ARMA_N = { sword: 'espada', waraxe: 'machado de guerra', mace: 'maça', spear: 'lança', halberd: 'alabarda', greatsword: 'espadão', bow: 'arco' };
+const segArma = r => (r && SEG_ARMA_N[r.arma]) ? r.arma : 'sword';
+const segKind = r => segArma(r) === 'sword' ? r.look : r.look + '_' + segArma(r);
 const EMP_TEST = false;   /* v1.263 (06/12): os dois empregados de teste de salário 0 saíram da lista da agência (quem já tinha contratado continua com eles) */ //   /* versão de teste: uma doméstica e um segurança de salário 0 sempre disponíveis */
 const empCap = r => r.tr === 'forte' ? 12 : 8;
 
@@ -28,24 +33,32 @@ function empCands() {   /* 6 candidatos por dia do jogo (os contratados somem do
   const day = estDay(), R = empRng(day * 7 + 3), out = [], used = new Set(), taken = S.empTaken && S.empTaken.day === day ? S.empTaken.set : new Set();
   for (let k = 0; k < 6; k++) { const seg = k >= 4, g = R() < (seg ? 0.3 : 0.55) ? 'f' : 'm', NM = seg ? SEG_NAMES : EMP_NAMES, TR = seg ? SEG_TR : EMP_TR, LK = seg ? SEG_LOOKS : EMP_LOOKS; let n = ''; for (let t = 0; t < 30 && (!n || used.has(n)); t++) n = NM[g][Math.floor(R() * NM[g].length)]; used.add(n);
     const trs = Object.keys(TR), tr = trs[Math.floor(R() * trs.length)], xp = 1 + Math.floor(R() * 15), w = Math.max(6, Math.min(20, (seg ? 7 : 4) + TR[tr].w + Math.round(xp * 0.6) + Math.floor(R() * 3)));
-    out.push({ i: k, role: seg ? 'seg' : 'dom', n, g, tr, xp, w, look: LK[g][Math.floor(R() * LK[g].length)], gone: taken.has(k) }); }
+    out.push({ i: k, role: seg ? 'seg' : 'dom', n, g, tr, xp, w, look: LK[g][Math.floor(R() * LK[g].length)], gone: taken.has(k), arma: seg ? SEG_ARMAS[Math.floor(empRng(day * 31 + k * 7 + 1)() * SEG_ARMAS.length)] : undefined }); }
   if (EMP_TEST) out.unshift({ i: 6, role: 'dom', n: 'Miko', g: 'f', tr: 'caprichoso', xp: 9, w: 0, look: 'v_maiko', test: 1 }, { i: 7, role: 'seg', n: 'Bartolomeu', g: 'm', tr: 'veterano', xp: 11, w: 0, look: 'v_segm', test: 1 }, { i: 8, role: 'seg', n: 'Severino', g: 'm', tr: 'leal', xp: 7, w: 0, look: 'v_segm2', test: 1 });
   return out;
 }
 function empLoad() { const E = estateLoad(); return E.emp || (E.emp = {}); }
+/* v1.279: o doméstico pode morar na Herdade (r.home === 'hd'): o "registro" da casa é o da Herdade, com o baú da casa dela */
+function empRec(r) { if (r && r.home === 'hd') { const H = typeof hdRec === 'function' ? hdRec() : null; if (!H) return null; H.bau = H.bau || {}; return { owner: H.dono, chest: H.bau, hd: 1 }; } return r ? S.estate.r[r.home] : null; }
+function empSlots(r) { return r && r.home === 'hd' ? 40 : estChestSlots(r.home); }
 function segLoad() { const E = estateLoad(); return E.seg || (E.seg = {}); }
 const segList = key => segLoad()[key] || [];
 function empOwnerP(key) { return Object.values(S.players).find(q => estOwner(q) === key) || null; }
 const empNid = r => 'emp_' + r.id;
 function empHome(r) {   /* onde fica a casa: andar, apartamento e um ponto lá dentro */
+  if (r.home === 'hd') { const bi = typeof hdBi === 'function' ? hdBi() : -1, b = BUILDINGS[bi]; if (!b) return null; const T = bldFreeTiles(bi), t = T[Math.floor(T.length / 2)] || [b.x + 1, b.y + 1]; return { P: { name: 'Herdade da Baía', hd: 1 }, b, bi, fl: 0, A: null, x: t[0], y: t[1] }; }   /* v1.279 */
   const P = PROPS_BY[r.home]; if (!P) return null; const b = BUILDINGS[P.bi];
   if (P.apt) { const A = APTS.find(a => a.key === P.apt && a.bi === P.bi); if (!A) return null; const [x, y] = localToWorld(b, (A.u0 + A.u1) / 2, 2.4); return { P, b, bi: P.bi, fl: A.fl, A, x, y }; }
   const T = bldFreeTiles(P.bi), t = T[Math.floor(T.length / 2)] || [b.x + 1, b.y + 1]; return { P, b, bi: P.bi, fl: 0, A: null, x: t[0], y: t[1] };
 }
 const empTgt = (H, x, y) => ({ x: x != null ? x : H.x, y: y != null ? y : H.y, fl: H.fl, fb: H.fl ? H.bi : -1 });
-function empAtHome(o, H) { if (!o || !H) return false; if ((o.fl || 0) !== H.fl) return false; return H.fl ? o.fb === H.bi && aptAt(H.bi, H.fl, o.x, o.y) === H.A : WORLD.bld[tileAt(o.x, o.y)] === H.bi; }
-function empBedIdx(H) { return BEDS.findIndex(bd => H.P.apt ? bd.apt === H.P.apt : (bd.bi === H.bi && !bd.fl)); }
-function empSend(r, key) { const q = empOwnerP(key); if (q) Net.toOne(q.id, { t: 'empme', id: empNid(r), n: r.n, g: r.g, tr: r.tr, w: r.w, mode: r.mode, forageOn: r.forageOn ? 1 : 0, inv: r.inv, cap: empCap(r), messy: !!r.messy, warn: r.warn ? 1 : 0, home: (PROPS_BY[r.home] || {}).name || '' }); }
+function empAtHome(o, H) { if (!o || !H) return false; if (H.P && H.P.hd) return !(o.fl || 0) && typeof hdCasaBi === 'function' && hdCasaBi(WORLD.bld[tileAt(o.x, o.y)]); if ((o.fl || 0) !== H.fl) return false; return H.fl ? o.fb === H.bi && aptAt(H.bi, H.fl, o.x, o.y) === H.A : WORLD.bld[tileAt(o.x, o.y)] === H.bi; }
+function empBedIdx(H) { if (H.P && H.P.hd) return BEDS.findIndex(bd => !bd.fl && typeof hdCasaBi === 'function' && hdCasaBi(bd.bi)); return BEDS.findIndex(bd => H.P.apt ? bd.apt === H.P.apt : (bd.bi === H.bi && !bd.fl)); }
+function empSend(r, key) { const q = empOwnerP(key); if (q) Net.toOne(q.id, { t: 'empme', id: empNid(r), n: r.n, g: r.g, tr: r.tr, w: r.w, mode: r.mode, forageOn: r.forageOn ? 1 : 0, inv: r.inv, cap: empCap(r), messy: !!r.messy, warn: r.warn ? 1 : 0, home: r.home === 'hd' ? 'Herdade da Baía' : (PROPS_BY[r.home] || {}).name || '', hd: r.home === 'hd' ? 1 : 0, podeHd: empPodeHd(r, key) ? 1 : 0, podeCid: empPodeCid(r, key) ? 1 : 0 }); }
+/* v1.279: mudar de casa — leva o doméstico (seguindo você, a pé, na garupa ou na carroça) e mande morar onde você está */
+function empPodeHd(r, key) { const q = empOwnerP(key), n = S.npcs[empNid(r)], H = typeof hdRec === 'function' ? hdRec() : null; return !!(q && n && H && H.dono === key && r.home !== 'hd' && typeof hdDentro === 'function' && hdDentro(q.x, q.y) && hdDentro(n.x, n.y) && !(q.fl || 0)); }
+function empPodeCid(r, key) { const q = empOwnerP(key); if (!q || r.home !== 'hd') return false; const pid = empCasaAqui(q); return !!pid; }
+function empCasaAqui(q) { const bi = (q.fl || 0) ? q.fb : WORLD.bld[tileAt(q.x, q.y)]; if (bi == null || bi < 0) return null; return recsOf(q).find(pid => { const P = PROPS_BY[pid]; return P && P.kind === 'house' && !tenantsOf(P).length && P.bi === bi && (!P.apt || aptAt(bi, q.fl || 0, q.x, q.y) === APTS.find(a => a.key === P.apt && a.bi === bi)); }) || null; }
 function empSpawn(key, r, atDoor) {
   const id = empNid(r); if (S.npcs[id]) return S.npcs[id]; const H = empHome(r); if (!H) return null; if ((r.n === 'Celina' || r.n === 'Miko') && !r.w) { r.n = 'Miko'; r.look = 'v_maiko'; }   /* a doméstica de teste agora é a maiko Miko */
   let x = H.x, y = H.y, fl = H.fl, fb = H.fl ? H.bi : -1; if (atDoor || H.fl) { const D = doorTiles()[H.bi]; if (D) { x = D.ox; y = D.oy; fl = 0; fb = -1; } }   /* chega pela porta da rua (no prédio do dojô, sobe de elevador) */
@@ -54,14 +67,14 @@ function empSpawn(key, r, atDoor) {
 }
 function empQuit(key, r, why) {
   const M = empLoad(), q = empOwnerP(key), n = S.npcs[empNid(r)]; delete M[key];
-  if (Object.keys(r.inv || {}).length) { const rec = S.estate.r[r.home]; if (rec) { rec.chest = rec.chest || {}; for (const k in r.inv) rec.chest[k] = (rec.chest[k] || 0) + r.inv[k]; } else S.estate.lost[key] = Object.assign(S.estate.lost[key] || {}, r.inv); }   /* o que ele carregava fica no baú */
+  if (Object.keys(r.inv || {}).length) { const rec = empRec(r); if (rec) { rec.chest = rec.chest || {}; for (const k in r.inv) rec.chest[k] = (rec.chest[k] || 0) + r.inv[k]; } else S.estate.lost[key] = Object.assign(S.estate.lost[key] || {}, r.inv); }   /* o que ele carregava fica no baú */
   if (r.messy) { const H = empHome(r), bi = H ? empBedIdx(H) : -1; if (bi >= 0) Net.toAll({ t: 'bedmess', bed: bi, on: 0 }); }
   if (n) visGone(n); estateSave(); if (q) { tell(q, why); Net.toOne(q.id, { t: 'empme', id: null }); }
 }
 function empWelcome(to) { if (S.fdTray) for (const bi in S.fdTray) Net.toOne(to, { t: 'fdtray', bi: +bi, T: S.fdTray[bi] }); const M = S.estate && S.estate.emp; if (!M) return; const p = S.players[to]; for (const key in M) { const r = M[key]; if (r.messy) { const H = empHome(r), bi = H ? empBedIdx(H) : -1; if (bi >= 0) Net.toOne(to, { t: 'bedmess', bed: bi, on: 1 }); } if (p && estOwner(p) === key) setTimeout(() => empSend(r, key), 800); } }
 function empMsg(p, m) {
   if (m.a === 'shopcat') { Net.toOne(p.id, { t: 'empshop', l: shopCatalog(p) }); return; }
-  if (m.a === 'mealcat') { const key = estOwner(p), r = S.estate.emp && S.estate.emp[key]; if (!r) return; Net.toOne(p.id, { t: 'empmeal', l: mealOptions(S.estate.r[r.home]) }); return; }
+  if (m.a === 'mealcat') { const key = estOwner(p), r = S.estate.emp && S.estate.emp[key]; if (!r) return; Net.toOne(p.id, { t: 'empmeal', l: mealOptions(empRec(r)) }); return; }
   if (m.a === 'mealeat') { mealEat(p); return; }
   if (m.a === 'purse') { const L = S.purses || [], u = L.find(x => x.id === m.id); if (!u || (u.fl || 0) !== (p.fl || 0) || naeLonge(p, dist(u.x, u.y, p.x, p.y) > 1.6, u)) return; L.splice(L.indexOf(u), 1); p.gold = (p.gold || 0) + u.g; sendStat(p); tell(p, 'Você pegou uma bolsa com ' + u.g + ' de ouro.'); Net.toAll({ t: 'purses', l: L }); return; }
   const key = estOwner(p), M = empLoad(), r = M[key];
@@ -96,6 +109,9 @@ function empMsg(p, m) {
     else if (m.o === 'deliver') { if (!Object.keys(r.inv).length) { tell(p, nm + ' não está carregando nada.'); return; } r.mode = 'deliver'; n.goal = null; empSay(n, 'Levo tudo para casa e guardo no baú.'); }
     else if (m.o === 'massage') { if (!empAtHome(p, H)) { tell(p, 'A massagem é em casa.'); return; } r.mode = 'home'; if (p.sleep == null) { r.massage = now_() + 90000; n.goal = null; empSay(n, 'Deite-se na cama que eu já vou.'); estateSave(); empSend(r, key); return; } r.massage = 0; const bd = BEDS[p.sleep]; n.goal = Object.assign(empTgt(H, bd.x + (H.x - bd.x) / (Math.hypot(H.x - bd.x, H.y - bd.y) || 1) * 1.2, bd.y + (H.y - bd.y) / (Math.hypot(H.x - bd.x, H.y - bd.y) || 1) * 1.2), { act: () => empMassage(n, r, p) }); empSay(n, 'Relaxe, eu cuido disso.'); }
     else if (m.o === 'fire') { empQuit(key, r, nm + ' foi dispensad' + (r.g === 'f' ? 'a' : 'o') + '.'); return; }
+    else if (m.o === 'hdmora') { if (!empPodeHd(r, key)) { tell(p, 'Traga ' + nm + ' até dentro da cerca da sua Herdade (seguindo você, a pé, na garupa ou na carroça).'); return; } for (const k of Object.keys(r.inv)) { const rec = empRec(r); if (rec) { rec.chest[k] = (rec.chest[k] || 0) + r.inv[k]; delete r.inv[k]; } }
+      r.cidade = r.home; r.home = 'hd'; r.mode = 'home'; r.forageOn = 0; r.messy = false; n.goal = null; n.task = null; n.forage = null; empSay(n, 'Que lugar bonito! Vou cuidar da casa da Herdade.'); tell(p, '🏡 ' + nm + ' agora mora e trabalha na casa da Herdade (cuida dos quartos, da cozinha e do baú da casa). Para voltar à cidade, leve ' + (r.g === 'f' ? 'ela' : 'ele') + ' até a sua casa de lá e mande morar.'); }
+    else if (m.o === 'cidmora') { const pid = empCasaAqui(p); if (r.home !== 'hd' || !pid) { tell(p, 'Leve ' + nm + ' até dentro de uma casa sua na cidade e mande morar lá.'); return; } r.home = pid; r.cidade = null; r.mode = 'home'; r.forageOn = 0; n.goal = null; n.task = null; empSay(n, 'De volta à cidade. Vou cuidar daqui.'); tell(p, '🏠 ' + nm + ' voltou a morar em ' + PROPS_BY[pid].name + '.'); }
     estateSave(); empSend(r, key); return; }
   if (m.a === 'give' || m.a === 'take') {
     if (!close) { tell(p, 'Chegue perto de ' + r.n + '.'); return; } const k = String(m.k);
@@ -182,15 +198,15 @@ function empFollow(n, r, q, dt) {
   empGo(n, { x: tx, y: ty, fl: qfl, fb: qfb }, d > 6 ? 2.6 : (r.tr === 'rapido' ? 1.75 : 1.45), dt);
 }
 function empDeposit(key, r, q) {
-  const rec = S.estate.r[r.home]; if (!rec) return; rec.chest = rec.chest || {}; let left = 0;
-  for (const k of Object.keys(r.inv)) { if (!rec.chest[k] && Object.keys(rec.chest).length >= estChestSlots(r.home)) { left++; continue; } rec.chest[k] = (rec.chest[k] || 0) + r.inv[k]; delete r.inv[k]; }
+  const rec = empRec(r); if (!rec) return; rec.chest = rec.chest || {}; let left = 0;
+  for (const k of Object.keys(r.inv)) { if (!rec.chest[k] && Object.keys(rec.chest).length >= empSlots(r)) { left++; continue; } rec.chest[k] = (rec.chest[k] || 0) + r.inv[k]; delete r.inv[k]; }
   estateSave(); if (q) tell(q, r.n + ' guardou ' + (left ? 'o que coube' : 'tudo') + ' no baú de casa.' + (left ? ' O baú está cheio.' : ''));
 }
 function empChoose(n, r, H, q, now) {   /* escolhe a próxima tarefa da casa */
   if (sakeReturnTick(n, r, H)) return;   /* bandeja esquecida na borda volta para a cozinha */
   if (r.meal) return;   /* servindo a refeição */
   if (mealReturnTick(n, r, H)) return;   /* bandeja vazia na mesa baixa volta para a bancada */
-  const rec = S.estate.r[r.home], ch = rec ? (rec.chest = rec.chest || {}) : {}, qHome = q && empAtHome(q, H) && !q.downed;
+  const rec = empRec(r), ch = rec ? (rec.chest = rec.chest || {}) : {}, qHome = q && empAtHome(q, H) && !q.downed;
   if (!qHome) r.tubDone = false;
   const hasFood = EMP_FOOD.some(f => ch[f] > 0); if (qHome && (q.food ?? 100) < 55 && !hasFood && now_() > (r.noFoodT || 0)) { r.noFoodT = now_() + 120000; empSay(n, 'Não tem comida no baú. Traga carne crua que eu cozinho.'); }
   if (qHome && q.sleep == null && (((q.food ?? 100) < 55 && hasFood) || (q.water ?? 100) < 55)) {   /* serve comida e água */
@@ -214,7 +230,7 @@ function empChoose(n, r, H, q, now) {   /* escolhe a próxima tarefa da casa */
     const vx = H.x - bd.x, vy = H.y - bd.y, vl = Math.hypot(vx, vy) || 1, sx = bd.x + vx / vl * 1.3, sy = bd.y + vy / vl * 1.3;   /* ao lado da cama, do lado do quarto */
     n.goal = Object.assign(empTgt(H, sx, sy), { act: () => { empAnim(n, 'sweep', 4200, bd.x, bd.y); n.task = { until: now_() + (r.tr === 'rapido' ? 3000 : 4300), done: () => { r.messy = false; Net.toAll({ t: 'bedmess', bed: bi, on: 0 }); estateSave(); empSend(r, n.emp); } }; } }); return; }
   const raw = ['venison', 'pork'].find(k => ch[k] > 0);
-  if (raw) { const K = KITCHENS.find(k => k.bi === H.bi && (H.fl ? k.fl === H.fl && aptAt(H.bi, H.fl, k.x, k.y) === H.A : !k.fl));   /* cozinha a carne crua do baú */
+  if (raw) { const K = KITCHENS.find(k => (H.P && H.P.hd ? typeof hdCasaBi === 'function' && hdCasaBi(k.bi) && !k.fl : k.bi === H.bi) && (H.fl ? k.fl === H.fl && aptAt(H.bi, H.fl, k.x, k.y) === H.A : !k.fl));   /* cozinha a carne crua do baú */
     if (K) { n.goal = Object.assign(empTgt(H, K.sx ?? K.x + 0.5, K.sy ?? K.y + 0.8), { act: () => { const stewing = r.tr === 'cozinheiro' && ch.herb > 0; empAnim(n, 'cookfull', 6000, K.fx ?? K.x, K.fy ?? K.y); near(n.x, n.y, { t: 'cookfx', x: K.fx ?? K.x, y: K.fy ?? K.y, fl: H.fl || 0, fb: H.fl ? H.bi : -1, k: K.k || 'stove', kind: stewing ? 'pot' : 'pan', ms: 6000 }); n.task = { until: now_() + 6200, done: () => {
       let made = 0, stew = 0; for (let t = 0; t < 2; t++) { const k = ['venison', 'pork'].find(z => ch[z] > 0); if (!k) break; const toStew = r.tr === 'cozinheiro' && ch.herb > 0, out = toStew ? 'stew' : 'cookedmeat'; if (!ch[out] && Object.keys(ch).length >= ESTATE_CHEST_SLOTS) break; ch[k]--; if (!ch[k]) delete ch[k]; if (toStew) { ch.herb--; if (!ch.herb) delete ch.herb; stew++; } ch[out] = (ch[out] || 0) + 1; made++; }
       if (made) { empSay(n, stew ? 'Fiz um ensopado cheiroso!' : 'A carne está assada, vou guardar no baú.'); estateSave(); const C = H.P && H.P.apt ? APT_CHESTS.find(c => c.apt === H.P.apt) : null; n.plateH = 1; near(n.x, n.y, { t: 'skt', id: n.id, plate: 1 });   /* leva o prato até o baú */
@@ -235,7 +251,7 @@ function empFreeFloor(H) {   /* pontos de chão livre do apartamento: sem móvei
 const EMP_FLOOR = {};
 // ---------- coleta e caça: de dia, com pouca comida no baú, sai para colher frutas e ervas e caçar cervo ou javali ----------
 const EMP_FOODS = ['bread', 'cookedmeat', 'venison', 'pork', 'berries', 'apple', 'stew', 'pie', 'herb'];
-function empFoodNeed(r) { const rec = S.estate.r[r.home], ch = (rec && rec.chest) || {}, have = EMP_FOODS.reduce((a, k) => a + (ch[k] || 0), 0), cap = estChestSlots(r.home); return cap - have; }   /* busca comida até encher o baú */
+function empFoodNeed(r) { const rec = empRec(r), ch = (rec && rec.chest) || {}, have = EMP_FOODS.reduce((a, k) => a + (ch[k] || 0), 0), cap = empSlots(r); return cap - have; }   /* busca comida até encher o baú */
 function empForagePick(n, H) {
   const D = doorTiles()[H.bi], ox = D ? D.ox : H.x, oy = D ? D.oy : H.y; let best = null, bd = 1e9;
   for (const m of Object.values(S.monsters)) { if ((m.type !== 'deer' && m.type !== 'boar') || m.hp <= 0 || m.empT) continue; const d = dist(m.x, m.y, ox, oy); if (d < 75 && d < bd) { bd = d; best = { k: 'hunt', id: m.id }; } }
@@ -343,7 +359,7 @@ function empNpcTick(n, now, dt) {
 }
 function empTick(now) {   /* uma vez por segundo: garante o NPC no mundo e cobra o salário do dia */
   if (now - (S.empT || 0) < 1000) return; S.empT = now; const E = S.estate; if (!E) return; segTick(now); if (!E.emp) return; const day = estDay();
-  for (const key of Object.keys(E.emp)) { const r = E.emp[key], rec = E.r[r.home];
+  for (const key of Object.keys(E.emp)) { const r = E.emp[key], rec = empRec(r);
     if (!rec || rec.owner !== key) { empQuit(key, r, r.n + ' foi embora: você não tem mais a casa.'); continue; }
     if (r.potsOwed) empPotsOwed(key, r, empOwnerP(key));   /* poções compradas enquanto o patrão estava fora */
     if (r.n === 'Celina' && !r.w) { r.n = 'Miko'; r.look = 'v_maiko'; const o = S.npcs[empNid(r)]; if (o) visGone(o); empSend(r, key); estateSave(); }   /* Celina virou a maiko Miko (renasce com o visual novo) */
@@ -398,7 +414,7 @@ function agencyRender(m) {
     return '<span style="display:inline-block;width:38px;height:38px;border-radius:50%;background:' + cl + ';position:relative;flex:none"><span style="position:absolute;left:10px;top:5px;width:18px;height:18px;border-radius:50%;background:' + skin + '"></span>' + (c.g === 'f' ? '<span style="position:absolute;left:8px;top:2px;width:22px;height:8px;border-radius:8px 8px 2px 2px;background:#b84a3a"></span>' : '') + '<span style="position:absolute;left:12px;top:24px;width:14px;height:10px;background:#f4efe2;border-radius:2px"></span></span>'; };
   const head = '<div style="padding:10px 14px 4px;font-size:14px;opacity:.85">' + (m.home ? 'Sua casa: <b>' + m.home + '</b>. ' : '<b>Para um doméstico você precisa ter uma casa</b> (alugada ou comprada). ') + (m.have ? 'Doméstico: ' + m.have + '. ' : '') + 'Seguranças: ' + (m.segs || 0) + '/2. Na contratação a agência cobra um dia de salário.</div>';
   const rows = m.list.map(c => { const seg = c.role === 'seg', TR = seg ? m.str : m.tr, off = seg ? (m.segs || 0) >= 2 : (m.have || !m.home);
-    return '<div style="display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid rgba(255,255,255,.08);' + (c.gone ? 'opacity:.4;' : '') + (c.test ? 'background:rgba(200,170,80,.08);' : '') + '">' + face(c) + '<div style="flex:1;min-width:0"><b>' + c.n + '</b> · ' + (seg ? 'segurança' : c.g === 'f' ? 'doméstica' : 'doméstico') + ' · ' + c.xp + ' ano' + (c.xp > 1 ? 's' : '') + (seg ? ' de espada' : ' de casa') + (c.test ? ' · <b style="color:#e8c060">teste</b>' : '') + '<br><small><b>' + TR[c.tr].n + '</b>: ' + TR[c.tr].d + '</small></div><div style="text-align:right;flex:none"><b>' + (c.w || 'sem') + '</b> ' + (c.w ? 'ouro/dia' : 'salário') + '<br>' + (c.gone ? '<small>contratado</small>' : '<button class="lift-btn" style="padding:4px 10px;margin-top:4px" data-h="' + c.i + '"' + (off ? ' disabled' : '') + '>Contratar</button>') + '</div></div>'; }).join('');
+    return '<div style="display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1px solid rgba(255,255,255,.08);' + (c.gone ? 'opacity:.4;' : '') + (c.test ? 'background:rgba(200,170,80,.08);' : '') + '">' + face(c) + '<div style="flex:1;min-width:0"><b>' + c.n + '</b> · ' + (seg ? 'segurança' : c.g === 'f' ? 'doméstica' : 'doméstico') + ' · ' + c.xp + ' ano' + (c.xp > 1 ? 's' : '') + (seg ? ' · ' + (c.arma === 'bow' ? '🏹 arqueir' + (c.g === 'f' ? 'a' : 'o') : 'luta com ' + ({ sword: 'espada', waraxe: 'machado de guerra', mace: 'maça', spear: 'lança', halberd: 'alabarda', greatsword: 'espadão' }[c.arma] || 'espada')) : ' de casa') + (c.test ? ' · <b style="color:#e8c060">teste</b>' : '') + '<br><small><b>' + TR[c.tr].n + '</b>: ' + TR[c.tr].d + '</small></div><div style="text-align:right;flex:none"><b>' + (c.w || 'sem') + '</b> ' + (c.w ? 'ouro/dia' : 'salário') + '<br>' + (c.gone ? '<small>contratado</small>' : '<button class="lift-btn" style="padding:4px 10px;margin-top:4px" data-h="' + c.i + '"' + (off ? ' disabled' : '') + '>Contratar</button>') + '</div></div>'; }).join('');
   const d = staffPanel('agencymenu', 'Casa das Mãos de Ouro · candidatos de hoje', head + rows + '<div style="padding:8px 14px 12px;font-size:13px;opacity:.7">Os candidatos mudam todo dia. O salário sai sozinho todo dia (primeiro do banco). Sem pagamento, o empregado avisa e vai embora no dia seguinte.</div>');
   d.querySelectorAll('[data-h]').forEach(b => b.onclick = () => Net.send({ t: 'emp', a: 'hire', i: +b.dataset.h }));
 }
@@ -475,7 +491,7 @@ function segHire(p, key, C) {
   const L = segLoad(), list = L[key] || (L[key] = []); if (list.length >= 5) { tell(p, 'No máximo cinco seguranças.'); return; }
   const d = C.w ? debit(key, p, C.w) : { bank: 0, cofre: 0, gold: 0 }; if (!d) { tell(p, 'A taxa da agência é ' + C.w + ' de ouro (um dia de salário).'); return; }
   const day = estDay(); if (!C.test) { if (!S.empTaken || S.empTaken.day !== day) S.empTaken = { day, set: new Set() }; S.empTaken.set.add(C.i); }
-  const mx = C.tr === 'valente' ? 160 : 120, r = { id: (S.estate.empN = (S.estate.empN || 0) + 1) + 's' + (Date.now() % 100000), n: C.n, g: C.g, tr: C.tr, xp: C.xp, w: C.w, look: C.look, mode: 'follow', hp: mx, maxHp: mx, paid: day, warn: 0 };
+  const mx = C.tr === 'valente' ? 160 : 120, r = { id: (S.estate.empN = (S.estate.empN || 0) + 1) + 's' + (Date.now() % 100000), n: C.n, g: C.g, tr: C.tr, xp: C.xp, w: C.w, look: C.look, arma: C.arma || 'sword', mode: 'follow', hp: mx, maxHp: mx, paid: day, warn: 0 };
   list.push(r); estateSave(); const n = segSpawn(key, r, p); segSend(key); sendStat(p);
   tell(p, C.n + ' foi contratad' + (C.g === 'f' ? 'a' : 'o') + ' como segurança' + (C.w ? ' (taxa de ' + C.w + ' de ouro, ' + debitTxt(d) + ')' : ' (de teste, sem salário)') + ' e já está com você. Fale com ' + (C.g === 'f' ? 'ela' : 'ele') + ' (F) para dar ordens.');
   const ag = S.npcs.agent; if (ag) near(ag.x, ag.y, { t: 'anim', w: 'n', id: 'agent', a: 'talk', txt: C.n + ' é de confiança. Boa sorte lá fora!', ms: 1 }); empMsg(p, { a: 'cands' });
@@ -483,10 +499,10 @@ function segHire(p, key, C) {
 function segSpawn(key, r, near0) {
   const id = segNid(r); if (S.npcs[id]) return S.npcs[id]; const q = near0 || empOwnerP(key); let x, y, fl = 0, fb = -1;
   if (q && !(q.fl || 0)) { x = q.x + 0.8; y = q.y + 0.4; } else { const home = (estateLoad().r && Object.keys(estateLoad().r).find(pid => estateLoad().r[pid].owner === key && PROPS_BY[pid] && PROPS_BY[pid].kind === 'house')); const D = home ? doorTiles()[PROPS_BY[home].bi] : null; if (D) { x = D.ox; y = D.oy; } else { x = CENTER; y = CENTER + 12; } }
-  const n = { id, kind: r.look, name: r.n + ', segurança', transient: true, seg: key, segId: r.id, x, y, z: 0, fl, fb, postX: x, postY: y, hp: r.hp, maxHp: r.maxHp, downed: null, dead: false };
+  const n = { id, kind: segKind(r), name: r.n + ', segurança', transient: true, seg: key, segId: r.id, x, y, z: 0, fl, fb, postX: x, postY: y, hp: r.hp, maxHp: r.maxHp, downed: null, dead: false };
   S.npcs[id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); return n;
 }
-function segSend(key) { const q = empOwnerP(key); if (!q) return; Net.toOne(q.id, { t: 'segme', list: segList(key).map(r => { const n = S.npcs[segNid(r)]; return { id: segNid(r), escort: r.escort ? 1 : 0, carry: r.carry || 0, job: r.job ? r.job.k : '', n: r.n, g: r.g, tr: r.tr, w: r.w, mode: r.mode, hp: Math.round(n ? n.hp : r.hp), maxHp: r.maxHp, warn: r.warn ? 1 : 0, jail: r.jail && Date.now() < r.jail ? Math.ceil((r.jail - Date.now()) / 1000) : 0 }; }) }); }
+function segSend(key) { const q = empOwnerP(key); if (!q) return; Net.toOne(q.id, { t: 'segme', list: segList(key).map(r => { const n = S.npcs[segNid(r)]; return { id: segNid(r), arma: SEG_ARMA_N[segArma(r)], escort: r.escort ? 1 : 0, carry: r.carry || 0, job: r.job ? r.job.k : '', n: r.n, g: r.g, tr: r.tr, w: r.w, mode: r.mode, hp: Math.round(n ? n.hp : r.hp), maxHp: r.maxHp, warn: r.warn ? 1 : 0, jail: r.jail && Date.now() < r.jail ? Math.ceil((r.jail - Date.now()) / 1000) : 0 }; }) }); }
 function segQuit(key, r, why, dead) {
   const L = segLoad(), list = L[key] || [], i = list.indexOf(r); if (i >= 0) list.splice(i, 1); if (!list.length) delete L[key];
   const n = S.npcs[segNid(r)]; if (n) { if (dead) { n.dead = true; n.hp = 0; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'hurt', ms: 400 }); n.corpseT = now_(); n.corpseName = r.n; } else visGone(n); }   /* o corpo fica no chão 5 minutos */
@@ -684,13 +700,23 @@ function segThreat(n, r, q) {   /* a fera mais perto que ameaça o patrão (ou o
   return best;
 }
 function segFightMonster(n, r, m, now, dt) {
-  const d = dist(n.x, n.y, m.x, m.y), sp = segSlot(n, m, 'm'), far = dist(n.x, n.y, sp[0], sp[1]) > 0.3; if (far) npcWalk(n, sp[0], sp[1], 2.5, dt); if (d > 1.45 + ((MON[m.type] || {}).rad || 0)) return;   /* vai para o seu lado do alvo */
+  if (segArma(r) === 'bow') return segFightMonsterArco(n, r, m, now, dt);
+  const W = WEAPONS[segArma(r)] || WEAPONS.sword, alc = 1.45 * Math.max(1, W.reach) + (W.stabR ? 0.4 : 0);
+  const d = dist(n.x, n.y, m.x, m.y), sp = segSlot(n, m, 'm'), far = dist(n.x, n.y, sp[0], sp[1]) > 0.3; if (far && d > alc - 0.3 + ((MON[m.type] || {}).rad || 0)) npcWalk(n, sp[0], sp[1], 2.5, dt); if (d > alc + ((MON[m.type] || {}).rad || 0)) return;   /* vai para o seu lado do alvo (a lança e a alabarda alcançam de mais longe) */
   n.dir = dirFromVecS(m.x - n.x, m.y - n.y); if (!far) n.walk = false;
-  if (now >= (n.nextAtk || 0)) { n.nextAtk = now + 1200; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'atk_slashR', ms: 900, tx: m.x, ty: m.y });
-    setTimeout(() => { if (!S.monsters[m.id] || n.dead || dist(n.x, n.y, m.x, m.y) > 2) return; const dmg = r.tr === 'veterano' ? rint(18, 28) : rint(12, 20); m.hp -= dmg; near(m.x, m.y, { t: 'hit', k: 'm', id: m.id, x: m.x, y: m.y, dmg, ax: n.x, ay: n.y });
+  if (now >= (n.nextAtk || 0)) { n.nextAtk = now + 1200 * (W.spd || 1); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: W.stabR ? 'atk_stab' : 'atk_slashR', ms: 900, tx: m.x, ty: m.y });
+    setTimeout(() => { if (!S.monsters[m.id] || n.dead || dist(n.x, n.y, m.x, m.y) > alc + 0.6 + ((MON[m.type] || {}).rad || 0)) return; const dmg = Math.round((r.tr === 'veterano' ? rint(18, 28) : rint(12, 20)) * (W.dmg || 1)); m.hp -= dmg; near(m.x, m.y, { t: 'hit', k: 'm', id: m.id, x: m.x, y: m.y, dmg, ax: n.x, ay: n.y });
       if (m.hp <= 0) { const q = empOwnerP(n.seg), pp = q && dist(q.x, q.y, m.x, m.y) < 16 ? q : null; if (pp) killMonster(m, pp, 0); else { delete S.monsters[m.id]; near(m.x, m.y, { t: 'mdie', id: m.id, d: 0 }); } n.monT = null; empSay(n, ['Está feito.', 'Uma a menos.', 'Pode seguir, patrão.'][Math.floor(Math.random() * 3)]); } }, 420); }
   const d0 = MON[m.type] || {}; if (d0.dmg && d0.dmg[1] > 0 && now >= (n.hurtT || 0)) { n.hurtT = now + (d0.atk || 1500) + 300; const dmg = Math.round(rint(d0.dmg[0], d0.dmg[1]) * 0.8); if (dmg > 0) { n.hp -= dmg; sfx(n.x, n.y, '-' + dmg, '#ff8a6a'); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'hurt', ms: 300 }); } }   /* a fera revida */
 }
+/* arqueiro: guarda distância (4 a 6 casas) e atira; se a fera chega colada, recua um pouco */
+function segFightMonsterArco(n, r, m, now, dt) { const d = dist(n.x, n.y, m.x, m.y);
+  if (d > 6.5) npcWalk(n, m.x, m.y, 2.5, dt); else if (d < 2.2) { const a = Math.atan2(n.y - m.y, n.x - m.x), tx = n.x + Math.cos(a) * 1.5, ty = n.y + Math.sin(a) * 1.5; if (npcStand(tx, ty, 0.25)) npcWalk(n, tx, ty, 2.4, dt); else n.walk = false; } else n.walk = false;
+  n.dir = dirFromVecS(m.x - n.x, m.y - n.y); if (d > 7.5 || now < (n.nextAtk || 0)) return;
+  n.nextAtk = now + 1500; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'loose', ms: 700, tx: m.x, ty: m.y }); const voo = Math.round(d * 55) + 120; near(n.x, n.y, { t: 'proj', id: n.id, kind: 'arrow', tx: m.x, ty: m.y, d: voo, delay: 250 });
+  setTimeout(() => { if (!S.monsters[m.id] || n.dead) return; const dmg = r.tr === 'veterano' ? rint(14, 22) : rint(9, 16); m.hp -= dmg; near(m.x, m.y, { t: 'hit', k: 'm', id: m.id, x: m.x, y: m.y, dmg, ax: n.x, ay: n.y });
+    if (m.hp <= 0) { const q = empOwnerP(n.seg), pp = q && dist(q.x, q.y, m.x, m.y) < 16 ? q : null; if (pp) killMonster(m, pp, 0); else { delete S.monsters[m.id]; near(m.x, m.y, { t: 'mdie', id: m.id, d: 0 }); } n.monT = null; empSay(n, ['Na mosca.', 'Uma a menos.', 'Pode seguir, patrão.'][Math.floor(Math.random() * 3)]); } }, 250 + voo);
+  const d0 = MON[m.type] || {}; if (d < 1.6 && d0.dmg && d0.dmg[1] > 0 && now >= (n.hurtT || 0)) { n.hurtT = now + (d0.atk || 1500) + 300; const dmg = Math.round(rint(d0.dmg[0], d0.dmg[1]) * 0.8); if (dmg > 0) { n.hp -= dmg; sfx(n.x, n.y, '-' + dmg, '#ff8a6a'); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'hurt', ms: 300 }); } } }
 function segNpcTick(n, now, dt) {
   const L = segList(n.seg), r = L.find(x => x.id === n.segId); if (!r) { if (!n.dead) visGone(n); return; } if (n.dead) return;
   n.goHome = false; r.hp = n.hp;
@@ -703,12 +729,13 @@ function segNpcTick(n, now, dt) {
   if (r.job) { segJobTick(n, r, q, now, dt); return; }
   if (r.ask) { const f = segFoe(r.ask.foe, r.ask.k); if (!f || !f.downed || now > r.ask.until) { if (now > r.ask.until && f && f.downed) empSay(n, 'Deixo ele ir, então.'); r.ask = null; n.foe = null; if (q) Net.toOne(q.id, { t: 'segask', id: null }); } else { n.walk = false; if (q) n.dir = dirFromVecS(q.x - n.x, q.y - n.y); return; } }
   if (n.hp < r.maxHp && now >= (n.regT || 0)) { n.regT = now + 1000; n.hp = Math.min(r.maxHp, n.hp + 1); }
-  if (n.fightN) { if (n.smoking) empSmoke(n, 0); if (segFightNpc(n, r, now, dt)) return; }
+  if (n.fightN) { if (n.smoking) empSmoke(n, 0); if (S.cvCarN && S.cvCarN[n.id]) delete S.cvCarN[n.id]; if (segFightNpc(n, r, now, dt)) return; }   /* v1.279: briga: desce da carroça */
   const underAttack = q && now - (q._hitT || 0) < 15000, low = n.hp < r.maxHp * 0.25 && r.tr !== 'leal' && !underAttack;   /* com o patrão apanhando, ninguém recua */
   let m = n.monT && S.monsters[n.monT]; if (m && (m.hp <= 0 || dist(n.x, n.y, m.x, m.y) > 14)) m = null; if (!m && !low) { m = segThreat(n, r, q); if (m && n.monT !== m.id) empSay(n, ['Cuidado!', 'Deixa comigo!', 'Fique atrás de mim!'][Math.floor(Math.random() * 3)]); }
-  n.monT = m ? m.id : null; if (m && !low) { if (n.smoking) empSmoke(n, 0); segFightMonster(n, r, m, now, dt); return; }
+  n.monT = m ? m.id : null; if (m && !low) { if (n.smoking) empSmoke(n, 0); if (S.cvCarN && S.cvCarN[n.id]) delete S.cvCarN[n.id]; segFightMonster(n, r, m, now, dt); return; }
   if (segReviveTick(n, r, q, now, dt)) return;
   if (r.mode === 'bank') { segBankTick(n, r, q, now, dt); return; }
+  if (r.mode === 'follow' && q && typeof cvGarupaNpc === 'function' && cvGarupaNpc(n, q)) { if (n.smoking) empSmoke(n, 0); return; }   /* v1.279: o patrão montou: sobe na garupa ou na carroça (banco e os dois lugares de trás) */
   if (r.escort && !n.smoking) { const em = S.estate.emp && S.estate.emp[n.seg], md = em && S.npcs[empNid(em)]; if (md && !md.dead && (md.forage || !empAtHome(md, empHome(em)))) { const d = (n.fl || 0) === (md.fl || 0) ? dist(n.x, n.y, md.x, md.y) : 99; if (d > 1.7) empGo(n, { x: md.x, y: md.y, fl: md.fl || 0, fb: md.fl ? md.fb : -1 }, md.forage ? 2.3 : 1.6, dt); else { n.walk = false; n.dir = dirFromVecS(md.x - n.x, md.y - n.y); } return; } }   /* escoltando a doméstica enquanto ela está fora */
   if (n.smoking) { if (now > n.smoking || (q && !(q.fl || 0) && !(n.fl || 0) && dist(n.x, n.y, q.x, q.y) > 5 && r.mode === 'follow')) { empSmoke(n, 0); } else { n.walk = false; return; } }   /* fumando: fica parado; se o patrão se afasta, apaga */
   if (!n.smoking && now > (r.joinT || 0) && (!q || r.mode !== 'follow' || !q.walking)) {   /* viu a doméstica fumando: dá vontade e vai fumar junto dela */
@@ -761,7 +788,7 @@ function segPrompt() { const s = segNear(); return 'F: falar com ' + s.n + ' (se
 function segMenu(id) {
   const s = (G.segs || []).find(x => x.id === id); if (!s) { const d = document.getElementById('segmenu'); if (d) d.remove(); return; }
   const opt = (o, ic, t, sub) => '<button class="lift-btn" data-o="' + o + '"><span class="lift-n">' + ic + '</span><span><b>' + t + '</b><br><small>' + sub + '</small></span></button>';
-  const html = '<div style="padding:8px 14px 0;font-size:14px;opacity:.85">' + s.n + ' · ' + SEG_TR[s.tr].n + ' · ' + (s.w ? s.w + ' ouro/dia' : 'teste, sem salário') + ' · vida ' + s.hp + '/' + s.maxHp + (s.warn ? ' · <b style="color:#e88">salário atrasado</b>' : '') + (s.jail ? ' · <b style="color:#e88">preso (' + s.jail + ' s; fiança com o carcereiro)</b>' : '') + '</div><div class="lift-list" style="padding-top:8px">' +
+  const html = '<div style="padding:8px 14px 0;font-size:14px;opacity:.85">' + s.n + ' · ' + SEG_TR[s.tr].n + (s.arma ? ' · ' + s.arma : '') + ' · ' + (s.w ? s.w + ' ouro/dia' : 'teste, sem salário') + ' · vida ' + s.hp + '/' + s.maxHp + (s.warn ? ' · <b style="color:#e88">salário atrasado</b>' : '') + (s.jail ? ' · <b style="color:#e88">preso (' + s.jail + ' s; fiança com o carcereiro)</b>' : '') + '</div><div class="lift-list" style="padding-top:8px">' +
     (s.mode !== 'follow' ? opt('follow', '🛡', 'Me acompanhe', 'Anda com você; quando você entra num prédio, vigia a porta.') : '') + (s.mode !== 'post' ? opt('post', '📍', 'Vigie aqui', 'Fica neste ponto e enfrenta quem chegar.') : '') + (s.mode !== 'home' ? opt('home', '🏠', 'Guarde a minha casa', 'Fica de guarda na porta de casa.') : '') + (G.est && G.est.mine && PROPS_BY[G.est.mine.pid] && PROPS_BY[G.est.mine.pid].apt ? opt('entrance', '🚪', 'Vigie a entrada do elevador', 'Fica na porta do corredor do elevador do prédio do dojô.') : '') + opt('dirty', '🗡', 'Trabalho sujo' + (s.job ? ' (em andamento)' : ''), 'Intimidar, dar uma surra, roubar ou sabotar.') + opt('fire', '✋', 'Dispensar', 'Encerra o contrato.') + '</div>';
   const d = staffPanel('segmenu', s.n + ' · segurança', html); d.dataset.id = id;
   { const ls = d.querySelector('.lift-list'); if (ls) ls.insertAdjacentHTML('beforeend', (G.emp ? (s.escort ? opt('noescort', '🏠', 'Voltar ao posto', 'Para de acompanhar a doméstica nas saídas.') : opt('escort', '🧺', 'Escoltar a doméstica', 'Acompanha a doméstica sempre que ela sai de casa: buscar comida, fazer compras e vender o seu loot. Volta com ela.')) : '') + (s.carry ? '' : opt('bank', '💰', 'Depositar no banco', 'Leva o ouro da sua bolsa ao banco e volta. Se morrer no caminho, o dinheiro cai com ele.'))); }
@@ -805,7 +832,7 @@ function mealOptions(rec) {   /* o que dá para servir: pronto no baú ou cozinh
     if (ready + cook > 0) out.push([k, LOOT[k] ? LOOT[k].name : k, ready, cook]); }
   return out; }
 function mealOrder(p, r, n, H, list) {
-  const rec = S.estate.r[r.home]; if (!rec) return; const ch = rec.chest = rec.chest || {};
+  const rec = empRec(r); if (!rec) return; const ch = rec.chest = rec.chest || {};
   if (!mealSuite(H)) { tell(p, 'A refeição é servida na mesa baixa da suíte.'); return; }
   if (S.fdTray && S.fdTray[H.bi]) { tell(p, 'Já tem uma bandeja na mesa.'); return; }
   const items = []; let cooked = 0;

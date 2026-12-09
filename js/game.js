@@ -159,7 +159,7 @@ function clientOnServer(m) {
       });
       break;
     case 'fx': if (false) later(m.d, () => { const p = tileW(m.x, m.y); G.nums.push({ wx: p.x, wy: p.y - 24, text: m.text, color: m.color, small: !m.big, big: m.big, t0: performance.now(), vx: 0 }); }); break;
-    case 'proj': later(m.delay || 0, () => { const e = G.players[m.id]; if (!e) return; const t = performance.now(), from = tileW(e.rx, e.ry, 20 + (e.z || 0) * FLOOR_PX); G.effects.push({ a: 'proj', kind: m.kind, from, tx: m.tx, ty: m.ty, x: m.tx, y: m.ty, t0: t, dur: Math.max(120, m.d) }); }); break;
+    case 'proj': later(m.delay || 0, () => { const e = G.players[m.id] || (G.npcs && G.npcs[m.id]); if (!e) return;   /* v1.279: o segurança arqueiro também atira */ const t = performance.now(), from = tileW(e.rx, e.ry, 20 + (e.z || 0) * FLOOR_PX); G.effects.push({ a: 'proj', kind: m.kind, from, tx: m.tx, ty: m.ty, x: m.tx, y: m.ty, t0: t, dur: Math.max(120, m.d) }); }); break;
     case 'emote': { const e = G.players[m.id]; if (e) { if (m.k === 'smoke') { e.smokeT = performance.now(); break; } e.emote = { k: m.k, t0: now }; e.anim = null; } break; }
     case 'anim': {
       const e = (m.w === 'p' ? G.players : m.w === 'n' ? G.npcs : G.monsters)[m.id];

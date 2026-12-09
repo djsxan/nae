@@ -173,7 +173,7 @@ function hdGasta(p, need) { const B = hdRec().bau; for (const [k, n] of Object.e
 const hdFalta = (p, need) => Object.entries(need).filter(([k, n]) => (p.inv[k] || 0) + (hdRec().bau[k] || 0) < n).map(([k, n]) => (n - (p.inv[k] || 0) - (hdRec().bau[k] || 0)) + ' ' + ((LOOT[k] && LOOT[k].name) || k).toLowerCase()).join(', ');
 function hdAvanca(p, txt) { const H = hdRec(); H.passo++; hdApply(); hdSync(); hdSalva(); hdInfo(p); if (txt) tell(p, txt);
   if (H.passo === 5) { hdNews('A herdade da costa, na Baía da Caveira, voltou a viver: cerca de pé, telhado novo e o primeiro trigo no chão.'); if (typeof crAdd === 'function') try { crAdd('herdade', H.nomeDono + ' reergueu a velha herdade da costa, na Baía da Caveira.', 2); } catch (e) { } } }
-function hdObra(p, ms, anim, fim) { if (p.hdObra && p.hdObra > now_()) return; const x0 = p.x, y0 = p.y; p.hdObra = now_() + ms; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: anim, ms, tool: anim === 'chop' ? 'hammer' : undefined });   /* v1.241: as obras se fazem a martelo */
+function hdObra(p, ms, anim, fim) { if (p.hdObra && p.hdObra > now_()) return; const x0 = p.x, y0 = p.y; p.hdObra = now_() + ms; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: anim, ms, tool: anim === 'chop' ? 'hammer' : anim === 'regar' ? 'regador' : undefined });   /* v1.241: as obras se fazem a martelo */
   setTimeout(() => { p.hdObra = 0; if (!S.players[p.id] || p.downed || dist(p.x, p.y, x0, y0) > 0.8) { tell(p, 'Você parou no meio do serviço.'); return; } fim(); }, ms); }
 
 /* ---- pesca ---- */
@@ -214,7 +214,7 @@ function hdCant(p, i) { const H = hdRec(), c = H.cant.find(q => q.i === i), d = 
   if (!C) { Net.toOne(p.id, { t: 'hdsem', i, op: hdSementes(p) }); return; }
   if (c.ag !== d) { const R = (p.feats && p.feats.rega) | 0; if (R <= 0) { tell(p, 'O canteiro de ' + C.n.toLowerCase() + ' está com sede. Encha o regador no poço (F perto do poço, com o regador na mochila).'); return; }
     if (!p.inv.regador) { tell(p, 'Precisa do regador (Empório do Borin; o do tio está no baú).'); return; }
-    hdObra(p, 900, 'pour', () => { if (c.ag === estDay()) return; c.ag = estDay(); c.seca = 0; p.feats.rega = Math.max(0, ((p.feats.rega) | 0) - 1); hdRegaEnv(p); hdSalva(); tell(p, '💧 Regado (' + p.feats.rega + ' regas no regador).'); }); return; }
+    hdObra(p, 1400, 'regar', () => { if (c.ag === estDay()) return; c.ag = estDay(); c.seca = 0; p.feats.rega = Math.max(0, ((p.feats.rega) | 0) - 1); hdRegaEnv(p); hdSalva(); tell(p, '💧 Regado (' + p.feats.rega + ' regas no regador).'); }); return; }
   if (!c.adubo && p.inv.adubo > 0) { hdObra(p, 1200, 'kneelput', () => { if (c.adubo || !(p.inv.adubo > 0)) return; p.inv.adubo--; if (!p.inv.adubo) delete p.inv.adubo; c.adubo = 1; sendStat(p); hdSalva(); tell(p, '🟫 Adubado: a colheita vem 50% maior.'); }); return; }
   const falta = Math.max(0, Math.ceil((C.dias - c.prog) * 10) / 10), foraEst = !C.est.includes(seasonNow().k);
   tell(p, C.n + ': ' + (C.perene && c.prog >= C.dias ? 'pronta, dá uva no outono' : 'falta(m) ' + falta + ' dia(s)') + ' · regado hoje' + (c.adubo ? ' · adubado' : '') + (foraEst ? ' · fora da estação: quase não cresce' : '') + '.'); }

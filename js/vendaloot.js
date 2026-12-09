@@ -4,9 +4,9 @@
 //  (sem segurança, ela mesma deposita)
 // ============================================================
 function vlBuyers(k) { const out = []; for (const n of Object.values(S.npcs || {})) { if (n.dead || n.transient && !n.trader) continue; const C = tradeCat(n); if (!C || !(C.buys === 'all' || (C.buys || []).includes(k))) continue; out.push([n, tBuyPrice(n, {}, k)]); } return out.sort((a, b) => b[1] - a[1]); }
-function vlStock(key, r) { const rec = S.estate.r[r.home] || {}, have = {}; for (const [k, v] of Object.entries(rec.chest || {})) if (v > 0) have[k] = (have[k] || 0) + v; for (const [k, v] of Object.entries(r.inv || {})) if (v > 0) have[k] = (have[k] || 0) + v; return have; }
+function vlStock(key, r) { const rec = empRec(r) || {}, have = {}; for (const [k, v] of Object.entries(rec.chest || {})) if (v > 0) have[k] = (have[k] || 0) + v; for (const [k, v] of Object.entries(r.inv || {})) if (v > 0) have[k] = (have[k] || 0) + v; return have; }
 function vlCatalog(key, r) { const have = vlStock(key, r), out = []; for (const [k, v] of Object.entries(have)) { if (!LOOT[k]) continue; const B = vlBuyers(k); if (!B.length) continue; out.push([k, tName(k), v, B[0][1], String(B[0][0].name).split(',')[0]]); } return out.sort((a, b) => b[3] * b[2] - a[3] * a[2]); }
-function vlTake(r, k, q) { const rec = S.estate.r[r.home] || {}; let left = q; const fromInv = Math.min(left, r.inv[k] || 0); if (fromInv) { r.inv[k] -= fromInv; if (!r.inv[k]) delete r.inv[k]; left -= fromInv; } if (left && rec.chest) { const c = Math.min(left, rec.chest[k] || 0); rec.chest[k] -= c; if (!rec.chest[k]) delete rec.chest[k]; left -= c; } return q - left; }
+function vlTake(r, k, q) { const rec = empRec(r) || {}; let left = q; const fromInv = Math.min(left, r.inv[k] || 0); if (fromInv) { r.inv[k] -= fromInv; if (!r.inv[k]) delete r.inv[k]; left -= fromInv; } if (left && rec.chest) { const c = Math.min(left, rec.chest[k] || 0); rec.chest[k] -= c; if (!rec.chest[k]) delete rec.chest[k]; left -= c; } return q - left; }
 if (typeof empMsg === 'function') { const _emV = empMsg; empMsg = function (p, m) {
   const key = estOwner(p), r = S.estate && S.estate.emp && S.estate.emp[key];
   if (m && m.a === 'sellcat') { if (!r) return; Net.toOne(p.id, { t: 'empsell', l: vlCatalog(key, r) }); return; }

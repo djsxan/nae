@@ -77,7 +77,7 @@ function l8MealKitchen(H) {
 }
 if (typeof mealOrder === 'function' && typeof S !== 'undefined') {
   mealOrder = function (p, r, n, H, list) {
-    const rec = S.estate.r[r.home]; if (!rec) return; const ch = rec.chest = rec.chest || {};
+    const rec = empRec(r); if (!rec) return; const ch = rec.chest = rec.chest || {};
     const M = l8MealSpot(H); if (!M) { tell(p, 'Esta casa não tem mesa para servir a refeição.'); return; }
     const key = l8MealKey(H); if (S.fdTray && S.fdTray[key]) { tell(p, 'Já tem uma bandeja na mesa.'); return; }
     const items = []; let cooked = 0;

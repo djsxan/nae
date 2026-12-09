@@ -11,10 +11,18 @@ const AC = { raio: 30, matoMs: [1100, 2500], esperaMs: 2600, lutaR: 3.4, golpeMs
   recursos: [{ k: 'mato', n: 'Mato da Herdade (limpar)', i: '🍃', hd: 1 }, { k: 'log', n: 'Lenha (árvores, sem os tocos)', i: '🪵', tool: 'axe', item: 'log' },
     { k: 'hardwood', n: 'Madeira de lei (carvalho)', i: '🌳', tool: 'axe', item: 'hardwood' },
     { k: 'ore', n: 'Minério (pedras e rochas)', i: '⛏', tool: 'pickaxe', item: 'ore' },
-    { k: 'flaxraw', n: 'Linho e plantas', i: '🌿', tool: 'sickle', item: 'flaxraw' }] };
+    { k: 'flaxraw', n: 'Linho e plantas', i: '🌿', tool: 'sickle', item: 'flaxraw' },
+    { k: 'plantas', n: 'Todas as plantas (linho, trigo, ervas, frutas e canteiros maduros)', i: '🌾', todas: 1 }] };   /* v1.279 */
+/* v1.279: "Todas as plantas" — o que se colhe com a foice (linho, trigo, samambaia), frutas e ervas do mato (F, sem ferramenta)
+   e, na Herdade, os canteiros maduros. Sem foice, pula o que pede foice e colhe o resto. */
+const AC_CANT_VERDE = [0, 1, 6, 11, 13];
+function acServeTodas(i) { const me = G.me; if (!me || WORLD.bld[i] >= 0) return null; const o = WORLD.obj[i];
+  if (o === O.BERRY || o === O.HERB) return { modo: 'harvest' };
+  const F = typeof HD_FOTO !== 'undefined' ? HD_FOTO[i] : null; if (F) { if (F[0] === 'hdcant' && !AC_CANT_VERDE.includes(F[1]) && G.hd && G.hd.eu) return { modo: 'cant' }; return null; }
+  const G0 = typeof gatherOf === 'function' ? gatherOf(o) : null; if (!G0 || G0.toco || G0.tool !== 'sickle' || !(me.inv && me.inv.sickle)) return null; const lv = typeof profLv === 'function' ? profLv((me.prof || {})[G0.prof]) : 1; return lv >= G0.min ? Object.assign({ modo: 'gath' }, G0) : null; }
 if (typeof G !== 'undefined') G.acol = null;
 const acRec = k => AC.recursos.find(r => r.k === k);
-function acServe(i, R) { if (R.hd) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return typeof HD_MATO === 'function' && typeof hdDentro === 'function' && hdDentro(x, y) && WORLD.bld[i] < 0 && HD_MATO().includes(WORLD.obj[i]) ? { hd: 1 } : null; }
+function acServe(i, R) { if (R.todas) return acServeTodas(i); if (R.hd) { const x = i % MAP_W, y = Math.floor(i / MAP_W); return typeof HD_MATO === 'function' && typeof hdDentro === 'function' && hdDentro(x, y) && WORLD.bld[i] < 0 && HD_MATO().includes(WORLD.obj[i]) ? { hd: 1 } : null; }
   const G0 = typeof gatherOf === 'function' ? gatherOf(WORLD.obj[i]) : null; if (!G0 || G0.toco || G0.item !== R.item || G0.tool !== R.tool || WORLD.bld[i] >= 0) return null; const lv = typeof profLv === 'function' ? profLv(((G.me && G.me.prof) || {})[G0.prof]) : 1; return lv >= G0.min ? G0 : null; }
 function acConta(R) { const me = G.me; if (!me) return 0; let n = 0; const px = Math.round(me.x), py = Math.round(me.y); for (let y = py - AC.raio; y <= py + AC.raio; y++) for (let x = px - AC.raio; x <= px + AC.raio; x++) { if (!inBounds(x, y)) continue; if (acServe(y * MAP_W + x, R)) n++; } return n; }
 function acPara(txt) { const A = G.acol; if (!A) return; G.acol = null; if (G.path && G.path === A.path) { G.path = null; G.pathGoal = null; } if (A.ligouAuto) { G.autoAtk = false; try { Net.send({ t: 'auto', on: 0 }); } catch (e) { } } if (txt && typeof showToast === 'function') showToast(txt); }
@@ -46,8 +54,9 @@ function acTick(now) { const A = G.acol, me = G.me; if (!A || !me) return; const
   if (A.fase === 'anda') { const x = A.alvo % MAP_W, y = Math.floor(A.alvo / MAP_W), d = Math.hypot(x - me.x, y - me.y); if (!acServe(A.alvo, R)) { A.fase = 'busca'; if (G.path === A.path) G.path = null; A.path = null; return; }
     if (G.path && G.path === A.path && now - A.tAnda < 30000) return; if (G.path === A.path) G.path = null; A.path = null;
     if (d > 1.75) { A.ruins.add(A.alvo); A.fase = 'busca'; return; }
-    if (R.hd) { me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); Net.send({ t: 'hd', a: 'limpar', i: A.alvo }); A.fase = 'limpa'; A.t = now + AC.matoMs[me.inv && me.inv.sickle ? 0 : 1] + 600; A.tent = (A.tent || 0) + 1; return; }
-    const G0 = acServe(A.alvo, R); me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); G.gath = { i: A.alvo, t0: now, ms: typeof gatherMs === 'function' ? gatherMs(G0) : 2600, G0, animT: 0, x: me.x, y: me.y }; A.fase = 'coleta'; return; }
+    if (R.hd) { me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); Net.send({ t: 'hd', a: 'limpar', i: A.alvo }); A.fase = 'limpa'; A.t = now + AC.matoMs[me.inv && me.inv.sickle ? 0 : 1] + 600; G.faceLock = { x, y, until: A.t }; A.tent = (A.tent || 0) + 1; return; }
+    const G0 = acServe(A.alvo, R);
+    if (R.todas && G0 && G0.modo !== 'gath') { me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); Net.send(G0.modo === 'cant' ? { t: 'hd', a: 'cant', i: A.alvo } : { t: 'harvest', i: A.alvo }); A.fase = 'limpa'; A.t = now + (G0.modo === 'cant' ? 2100 : 900); G.faceLock = { x, y, until: A.t }; A.tent = (A.tent || 0) + 1; return; } me.walking = false; me.dir = dirFromVec(x - me.x, y - me.y, me.dir); G.gath = { i: A.alvo, t0: now, ms: typeof gatherMs === 'function' ? gatherMs(G0) : 2600, G0, animT: 0, x: me.x, y: me.y }; A.fase = 'coleta'; return; }
   if (A.fase === 'limpa') { if (!acServe(A.alvo, R)) { A.tent = 0; A.fase = 'busca'; return; } if (A.tent >= 3) { A.tent = 0; A.ruins.add(A.alvo); A.fase = 'busca'; return; } A.fase = 'anda'; A.path = null; return; }   /* não saiu: tenta de novo (o anfitrião pode estar ocupado), depois desiste deste */
   if (A.fase === 'coleta') { if (G.gath) return; if (acServe(A.alvo, R) && Math.hypot((A.alvo % MAP_W) - me.x, Math.floor(A.alvo / MAP_W) - me.y) <= 1.75) { A.fase = 'anda'; A.path = null; A.t = now + AC.esperaMs; return; } A.fase = 'busca'; A.t = now + 300; } }
 /* menu da escolha do recurso */

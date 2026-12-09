@@ -25,7 +25,7 @@ J.run(`(function () {
   ok(D.l.length === 1 && B.gold === g0 - C[0].w && w.n === C[0].n && w.t[C[0].jeito] === 1, 'contratar cobra o primeiro dia e já marca a tarefa de jeito');
   const n = S.npcs['hddom' + w.id]; ok(!!n && n.hdDom === w.id && hdDentro(n.x, n.y) && n.emp, 'o doméstico aparece como pessoa dentro da Herdade');
   hdMsg(B, { a: 'domcontrata', k: 0 }); ok(D.l.length === 1 && hd12Cands()[0].fora, 'o mesmo candidato não se contrata duas vezes');
-  const inf = hdLavInfo(B); ok(inf.dom && inf.dom.l.length === 1 && inf.dom.c.length === 2 && inf.dom.max === 3 && inf.dom.dono === 1, 'o quadro recebe os domésticos e os candidatos que sobram');
+  const inf = hdLavInfo(B); ok(inf.dom && inf.dom.l.length === 1 && inf.dom.c.length === 2 && inf.dom.max === 2 && inf.dom.dono === 1, 'o quadro recebe os domésticos e os candidatos que sobram');
 
   /* 2. tarefas marcadas: sem marca, não faz */
   for (const k of Object.keys(HD12.tarefas)) hdMsg(B, { a: 'domtarefa', id: w.id, k, on: 0 }); ok(!Object.keys(w.t).length, 'dá para desmarcar todas as tarefas');
@@ -70,15 +70,15 @@ J.run(`(function () {
   /* 8. até 3; só o dono dispensa */
   simSet(gameNow() + ESTATE_DAY_MS, 1, true); S.hd12T = 0; B.gold = 1000; const g1 = B.gold; hd12Tick(now_() + 5000);
   ok(w.paid === estDay() && B.gold === g1 - w.w, 'no dia seguinte o salário sai sozinho (' + w.w + ' de ouro)');
-  hdMsg(B, { a: 'domcontrata', k: 0 }); hdMsg(B, { a: 'domcontrata', k: 1 }); ok(D.l.length === 3, 'dá para ter três domésticos');
-  msgs.length = 0; hdMsg(B, { a: 'domcontrata', k: 2 }); ok(D.l.length === 3 && msgs.some(t => /já tem 3/.test(t)), 'o quarto é recusado');
-  ok(Object.values(S.npcs).filter(q => q.hdDom != null).length === 3, 'três pessoas na Herdade');
-  hdMsg(Z, { a: 'domdispensa', id: D.l[2].id }); ok(D.l.length === 3, 'quem não é da herdade não dispensa');
-  const sai = D.l[2]; hdMsg(B, { a: 'domdispensa', id: sai.id }); ok(D.l.length === 2 && !S.npcs['hddom' + sai.id], 'o dono dispensa e a pessoa vai embora');
+  hdMsg(B, { a: 'domcontrata', k: 0 }); ok(D.l.length === 2, 'v1.279: dá para ter dois trabalhadores de fora');
+  msgs.length = 0; hdMsg(B, { a: 'domcontrata', k: 1 }); ok(D.l.length === 2 && msgs.some(t => /já tem 2 trabalhadores/.test(t)), 'o terceiro é recusado (a casa por dentro é do doméstico da cidade)');
+  ok(Object.values(S.npcs).filter(q => q.hdDom != null).length === 2, 'duas pessoas na Herdade');
+  hdMsg(Z, { a: 'domdispensa', id: D.l[1].id }); ok(D.l.length === 2, 'quem não é da herdade não dispensa');
+  const sai = D.l[1]; hdMsg(B, { a: 'domdispensa', id: sai.id }); ok(D.l.length === 1 && !S.npcs['hddom' + sai.id], 'o dono dispensa e a pessoa vai embora');
 
   /* 9. sem salário por dois dias, vai embora */
   B.gold = 0; try { const A = bankLoad().acc[estOwner(B)]; if (A) A.g = 0; } catch (e) { }
-  simSet(gameNow() + ESTATE_DAY_MS, 1, true); S.hd12T = 0; msgs.length = 0; hd12Tick(now_() + 9000); ok(D.l.length === 2 && D.l.every(q => q.warn) && msgs.some(t => /não foi pago/.test(t)), 'sem ouro: no primeiro dia, avisa');
+  simSet(gameNow() + ESTATE_DAY_MS, 1, true); S.hd12T = 0; msgs.length = 0; hd12Tick(now_() + 9000); ok(D.l.length === 1 && D.l.every(q => q.warn) && msgs.some(t => /não foi pago/.test(t)), 'sem ouro: no primeiro dia, avisa');
   simSet(gameNow() + ESTATE_DAY_MS, 1, true); S.hd12T = 0; msgs.length = 0; hd12Tick(now_() + 13000); ok(!D.l.length && !Object.values(S.npcs).some(q => q.hdDom != null) && msgs.some(t => /foi embora/.test(t)), 'no segundo dia sem salário, vão embora');
 
   /* 10. o mundo salvo guarda os domésticos */
