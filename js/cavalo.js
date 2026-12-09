@@ -355,7 +355,7 @@ function cavSpriteCarro(pel, rider, anim, fr, dir, cheia, pas, pel2) { if (typeo
 //  direção retoma o controle.
 // ============================================================
 const CVA = { acc: 2.4, freio: 3.2, accC: 1.3, freioC: 1.8, giro: [4.5, 4.5, 3.4, 2.4, 1.7], solta: 1.2, estrada: [5, 6, 7], custo: { 5: 1, 6: 1, 7: 1, 2: 2.6, 1: 2.6, 12: 2, 4: 3, 9: 3, 3: 4.5, 8: 6, 10: 7 }, nos: 160000, chega: 1.6 };
-function cavEstradaEm(x, y) { if (typeof WORLD === 'undefined' || !inBounds(Math.round(x), Math.round(y))) return false; const t = tileAt(x, y); return CVA.estrada.includes(WORLD.ground[t]) && WORLD.bld[t] < 0; }
+function cavEstradaEm(x, y) { if (typeof WORLD === 'undefined' || !inBounds(Math.round(x), Math.round(y))) return false; const t = tileAt(x, y); return typeof estradaTile === 'function' ? estradaTile(t) : CVA.estrada.includes(WORLD.ground[t]) && WORLD.bld[t] < 0; }   /* v1.277: a regra do que é estrada mora em js/estradas.js */
 function cavLivre(x, y) { if (typeof WORLD === 'undefined' || !inBounds(Math.round(x), Math.round(y))) return false; const t = tileAt(x, y); if (WORLD.bld[t] >= 0 && !(typeof hdBaiaBi === 'function' && hdBaiaBi(WORLD.bld[t]))) return false; const g = WORLD.ground[t]; if (g === T.WATER || g === T.CLIFF) return false; return !(typeof BLOCKING !== 'undefined' && BLOCKING.has(WORLD.obj[t])); }
 /* rota até o destino: A* nas casas, estrada custa menos; devolve pontos a cada casa */
 function cavRota(sx, sy, tx, ty) { sx = Math.round(sx); sy = Math.round(sy); tx = Math.round(tx); ty = Math.round(ty); if (!inBounds(tx, ty)) return null;
