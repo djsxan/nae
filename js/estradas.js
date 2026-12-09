@@ -37,6 +37,8 @@ function estrLiga() { if (typeof WORLD === 'undefined' || typeof TEST3D !== 'und
     else if (campo[i]) c = 1.4;   /* lavoura: passa, mas prefere contornar */
     else if (g === T.WATER) c = 11; else if (g === T.SHALLOW) c = 7; else if (g === T.SWAMP) c = 2.5; else c = 1 + (ARV.has(o) ? 0.6 : 0);
     custo[i] = c; }
+  /* o canteiro de linho da Travessia fica de fora: a estrada contorna */
+  if (typeof TV_LINHO !== 'undefined') for (const [x, y] of TV_LINHO) if (inBounds(x, y)) custo[y * W + x] = 0;
   const agua = new Uint8Array(N); for (let i = 0; i < N; i++) agua[i] = !rd[i] && (G0[i] === T.WATER || G0[i] === T.SHALLOW) ? 1 : 0;
   /* componentes da estrada (8 vizinhos) */
   const comp = new Int32Array(N).fill(-1), tam = [], cx = []; const viz = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
