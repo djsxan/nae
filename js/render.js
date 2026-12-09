@@ -1048,7 +1048,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     const efl = e.fl || 0, ebi = (e.z || 0) < 0.5 ? (e === G.me && G.climbing ? G.climbing.bi : efl !== 0 ? (e.fb ?? bldAt(e.rx, e.ry)) : bldAt(e.rx, e.ry)) : -1;   // subindo a escada (até a externa, do lado de fora): altura do prédio da escada
     if (efl !== 0 && !(ebi === inB0 && efl === myFl) && !(ebi === inB0 && efl > 0 && efl < myFl && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'velvet')   /* Veludo: andares de baixo aparecem pelo vão */ && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'machiya' && WORLD.bld[Math.round(e.ry) * MAP_W + Math.round(e.rx)] !== ebi)) return;       // quem está em outro andar não aparece (quem está numa varanda aparece, na altura do andar)
     const stH = typeof stageLift === 'function' ? stageLift(e.rx, e.ry) : 0;
-    const it = { d: e.exec && e.exec.T ? STAGE.x + STAGE.y - 0.4 : stH ? Math.max(e.rx + e.ry, STAGE.x + STAGE.y + 0.6) : e.rx + e.ry + ((e.sit || (e.custP && e.custP.sit)) ? 0.15 : 0), k: kind, e, sx, sy: sy - stH - (ebi >= 0 ? flRaise(BUILDINGS[ebi], efl) + (e.lift ? e.lift * flRaise(BUILDINGS[ebi], 1) : 0) : 0), tx: e.rx, ty: e.ry };
+    const it = { d: e.exec && e.exec.T ? STAGE.x + STAGE.y - 0.4 : stH ? Math.max(e.rx + e.ry, STAGE.x + STAGE.y + 0.6) : e.rx + e.ry + ((e.sit || (e.custP && e.custP.sit)) ? 0.15 : 0), k: kind, e, sx, sy: sy - stH - (ebi >= 0 ? flRaise(BUILDINGS[ebi], efl) + (e.lift ? e.lift * flRaise(BUILDINGS[ebi], 1) : 0) : 0), tx: e.rx, ty: e.ry }; if (!efl && typeof bnhEm === 'function' && bnhEm(e.rx, e.ry)) it.d = Math.max(it.d, bnhProf());   /* v1.280: dentro do ofurô do deque, depois da tina */
     if ((e.z || 0) < 0.5 && inB0 >= 0 && (ebi === inB0 || (myFl === 0 && efl === 0 && typeof hdCasaBi === 'function' && hdCasaBi(inB0) && hdCasaBi(ebi))) && efl === myFl) { it.inside = true; e._inC = now; }   /* v1.247: na casa conectada da Herdade, quem está em outro cômodo do térreo também aparece */
     if ((e.alt || 0) > 0.5) sky.push(it); else if ((e.z || 0) >= 0.5) { if (!hideUpper) upper.push(it); } else items.push(it);
   };
@@ -1061,7 +1061,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   let inside = null; const hdViz = [];   /* v1.247: os outros cômodos da casa da Herdade, desenhados abertos junto com o seu */
   // pontos dos jogadores (para saber quem fica escondido atrás de algo)
   const PL = [];
-  for (const id in G.players) { const e = G.players[id]; if (!e.visible || e.carriedBy || (e.z || 0) >= 0.5) continue; const p = iso(e.rx, e.ry); PL.push({ e, x: p.sx + ox, y: p.sy + oy - 20, d: e.rx + e.ry, me: id === G.myId }); e._hid = false; }
+  for (const id in G.players) { const e = G.players[id]; if (!e.visible || e.carriedBy || (e.z || 0) >= 0.5) continue; const p = iso(e.rx, e.ry); PL.push({ e, x: p.sx + ox, y: p.sy + oy - 20, d: (typeof bnhEm === 'function' && !(e.fl || 0) && bnhEm(e.rx, e.ry)) ? Math.max(e.rx + e.ry, bnhProf()) : e.rx + e.ry   /* v1.280: dentro do ofurô do deque a tina não esconde */, me: id === G.myId }); e._hid = false; }
   const meP = PL.find(q => q.me);
   // a imagem cobre o ponto? (usa a transparência da própria imagem)
   const covers = (sp, x, y, px, py) => { const lx = px - (x - sp.ax), ly = py - (y - sp.ay); if (lx < 0 || ly < 0 || lx >= sp.w || ly >= sp.h) return false; const m = maskOf(sp); return m.a[Math.floor(ly / 2) * m.w + Math.floor(lx / 2)] > 60; };
