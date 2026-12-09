@@ -6,6 +6,7 @@
 //  · Móveis novos: estátua de mago, pentagrama no chão, altar de elemento, poleiro de coruja, porta-arcos; alvo de palha no campo.
 //  Quadro local (como na vila): a porta fica na frente (z = h), x vai de 0 a w.
 // ============================================================
+const GD_TORRE = ['#b0303a', '#2f62c0', '#c8961e', '#2f8a55'];   /* Escarlate, Safira, Âmbar, Esmeralda */
 const GD3 = { stone: '#7c8696', stone2: '#5e6878', slate: '#2e3442', gold: '#d8b048', purple: '#5a2a8a', glass: ['#7a3ac8', '#2a6ad0', '#d8a028', '#c8303a', '#3aa060'] };
 if (typeof styleOf === 'function') { const _soG = styleOf; styleOf = function (b) {
   if (b && b.kind === 'school') return { wall: GD3.stone, roof: GD3.slate, tex: 'brick', roofTex: 'slate', trim: GD3.gold };
@@ -21,22 +22,38 @@ function gdWizard(g, x, z, h, night, faceZ) { const st = smat(null, '#a7aeb8', {
   g.add(mk(new THREE.CylinderGeometry(0.025, 0.025, h * 0.85, 6).translate(x + 0.2, 0.32 + h * 0.42, z), dk));
   g.add(mk(new THREE.SphereGeometry(0.06, 8, 6).translate(x + 0.2, 0.32 + h * 0.85, z), tip)); }
 function gdSchool(b, night) { const o = vBase(b), w = b.w, h = b.h, { H, RH } = bldDims(b), dX = vDX(b);
-  const st = smat('brick', GD3.stone, { bump: 0.6 }), st2 = smat('brick', GD3.stone2, { bump: 0.6 }), sl = smat('slate', GD3.slate, { bump: 0.8 }), gold = smat(null, GD3.gold, { metal: 0.7, rough: 0.35 }), wood = smat('wood', '#3a2416', { bump: 1 }), iron = smat(null, '#1e1e24', { metal: 0.6, rough: 0.5 });
+  const st = smat('stoneblock', '#a4acba', { bump: 0.8 }), st2 = smat('stoneblock', '#77818f', { bump: 0.8 }), sl = smat('slate', GD3.slate, { bump: 0.8 }), gold = smat(null, GD3.gold, { metal: 0.7, rough: 0.35 }), wood = smat('wood', '#3a2416', { bump: 1 }), iron = smat(null, '#1e1e24', { metal: 0.6, rough: 0.5 });
   const glass = GD3.glass.map(c => smat(null, c, { emissive: c, ei: night ? 1.4 : 0.25, rough: 0.2, metal: 0.1 }));
   o.add(wbox(w, H, h, w / 2, H / 2, h / 2, st, 1)); o.add(wbox(w + 0.12, 0.5, h + 0.12, w / 2, 0.25, h / 2, st2, 1));   /* corpo e embasamento */
-  for (let f = 1; f < 4; f++) o.add(wbox(w + 0.06, 0.1, h + 0.06, w / 2, f * H / 4, h / 2, st2, 1));   /* cornijas entre os andares */
+  for (let f = 1; f < 5; f++) o.add(wbox(w + 0.06, 0.1, h + 0.06, w / 2, f * H / 5, h / 2, st2, 1));   /* cornijas entre os andares */
   vGable(o, w, h, H, RH, sl, 0.35, 'x');   /* telhado íngreme de ardósia */
   vDoorF(o, dX, h, 1.0, 1.75, wood, { arch: true, frame: st2 });
-  /* janelas em arco com vitrais: 4 andares na frente e dos lados */
-  let gi = 0; const fl = H / 4;
-  for (let f = 0; f < 4; f++) { const y = f * fl + fl * 0.42; for (let x = 0.9; x < w - 0.5; x += 1.6) { if (f === 0 && Math.abs(x - dX) < 1.2) continue; vWinF(o, x, y, 0, 'F', 0.42, fl * 0.5, st2, glass[gi++ % 5], { arch: true }); }
-    for (let z = 1; z < h - 0.5; z += 1.8) { vWinF(o, z, y, 0, 'L', 0.42, fl * 0.5, st2, glass[gi++ % 5], { arch: true }); vWinF(o, z, y, 0, 'R', 0.42, fl * 0.5, st2, glass[gi++ % 5], { arch: true }); } }
+  /* v1.281 janelas: vitrais altos (dois andares) no Grande Salão; nos andares de cima, frestas estreitas de vidro âmbar; contrafortes entre os vãos e ameias no alto */
+  let gi = 0; const fl = H / 5, amb = smat(null, '#e8c070', { emissive: '#e0a040', ei: night ? 1.5 : 0.2, rough: 0.2 });
+  for (let x = 1.6; x < w - 1.2; x += 2.0) { if (Math.abs(x - dX) < 1.3) continue; vWinF(o, x, fl * 0.55, 0, 'F', 0.6, fl * 1.25, st2, glass[gi++ % 5], { arch: true }); }
+  for (let z = 1.6; z < h - 1.0; z += 2.0) { vWinF(o, z, fl * 0.55, 0, 'L', 0.6, fl * 1.25, st2, glass[gi++ % 5], { arch: true }); vWinF(o, z, fl * 0.55, 0, 'R', 0.6, fl * 1.25, st2, glass[gi++ % 5], { arch: true }); }
+  for (let f = 2; f < 5; f++) { const y = f * fl + fl * 0.4; for (let x = 1.6; x < w - 1.2; x += 2.0) vWinF(o, x, y, 0, 'F', 0.26, fl * 0.42, st2, amb, { arch: true });
+    for (let z = 1.6; z < h - 1.0; z += 2.0) { vWinF(o, z, y, 0, 'L', 0.26, fl * 0.42, st2, amb, { arch: true }); vWinF(o, z, y, 0, 'R', 0.26, fl * 0.42, st2, amb, { arch: true }); } }
+  for (let x = 0.6; x < w - 0.2; x += 2.0) { if (Math.abs(x - dX) < 1.0) continue; o.add(wbox(0.34, H * 0.78, 0.4, x, H * 0.39, h + 0.18, st2, 1)); o.add(wbox(0.34, 0.3, 0.26, x, H * 0.78 + 0.1, h + 0.1, st2, 1)); }
+  for (let z = 0.6; z < h - 0.2; z += 2.0) for (const sx of [-0.18, w + 0.18]) { o.add(wbox(0.4, H * 0.78, 0.34, sx, H * 0.39, z, st2, 1)); }
+  for (let x = 0.3; x < w; x += 0.8) for (const z of [-0.02, h + 0.02]) o.add(wbox(0.42, 0.34, 0.18, x, H + 0.17, z, st2, 1));
+  for (let z = 0.3; z < h; z += 0.8) for (const x of [-0.02, w + 0.02]) o.add(wbox(0.18, 0.34, 0.42, x, H + 0.17, z, st2, 1));
   /* rosácea sobre a porta */
   { const r = mk(new THREE.CircleGeometry(0.55, 24), glass[0]); r.position.set(dX, fl * 1.55, h + 0.03); o.add(r); o.add(mk(new THREE.TorusGeometry(0.58, 0.07, 6, 24).translate(dX, fl * 1.55, h + 0.04), st2)); }
-  /* torres: a maior no fundo à direita (observatório), a menor na frente à esquerda */
-  for (const [tx, tz, r, tH] of [[w - 0.9, 1.0, 1.25, H + 3.6], [0.8, h - 0.8, 0.85, H + 2.2]]) { o.add(mk(new THREE.CylinderGeometry(r, r * 1.04, tH, 18).translate(tx, tH / 2, tz), st));
-    const cone = mk(new THREE.ConeGeometry(r * 1.25, r * 2.6, 18).translate(tx, tH + r * 1.3, tz), sl); o.add(cone); o.add(mk(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6).translate(tx, tH + r * 2.6 + 0.3, tz), gold));
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, wy = tH - 1.2; o.add(mk(new THREE.BoxGeometry(0.22, 0.5, 0.05).translate(tx + Math.cos(a) * (r + 0.01), wy, tz + Math.sin(a) * (r + 0.01)).rotateY(0), glass[k % 5])); } }
+  /* v1.281 torres: a do Observatório (a mais alta, cúpula de cobre com a luneta saindo pela fresta), a do Corujal (mais fina, janelas abertas e corujas) e quatro torrinhas nos cantos com as bandeiras das Torres */
+  { const tx = w - 2.4, tz = 2.6, r = 1.7, tH = H + 4.4, cu = smat(null, '#5aa08a', { metal: 0.55, rough: 0.45 }), cu2 = smat(null, '#3e7a68', { metal: 0.55, rough: 0.5 });
+    o.add(mk(new THREE.CylinderGeometry(r, r * 1.05, tH, 20).translate(tx, tH / 2, tz), st)); o.add(mk(new THREE.CylinderGeometry(r + 0.14, r + 0.14, 0.22, 20).translate(tx, tH, tz), st2));
+    o.add(mk(new THREE.SphereGeometry(r * 0.98, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(tx, tH + 0.1, tz), cu)); o.add(mk(new THREE.TorusGeometry(r * 0.98, 0.06, 6, 24).rotateX(Math.PI / 2).translate(tx, tH + 0.12, tz), cu2));
+    o.add(wbox(0.5, r * 0.9, 0.12, tx, tH + r * 0.55, tz + r * 0.8, smat(null, '#1e2230', { rough: 0.9 })));   /* a fresta da cúpula */
+    { const lu = mk(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 10), gold); lu.rotation.x = 0.95; lu.position.set(tx, tH + r * 0.9, tz + r * 0.75); o.add(lu); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; for (const wy of [tH - 1.3, tH - 3.4]) { const wn = mk(new THREE.BoxGeometry(0.3, 0.7, 0.06), glass[k % 5]); wn.position.set(tx + Math.cos(a) * (r + 0.02), wy, tz + Math.sin(a) * (r + 0.02)); wn.rotation.y = Math.PI / 2 - a; o.add(wn); } } }
+  { const tx = 2.0, tz = h - 2.0, r = 1.0, tH = H + 3.0, dk = smat(null, '#14161e', { rough: 1 }), ow = smat(null, '#c8c0b0', { rough: 0.9 }), ey = smat(null, '#ffc020', { emissive: '#ffa000', ei: night ? 1.6 : 0.5 });
+    o.add(mk(new THREE.CylinderGeometry(r, r * 1.05, tH, 16).translate(tx, tH / 2, tz), st2)); o.add(mk(new THREE.ConeGeometry(r * 1.3, r * 3.0, 16).translate(tx, tH + r * 1.5, tz), sl)); o.add(mk(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6).translate(tx, tH + r * 3.0 + 0.3, tz), gold));
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3, x = tx + Math.cos(a) * (r + 0.02), z = tz + Math.sin(a) * (r + 0.02); const wn = mk(new THREE.BoxGeometry(0.42, 0.62, 0.06), dk); wn.position.set(x, tH - 0.9, z); wn.rotation.y = Math.PI / 2 - a; o.add(wn);
+      if (k % 2 === 0) { const ox = tx + Math.cos(a) * (r + 0.12), oz = tz + Math.sin(a) * (r + 0.12); o.add(mk(new THREE.SphereGeometry(0.13, 8, 6).translate(ox, tH - 1.05, oz), ow)); o.add(mk(new THREE.SphereGeometry(0.09, 8, 6).translate(ox, tH - 0.88, oz), ow)); o.add(mk(new THREE.SphereGeometry(0.025, 5, 4).translate(ox + Math.cos(a) * 0.08, tH - 0.87, oz + Math.sin(a) * 0.08), ey)); } } }
+  [[0.45, 0.45, 0], [w - 0.45, h - 0.45, 1], [w - 0.45, 0.45, 2], [0.45, h - 0.45, 3]].forEach(([tx, tz, c]) => { if (c === 3) return; const r = 0.5, tH = H + 1.3, fc = smat('cloth', GD_TORRE[c], { bump: 0.3 });
+    o.add(mk(new THREE.CylinderGeometry(r, r * 1.04, tH, 12).translate(tx, tH / 2, tz), st2)); o.add(mk(new THREE.ConeGeometry(r * 1.3, r * 2.8, 12).translate(tx, tH + r * 1.4, tz), sl)); o.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6).translate(tx, tH + r * 2.8 + 0.45, tz), gold)); o.add(wbox(0.6, 0.34, 0.03, tx + 0.32, tH + r * 2.8 + 0.72, tz, fc)); });
+  { const fc = smat('cloth', GD_TORRE[3], { bump: 0.3 }), tx = 2.0, tz = h - 2.0, top = H + 3.0 + 3.0 + 0.6; o.add(wbox(0.6, 0.34, 0.03, tx + 0.32, top, tz, fc)); }   /* a bandeira Esmeralda sobe no Corujal */
   /* gárgulas nas quinas do telhado */
   for (const [gx, gz, s] of [[0.1, 0.1, -1], [w - 0.1, 0.1, 1], [0.1, h - 0.1, -1], [w - 0.1, h - 0.1, 1]]) { const gg = grp(); gg.add(mk(new THREE.BoxGeometry(0.3, 0.22, 0.42), st2)); gg.add(mk(new THREE.SphereGeometry(0.12, 8, 6).translate(0, 0.12, 0.22), st2)); gg.add(mk(new THREE.BoxGeometry(0.5, 0.04, 0.2).translate(0, 0.14, -0.05), st2)); gg.position.set(gx, H + 0.12, gz); gg.rotation.y = s * 0.4; o.add(gg); }
   /* estátuas dos fundadores guardando o portão e bandeirolas */
@@ -63,14 +80,49 @@ if (typeof mBuilding === 'function') { const _mbG = mBuilding; mBuilding = funct
 /* ---- móveis novos ---- */
 const GFURN = {
   wstatue(g) { gdWizard(g, 0, 0, 1.25, false, 1); },
-  pentag(g, f) { const c = smat(null, '#7ad0ff', { emissive: '#4ab0ff', ei: 1.4, transparent: true, opacity: 0.85 }); const r = mk(new THREE.RingGeometry(0.34, 0.4, 24).rotateX(-Math.PI / 2).translate(0, 0.012, 0), c); g.add(r);
-    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + ((f.i + f.j) % 2) * 0.3, a2 = a + Math.PI * 4 / 5, p = new THREE.Vector3(Math.cos(a) * 0.36, 0.014, Math.sin(a) * 0.36), q = new THREE.Vector3(Math.cos(a2) * 0.36, 0.014, Math.sin(a2) * 0.36), L = p.distanceTo(q); const ln = mk(new THREE.BoxGeometry(L, 0.006, 0.025), c); ln.position.copy(p.clone().add(q).multiplyScalar(0.5)); ln.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x); g.add(ln); } },
+  pentag(g, f) { const c = smat(null, '#7ad0ff', { emissive: '#4ab0ff', ei: 1.4, transparent: true, opacity: 0.85 }); const r = mk(new THREE.RingGeometry(0.34, 0.4, 24).rotateX(-Math.PI / 2).translate(0, 0.085, 0), c); g.add(r);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + ((f.i + f.j) % 2) * 0.3, a2 = a + Math.PI * 4 / 5, p = new THREE.Vector3(Math.cos(a) * 0.36, 0.087, Math.sin(a) * 0.36), q = new THREE.Vector3(Math.cos(a2) * 0.36, 0.087, Math.sin(a2) * 0.36), L = p.distanceTo(q); const ln = mk(new THREE.BoxGeometry(L, 0.006, 0.025), c); ln.position.copy(p.clone().add(q).multiplyScalar(0.5)); ln.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x); g.add(ln); } },
   elemaltar(g, f) { const C = ['#ff5a2a', '#e8f4ff', '#5ab040', '#ffd860', '#3a8aff'][(f.i * 3 + f.j * 5) % 5], st = smat('brick', '#8a92a0', { bump: 0.5 }); g.add(wbox(0.42, 0.55, 0.42, 0, 0.275, 0, st, 1)); g.add(wbox(0.5, 0.06, 0.5, 0, 0.58, 0, st, 1));
     g.add(mk(new THREE.OctahedronGeometry(0.13).translate(0, 0.78, 0), smat(null, C, { emissive: C, ei: 1.6, rough: 0.2 }))); },
   owlperch(g, f) { const wd = smat('wood', '#5a3a20', { bump: 1 }), fe = smat(null, ['#7a5a3a', '#c8c0b0', '#3a3028'][(f.i + f.j) % 3], { rough: 0.9 }), ey = smat(null, '#ffc020', { emissive: '#ffa000', ei: 0.6 });
     g.add(mk(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 6).translate(0, 0.45, 0), wd)); g.add(wbox(0.4, 0.04, 0.05, 0, 0.9, 0, wd));
     g.add(mk(new THREE.SphereGeometry(0.11, 10, 8).translate(0.08, 1.02, 0), fe)); g.add(mk(new THREE.SphereGeometry(0.08, 10, 8).translate(0.08, 1.16, 0.02), fe));
     for (const s of [-1, 1]) g.add(mk(new THREE.SphereGeometry(0.022, 6, 5).translate(0.08 + s * 0.035, 1.17, 0.09), ey)); },
+  /* ---- v1.281: móveis da Escola repaginada (quadro local: x ao longo da fachada, z para a porta; a porta da Escola fica a leste) ---- */
+  ttable(g, f) { const wd = smat('wood', '#5a3a22', { bump: 1 }), cl = smat('cloth', GD_TORRE[f.c | 0], { bump: 0.3 }), gd = smat(null, GD3.gold, { metal: 0.7, rough: 0.35 }), wh = smat(null, '#efe6d2', { rough: 0.6 });
+    g.add(wbox(0.62, 0.06, 1.0, 0, 0.5, 0, wd)); for (const sx of [-0.24, 0.24]) g.add(wbox(0.06, 0.48, 0.14, sx, 0.24, (f.j % 2 ? 0.3 : -0.3), wd)); g.add(wbox(0.3, 0.012, 1.0, 0, 0.536, 0, cl));
+    for (const [x, z] of [[-0.2, -0.28], [0.2, 0.22]]) g.add(mk(new THREE.CylinderGeometry(0.07, 0.07, 0.012, 10).translate(x, 0.54, z), wh));
+    if ((f.i + f.j) % 2 === 0) { g.add(mk(new THREE.CylinderGeometry(0.035, 0.05, 0.03, 8).translate(0, 0.555, 0), gd)); g.add(mk(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6).translate(0, 0.65, 0), wh)); g.add(mk(new THREE.SphereGeometry(0.025, 6, 5).translate(0, 0.75, 0), smat(null, '#ffd890', { emissive: '#ffb040', ei: 2 }))); }
+    else g.add(mk(new THREE.CylinderGeometry(0.03, 0.022, 0.09, 8).translate(0.2, 0.585, -0.3), gd)); },
+  bookcase(g, f) { const dk = smat('wood', '#4a3020', { bump: 1 }), bk = ['#7a2a2a', '#2a4a7a', '#3a6a3a', '#8a6a2a', '#5a3a6a', '#2a5a5a'];
+    g.add(wbox(0.5, 1.5, 0.96, 0, 0.75, 0, dk)); for (const sx of [-1, 1]) for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) g.add(wbox(0.05, 0.25, 0.12, sx * 0.25, 0.2 + r * 0.35, -0.36 + k * 0.145, smat(null, bk[(k * 2 + r * 3 + f.i + f.j) % 6], { rough: 0.8 }))); g.add(wbox(0.56, 0.06, 1.0, 0, 1.53, 0, dk)); },
+  starmap(g, f) { const cl = smat(null, '#1a2450', { rough: 0.7 }), gd = smat(null, '#ffe08a', { emissive: '#ffc040', ei: 1.0 }); g.add(wbox(1.0, 0.16, 1.0, 0, 0.08, 0, cl)); const n = (f.i * 7 + f.j * 11) % 5;
+    for (let k = 0; k < 4; k++) { const a = (k * 2.4 + n) % 6.28, r = 0.15 + ((k * 3 + n) % 4) * 0.08; g.add(mk(new THREE.SphereGeometry(0.022 + (k % 2) * 0.012, 6, 5).translate(Math.cos(a) * r, 0.165, Math.sin(a) * r), gd)); }
+    if (n === 0) g.add(mk(new THREE.RingGeometry(0.3, 0.32, 20).rotateX(-Math.PI / 2).translate(0, 0.166, 0), gd)); },
+  tbench(g) { const wd = smat('wood', '#5a3a22', { bump: 1 }); g.add(wbox(0.3, 0.05, 1.0, 0, 0.3, 0, wd)); for (const sz of [-0.36, 0.36]) g.add(wbox(0.24, 0.28, 0.06, 0, 0.14, sz, wd)); },   /* banco comprido sem encosto, ao longo da mesa */
+  fcandles(g, f) { const wax = smat(null, '#f4ecd8', { rough: 0.6 }), fl = smat(null, '#ffe0a0', { emissive: '#ffb040', ei: 2.4 }); const h0 = ((f.i * 7 + f.j * 13) % 5) * 0.05;
+    for (const [x, z, y] of [[-0.3, -0.2, 1.5], [0.25, -0.3, 1.72], [0, 0.1, 1.6], [0.32, 0.3, 1.46], [-0.28, 0.34, 1.78]]) { g.add(mk(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6).translate(x, y + h0, z), wax)); g.add(mk(new THREE.SphereGeometry(0.03, 6, 5).translate(x, y + h0 + 0.11, z), fl)); } },
+  hourglass(g, f) { const C = GD_TORRE[f.c | 0], st = smat('brick', '#8a92a0', { bump: 0.5 }), gd = smat(null, GD3.gold, { metal: 0.7, rough: 0.35 }), gl = smat(null, '#d8ecf4', { transparent: true, opacity: 0.45, rough: 0.1 }), gem = smat(null, C, { emissive: C, ei: 1.1, rough: 0.25 });
+    g.add(wbox(0.5, 0.3, 0.5, 0, 0.15, 0, st, 1)); for (const y of [0.33, 1.27]) g.add(mk(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12).translate(0, y, 0), gd)); for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; g.add(mk(new THREE.CylinderGeometry(0.014, 0.014, 0.92, 5).translate(Math.cos(a) * 0.18, 0.8, Math.sin(a) * 0.18), gd)); }
+    g.add(mk(new THREE.ConeGeometry(0.15, 0.44, 12).rotateX(Math.PI).translate(0, 1.03, 0), gl)); g.add(mk(new THREE.ConeGeometry(0.15, 0.44, 12).translate(0, 0.57, 0), gl));
+    g.add(mk(new THREE.ConeGeometry(0.11, 0.3, 10).translate(0, 0.5, 0), gem)); g.add(mk(new THREE.ConeGeometry(0.07, 0.16, 10).rotateX(Math.PI).translate(0, 0.9, 0), gem)); },
+  lousa(g) { const fr = smat('wood', '#4a2e1a', { bump: 1 }), bd = smat(null, '#24342c', { rough: 0.95 }), ch = smat(null, '#e8e8e0', { rough: 1 });
+    g.add(wbox(0.96, 0.66, 0.04, 0, 1.0, -0.46, fr)); g.add(wbox(0.86, 0.56, 0.02, 0, 1.0, -0.435, bd)); for (const [x, y, w2] of [[-0.2, 1.14, 0.3], [0.1, 1.04, 0.4], [-0.1, 0.94, 0.5], [0.15, 0.84, 0.25]]) g.add(wbox(w2, 0.02, 0.006, x, y, -0.42, ch)); },
+  magetgt(g) { const wd = smat('wood', '#5a3a20', { bump: 1 }), st = smat('thatch', '#d8b868', { bump: 0.8 }), ru = smat(null, '#7ad0ff', { emissive: '#4ab0ff', ei: 1.2 });
+    g.add(mk(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 6).translate(0, 0.65, 0), wd)); g.add(wbox(0.7, 0.06, 0.06, 0, 1.0, 0, wd)); g.add(mk(new THREE.CylinderGeometry(0.2, 0.16, 0.6, 10).translate(0, 0.8, 0), st)); g.add(mk(new THREE.SphereGeometry(0.14, 10, 8).translate(0, 1.24, 0), st));
+    g.add(mk(new THREE.TorusGeometry(0.1, 0.018, 5, 14).translate(0, 0.85, 0.2), ru)); g.add(wbox(0.4, 0.08, 0.4, 0, 0.04, 0, wd)); },
+  duelrun(g, f) { const cl = smat('cloth', '#3a1f5e', { bump: 0.3 }), gd = smat(null, GD3.gold, { metal: 0.6, rough: 0.4 }), ru = smat(null, '#b48ae6', { emissive: '#8a5ad0', ei: 0.9 });
+    g.add(wbox(1.0, 0.16, 1.0, 0, 0.08, 0, cl)); g.add(wbox(0.03, 0.012, 1.0, 0, 0.166, 0, gd)); for (const sz of [-0.47, 0.47]) g.add(wbox(1.0, 0.014, 0.05, 0, 0.167, sz, gd)); if ((f.i + f.j) % 2 === 0) g.add(mk(new THREE.RingGeometry(0.16, 0.2, 5).rotateX(-Math.PI / 2).translate(0.2, 0.17, 0), ru)); else g.add(mk(new THREE.RingGeometry(0.12, 0.16, 16).rotateX(-Math.PI / 2).translate(-0.2, 0.17, 0), ru)); },
+  placar(g) { const fr = smat(null, GD3.gold, { metal: 0.7, rough: 0.35 }), bd = smat(null, '#241a2e', { rough: 0.9 });
+    g.add(wbox(0.04, 0.8, 0.96, -0.46, 1.0, 0, fr)); g.add(wbox(0.02, 0.7, 0.86, -0.435, 1.0, 0, bd)); GD_TORRE.forEach((C, k) => g.add(wbox(0.012, 0.16 + ((k * 3) % 4) * 0.1, 0.12, -0.42, 0.72 + (0.16 + ((k * 3) % 4) * 0.1) / 2, -0.3 + k * 0.2, smat(null, C, { emissive: C, ei: 0.7 })))); },
+  chainshelf(g, f) { const dk = smat('wood', '#2a1c16', { bump: 1 }), fe = smat(null, '#3a3632', { metal: 0.8, rough: 0.45 }), bk = ['#5a1a1a', '#1a2a4a', '#2a3a1a', '#4a2a4a'];
+    g.add(wbox(0.9, 1.5, 0.4, 0, 0.75, 0, dk)); for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) g.add(wbox(0.1, 0.24, 0.06, -0.33 + k * 0.13, 0.2 + r * 0.36, 0.2, smat(null, bk[(k + r + f.i) % 4], { rough: 0.8 })));
+    for (const s2 of [-1, 1]) { const c = mk(new THREE.BoxGeometry(1.3, 0.03, 0.03), fe); c.position.set(0, 0.75, 0.25); c.rotation.z = s2 * 0.9; g.add(c); } g.add(mk(new THREE.BoxGeometry(0.12, 0.14, 0.05).translate(0, 0.75, 0.27), fe)); },
+  lectern(g) { const wd = smat('wood', '#3a2416', { bump: 1 }), pg = smat(null, '#f0e6c8', { emissive: '#b48ae6', ei: 0.5, rough: 0.7 });
+    g.add(wbox(0.36, 0.06, 0.36, 0, 0.03, 0, wd)); g.add(mk(new THREE.CylinderGeometry(0.05, 0.07, 0.9, 8).translate(0, 0.5, 0), wd)); const t = mk(new THREE.BoxGeometry(0.5, 0.04, 0.36), wd); t.position.set(0, 0.98, 0); t.rotation.x = 0.35; g.add(t); const p = mk(new THREE.BoxGeometry(0.42, 0.03, 0.28), pg); p.position.set(0, 1.01, 0.01); p.rotation.x = 0.35; g.add(p); },
+  canopy(g, f) { const C = GD_TORRE[f.c | 0], wd = smat('wood', '#4a2e1a', { bump: 1 }), cl = smat('cloth', C, { bump: 0.3 }), wh = smat('cloth', '#efe6d2', { bump: 0.3 });
+    g.add(wbox(0.8, 0.26, 1.0, 0, 0.13, 0, wd)); g.add(wbox(0.74, 0.1, 0.94, 0, 0.3, 0, wh)); g.add(wbox(0.74, 0.04, 0.6, 0, 0.36, 0.16, cl)); g.add(wbox(0.5, 0.08, 0.2, 0, 0.38, -0.34, wh));
+    for (const sx of [-0.38, 0.38]) for (const sz of [-0.48, 0.48]) g.add(wbox(0.05, 1.45, 0.05, sx, 0.725, sz, wd)); g.add(wbox(0.86, 0.05, 1.06, 0, 1.46, 0, cl)); for (const sx of [-0.41, 0.41]) g.add(wbox(0.02, 0.3, 1.02, sx, 1.3, 0, cl)); g.add(wbox(0.8, 0.9, 0.02, 0, 0.98, -0.5, cl)); },
   bowrack(g) { const wd = smat('wood', '#5a3a20', { bump: 1 }), bw = smat('wood', '#8a5a2a', { bump: 0.6 }); g.add(wbox(0.8, 0.06, 0.12, 0, 0.35, -0.38, wd)); g.add(wbox(0.8, 0.06, 0.12, 0, 1.15, -0.38, wd)); for (const s of [-1, 1]) g.add(wbox(0.06, 1.3, 0.1, s * 0.38, 0.65, -0.4, wd));
     for (let k = 0; k < 3; k++) g.add(mk(new THREE.TorusGeometry(0.42, 0.018, 4, 16, Math.PI * 0.85).rotateZ(Math.PI / 2 + 0.23).translate(-0.24 + k * 0.24, 0.75, -0.32), bw)); }
 };
