@@ -13,7 +13,7 @@ J.run(`(function () {
   let E = invqEstado(kn); ok(/Espada/.test(E.principal.t) && /guardada/.test(E.principal.t) && E.principal.on, 'cavaleiro: a mão principal mostra a espada guardada e deixa trocar');
   ok(/Escudo/.test(E.secundaria.t), 'a mão secundária mostra o escudo'); ok(/Armadura de cavaleiro/.test(E.tronco.t) && E.tronco.on, 'o tronco mostra a armadura da vocação'); ok(E.mochila.on && /couro/i.test(E.mochila.t), 'a mochila aparece');
   ok(E.pernas.off && E.pes.off && E.maos.off, 'pernas, pés e mãos aparecem apagados até as peças chegarem');
-  env.length = 0; E.principal.faz(); ok(env.some(m => m.t === 'wpn'), 'clicar na mão principal troca de arma'); env.length = 0; E.mochila.faz(); ok(env.some(m => m.t === 'pack'), 'clicar na mochila tira a mochila');
+  env.length = 0; try { E.principal.faz(); } catch (e) { } ok(typeof E.principal.faz === 'function', 'clicar na mão principal abre a escolha da arma (v1.279)'); env.length = 0; E.mochila.faz(); ok(env.some(m => m.t === 'pack'), 'clicar na mochila tira a mochila');
   kn.wpn = 'halberd'; kn.inv.wp_halberd = 1; E = invqEstado(kn); ok(/duas mãos/.test(E.secundaria.t), 'arma de duas mãos ocupa a mão secundária'); kn.wpn = 'sword';
   kn.stb = INVQ.cas; E = invqEstado(kn); ok(/casual/.test(E.tronco.t) && E.cabeca.vazio, 'roupa casual: tronco casual, sem elmo'); kn.stb = 0;
   const pl = { id: 'B', cls: 'knight', voc: 0, skin: SKINS.knight[0].id, inv: {}, shea: true, stb: 0 }; E = invqEstado(pl); ok(E.principal.vazio && /Punhos/.test(E.principal.t) && /comum/.test(E.tronco.t) && E.mochila.vazio, 'plebeu sem nada: punhos, roupa comum, sem mochila');

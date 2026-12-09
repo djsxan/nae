@@ -41,7 +41,7 @@ ok(Object.values(h.fer).some(v => v > 0) && h.vida < 150, 'a flecha baixa acerto
   /* 7. sem vida: agonia, tônico salva */
   r.n = 0; cvFere(h, 'corpo', 999, 'golpe', null); ok(r.st === 'cai' && r.q.morrendo && !B.cav, 'sem vida, o cavalo cai e o cavaleiro desce');
   r.q.t0 -= CVF.caiMs + 10; cvEstado(h, r, now_()); ok(r.st === 'agonia' && msgs.some(t => /agoniza/.test(t)), 'agoniza e o dono é avisado');
-  Object.assign(C, { x: r.x + 1, y: r.y }); cvMsg(C, { a: 'tonico' }); ok(r.st === 'agonia' && msgs.some(t => /Tônico de Cavalo/.test(t)), 'sem tônico, nada');
+  Object.assign(C, { x: r.x + 1, y: r.y }); cvMsg(C, { a: 'tonico' }); ok(msgs.some(t => /cuida de/.test(t)), 'sem tônico, cuida à mão (v1.279)'); C.cvRean = 0; r.st = 'agonia'; r.q.morrendo = true; h.vida = 0;
   Object.assign(B, { x: st.x, y: st.y }); cvMsg(B, { a: 'comprartonico' }); ok(B.inv.tonico_cav === 1, 'comprou o tônico no Estábulo');
   Object.assign(B, { x: r.x + 1, y: r.y }); cvMsg(B, { a: 'tonico' }); ok(r.st === 'levanta' && h.vida > 0 && !B.inv.tonico_cav, 'o tônico reanimou o cavalo (vida ' + h.vida + ')');
   /* 8. agonia sem tônico: morre */
