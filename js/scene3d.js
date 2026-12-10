@@ -179,6 +179,18 @@ function canvasTex(kind) {
     for (let i = 0; i < 70; i++) { const g = x.createRadialGradient(R() * S, R() * S, 0, R() * S, R() * S, 20 + R() * 50); const v = R(); g.addColorStop(0, `rgba(${v < 0.5 ? '40,38,34' : '230,225,215'},0.2)`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
     noiseDots(1200, 0.5, 2.5, 0.06, 0.18);
     for (let i = 0; i < 26; i++) { const sx = R() * S, sy = R() * S; for (const c2 of [x, y]) { c2.strokeStyle = 'rgba(0,0,0,0.45)'; c2.lineWidth = 1 + R(); c2.beginPath(); c2.moveTo(sx, sy); for (let k = 0; k < 4; k++) c2.lineTo(sx + (R() - 0.5) * 40, sy + (R() - 0.5) * 40); c2.stroke(); } }
+  } else if (kind === 'terra') {   /* v1.303: chão de terra batida da gruta — manchas, pedriscos, marcas de pé, sem linhas */
+    x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, S, S); y.fillStyle = gray(0.5); y.fillRect(0, 0, S, S);
+    for (let i = 0; i < 90; i++) { const cx = R() * S, cy = R() * S, rr = 14 + R() * 46, v = R(), g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, v < 0.55 ? 'rgba(40,36,30,0.22)' : 'rgba(225,215,200,0.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    noiseDots(2600, 0.4, 1.4, 0.10, 0.16);
+    for (let i = 0; i < 240; i++) { const cx = R() * S, cy = R() * S, rx = 1.2 + R() * 3.4, ry = rx * (0.55 + R() * 0.4), a = R() * 3.14, v = 0.35 + R() * 0.5; x.fillStyle = gray(v); x.beginPath(); x.ellipse(cx, cy, rx, ry, a, 0, 7); x.fill(); x.fillStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.ellipse(cx + 0.8, cy + 0.9, rx, ry * 0.5, a, 0, 3.14); x.fill(); y.fillStyle = gray(0.85); y.beginPath(); y.ellipse(cx, cy, rx, ry, a, 0, 7); y.fill(); }
+    for (let i = 0; i < 7; i++) { let px_ = R() * S, py = R() * S; for (const c2 of [x, y]) { c2.strokeStyle = 'rgba(0,0,0,0.22)'; c2.lineWidth = 0.8; c2.beginPath(); c2.moveTo(px_, py); let qx = px_, qy = py; for (let k = 0; k < 5; k++) { qx += (R() - 0.5) * 22; qy += (R() - 0.5) * 22; c2.lineTo(qx, qy); } c2.stroke(); } }
+  } else if (kind === 'caverna') {   /* v1.303: rocha da gruta — camadas tortas, veios minerais e pintas, sem riscos fortes */
+    x.fillStyle = '#909090'; x.fillRect(0, 0, S, S); y.fillStyle = gray(0.5); y.fillRect(0, 0, S, S);
+    for (let i = 0; i < 60; i++) { const cx = R() * S, cy = R() * S, rr = 20 + R() * 60, v = R(), g = x.createRadialGradient(cx, cy, 0, cx, cy, rr); g.addColorStop(0, v < 0.5 ? 'rgba(30,28,24,0.24)' : 'rgba(235,228,214,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    for (let r = 0; r < 9; r++) { let yy = r * S / 9 + R() * 10; const v = R() < 0.5; for (const c2 of [x, y]) { c2.strokeStyle = v ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.05)'; c2.lineWidth = 6 + R() * 10; c2.beginPath(); c2.moveTo(0, yy); for (let k = 1; k <= 8; k++) c2.lineTo(k * S / 8, yy + (R() - 0.5) * 12); c2.stroke(); } }
+    noiseDots(1600, 0.4, 1.8, 0.06, 0.07);
+    for (let i = 0; i < 5; i++) { const sx = R() * S, sy = R() * S; for (const c2 of [x, y]) { c2.strokeStyle = 'rgba(0,0,0,0.3)'; c2.lineWidth = 0.8; c2.beginPath(); c2.moveTo(sx, sy); c2.lineTo(sx + (R() - 0.5) * 50, sy + (R() - 0.5) * 50); c2.stroke(); } }
   } else if (kind === 'flag') {
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
       const v = 0.55 + R() * 0.4; x.fillStyle = gray(v);
@@ -2424,7 +2436,7 @@ function mInterior(b, fl = 0) {
   /* janelas de dentro no estilo de cada prédio (antes era a mesma janela de casa em todo lugar) */
   const WSTY = (b.kind === 'temple' || (b.kind === 'school' && fl >= 0)) ? 'stained' : (b.kind === 'castle' || b.kind === 'bank' || b.deco === 'seat' || b.kind === 'manor' || b.deco === 'club') ? 'arch' : (b.kind === 'jail' || b.kind === 'barracks' || fl < 0) ? 'slit' : (b.kind === 'tavern' || b.kind === 'stable' || b.kind === 'workshop' || b.kind === 'hotel' || b.kind === 'fruithouse') ? 'shutter' : (b.deco === 'velvet') ? 'drape' : (b.kind === 'shop' || b.kind === 'boutique' || b.office) ? 'leaded' : 'shutter';
   const stoneSill = smat('stoneblock', '#b8ae9a', { bump: 0.8 }), ironW = smat(null, '#2a2622', { metal: 0.8, rough: 0.5 }), leadW = smat(null, '#2a2a2e', { metal: 0.6, rough: 0.5 });
-  const win = (x, z, ry) => { if (b.deco === 'greenhouse' || b.deco === 'machiya' || b.deco === 'thermae' || b.deco === 'velvet') return;   /* termas: a luz vem de cima; estufa: paredes de vidro */
+  const win = (x, z, ry) => { if (b.deco === 'greenhouse' || b.deco === 'machiya' || b.deco === 'thermae' || b.deco === 'velvet' || b.hdSub === 'gruta') return;   /* termas: a luz vem de cima; estufa: paredes de vidro */
     const G2 = grp(), Bx = (ww, hh, dd, xx, yy, zz, m) => G2.add(mk(new THREE.BoxGeometry(ww, hh, dd).translate(xx, yy, zz), m)), y = Math.min(hw * 0.58, 1.5);
     if (WSTY === 'stained') {   /* vitral alto em arco pontudo, com caixilho de chumbo e cores */
       const yy = Math.min(hw * 0.6, 1.7), cols = ['#a83a2a', '#2a5a9a', '#d4a94a', '#3a7a4a', '#7a3a8a'];
@@ -2458,7 +2470,7 @@ function mInterior(b, fl = 0) {
   if (b.deco === 'thermae' && fl === 0 && typeof thermaeInterior === 'function') thermaeInterior(o, b, { w, h, hw, t, knee });
   if (b.deco === 'velvet' && typeof velvetInterior === 'function') velvetInterior(o, b, fl, { w, h, hw, t, knee });   /* Casa de Veludo: madeira e seda nas paredes, lanternas e luzes de cada ambiente (js/veludo3d.js) */
   // ---- luzes e detalhes ----
-  if (b.deco !== 'machiya' && b.deco !== 'thermae' && !RND && !(b.deco === 'velvet' && fl >= 0)) {
+  if (b.deco !== 'machiya' && b.deco !== 'thermae' && !RND && !(b.deco === 'velvet' && fl >= 0) && b.hdSub !== 'gruta') {   /* a gruta não tem arandela, quadro nem lamparina de casa */
     const iron = smat(null, '#2a2622', { metal: 0.8, rough: 0.5 }), flameM = smat(null, '#ffd27a', { emissive: '#ff9a30', ei: 2.6 }), wax = smat(null, '#efe4c8', { rough: 0.6 });
     const used = new Set(L.F.flatMap(f => { const c = []; for (let a2 = 0; a2 < f.w; a2++) for (let b2 = 0; b2 < f.h; b2++) c.push((f.i + a2) + ',' + (f.j + b2)); return c; }));
     // arandela com vela acesa presa à parede (wall: 'back' ou 'left')

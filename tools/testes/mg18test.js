@@ -48,13 +48,13 @@ J.run(`(function () {
   M.buffs.iluInv = 0; naDorvina(); r.dia.oculta = dia; f = fala('oc_mestra', 'oclicao', { k: 'empata' }); const le = escNivel(r, 'oc_empata'); ok(le >= 1, 'a lição extra vale no mesmo dia');
   f = fala('oc_mestra', 'oclicao', { k: 'empata' }); ok(escNivel(r, 'oc_empata') === le && /Uma lição por dia/.test(f), 'e só uma');
   /* 5 · A encomenda da Coveira */
-  vai(rf.x + 0.8, rf.y); f = fala('oc_refugio', 'oclicao', { k: 'necro' }); ok(!camSabe(M, 'erguer') && /encomenda da Dorvina/.test(f), 'antes da missão 5 a Candeia não ensina');
+  vai(rf.x + 0.8, rf.y, rf.fl, rf.fb); f = fala('oc_refugio', 'oclicao', { k: 'necro' }); ok(!camSabe(M, 'erguer') && /encomenda da Dorvina/.test(f), 'antes da missão 5 a Candeia não ensina');
   dia++; naDorvina(); f = fala('oc_mestra', 'ocmis'); ok(!!ocmAt(M, 5), 'missão 5: o embrulho');
   const bf = S.npcs[BAREFOOT[0].id] || infSpawn(BAREFOOT[0].id, 'barefoot', BAREFOOT[0].name, CENTER + 0.5, CENTER + 13); ok(!!bf, 'há Irmão Descalço na cidade'); vai(bf.x + 1, bf.y); H.rev = {}; OCU.rnd = () => 0; const m0 = H.m; tick(); ok(!ocmAt(M) && H.m > m0 && msgs.some(m => /abriu o embrulho/.test(m)), 'revistado com o embrulho: denúncia e missão perdida');
   OCU.rnd = () => 0.99; naDorvina(); f = fala('oc_mestra', 'ocmis'); ok(/Uma por dia/.test(f), 'perdida, só no dia seguinte');
   dia++; f = fala('oc_mestra', 'ocmis'); ok(!!ocmAt(M, 5), 'no dia seguinte, outro embrulho');
   vai(bf.x + 1, bf.y); H.rev = {}; tick(); ok(!!ocmAt(M, 5) && msgs.some(m => /deixou passar/.test(m)), 'revista sem achar: segue');
-  vai(rf.x + 0.8, rf.y); const g3 = M.gold; f = fala('oc_refugio', 'ocmentrega'); ok(M.gold - g3 === 120 && camSabe(M, 'erguer') && ocmRec(M).n === 5, 'entregue: 120 de ouro e Erguer Morto na hora');
+  vai(rf.x + 0.8, rf.y, rf.fl, rf.fb); const g3 = M.gold; f = fala('oc_refugio', 'ocmentrega'); ok(M.gold - g3 === 120 && camSabe(M, 'erguer') && ocmRec(M).n === 5, 'entregue: 120 de ouro e Erguer Morto na hora');
   dia++; f = fala('oc_refugio', 'oclicao', { k: 'necro' }); ok(camSabe(M, 'dreno'), 'o refúgio fica aberto: a Candeia ensina a 2ª lição');
   naDorvina(); f = fala('oc_mestra', 'ocmis'); ok(/já fez tudo/.test(f), 'depois das cinco, a Dorvina não tem mais missão');
   } catch (e) { out.push('ERRO ' + e.message + ' | ' + String(e.stack).split(String.fromCharCode(10)).slice(1, 3).join(' / ')); }

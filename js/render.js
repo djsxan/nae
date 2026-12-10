@@ -1252,8 +1252,8 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (it.x != null && it.y != null && it.k !== 6 && it.k !== 7) return nr(it.x, it.y, it.x + 1, it.y + 1) && (it.y >= ib.y + ib.h || it.x >= ib.x + ib.w);
     return false; };
   for (const it of items) { if (it.inside) continue;
-    if (ib && inFront(it)) { if (ib.deco === 'thermae' && it.k !== 4) continue;   /* dentro das Termas: as torres e o muro do portão leste, que ficam na frente, somem */ if (IMODE === 'cut' && it.k === 4) cutL.push(it); else if (IMODE !== 'hide' || it.k === 5) front.push(it); continue; }
-    if (IR && it.d > IR.d && it.sx > IR.l && it.sx < IR.r && it.sy > IR.t && it.sy < IR.b) { if (ib && ib.deco === 'thermae' && it.k !== 4 && !it.e) continue; front.push(it); continue; } drawItem(it); }
+    if (ib && inFront(it)) { if ((ib.deco === 'thermae' && it.k !== 4) || ib.hdSub === 'gruta') continue;   /* dentro das Termas: as torres e o muro do portão leste, que ficam na frente, somem */ if (IMODE === 'cut' && it.k === 4) cutL.push(it); else if (IMODE !== 'hide' || it.k === 5) front.push(it); continue; }
+    if (IR && it.d > IR.d && it.sx > IR.l && it.sx < IR.r && it.sy > IR.t && it.sy < IR.b) { if (ib && ((ib.deco === 'thermae' && it.k !== 4) || ib.hdSub === 'gruta') && !it.e) continue; front.push(it); continue; } drawItem(it); }
   for (const it of upper) drawItem(it);
   for (const it of sky) drawItem(it);   // o dragão voando passa por cima de tudo
   if (typeof drawBowTop === 'function') drawBowTop(ctx, now);

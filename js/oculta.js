@@ -24,7 +24,7 @@ if (typeof CAMINHOS !== 'undefined') Object.assign(CAMINHOS, {
 function ocuBi() { if (OCU.bi == null) OCU.bi = typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b.name === OCU.loja) : -1; return OCU.bi; }
 function ocuRec() { const E = S.estate; E.heresia = E.heresia || { m: 0, dia: estDay(), cont: {}, dec: 0, mortes: [], rev: {} }; return E.heresia; }
 const ocuSabe = p => !!(p && p.feats && p.feats.oculto);
-const ocuNaBaia = (x, y) => typeof cvIn === 'function' && !!cvIn(x, y);
+const ocuNaBaia = (x, y) => (typeof cvIn === 'function' && !!cvIn(x, y)) || (typeof grutaEm === 'function' && grutaEm(x, y));   /* v1.303: a gruta da Candeia, embaixo das rochas, também é Baía */
 function ocuCasoDe(p) { const c = typeof jgCaso === 'function' ? jgCaso(estOwner(p)) : null; return c && c.crimes.some(x => /heresia|necromancia/.test(x)) ? c : null; }
 function ocuSabeAlgo(p) { if (!ocuSabe(p) || typeof escRec !== 'function') return false; const r = escRec().t[estOwner(p)]; return !!r && Object.keys(r.n || {}).some(k => /^oc_/.test(k) && r.n[k] > 0); }
 /* quem vê: morador acordado no mesmo andar, a até 7 casas; na rua precisa de linha de visão, dentro do prédio basta estar no mesmo */

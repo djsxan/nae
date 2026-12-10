@@ -15,12 +15,12 @@ J.run(`(function () {
   try {
   S.ocuT = 0; ocuTick(t()); S.invRefT = 0; estateTick(Date.now()); const dn = S.npcs.oc_mestra, bi = ocuBi(), rf = S.npcs.oc_refugio;
   /* refúgio */
-  ok(rf && cvIn(rf.x, rf.y) && canStand(rf.x, rf.y, 0, 0.2), 'a Mãe Candeia mora na gruta das rochas da Baía da Caveira');
+  ok(rf && ocuNaBaia(rf.x, rf.y) && rf.fl === -1 && canStandFloor(rf.x, rf.y, rf.fb, -1, 0.2), 'a Mãe Candeia mora dentro da gruta das rochas da Baía da Caveira (v1.303)');
   Object.assign(M, { x: dn.x + 0.7, y: dn.y, fl: -1, fb: bi }); falas.length = 0; npcAction(M, { n: 'oc_mestra', a: 'oclicao', k: 'necro' }); ok(!camSabe(M, 'erguer') && /Mãe Candeia, na gruta das rochas/.test(falas.join()), 'a Dona Dorvina não ensina necromancia: manda para o refúgio');
-  Object.assign(M, { x: rf.x + 0.8, y: rf.y, fl: 0, fb: -1 }); falas.length = 0; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); ok(!camSabe(M, 'erguer') && /encomenda da Dorvina/.test(falas.join()), 'v1.302: sem a encomenda da Dorvina a Candeia não ensina'); ocmRec(M).n = 5; for (let i = 0; i < 2; i++) { dia++; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); } ok(camSabe(M, 'erguer') && camSabe(M, 'dreno'), 'no refúgio, duas lições: Erguer Morto e Dreno de Vida');
+  Object.assign(M, { x: rf.x + 0.8, y: rf.y, fl: rf.fl, fb: rf.fb }); falas.length = 0; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); ok(!camSabe(M, 'erguer') && /encomenda da Dorvina/.test(falas.join()), 'v1.302: sem a encomenda da Dorvina a Candeia não ensina'); ocmRec(M).n = 5; for (let i = 0; i < 2; i++) { dia++; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); } ok(camSabe(M, 'erguer') && camSabe(M, 'dreno'), 'no refúgio, duas lições: Erguer Morto e Dreno de Vida');
   dia++; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'medium' }); ok(camSabe(M, 'espiritos'), 'a Mãe Candeia também ensina os outros caminhos ocultos');
   /* Erguer Morto */
-  Object.assign(M, { x: 300.5, y: 300.5 }); lanca('erguer'); ok(M.mp === M.maxMp && msgs.some(s => /corpo recente/.test(s)), 'sem corpo por perto, Erguer Morto não gasta mana');
+  Object.assign(M, { x: 300.5, y: 300.5, fl: 0, fb: -1 }); lanca('erguer'); ok(M.mp === M.maxMp && msgs.some(s => /corpo recente/.test(s)), 'sem corpo por perto, Erguer Morto não gasta mana');
   { const o = nasce('orc', 302.5, 300.5); M._el = null; killMonster(o, M, 0); const c = Object.values(S.corpses || {}).find(q => dist(q.x, q.y, 302.5, 300.5) < 1); ok(!!c, 'o orc abatido deixa um corpo'); lanca('erguer'); const sv = invServos().M; ok(sv && sv.k === 'morto' && c.erguido === 1 && M.mp === M.maxMp - 45 && Math.abs(sv.until - t() - 45000) < 60, 'Erguer Morto: o corpo se levanta como servo por 45 s');
     lanca('erguer'); ok(M.mp === M.maxMp && invServos().M === sv, 'o mesmo corpo não se ergue duas vezes');
     const alvo = nasce('orc', 305.5, 300.5), h0 = alvo.hp; alvo.aggro = 'M'; sv.atkT = 0; passa(40); ok(dist(sv.x, sv.y, alvo.x, alvo.y) < 2.2 && alvo.hp < h0, 'o servo vai até o monstro que persegue o dono e bate nele'); for (const k in S.monsters) delete S.monsters[k];
