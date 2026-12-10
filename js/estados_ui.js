@@ -6,7 +6,7 @@
    Servidor: a cada 400 ms manda a cada jogador os estados de quem está a até 16 casas ({t:'ests', l:[[tipo, id, [[k, ms]…]]…]}).
    Cliente: G.ests guarda até quando vale cada estado; o desenho entra no passo de efeitos (por cima da cena).
    ============================================================ */
-const ESTUI = { envio: 400, raio: 16, tam: 22, ordem: ['burn', 'wet', 'frost', 'shock', 'oil', 'poison', 'mud', 'root'] };
+const ESTUI = { envio: 400, raio: 16, tam: 26, ordem: ['burn', 'wet', 'frost', 'shock', 'oil', 'poison', 'mud', 'root'] };
 
 /* ---------------- SERVIDOR ---------------- */
 function estuiDe(e, now) { const L = []; for (const k of ESTUI.ordem) { const c = EST.campo[k], ate = Math.max((c && e[c]) || 0, (e.est && e.est[k]) || 0); if (ate > now) L.push([k, Math.round(ate - now)]); } return L; }
@@ -35,12 +35,14 @@ const ESTUI_FIG = {
 const ESTUI_SELO = {};
 function estuiSelo(k) { if (ESTUI_SELO[k]) return ESTUI_SELO[k]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 26, 4, 32, 32, 31); g.addColorStop(0, 'rgba(46,38,60,0.96)'); g.addColorStop(1, 'rgba(14,10,22,0.96)'); x.fillStyle = g; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.save(); x.beginPath(); x.arc(32, 32, 27, 0, 7); x.clip(); x.translate(32, 32); x.scale(0.8, 0.8); x.translate(-32, -32); try { ESTUI_FIG[k](x); } catch (e) { } x.restore(); ESTUI_SELO[k] = c; return c; }
 function estuiEnt(tipo, id) { return tipo === 'm' ? (G.monsters && G.monsters[id]) : tipo === 'p' ? (G.players && G.players[id]) : (G.npcs && G.npcs[id]); }
-function estuiAlt(tipo, e) { if (tipo === 'm') return ((typeof MON_H !== 'undefined' && MON_H[e.type]) || (typeof MON_LOOK !== 'undefined' && MON_LOOK[e.type] ? 96 : 60)) + 8; return e.downed || e.sleep != null ? 40 : 104; }
+/* altura da cabeça em unidades da tela do mundo: uma pessoa em pé tem uns 40; MON_H está em pixels do desenho antigo (x 0,42) */
+function estuiAlt(tipo, e) { if (tipo === 'm') { if (typeof MON_LOOK !== 'undefined' && MON_LOOK[e.type]) return 37 * ((typeof MON_SCALE !== 'undefined' && MON_SCALE[e.type]) || 1) + 1; return ((typeof MON_H !== 'undefined' && MON_H[e.type]) || 60) * 0.42 + 4; } return e.downed || e.sleep != null ? 12 : 38; }
+function estuiPeito(tipo, e) { return estuiAlt(tipo, e) * 0.55; }
 if (typeof Nae !== 'undefined' && typeof document !== 'undefined' && typeof progEvent === 'function') {
   Nae.gancho('progEvent', 'estadosui.cliente', function (next, m, now) { if (m && m.t === 'ests') { const t = performance.now(), N = {}, A = G.ests || {}; for (const [tipo, id, L] of m.l || []) { const key = tipo + ':' + id, ant = A[key], o = { tipo, id, k: {} }; for (const [k, ms] of L) { const a0 = ant && ant.k[k]; o.k[k] = { ate: t + ms, tot: Math.max(ms, a0 ? a0.tot : 0) }; } N[key] = o; } G.ests = N; G.estsT = t; return true; } return next(m, now); }, 40400);
   if (typeof drawEntFx === 'function') Nae.gancho('drawEntFx', 'estadosui.selos', function (next, ctx, now) { const r = next(ctx, now); try { const A = G.ests, t = performance.now(); if (!A || !G.view || !G.me || t - (G.estsT || 0) > 2500) return r; const z = typeof ocuZ === 'function' ? ocuZ(ctx) : 1, T = ESTUI.tam * z;
       for (const key in A) { const o = A[key], e = estuiEnt(o.tipo, o.id); if (!e || e.visible === false || e.dieAt) continue; if (o.tipo !== 'm' && (e.fl || 0) !== (G.me.fl || 0)) continue; const ks = ESTUI.ordem.filter(k => o.k[k] && o.k[k].ate > t); if (!ks.length) continue;
-        const ex = e.rx ?? e.x, ey = e.ry ?? e.y, p = iso(ex, ey), cx = p.sx + G.view.ox, cy = p.sy + G.view.oy - estuiAlt(o.tipo, e) - (e.z ? e.z * 0 : 0) - T * 0.6, passo = T * 1.18, x0 = cx - (ks.length - 1) * passo / 2;
+        const ex = e.rx ?? e.x, ey = e.ry ?? e.y, p = iso(ex, ey), cx = p.sx + G.view.ox, cy = p.sy + G.view.oy - estuiAlt(o.tipo, e) - T * 0.6, passo = T * 1.18, x0 = cx - (ks.length - 1) * passo / 2;
         ks.forEach((k, i) => { const S0 = o.k[k], x = x0 + i * passo, resto = Math.max(0, Math.min(1, (S0.ate - t) / Math.max(400, S0.tot))), fim = S0.ate - t < 1200 ? 0.55 + 0.45 * Math.abs(Math.sin(t / 110)) : 1; ctx.save(); ctx.globalAlpha = fim; ctx.imageSmoothingEnabled = true; ctx.drawImage(estuiSelo(k), x - T / 2, cy - T / 2, T, T);
           ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = T * 0.1; ctx.beginPath(); ctx.arc(x, cy, T * 0.47, 0, 7); ctx.stroke(); ctx.strokeStyle = ESTUI_COR[k]; ctx.lineWidth = T * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, cy, T * 0.47, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * resto); ctx.stroke(); ctx.restore(); }); } } catch (e) { } return r; }, 40400);
 }
