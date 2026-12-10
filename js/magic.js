@@ -468,7 +468,7 @@ if (typeof updateTree === 'function') { const _ut = updateTree; updateTree = fun
 // ============================================================
 //  EVOLUÇÕES DO AR E DA LUZ: força do elemento, efeitos na tela
 // ============================================================
-function mStr(me, el) { const br = (TREE.mage || []).find(b => b.el === el); return (typeof useLvl === 'function' ? useLvl(me, 'el_' + el) : 0) + (br ? branchPts(me, br) * 10 : 0); }
+function mStr(me, el) { const br = (TREE.mage || []).find(b => b.el === el); return (typeof useLvl === 'function' ? useLvl(me, 'el_' + el) : 0) + (br ? branchPts(me, br) * 10 : 0) + (typeof varElC === 'function' && varElC(me) === el ? VAR.forca : 0); }   /* v1.288: +10 pela madeira da varinha */
 function evoSlotOf(br) { return (SKILLS.mage || []).findIndex(s => s.el === br.el); }
 if (typeof G !== 'undefined') G.evoFx = G.evoFx || [];
 if (typeof progEvent === 'function' && typeof G !== 'undefined') { Nae.gancho('progEvent', 'magic.progEvent-3', function (next, m, now) {

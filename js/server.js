@@ -1172,7 +1172,9 @@ function mageSpell(p, sk, msg, now) {
     const d = tgt || alvoP || alvoN ? best : R, voo = Math.round(d * 45) + 80; p.dir = dirFromVecS(ca, sa); near(p.x, p.y, { t: 'proj', id: p.id, kind: 'bolt', tx: p.x + ca * d, ty: p.y + sa * d, d: voo, delay: 0 });
     if (alvoP) setTimeout(() => { const q = S.players[alvoP.id]; if (!q || !S.players[p.id]) return; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now_() }; damagePlayer(q, Math.max(1, Math.round(roll(p, PVP_FLAME_K).dmg)), { x: p.x, y: p.y, name: p.name }); }, voo);
     else if (alvoN) setTimeout(() => { const n = S.npcs[alvoN.id]; if (n && !n.dead && S.players[p.id]) npcDamage(n, Math.max(1, roll(p, 1).dmg), p); }, voo);
-    else if (tgt) { p._el = 'arcane'; hitMonster(p, tgt, 1, voo); p._el = null; }
+    else if (tgt) { p._el = 'arcane'; hitMonster(p, tgt, 1, voo); p._el = null;
+      if (typeof varMul === 'function' && typeof varNuc === 'function' && varNuc(p) === 'ric') { let m2 = null, b2 = 3.01; for (const q of Object.values(S.monsters)) { if (q === tgt || q.hp <= 0 || (q.alt || 0) > 1) continue; const d2 = dist(q.x, q.y, tgt.x, tgt.y); if (d2 < b2) { b2 = d2; m2 = q; } }   /* v1.288 núcleo de escama de serpe: a seta ricocheteia uma vez para o inimigo mais perto do primeiro (até 3 casas), com 60% do dano */
+        if (m2) { const v2 = Math.round(b2 * 45) + 60, id1 = tgt.id; setTimeout(() => { const t1 = S.monsters[id1] || tgt; near(t1.x, t1.y, { t: 'evofx', id: p.id, x: m2.x, y: m2.y, k: 'bolt', ms: 300 }, VIEW_RADIUS + 4); }, voo); p._el = 'arcane'; hitMonster(p, m2, 0.6, voo + v2); p._el = null; } } }
     return true;
   }
   if (sk.id === 'windstep') {

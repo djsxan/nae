@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.287.0';
+const VERSION = 'v1.288.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -302,8 +302,8 @@ const CLOAKS = {
 const CLOAK_BY_ITEM = {}; for (const id in CLOAKS) CLOAK_BY_ITEM[CLOAKS[id].k] = +id;
 for (const id in CLOAKS) { const C = CLOAKS[id]; LOOT[C.k] = { name: C.n, price: C.price, icon: C.robe ? '🥻' : '🧥', color: C.tone, desc: (C.robe ? 'Manto longo costurado sob medida na Alfaiataria Real.' : 'Capa de tecido fino da Alfaiataria Real.') + ' Clique para vestir ou tirar.' }; }
 // varinhas: cada uma escolhe o dono com uma madeira, um núcleo e um tamanho (pequenas diferenças)
-const WAND_WOODS = [['Teixo', 0.02, 0], ['Azevinho', 0, 4], ['Carvalho', 0.01, 2], ['Salgueiro', -0.01, 6], ['Ébano', 0.03, -2], ['Freixo', 0.01, 3], ['Cerejeira', 0, 5], ['Videira', 0.02, 1], ['Nogueira', 0.015, 2], ['Faia', 0, 4]];
-const WAND_CORES = [['pena de grifo', 0.02, 0], ['pelo de unicórnio', 0, 6], ['escama de dragão', 0.03, -3], ['fio de luar', 0.01, 4], ['seiva de árvore anciã', 0.01, 3], ['pluma de coruja branca', 0, 5]];
+const WAND_WOODS = [['Carvalho', 0, 0], ['Salgueiro', 0, 0], ['Bétula', 0, 0], ['Oliveira', 0, 0], ['Pinheiro', 0, 0]];   /* v1.288: a madeira dá afinidade com um elemento (js/varinhas.js); os números antigos de dano e mana por madeira saíram */
+const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio de prata', 0, 0], ['cristal', 0, 0], ['resina', 0, 0]];   /* v1.288: o núcleo muda o comportamento do feitiço */
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8]], wolf: [['pelt', 0.95]],

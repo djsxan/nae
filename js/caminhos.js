@@ -14,8 +14,8 @@ const CAM_EST = { rec: 0.85, alc: 1.15, ouro: 300, alcOk: ['arcbolt', 'ember', '
 function camNv(p, C) { return typeof escNv === 'function' ? escNv(p, C.aula) : 0; }
 function camSabe(p, id) { const C = CAMINHOS[id]; return !!C && p && p.cls === 'mage' && p.voc !== 0 && camNv(p, C) >= C.nv; }
 function camEstudo(p, id, asp) { if (typeof S === 'undefined' || !S.estate || !p || p.cls !== 'mage' || typeof escRec !== 'function') return false; const r = escRec().t[estOwner(p)]; return !!(r && r.est && r.est.mag && r.est.mag[id] && r.est.mag[id][asp]); }
-function camRecMul(p, id) { return camEstudo(p, id, 'rec') ? CAM_EST.rec : 1; }
-function camAlcMul(p, id) { return camEstudo(p, id, 'alc') ? CAM_EST.alc : 1; }
+function camRecMul(p, id) { return (camEstudo(p, id, 'rec') ? CAM_EST.rec : 1) * (typeof varMul === 'function' ? varMul(p, 'rec') : 1); }   /* Estudo e núcleo de fio de prata somam */
+function camAlcMul(p, id) { return (camEstudo(p, id, 'alc') ? CAM_EST.alc : 1) * (typeof varMul === 'function' ? varMul(p, 'alc') : 1); }   /* Estudo e núcleo de pena de coruja somam */
 function camNoSelo(p) { const L = S.selos; if (!L || !L.length) return false; const now = now_(); return L.some(f => f.until > now && (p.fl || 0) === f.fl && dist(p.x, p.y, f.x, f.y) <= f.r); }
 
 /* ---------------- ANFITRIÃO ---------------- */
@@ -29,8 +29,8 @@ function camLanca(p, m) { const id = String(m.id || ''), C = CAMINHOS[id], now =
     if (e && typeof EST !== 'undefined') { for (const k of Object.keys(EST.ic)) if (estTem(e, k)) { estTira(e, k); n++; } if (n) { if (typeof estSolta === 'function') estSolta(e); estAviso(e, '🧹 dissipado', 'wet'); } if (e.buffs) for (const b of ['espelho', 'ritRunas']) if ((e.buffs[b] || 0) > now && e !== p) { e.buffs[b] = 0; n++; } }
     if (f) { f.until = 0; n++; sfx(f.x, f.y, '🧹 magia desfeita', '#d8ecf4', 0, true); }
     if (!n) { tell(p, 'Dissipar: não há magia nem estado para desfazer ali.'); ok = false; } else sfx(tx, ty, '🧹', '#d8ecf4'); }
-  else if (id === 'espelho') { p.buffs = p.buffs || {}; p.buffs.espelho = now + 1500; sfx(p.x, p.y, '🪞 espelho', '#cfe0ff'); }
-  else if (id === 'selo') { S.selos = (S.selos || []).filter(f => f.until > now && f.by !== p.id); S.selos.push({ k: 'selo', x: tx, y: ty, fl: p.fl || 0, r: 3, by: p.id, until: now + 5000, avisoT: 0 }); sfx(tx, ty, '🔒 SELO', '#e0c8ff', 0, true); near(tx, ty, { t: 'camfx', k: 'selo', x: tx, y: ty, r: 3, ms: 5000 }); }
+  else if (id === 'espelho') { p.buffs = p.buffs || {}; p.buffs.espelho = now + 1500 * (typeof varMul === 'function' ? varMul(p, 'dur') : 1); sfx(p.x, p.y, '🪞 espelho', '#cfe0ff'); }
+  else if (id === 'selo') { S.selos = (S.selos || []).filter(f => f.until > now && f.by !== p.id); { const sr = 3 * (typeof varMul === 'function' ? varMul(p, 'area') : 1), sm = 5000 * (typeof varMul === 'function' ? varMul(p, 'dur') : 1); S.selos.push({ k: 'selo', x: tx, y: ty, fl: p.fl || 0, r: sr, by: p.id, until: now + sm, avisoT: 0 }); sfx(tx, ty, '🔒 SELO', '#e0c8ff', 0, true); near(tx, ty, { t: 'camfx', k: 'selo', x: tx, y: ty, r: sr, ms: sm }); } }
   if (!ok) return; p.mp -= C.mp; p.pcd[id] = now + C.cd * camRecMul(p, id); p.lastCombat = now; if (typeof useGain === 'function') useGain(p, 'magic', 2); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'castup', ms: 500 }); sendStat(p); Net.toOne(p.id, { t: 'pcd', id, ms: Math.round(p.pcd[id] - now) }); }
 function camEstudoComeca(p, m) { if (typeof escRec !== 'function' || !escMago(p) || escTorre(p) < 0) return; const bib = S.npcs.esc_bib; if (!bib || (p.fl || 0) !== (bib.fl || 0) || dist(p.x, p.y, bib.x, bib.y) > 5) { tell(p, 'Fale com a Dona Pergamena, na Biblioteca.'); return; }
   const id = String(m.id || ''), asp = m.asp === 'alc' ? 'alc' : 'rec', r = escDe(p), nome = camNomeMagia(id); r.est = r.est || { ok: {}, cur: null }; r.est.mag = r.est.mag || {}; if (!nome || !camConhece(p, id)) { tell(p, 'Você ainda não sabe essa magia.'); return; }
@@ -63,7 +63,7 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
 
 /* ---------------- CLIENTE ---------------- */
 function camSabeC(id) { const C = CAMINHOS[id], me = typeof G !== 'undefined' && G.me; if (!C || !me || me.cls !== 'mage' || !G.esc || typeof ESC === 'undefined') return false; return Math.min(ESC.nivelMax, Math.floor(((G.esc.n || {})[C.aula] || 0) / ESC.porNivel)) >= C.nv; }
-function camRecMulC(id) { const M = typeof G !== 'undefined' && G.camEst; return M && M[id] && M[id].rec ? CAM_EST.rec : 1; }
+function camRecMulC(id) { const M = typeof G !== 'undefined' && G.camEst; return (M && M[id] && M[id].rec ? CAM_EST.rec : 1) * (typeof varNucC === 'function' && typeof G !== 'undefined' && varNucC(G.me) === 'rec' ? VAR.mul.rec : 1); }
 if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.esc_bib && NPC_DIALOG.esc_bib.opts) NPC_DIALOG.esc_bib.opts.splice(2, 0, ['🔬 Estudar uma magia (alcance ou recarga) — ' + CAM_EST.ouro + ' ouro', { a: 'camestui' }]);
 function camEstudoPainel() { const me = G.me, M = G.camEst || {}, L = []; SKILLS.mage.forEach(q => L.push([q.id, q.name])); TREE.mage.forEach(br => br.nodes.forEach(nd => { if (nd.evo && typeof mStr === 'function' && mStr(me, br.el) >= nd.need) L.push([nd.id, nd.name]); })); MAGE_COMBOS.forEach(C => { if (me.tree && me.tree[C.id]) L.push([C.id, C.n]); }); for (const id in CAMINHOS) if (camSabeC(id)) L.push([id, CAMINHOS[id].n]);
   let h = '<div class="est-cost" style="margin:8px 12px">Escolha a magia e o que estudar. Cada Estudo custa ' + CAM_EST.ouro + ' de ouro, leva um dia e vale para sempre. <b>Recarga −15%</b> serve para qualquer magia; <b>Alcance +15%</b> só para Seta Arcana, Chamas, Dissipar e Selo.</div><div class="tq-btns">';
