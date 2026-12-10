@@ -10,7 +10,7 @@ const PAD_MAPA = [
   ['Analógico esquerdo', 'andar'], ['Analógico direito', 'mirar (golpe, escudo, arco)'], ['LT (segurar)', 'correr · parado, carrega o próximo golpe'],
   ['RT', 'golpe lateral (segure para carregar) · Atirador de arco: atirar'], ['RB (segurar)', 'escudo / defesa'], ['X', 'golpe de cima'], ['Y', 'estocada (correndo: avanço)'],
   ['LB (tocar)', 'golpe de baixo'], ['B', 'esquiva'], ['A', 'interagir / falar / pegar (F)'], ['L3', 'sacar ou guardar a arma (G)'], ['R3', 'executar / mirar o mais perto (X)'],
-  ['LB + A / B / X / Y / RB', 'habilidades 1 a 5'], ['Direcional ↑ ↓ ← →', 'mochila (I) · tirar/pôr mochila (B) · bandagem (9) · beber (0)'], ['LB + ← / →', 'poção de vida (Q) / de mana (E)'], ['LT + ↑ → ↓ ←', 'cinto de uso rápido: itens 1, 2, 3 e 4'],
+  ['LB + A / B / X / Y / RB', 'habilidades 1 a 5'], ['Direcional ↑ ↓ ← →', 'mochila (I) · tirar/pôr mochila (B) · bandagem (9) · beber (0)'], ['LB + ← / →', 'poção de vida (Q) / de mana (E)'], ['LB + R3', 'mago: trocar o conjunto de magias (6)'], ['LT + ↑ → ↓ ←', 'cinto de uso rápido: itens 1, 2, 3 e 4'],
   ['LB + ↑ / ↓', 'mapa (M) / sentar (V)'], ['View', 'painel (TAB) · segurar: este mapa dos botões'], ['Menu', 'menu (Esc)'], ['Em janelas', 'direcional escolhe · A confirma · B fecha']];
 if (typeof window !== 'undefined' && typeof document !== 'undefined') (function () {
   let prev = [], on = false, aim = null, viewT = 0, lbUsado = false, foco = -1, focoEl = null, ret = null, lastUI = 0;
@@ -51,14 +51,14 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
     const r = retic(); r.style.display = 'block'; r.style.left = ax2 + 'px'; r.style.top = ay2 + 'px';
     const lb = cur[4];
     if (down(4)) lbUsado = false;
-    if (lb) { const sk = [[0, '1'], [1, '2'], [2, '3'], [3, '4'], [5, '5']]; for (const [i, k] of sk) if (down(i)) { tap(k); lbUsado = true; } if (down(14)) { tap('q'); lbUsado = true; } if (down(15)) { tap('e'); lbUsado = true; } if (down(12)) { tap('m'); lbUsado = true; } if (down(13)) { tap('v'); lbUsado = true; } }
+    if (lb) { const sk = [[0, '1'], [1, '2'], [2, '3'], [3, '4'], [5, '5']]; for (const [i, k] of sk) if (down(i)) { tap(k); lbUsado = true; } if (down(14)) { tap('q'); lbUsado = true; } if (down(15)) { tap('e'); lbUsado = true; } if (down(12)) { tap('m'); lbUsado = true; } if (down(13)) { tap('v'); lbUsado = true; } if (down(11)) { tap('6'); lbUsado = true; } }   /* v1.285: LB + R3 troca o conjunto de magias do mago */
     if (up(4) && !lbUsado) tap('z');
     if (!lb) { if (down(0)) key('f', true); if (up(0)) key('f', false); if (down(1)) tap('c'); if (down(2)) wheel(-100); if (down(3)) wheel(100);
       if (down(5)) mouse(2, true); if (cur[6] && (down(12) || down(13) || down(14) || down(15)) && typeof Net !== 'undefined' && typeof ivEu === 'function') Net.send({ t: 'eq', a: 'usa', i: down(12) ? 0 : down(15) ? 1 : down(13) ? 2 : 3 });   /* v1.262: LT + direcional = cinto de uso rápido (↑ 1, → 2, ↓ 3, ← 4) */ else { if (down(12)) tap('i'); if (down(13)) tap('b'); if (down(14)) tap('9'); if (down(15)) tap('0'); } }
     if (up(5)) mouse(2, false);
     if (down(7)) mouse(0, true); if (up(7)) mouse(0, false);
     if (down(6)) key('Shift', true); if (up(6)) key('Shift', false);
-    if (down(10)) tap('g'); if (down(11)) tap('x');
+    if (down(10)) tap('g'); if (down(11) && !lb) tap('x');
     prev = cur; }
   requestAnimationFrame(loop);
 })();

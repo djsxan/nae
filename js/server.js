@@ -78,7 +78,7 @@ function fullStat(p) {
     t: 'pstat', id: p.id, ...(typeof packStat === 'function' ? packStat(p) : {}), wi: p.wandInfo || null, ck: p.cloak || 0, hroom: typeof hotelRoomOf === 'function' && S.estate ? hotelRoomOf(p) : -1, shp: Math.round(p.shieldHp ?? 100), shea: p.sheathed ? 1 : 0, freeLimb: p.freeLimb ? 1 : 0, rep: repOf(p), feats: p.feats || {}, wpn: wpnKey(p), wq: wpnQual(p, wpnKey(p)), wd: Math.round((p.wdur || {})[wpnKey(p)] ?? 100), wdur: p.wdur || {}, prof: p.prof || {}, job: p.job ? jobView(p) : null, hp: p.hp, maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp, lvl: p.lvl, xp: p.xp, gold: p.gold,
     pots: { hp: p.pots.hp, mp: p.pots.mp, band: p.pots.band || 0 }, body: p.body, bleed: p.bleed, food: Math.round(p.food ?? 100), water: Math.round(p.water ?? 100), cold: Math.round(p.cold || 0), infect: p.infect || 0, sick: Math.max(0, (p.sickUntil || 0) - now), hasSkin: !!p.hasSkin, lost: p.lost || 0, pro: p.pro || 0, knock: Math.max(0, (p.knockUntil || 0) - now), inv: { ...p.inv }, quests: { ...p.quests }, qdone: { ...p.qdone },
     buffs: Object.entries(p.buffs).filter(([, u]) => u > now).map(([k, u]) => [k, u - now]),
-    cds: [0, 1, 2, 3, 4].map(i => Math.max(0, (p.cds[i] || 0) - now)),
+    cds: [0, 1, 2, 3, 4, 5].map(i => Math.max(0, (p.cds[i] || 0) - now)),   /* v1.285: a sexta é a Seta Arcana do mago */
     combat: now - p.lastCombat < OUT_OF_COMBAT_MS, cst: Math.round(p.cst ?? CST_MAX), cstMax: cstMaxOf(p), bnd: p.bound ? p.bound.kind : '', bndE: p.bound ? Math.round(p.bound.esc || 0) : 0, chk: p.choking ? +(p.chokeT || 0).toFixed(2) : 0, jl: p.jailUntil > now ? p.jailUntil - now : 0, cell: p.cell ?? -1, esc: (p.gripBy || p.tied) ? Math.round(p.esc || 0) : 0, arw: (p.arrows || []).map(a => a.part), tree: p.tree || {}, use: p.use || {}, stun: Math.max(0, (p.stunUntil || 0) - now), rip: Math.max(0, (p.ripUntil || 0) - now), slow: Math.max(0, (p.slowUntil || 0) - now), downed: p.downed ? p.downed.until - now : 0,
   };
 }
@@ -261,6 +261,7 @@ function hostOnClient(from, m) {
   switch (m.t) {
     case 'mv': handleMove(p, m); break;
     case 'target': p.target = m.id && S.monsters[m.id] ? m.id : null; break;
+    case 'grimreset': { if (p.cls !== 'mage' || p.voc === 0) break; p.feats = p.feats || {}; if (p.feats.grim285) { tell(p, 'A redistribuição grátis do Grimório já foi usada.'); break; } p.feats.grim285 = 1; p.tree = {}; { const rh = p.hp / Math.max(1, p.maxHp), rm = p.mp / Math.max(1, p.maxMp); p.maxHp = maxHpOf(p); p.maxMp = maxMpOf(p); if (!p.downed) { p.hp = Math.max(1, Math.round(p.maxHp * rh)); p.mp = Math.round(p.maxMp * rm); } } sendStat(p); tell(p, '📖 Grimório em branco: todos os pontos voltaram. Distribua de novo como quiser (as perícias dos elementos continuam as mesmas).'); break; }   /* v1.285: uma redistribuição grátis para todo mago, por causa dos limites novos das evoluções */
     case 'tlearn': {
       const T = TREE[p.cls]; if (!T) break; let ok = false; p.tree = p.tree || {};
       T.forEach(b => b.nodes.forEach((nd, i) => { if (nd.id !== m.id || nd.soon) return; const r = p.tree[nd.id] | 0; if (r >= nd.max || treePts(p) >= p.lvl - 1 || branchPts(p, b) < TREE_REQ[i]) return; p.tree[nd.id] = r + 1; ok = true; }));
@@ -1163,6 +1164,17 @@ function mageSpell(p, sk, msg, now) {
     if (lit) tell(p, 'A brasa da sua mão acendeu ' + (lit > 1 ? lit + ' fogueiras' : 'a fogueira') + '.');
     return true;
   }
+  if (sk.id === 'arcbolt') {   /* v1.285 Seta Arcana: um projétil reto de 6 casas; acerta o primeiro monstro (ou, com o ataque a pessoas ligado, a primeira pessoa) na linha */
+    const a = +msg.a || p.fa || 0, ca = Math.cos(a), sa = Math.sin(a), R = 6, lin = (o, rad) => { const dx = o.x - p.x, dy = o.y - p.y, al = dx * ca + dy * sa; return al >= 0.3 && al <= R && Math.abs(-dx * sa + dy * ca) <= rad ? al : -1; }; let tgt = null, alvoP = null, best = 1e9;
+    for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const al = lin(m, 0.45 + (MON[m.type].rad || 0)); if (al < 0 || al >= best) continue; best = al; tgt = m; }
+    if (p.pplAuto) for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel)) continue; const al = lin(q, 0.5); if (al < 0 || al >= best) continue; best = al; alvoP = q; tgt = null; }
+    let alvoN = null; if (p.pplAuto && !alvoP) for (const n of Object.values(S.npcs || {})) { if (n.dead || n.downed || n.entOf || (n.fl || 0) !== (p.fl || 0)) continue; const al = lin(n, 0.5); if (al < 0 || al >= best) continue; best = al; alvoN = n; tgt = null; }
+    const d = tgt || alvoP || alvoN ? best : R, voo = Math.round(d * 45) + 80; p.dir = dirFromVecS(ca, sa); near(p.x, p.y, { t: 'proj', id: p.id, kind: 'bolt', tx: p.x + ca * d, ty: p.y + sa * d, d: voo, delay: 0 });
+    if (alvoP) setTimeout(() => { const q = S.players[alvoP.id]; if (!q || !S.players[p.id]) return; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now_() }; damagePlayer(q, Math.max(1, Math.round(roll(p, PVP_FLAME_K).dmg)), { x: p.x, y: p.y, name: p.name }); }, voo);
+    else if (alvoN) setTimeout(() => { const n = S.npcs[alvoN.id]; if (n && !n.dead && S.players[p.id]) npcDamage(n, Math.max(1, roll(p, 1).dmg), p); }, voo);
+    else if (tgt) { p._el = 'arcane'; hitMonster(p, tgt, 1, voo); p._el = null; }
+    return true;
+  }
   if (sk.id === 'windstep') {
     const D = 3.5 * (1 + useBonus(p, 'el_wind')), a = isFinite(+msg.a) ? +msg.a : (p.fa || 0);
     p.dodgeUntil = now + 420; p.dodgeAllow = now + 900; p.parry = null; if (p.atk && !p.atk.done) p.atk = null; useGain(p, 'el_wind', 2);
@@ -1523,7 +1535,7 @@ function execSkill(p, i, m, msg) {
     }
     case 'rain': anim('p', p, 'rain', tx, ty, shout); aoe('rain', tx, ty); for (const q of monstersNear(tx, ty, 1.6)) hitMonster(p, q, 1.3, 650); break;
     case 'agile': anim('p', p, 'dash', tx, ty, shout); aoe('agile', p.x, p.y, { id: p.id }); p.buffs.agile = now + 6000; break;
-    case 'ember': case 'windstep': case 'bloom': case 'faith': case 'spring': return mageSpell(p, sk, msg || {}, now);
+    case 'ember': case 'windstep': case 'bloom': case 'faith': case 'spring': case 'arcbolt': return mageSpell(p, sk, msg || {}, now);
     case 'fireball': { const d = flight(p.x, p.y, m.x, m.y) + 100; anim('p', p, 'fireball', tx, ty, { ...shout, proj: 'fire', d }); hitMonster(p, m, 2.6, d); setTimeout(() => fireballBoom(p, tx, ty, m.id), d); break; }
     case 'nova': anim('p', p, 'nova', tx, ty, shout); aoe('nova', p.x, p.y); for (const q of monstersNear(p.x, p.y, 2.5)) { q.slowUntil = now + 4000 * (1 + treeEff(p, 'slowDur')); hitMonster(p, q, 1.4, 200); } break;
     case 'heal':

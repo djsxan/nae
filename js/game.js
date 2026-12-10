@@ -540,10 +540,19 @@ function setTarget(id) {
 }
 // espaços com habilidade da árvore: salvos por herói neste navegador
 function slotKey() { return 'nae-slots|' + (G.me ? charKey(G.me.name, G.me.cls) : ''); }
-function slotTreeLoad() { try { G.slotTree = JSON.parse(localStorage.getItem(slotKey()) || 'null'); } catch (e) { G.slotTree = null; }
-  if (!G.slotTree && G.me) { const sv = loadChars()[charKey(G.me.name, G.me.cls)]; if (sv && Array.isArray(sv.slots)) G.slotTree = sv.slots; }   // reserva: espaços guardados junto com o herói
-  G.slotTree = G.slotTree || [null, null, null, null]; G.tcdEnd = G.tcdEnd || [0, 0, 0, 0]; }
-function slotTreeSave() { try { localStorage.setItem(slotKey(), JSON.stringify(G.slotTree)); } catch (e) { } }
+function slotTreeLoad() { let v = null; try { v = JSON.parse(localStorage.getItem(slotKey()) || 'null'); } catch (e) { v = null; }
+  if (!v && G.me) { const sv = loadChars()[charKey(G.me.name, G.me.cls)]; if (sv && sv.slots) v = sv.slots; }   // reserva: espaços guardados junto com o herói
+  if (G.me && G.me.cls === 'mage') { if (!v || Array.isArray(v) || !Array.isArray(v.sets) || v.sets.length !== 2) v = slotSetsNovo(Array.isArray(v) ? v : null); for (const L of v.sets) while (L.length < 5) L.push({ s: -1 }); G.slotSets = v.sets; G.setI = v.i ? 1 : 0; G.slotTree = G.slotSets[G.setI]; G.tcdSets = G.tcdSets || [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; G.tcdEnd = G.tcdSets[G.setI]; return; }   /* v1.285: o mago tem dois conjuntos de 5 magias */
+  G.slotSets = null; G.slotTree = (Array.isArray(v) ? v : null) || [null, null, null, null]; G.tcdEnd = G.tcdEnd || [0, 0, 0, 0]; }
+/* v1.285 conjuntos do mago. Cada espaço: { s: k } = magia base k de SKILLS.mage (-1 = vazio), { b, n, id } = evolução da árvore, { c, id } = combinada; null (formato antigo) = a base do próprio número.
+   Quem já era mago: conjunto 1 com Seta Arcana, Chamas, Passo do Vento, Fé Inabalável e Fonte; conjunto 2 com Florescer e as evoluções que estavam na barra. */
+function slotSetsNovo(old) { const ev = (old || []).filter(q => q && q.id), s2 = [{ s: 2 }].concat(ev.slice(0, 4)); while (s2.length < 5) s2.push({ s: -1 }); return { sets: [[{ s: 5 }, { s: 0 }, { s: 1 }, { s: 3 }, { s: 4 }], s2], i: 0 }; }
+function slotSalvo() { return G.slotSets ? { sets: G.slotSets, i: G.setI | 0 } : G.slotTree; }
+function slotTreeSave() { try { localStorage.setItem(slotKey(), JSON.stringify(slotSalvo())); } catch (e) { } }
+function slotBaseIdx(i) { if (!G.me || G.me.cls !== 'mage') return i; const q = G.slotTree && G.slotTree[i]; return q && q.s != null ? (SKILLS.mage[q.s] ? q.s : -1) : q ? -1 : i; }   /* qual magia base está no espaço i (-1: nenhuma) */
+function slotSkill(i) { const T = slotTreeNode(i); if (T) return T.nd; const k = slotBaseIdx(i); return k >= 0 ? SKILLS[G.me.cls][k] : null; }
+function slotSetTroca() { if (!G.me || G.me.cls !== 'mage' || !G.slotSets) return; if (typeof flameStop === 'function') flameStop(); G.setI = G.setI ? 0 : 1; G.slotTree = G.slotSets[G.setI]; G.tcdEnd = G.tcdSets[G.setI]; slotTreeSave(); buildHotbar(); autoSlotsSync(); showToast('Conjunto ' + (G.setI + 1) + ' de magias (tecla 6 troca)'); }
+function slotPoe(setI, i, q) { if (!G.slotSets) return; const L = G.slotSets[setI]; if (q && q.id) for (let k = 0; k < 5; k++) if (L[k] && L[k].id === q.id) L[k] = { s: -1 }; if (q && q.s >= 0) for (let k = 0; k < 5; k++) if (L[k] && L[k].s === q.s) L[k] = { s: -1 }; L[i] = q || { s: -1 }; slotTreeSave(); buildHotbar(); autoSlotsSync(); }
 function slotTreeNode(i) { const s = G.slotTree && G.slotTree[i]; if (!s || !G.me) return null;
   if (s.c != null) { const C = MAGE_COMBOS[s.c]; return C && C.id === s.id && G.me.cls === 'mage' && G.me.tree && G.me.tree[C.id] && typeof mStr === 'function' && mStr(G.me, C.a) >= COMBO_NEED && mStr(G.me, C.b) >= COMBO_NEED ? { ...s, b: -1, n: -1, nd: { id: C.id, name: C.n, desc: C.d, mp: C.mp, cd: C.cd, combo: 1 }, br: { icon: '✦' } } : null; }   /* combinada do centro do Pentagrama */ const br = TREE[G.me.cls] && TREE[G.me.cls][s.b], nd = br && br.nodes[s.n >= 2 && s.n <= 5 ? s.n : 4]; return nd && nd.id === s.id && (nd.evo ? typeof mStr === 'function' && mStr(G.me, br.el) >= nd.need : G.me.tree && G.me.tree[nd.id]) ? { ...s, nd, br } : null; }   /* evolução do mago: vale enquanto tiver a força */
 function slotEquip(i, b, n, id) { if (!G.slotTree) slotTreeLoad(); for (let k = 0; k < G.slotTree.length; k++) if (G.slotTree[k] && G.slotTree[k].id === id) G.slotTree[k] = null; G.slotTree[i] = id ? { b, n, id } : null; slotTreeSave(); buildHotbar(); autoSlotsSync(); }
@@ -563,11 +572,12 @@ function treeEquipMenu(nd, bi, i) {
 }
 function castSkill(i) {
   if (G.riding) { const mw = G.mouseW, a = mw ? Math.atan2(mw.y - G.me.y, mw.x - G.me.x) : (G.me.fa ?? 0); if (i <= 3) Net.send({ t: 'ent', a: 'ratk', n: i + 1, ang: a }); return; }   /* montado: os botões são os golpes da guardiã */
-  if (i === 0 && G.me && G.me.cls === 'mage' && typeof flameStart === 'function' && !slotTreeNode(0) && SKILLS.mage[0] && SKILLS.mage[0].id === 'ember') { flameStart(); setTimeout(() => flameStop(), 1200); return; }   /* clique no ícone: um jato curto */
+  if (G.me && G.me.cls === 'mage' && typeof flameStart === 'function' && !slotTreeNode(i) && slotBaseIdx(i) === 0 && SKILLS.mage[0] && SKILLS.mage[0].id === 'ember') { flameStart(); setTimeout(() => flameStop(), 1200); return; }   /* clique no ícone: um jato curto */
   { const T = slotTreeNode(i); if (T) { const now = performance.now(); if (now < (G.tcdEnd[i] || 0) || G.me.downed) return; if (G.me.mp < T.nd.mp) { showToast('Mana insuficiente.'); return; }
     const me2 = G.me, mw = G.mouseW, aim = mw ? Math.atan2(mw.y - me2.y, mw.x - me2.x) : (me2.fa ?? 0);
     if (T.nd.id === 'w_glide') { let D = 6, x1 = me2.x, y1 = me2.y; for (let d = 6; d >= 0.6; d -= 0.2) { const nx = me2.x + Math.cos(aim) * d, ny = me2.y + Math.sin(aim) * d; if (freeAt(nx, ny, me2.z)) { x1 = nx; y1 = ny; D = d; break; } } G.glide = { t0: now, x0: me2.x, y0: me2.y, x1, y1, ms: 1100 }; }   /* Voo da Pluma: pousa no ponto livre mais longe */
     Net.send(T.nd.combo ? { t: 'tskill', c: T.c, a: aim, tx: mw ? mw.x : undefined, ty: mw ? mw.y : undefined } : { t: 'tskill', b: T.b, n: T.nd.evo ? T.n : (T.n === 5 ? 5 : undefined), a: T.nd.evo ? aim : (G.me.fa ?? 0), id: G.target || 0, tx: mw ? mw.x : undefined, ty: mw ? mw.y : undefined }); G.tcdEnd[i] = now + T.nd.cd; const slot = $('slot' + i); slot.classList.remove('pressed'); void slot.offsetWidth; slot.classList.add('pressed'); return; } }
+  const si = i; i = slotBaseIdx(i); if (i < 0) return;   /* v1.285: o espaço si guarda a magia base i */
   const me = G.me, sk = SKILLS[me.cls][i], now = performance.now();
   if (!sk || me.downed) return;
   if (now < G.cdEnd[i]) return;
@@ -578,10 +588,10 @@ function castSkill(i) {
     if (!t) { showToast('Selecione um alvo (clique nele ou aperte Espaço).'); return; }
     if (dist(me.x, me.y, t.rx, t.ry) > sk.range + 0.3) { showToast(`Alvo fora de alcance (máx. ${sk.range} tiles).`); return; }
   }
-  const slot = $('slot' + i);
+  const slot = $('slot' + si);
   slot.classList.remove('pressed'); void slot.offsetWidth; slot.classList.add('pressed');
   if (sk.id === 'windstep') { const iv = myInput(), v = iv || (me.fa != null ? [Math.cos(me.fa), Math.sin(me.fa)] : [0, 1]), L = Math.hypot(v[0], v[1]) || 1; G.dodge = { t0: now, v: [v[0] / L, v[1] / L], dist: 3.5 * (1 + useBonus(me, 'el_wind')), ms: 320 }; G.cdEnd[i] = now + sk.cd; Net.send({ t: 'skill', i, a: Math.atan2(v[1], v[0]) }); return; }
-  Net.send({ t: 'skill', i });
+  Net.send(sk.aim ? { t: 'skill', i, a: G.mouseW ? Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x) : (me.fa ?? 0) } : { t: 'skill', i }); if (!(G.cdEnd[i] > now)) G.cdEnd[i] = now + (sk.cd || 0);
 }
 function drinkPot(k) {
   if (G.me.downed) return;
@@ -603,7 +613,7 @@ function saveChar() {
   const me = G.me;
   try {
     const all = loadChars();
-    all[charKey(me.name, me.cls)] = { slots: G.slotTree || undefined, uid: G.myUid || undefined, wandInfo: me.wi || undefined, cloak: me.ck || 0, name: me.name, cls: me.cls, skin: me.skin, color: me.color, lvl: me.lvl, xp: me.xp, gold: me.gold, pots: me.pots, food: me.food, water: me.water, infect: me.infect, hasSkin: me.hasSkin, tree: me.tree, prof: me.prof, feats: me.feats, freeLimb: me.freeLimb, shieldHp: me.shp, use: me.use, jailLeft: me.jl || 0, body: me.body, bleed: me.bleed, lost: (me.lost || 0) & 30, pro: me.pro || 0, wdur: me.wdur || undefined, inv: me.pkd && typeof packMergeInv === 'function' ? packMergeInv(me.inv, me.pkd.inv) : me.inv, pk: me.pkd ? { sz: me.pkd.sz, sk: me.pkd.sk } : (me.pk || null), poc: me.poc || [], quests: me.quests, qdone: me.qdone, t: Date.now() };
+    all[charKey(me.name, me.cls)] = { slots: (typeof slotSalvo === 'function' ? slotSalvo() : G.slotTree) || undefined, uid: G.myUid || undefined, wandInfo: me.wi || undefined, cloak: me.ck || 0, name: me.name, cls: me.cls, skin: me.skin, color: me.color, lvl: me.lvl, xp: me.xp, gold: me.gold, pots: me.pots, food: me.food, water: me.water, infect: me.infect, hasSkin: me.hasSkin, tree: me.tree, prof: me.prof, feats: me.feats, freeLimb: me.freeLimb, shieldHp: me.shp, use: me.use, jailLeft: me.jl || 0, body: me.body, bleed: me.bleed, lost: (me.lost || 0) & 30, pro: me.pro || 0, wdur: me.wdur || undefined, inv: me.pkd && typeof packMergeInv === 'function' ? packMergeInv(me.inv, me.pkd.inv) : me.inv, pk: me.pkd ? { sz: me.pkd.sz, sk: me.pkd.sk } : (me.pk || null), poc: me.poc || [], quests: me.quests, qdone: me.qdone, t: Date.now() };
     localStorage.setItem(SAVE_KEY, JSON.stringify(all));
   } catch (e) { }
 }
@@ -663,7 +673,7 @@ function updateHud() {
   const st = $('combat-state');
   st.textContent = me.downed ? '✖ Caído' : me.combat ? '⚔ Em combate' : (me.hp < me.maxHp || me.mp < me.maxMp ? '✚ Recuperando' : '· Descansado');
   st.className = me.downed || me.combat ? 'combat' : 'rest';
-  SKILLS[me.cls].forEach((sk, i) => $('slot' + i).classList.toggle('nomana', me.mp < sk.mp));
+  for (let i = 0; i < Math.min(5, SKILLS[me.cls].length); i++) { const sk = slotSkill(i), el = $('slot' + i); if (el) el.classList.toggle('nomana', !!sk && me.mp < sk.mp); }
   const buffs = $('buffs'); buffs.innerHTML = '';
   const now = performance.now();
   for (const k in me.buffs) {
@@ -771,8 +781,8 @@ function updateTargetFrame() {
   rs.className = !safe && d <= r ? 'ok' : 'far';
 }
 function updateSlots(now) {
-  for (let i = 0; i < SKILLS[G.me.cls].length; i++) {
-    const T = slotTreeNode(i), left = Math.max(0, T ? (G.tcdEnd[i] || 0) - now : G.cdEnd[i] - now), sk = T ? T.nd : SKILLS[G.me.cls][i], el = $('slot' + i);
+  for (let i = 0; i < Math.min(5, SKILLS[G.me.cls].length); i++) {
+    const T = slotTreeNode(i), kb = slotBaseIdx(i), left = Math.max(0, T ? (G.tcdEnd[i] || 0) - now : (G.cdEnd[kb] || 0) - now), sk = (T ? T.nd : SKILLS[G.me.cls][kb]) || { cd: 1, mp: 0 }, el = $('slot' + i);
     el.style.setProperty('--cd', left > 0 ? (left / sk.cd * 360) + 'deg' : '0deg');
     $('slot' + i + '-t').textContent = left > 0 ? (left / 1000).toFixed(left < 1000 ? 1 : 0) : '';
   }
@@ -1146,7 +1156,8 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat && G.riding) { Net.send({ t: 'ent', a: 'unride' }); return; }   /* descer da guardiã */
   if (k === 'f' && !e.repeat && typeof cavF === 'function' && cavF()) return;   /* cavalo: montar, descer, estábulo */
   if (k === 'u' && !e.repeat && !G.dev && typeof cavAssobio === 'function' && cavAssobio()) return;   /* assobio */
-  if (k === '1' && !G.riding && typeof flameKey === 'function' && flameKey(e)) return;   /* mago: segurar a tecla 1 = Chamas */
+  if (k === '6' && !e.repeat && G.me && G.me.cls === 'mage' && !G.riding) { slotSetTroca(); return; }   /* v1.285: troca o conjunto de magias */
+  if (k >= '1' && k <= '5' && !G.riding && typeof flameKey === 'function' && flameKey(e, +k - 1)) return;   /* mago: segurar a tecla 1 = Chamas */
   if (k >= '1' && k <= '4') { castSkill(+k - 1); return; }
   if (k === '5' && G.me && SKILLS[G.me.cls].length > 4) { if (!e.repeat) castSkill(4); return; }
   if (k === 'q') { drinkPot('hp'); return; }
@@ -1229,7 +1240,7 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => {
   if (!e.key) return; const k = e.key.toLowerCase();
-  if (k === '1' && typeof flameStop === 'function') flameStop();   /* soltou a tecla: as chamas param */
+  if (k >= '1' && k <= '5' && typeof flameStop === 'function') flameStop();   /* soltou a tecla: as chamas param */
   G.keys.delete(k);
   if (k === 'shift' && G.melee && G.melee.shift) meleeRelease();
   if (k === 't' && G.wheel && !G.wheel.tap) closeEmoteWheel(true);
@@ -1334,16 +1345,17 @@ function buildHotbar() {
   const cls = G.me.cls;
   const iconTo = (cv, id) => { const c2 = cv.getContext('2d'); c2.imageSmoothingEnabled = false; c2.clearRect(0, 0, cv.width, cv.height); const ic = iconSprite(id); c2.drawImage(ic.c, 0, 0, ic.w, ic.h, 0, 0, cv.width, cv.height); };
   if (!G.slotTree) slotTreeLoad();
-  SKILLS[cls].forEach((sk, i) => {
+  (cls === 'mage' ? [0, 1, 2, 3, 4].map(q => SKILLS.mage[slotBaseIdx(q)] || null) : SKILLS[cls]).forEach((sk, i) => {
     const el = $('slot' + i), T = slotTreeNode(i);
     if (T) { const cv = el.querySelector('canvas'), c2 = cv.getContext('2d'); c2.clearRect(0, 0, cv.width, cv.height); c2.fillStyle = '#2a1e3a'; c2.beginPath(); c2.arc(cv.width / 2, cv.height / 2, cv.width / 2, 0, 7); c2.fill(); c2.font = Math.round(cv.width * 0.62) + 'px serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(T.br.icon || '✦', cv.width / 2, cv.height / 2 + 1);
       el.querySelector('.cost').textContent = T.nd.mp; el.dataset.tip = T.nd.name + ' (árvore)\n' + T.nd.desc + '\nMana ' + T.nd.mp + ' · Recarga ' + T.nd.cd / 1000 + 's'; el.classList.add('tree-slot'); }
+    else if (!sk) { const cv = el.querySelector('canvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); el.querySelector('.cost').textContent = ''; el.classList.remove('tree-slot'); el.dataset.tip = 'Espaço vazio\nEscolha uma magia para ele no Grimório.'; }
     else { iconTo(el.querySelector('canvas'), sk.id); el.querySelector('.cost').textContent = sk.mp; el.classList.remove('tree-slot');
       el.dataset.tip = `${sk.name}\n${sk.desc}\nMana ${sk.mp} · Recarga ${sk.cd / 1000}s${sk.cast ? ` · Conjuração ${sk.cast / 1000}s` : ''}${sk.range ? ` · Alcance ${sk.range}` : ''}`; }
     el.onclick = () => castSkill(i);
   });
   iconTo($('pot-hp').querySelector('canvas'), 'hp'); iconTo($('pot-mp').querySelector('canvas'), 'mp');
-  if (typeof medalize === 'function') { SKILLS[cls].forEach((sk, i) => { const T = slotTreeNode(i); medalize($('slot' + i), T ? 'tree|' + T.nd.id + '|' + (T.br.icon || '✦') : sk.id); }); medalize($('pot-hp'), 'hp'); medalize($('pot-mp'), 'mp'); medalize($('pot-band'), 'band'); if (!$('btn-attack').querySelector('.medal')) $('btn-attack').insertAdjacentHTML('beforeend', medalSVG('attack')); }
+  if (typeof medalize === 'function') { (cls === 'mage' ? [0, 1, 2, 3, 4].map(q => SKILLS.mage[slotBaseIdx(q)] || null) : SKILLS[cls]).forEach((sk, i) => { const T = slotTreeNode(i); medalize($('slot' + i), T ? 'tree|' + T.nd.id + '|' + (T.br.icon || '✦') : sk ? sk.id : 'vazio'); }); medalize($('pot-hp'), 'hp'); medalize($('pot-mp'), 'mp'); medalize($('pot-band'), 'band'); if (!$('btn-attack').querySelector('.medal')) $('btn-attack').insertAdjacentHTML('beforeend', medalSVG('attack')); }
   if ($('pot-band')) $('pot-band').onclick = () => Net.send({ t: 'band' });
   $('pot-hp').onclick = () => drinkPot('hp'); $('pot-mp').onclick = () => drinkPot('mp');
   const p = CLASSES[cls].passive;

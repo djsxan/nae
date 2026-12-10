@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.284.0';
+const VERSION = 'v1.285.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -159,6 +159,8 @@ const SKILLS = {
       desc: 'Cura um pouco (8% da vida) você e o aliado mais perto, até 3 casas.' },
     { id: 'spring', name: 'Fonte', mp: 8, cd: 10000, el: 'water',
       desc: 'Água brota das suas mãos: enche o seu odre e o de quem está perto, todos bebem um gole, apaga quem estiver pegando fogo e as fogueiras, e rega as flores (duram e curam mais).' },
+    { id: 'arcbolt', name: 'Seta Arcana', mp: 3, cd: 800, el: 'arcane', aim: 1,
+      desc: 'Uma seta de energia voa até 6 casas na direção do mouse e acerta o primeiro inimigo no caminho, com o dano de um golpe do mago. Barata e rápida: o ataque de todo dia. Só acerta pessoas com o ataque a pessoas ligado.' },   /* v1.285: sexta magia base (segundo ataque do mago novo); as teclas vêm dos dois conjuntos do Grimório */
   ],
 };
 
@@ -506,33 +508,33 @@ const TREE = {
     { name: 'Luz', icon: '☀', el: 'holy', base: 'faith', nodes: [
       { id: 'w_grace', name: 'Graça', max: 3, eff: { holy: 0.1 }, desc: '+10% de cura por ponto.' },
       { id: 'w_well', name: 'Poço de Mana', max: 3, eff: { mp: 0.06 }, desc: '+6% de mana máxima por ponto.' },
-      { id: 'w_handlight', name: 'Mão de Luz', evo: 1, need: 25, max: 0, mp: 12, cd: 8000, desc: 'Um raio de luz desce do céu onde está o mouse (até 7 casas): cega e atordoa os bichos ali por 2,5 s, cura 20% da vida de um aliado e põe de pé quem está de joelhos.' },
-      { id: 'w_prayer', name: 'Poço de Luz', evo: 1, need: 45, max: 0, mp: 20, cd: 25000, desc: 'Um círculo de luz dourada no chão por 10 s: quem está dentro (3 casas) recupera 3,5% da vida por segundo.' },
-      { id: 'w_restore', name: 'Escudo de Prece', evo: 1, need: 70, max: 0, mp: 18, cd: 30000, desc: 'Uma oração: você e os aliados em 4 casas ganham por 12 s um escudo de luz que absorve dano igual a 25% da vida.' }] },
+      { id: 'w_handlight', name: 'Mão de Luz', evo: 1, need: 15, max: 0, mp: 12, cd: 8000, desc: 'Um raio de luz desce do céu onde está o mouse (até 7 casas): cega e atordoa os bichos ali por 2,5 s, cura 20% da vida de um aliado e põe de pé quem está de joelhos.' },
+      { id: 'w_prayer', name: 'Poço de Luz', evo: 1, need: 30, max: 0, mp: 20, cd: 25000, desc: 'Um círculo de luz dourada no chão por 10 s: quem está dentro (3 casas) recupera 3,5% da vida por segundo.' },
+      { id: 'w_restore', name: 'Escudo de Prece', evo: 1, need: 50, max: 0, mp: 18, cd: 30000, desc: 'Uma oração: você e os aliados em 4 casas ganham por 12 s um escudo de luz que absorve dano igual a 25% da vida.' }] },
     { name: 'Água', icon: '💧', el: 'water', base: 'spring', nodes: [
       { id: 'w_medit', name: 'Meditação', max: 3, eff: { mregen: 0.15 }, desc: '+15% de recuperação de mana por ponto.' },
       { id: 'w_serene', name: 'Bênção Serena', max: 3, eff: { regen: 0.12 }, desc: '+12% de recuperação de vida por ponto.' },
-      { id: 'w_mist', name: 'Névoa', evo: 1, need: 25, max: 0, mp: 14, cd: 22000, desc: 'Uma nuvem fresca de 3 casas em volta de você por 10 s: os bichos perdem de vista quem está dentro (só enxergam quem encosta neles) e o fogo de quem entra se apaga.' },
-      { id: 'w_tide', name: 'Correnteza', evo: 1, need: 45, max: 0, mp: 18, cd: 12000, desc: 'Uma onda de 6 casas na direção do mouse: arrasta os inimigos para longe, molha e derruba os menores, apaga o fogo do mato e de quem estiver no caminho.' },
-      { id: 'w_frost', name: 'Gelo Eterno', evo: 1, need: 70, max: 0, mp: 24, cd: 28000, desc: 'A água congela onde está o mouse (até 7 casas): os inimigos em 2,5 casas ficam presos num bloco de gelo por 4 s (os grandes, 2 s) e levam dano do frio.' }] },
+      { id: 'w_mist', name: 'Névoa', evo: 1, need: 15, max: 0, mp: 14, cd: 22000, desc: 'Uma nuvem fresca de 3 casas em volta de você por 10 s: os bichos perdem de vista quem está dentro (só enxergam quem encosta neles) e o fogo de quem entra se apaga.' },
+      { id: 'w_tide', name: 'Correnteza', evo: 1, need: 30, max: 0, mp: 18, cd: 12000, desc: 'Uma onda de 6 casas na direção do mouse: arrasta os inimigos para longe, molha e derruba os menores, apaga o fogo do mato e de quem estiver no caminho.' },
+      { id: 'w_frost', name: 'Gelo Eterno', evo: 1, need: 50, max: 0, mp: 24, cd: 28000, desc: 'A água congela onde está o mouse (até 7 casas): os inimigos em 2,5 casas ficam presos num bloco de gelo por 4 s (os grandes, 2 s) e levam dano do frio.' }] },
     { name: 'Fogo', icon: '🔥', el: 'fire', base: 'ember', nodes: [
       { id: 'w_flame', name: 'Chama Viva', max: 3, eff: { fire: 0.08 }, desc: '+8% de dano de fogo por ponto.' },
       { id: 'w_focus', name: 'Foco Arcano', max: 3, eff: { dmg: 0.04 }, desc: '+4% de dano por ponto.' },
-      { id: 'w_sparks', name: 'Faíscas', evo: 1, need: 25, max: 0, mp: 10, cd: 5000, desc: 'Um leque de 5 faíscas na direção do mouse (até 7 casas): cada uma acerta o primeiro inimigo no caminho e o deixa ardendo; as que erram podem pôr fogo no mato.' },
-      { id: 'w_fireball', name: 'Bola de Fogo Maior', evo: 1, need: 45, max: 0, mp: 28, cd: 16000, desc: 'Uma bola de fogo enorme e lenta voa até o mouse (até 9 casas) e explode em 3,5 casas: muito dano, derruba os menores e deixa o chão queimando por 6 s.' },
-      { id: 'w_meteor', name: 'Chuva de Meteoros', evo: 1, need: 70, max: 0, mp: 36, cd: 32000, desc: 'Pedras em chamas caem do céu por 3 s numa área de 3,5 casas onde está o mouse (até 9 casas): cada uma explode e queima quem estiver perto.' }] },
+      { id: 'w_sparks', name: 'Faíscas', evo: 1, need: 15, max: 0, mp: 10, cd: 5000, desc: 'Um leque de 5 faíscas na direção do mouse (até 7 casas): cada uma acerta o primeiro inimigo no caminho e o deixa ardendo; as que erram podem pôr fogo no mato.' },
+      { id: 'w_fireball', name: 'Bola de Fogo Maior', evo: 1, need: 30, max: 0, mp: 28, cd: 16000, desc: 'Uma bola de fogo enorme e lenta voa até o mouse (até 9 casas) e explode em 3,5 casas: muito dano, derruba os menores e deixa o chão queimando por 6 s.' },
+      { id: 'w_meteor', name: 'Chuva de Meteoros', evo: 1, need: 50, max: 0, mp: 36, cd: 32000, desc: 'Pedras em chamas caem do céu por 3 s numa área de 3,5 casas onde está o mouse (até 9 casas): cada uma explode e queima quem estiver perto.' }] },
     { name: 'Terra', icon: '🌿', el: 'earth', base: 'bloom', nodes: [
       { id: 'w_roots', name: 'Raízes Fundas', max: 3, eff: { hp: 0.05 }, desc: '+5% de vida máxima por ponto.' },
       { id: 'w_bark', name: 'Casca de Carvalho', max: 3, eff: { armor: 0.03 }, desc: '-3% de dano recebido por ponto.' },
-      { id: 'w_stone', name: 'Pele de Pedra', evo: 1, need: 25, max: 0, mp: 14, cd: 22000, desc: 'A pele vira rocha por 8 s: você recebe 45% menos dano e nada empurra você, mas anda 15% mais devagar.' },
-      { id: 'w_thorns', name: 'Espinheiro', evo: 1, need: 45, max: 0, mp: 18, cd: 12000, desc: 'Uma linha de espinhos rasga o chão até o mouse (7 casas), como uma onda: fere, prende por 2,5 s e faz sangrar quem estiver no caminho, e volta para a terra logo depois.' },
-      { id: 'w_quake', name: 'Tremor', evo: 1, need: 70, max: 0, mp: 30, cd: 28000, desc: 'Você bate o cajado no chão e a terra treme em 4,5 casas em volta: dano em todos os inimigos, os menores caem e ficam tontos por 2 s (os grandes, 1 s), e o chão racha.' }] },
+      { id: 'w_stone', name: 'Pele de Pedra', evo: 1, need: 15, max: 0, mp: 14, cd: 22000, desc: 'A pele vira rocha por 8 s: você recebe 45% menos dano e nada empurra você, mas anda 15% mais devagar.' },
+      { id: 'w_thorns', name: 'Espinheiro', evo: 1, need: 30, max: 0, mp: 18, cd: 12000, desc: 'Uma linha de espinhos rasga o chão até o mouse (7 casas), como uma onda: fere, prende por 2,5 s e faz sangrar quem estiver no caminho, e volta para a terra logo depois.' },
+      { id: 'w_quake', name: 'Tremor', evo: 1, need: 50, max: 0, mp: 30, cd: 28000, desc: 'Você bate o cajado no chão e a terra treme em 4,5 casas em volta: dano em todos os inimigos, os menores caem e ficam tontos por 2 s (os grandes, 1 s), e o chão racha.' }] },
     { name: 'Ar', icon: '🌬', el: 'wind', base: 'windstep', nodes: [
       { id: 'w_feather', name: 'Pés de Pluma', max: 3, eff: { speed: 0.04 }, desc: 'Anda 4% mais rápido por ponto.' },
       { id: 'w_eye', name: 'Olho do Vento', max: 3, eff: { crit: 0.02 }, desc: '+2% de chance de crítico por ponto.' },
-      { id: 'w_gust', name: 'Rajada', evo: 1, need: 25, max: 0, mp: 10, cd: 6000, desc: 'Um sopro forte em leque na direção do mouse (4 casas): empurra os inimigos para longe e derruba os menores por 1,5 s.' },
-      { id: 'w_shield', name: 'Escudo de Vento', evo: 1, need: 45, max: 0, mp: 14, cd: 20000, desc: 'Um redemoinho em volta de você por 8 s: desvia as flechas, você recebe 30% menos dano e quem ataca de perto é jogado para trás.' },
-      { id: 'w_glide', name: 'Voo da Pluma', evo: 1, need: 70, max: 0, mp: 16, cd: 12000, desc: 'Salta alto e plana até 6 casas na direção do mouse, por cima de muros, cercas e rios. Nada te acerta no ar.' }] },
+      { id: 'w_gust', name: 'Rajada', evo: 1, need: 15, max: 0, mp: 10, cd: 6000, desc: 'Um sopro forte em leque na direção do mouse (4 casas): empurra os inimigos para longe e derruba os menores por 1,5 s.' },
+      { id: 'w_shield', name: 'Escudo de Vento', evo: 1, need: 30, max: 0, mp: 14, cd: 20000, desc: 'Um redemoinho em volta de você por 8 s: desvia as flechas, você recebe 30% menos dano e quem ataca de perto é jogado para trás.' },
+      { id: 'w_glide', name: 'Voo da Pluma', evo: 1, need: 50, max: 0, mp: 16, cd: 12000, desc: 'Salta alto e plana até 6 casas na direção do mouse, por cima de muros, cercas e rios. Nada te acerta no ar.' }] },
   ],
 };
 const treePts = p => { let n = 0; for (const k in p.tree || {}) n += p.tree[k] | 0; return n; };

@@ -9,11 +9,13 @@ if (typeof MEDAL_ICON !== 'undefined') Object.assign(MEDAL_ICON, {
   windstep: '<path d="M10 24 h26 q8 0 8 -6 q0 -6 -6 -6 q-5 0 -5 5" stroke-width="2.4"/><path d="M6 34 h38 q8 0 8 6 q0 6 -6 6 q-5 0 -5 -5" stroke-width="2.4"/><path d="M14 44 h14" stroke-width="2.2"/><path d="M48 22 l6 -4 M50 30 l7 0" stroke-width="1.6"/>',
   bloom: '<circle cx="32" cy="26" r="4" stroke-width="2"/><path d="M32 22 q-4 -10 0 -12 q4 2 0 12 M36 26 q10 -4 12 0 q-2 4 -12 0 M32 30 q4 10 0 12 q-4 -2 0 -12 M28 26 q-10 4 -12 0 q2 -4 12 0" stroke-width="2"/><path d="M32 42 v12 M32 50 q-8 -2 -10 -8 q8 0 10 6 M32 48 q7 -2 9 -7 q-7 0 -9 5" stroke-width="2"/><path d="M14 54 h36" stroke-width="2"/>',
   faith: '<circle cx="32" cy="22" r="7" stroke-width="2.2"/><path d="M32 8 v4 M32 32 v4 M18 22 h4 M42 22 h4 M22 12 l3 3 M42 12 l-3 3" stroke-width="1.8"/><path d="M16 54 q0 -12 8 -16 l8 6 l8 -6 q8 4 8 16" stroke-width="2.2"/><path d="M26 46 l6 4 l6 -4" stroke-width="1.6"/>',
+  arcbolt: '<path d="M12 46 L44 14" stroke-width="3"/><path d="M44 14 l-10 2 M44 14 l-2 10" stroke-width="2.6"/><circle cx="48" cy="10" r="3.5" stroke-width="2"/><path d="M10 38 l8 8 M16 32 l8 8" stroke-width="1.8"/>',
   spring: '<path d="M32 10 q12 14 12 22 q0 12 -12 12 q-12 0 -12 -12 q0 -8 12 -22 Z" stroke-width="2.4"/><path d="M26 32 q0 6 6 7" stroke-width="1.8"/><path d="M12 52 q5 -4 10 0 t10 0 t10 0 t10 0" stroke-width="2"/>',
 });
 
 // ---------- quinto espaço da barra: só para quem tem 5 magias ----------
-if (typeof buildHotbar === 'function') { const _bh = buildHotbar; buildHotbar = function () { const el = $('slot4'); if (el) el.style.display = G.me && SKILLS[G.me.cls].length > 4 ? '' : 'none'; return _bh.apply(this, arguments); }; }
+if (typeof buildHotbar === 'function') { const _bh = buildHotbar; buildHotbar = function () { const el = $('slot4'); if (el) el.style.display = G.me && SKILLS[G.me.cls].length > 4 ? '' : 'none';
+  { let sw = $('slotsw'); const mago = G.me && G.me.cls === 'mage' && G.slotSets; if (!sw && el && el.parentNode) { sw = document.createElement('div'); sw.id = 'slotsw'; sw.style.cssText = 'display:none;position:fixed;right:178px;bottom:172px;width:40px;height:40px;border-radius:50%;background:rgba(38,26,14,.9);border:2px solid #c9a24a;box-shadow:0 2px 6px rgba(0,0,0,.5);align-items:center;justify-content:center;font:700 13px system-ui;color:#f0e6d0;cursor:pointer;user-select:none;z-index:6;pointer-events:auto'; sw.onclick = ev => { ev.stopPropagation(); if (typeof slotSetTroca === 'function') slotSetTroca(); }; el.parentNode.insertBefore(sw, el.nextSibling); } if (sw) { sw.style.display = mago ? 'flex' : 'none'; sw.textContent = '⇄ ' + ((G.setI | 0) + 1); sw.dataset.tip = 'Trocar o conjunto de magias (tecla 6) · Em uso: conjunto ' + ((G.setI | 0) + 1); } }   /* v1.285: botão de troca de conjunto (serve para o toque e para o mouse) */ return _bh.apply(this, arguments); }; }
 
 // ---------- eventos das magias ----------
 if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'magic.progEvent', function (next, m, now) {
@@ -30,7 +32,7 @@ if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'magic.progEvent'
 // ---------- Chamas: segurar a tecla 1 solta um jato contínuo na direção do mouse ----------
 G.flame = G.flame || { on: false };
 function flameAngle() { const me = G.me; if (!me) return 0; if (!G.mouseW) return me.fa ?? 0; return Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x); }
-function flameKey(e) { const me = G.me; if (!me || me.cls !== 'mage' || (typeof slotTreeNode === 'function' && slotTreeNode(0)) || !SKILLS.mage[0] || SKILLS.mage[0].id !== 'ember') return false; if (!e.repeat) flameStart(); return true; }
+function flameKey(e, i) { const me = G.me; i = i | 0; if (!me || me.cls !== 'mage' || (typeof slotTreeNode === 'function' && slotTreeNode(i)) || (typeof slotBaseIdx === 'function' ? slotBaseIdx(i) !== 0 : i !== 0) || !SKILLS.mage[0] || SKILLS.mage[0].id !== 'ember') return false;   /* v1.285: Chamas em qualquer espaço */ if (!e.repeat) flameStart(); return true; }
 function flameStart() { const me = G.me; if (!me || me.downed || G.flame.on) return; if ((me.mp || 0) < 2) { showToast('Mana insuficiente.'); return; } G.flame.on = true; Net.send({ t: 'flame', on: 1, a: flameAngle() }); }
 function flameStop() { if (!G.flame.on) return; G.flame.on = false; Net.send({ t: 'flame', on: 0 }); }
 setInterval(() => { if (!G.flame.on || !G.me) return; if (G.me.downed) { flameStop(); return; } const a = flameAngle(); G.me.dir = dirFromVec(Math.cos(a), Math.sin(a), G.me.dir); Net.send({ t: 'flame', on: 1, a }); }, 150);   /* o mago se vira para onde o jato vai */
@@ -353,11 +355,13 @@ const GRIM_LOCK = '<g transform="translate(10,10) scale(.6)"><circle r="7.5" cla
 function grimSpell(el) { return (SKILLS.mage || []).find(s => s.el === el) || null; }
 function grimUseLvl(me, el) { return typeof useLvl === 'function' ? Math.floor(useLvl(me, 'el_' + el)) : 0; }
 /* painel "Minhas teclas": uma lista por tecla com tudo o que pode ir nela */
-function grimKeys(me) { const T = TREE.mage;
-  return SKILLS.mage.map((sk, i) => { const E = MAGE_EL.find(e => e.k === sk.el), bI = T.findIndex(b => b.el === sk.el), br = T[bI], cur = slotTreeNode(i), opts = ['<option value="base"' + (!cur ? ' selected' : '') + '>' + grimEsc(sk.name) + ' · base</option>'];
-    if (br) br.nodes.forEach((nd, n) => { if (nd.evo && mStr(me, br.el) >= nd.need) opts.push('<option value="e:' + bI + ',' + n + '"' + (cur && cur.nd.id === nd.id ? ' selected' : '') + '>' + grimEsc(nd.name) + ' · evolução</option>'); });
-    MAGE_COMBOS.forEach((C, ci) => { if ((C.a === sk.el || C.b === sk.el) && me.tree && me.tree[C.id] && mStr(me, C.a) >= COMBO_NEED && mStr(me, C.b) >= COMBO_NEED) opts.push('<option value="c:' + ci + '"' + (cur && cur.nd.id === C.id ? ' selected' : '') + '>' + grimEsc(C.n) + ' · combinada</option>'); });
-    return '<li><span class="grim-key">' + (i + 1) + '</span><b style="color:' + E.ink + '">' + E.n + '</b><select class="grim-sel" data-key="' + i + '" aria-label="Tecla ' + (i + 1) + '">' + opts.join('') + '</select></li>'; }).join(''); }
+function grimKeys(me) { const T = TREE.mage; if (!G.slotSets) slotTreeLoad(); if (!G.slotSets) return '';   /* v1.285: dois conjuntos de 5 teclas; qualquer magia aprendida vai em qualquer espaço */
+  const todas = [['x', '(vazio)']]; SKILLS.mage.forEach((sk, k) => todas.push(['s:' + k, sk.name + ' · base']));
+  T.forEach((br, bI) => br.nodes.forEach((nd, n) => { if (nd.evo && mStr(me, br.el) >= nd.need) todas.push(['e:' + bI + ',' + n, nd.name + ' · evolução']); }));
+  MAGE_COMBOS.forEach((C, ci) => { if (me.tree && me.tree[C.id] && mStr(me, C.a) >= COMBO_NEED && mStr(me, C.b) >= COMBO_NEED) todas.push(['c:' + ci, C.n + ' · combinada']); });
+  const valor = (q, i) => !q ? 's:' + i : q.c != null ? 'c:' + q.c : q.id ? 'e:' + q.b + ',' + q.n : q.s >= 0 ? 's:' + q.s : 'x';
+  return [0, 1].map(si => '<li class="grim-set"><b>Conjunto ' + (si + 1) + (si === G.setI ? ' · em uso' : '') + '</b></li>' + [0, 1, 2, 3, 4].map(i => { const v = valor(G.slotSets[si][i], i), ok = todas.some(o => o[0] === v);
+    return '<li><span class="grim-key">' + (i + 1) + '</span><select class="grim-sel" data-set="' + si + '" data-key="' + i + '" aria-label="Conjunto ' + (si + 1) + ', tecla ' + (i + 1) + '">' + todas.map(o => '<option value="' + o[0] + '"' + (o[0] === (ok ? v : 'x') ? ' selected' : '') + '>' + grimEsc(o[1]) + '</option>').join('') + '</select></li>'; }).join('')).join(''); }
 function grimPage(me) {   // anotações da página da direita
   const T = TREE.mage, free = Math.max(0, (me.lvl || 1) - 1 - treePts(me)), sel = GRIM.sel;
   let det = '<p class="grim-hint">Passe o mouse sobre um selo, um talento ou uma combinação do Pentagrama para ler as anotações.</p>';
@@ -375,7 +379,7 @@ function grimPage(me) {   // anotações da página da direita
   return '<div class="grim-h">Grimório</div><div class="grim-sub">do Pentagrama dos Cinco Elementos</div>' +
     '<div class="grim-pts">' + free + (free === 1 ? ' ponto livre' : ' pontos livres') + '</div>' +
     '<div class="grim-det">' + det + '</div>' +
-    '<div class="grim-h2">Minhas teclas</div><ul class="grim-spells grim-keys">' + grimKeys(me) + '</ul><p class="grim-keyhint">Escolha o que cada tecla lança: a magia base, uma evolução liberada ou uma combinada aprendida.</p>' +
+    '<div class="grim-h2">Minhas teclas</div><ul class="grim-spells grim-keys">' + grimKeys(me) + '</ul><p class="grim-keyhint">Dois conjuntos de 5 magias. Qualquer magia que você sabe (base, evolução liberada ou combinada comprada) vai em qualquer tecla. A tecla <b>6</b> (ou o botão ⇄ da barra) troca de conjunto; o ataque automático usa o conjunto em uso.' + (me.feats && me.feats.grim285 ? '' : ' <button class="est-btn" id="grim-reset" style="margin-top:6px">Redistribuir os pontos do Grimório (grátis, uma vez)</button>') + '</p>' +
     '<p class="grim-foot">Cada ponta é um elemento e começa com uma magia. Os talentos e as evoluções descem pela ponta até o centro; no meio do Pentagrama ficam as combinações de dois elementos. 1 ponto por nível · uso: sobe usando a magia · a Irmã Lúmina, na Catedral, apaga os talentos por ouro.</p>';
 }
 function grimSVG(me) {
@@ -422,10 +426,10 @@ function grimRender() {
   const head = tree && tree.querySelector('.gp-head span'); if (head) head.textContent = 'Grimório';
   $('tree-pts').textContent = ''; const info = $('tree-info'); if (info) info.style.display = 'none';
   box.innerHTML = '<div class="grim-book"><div class="grim-page grim-l">' + grimSVG(me) + '</div><div class="grim-spine"></div><div class="grim-page grim-r">' + grimPage(me) + '</div></div>';
-  box.onchange = ev => { const s = ev.target; if (!s || !s.matches || !s.matches('select.grim-sel')) return; const i = +s.dataset.key, v2 = s.value;   /* troca o que a tecla lança */
-    if (v2 === 'base') { if (!G.slotTree) slotTreeLoad(); G.slotTree[i] = null; slotTreeSave(); buildHotbar(); if (typeof autoSlotsSync === 'function') autoSlotsSync(); showToast(SKILLS.mage[i].name + ' voltou para a tecla ' + (i + 1) + '.'); }
-    else if (v2[0] === 'e') { const [b2, n2] = v2.slice(2).split(',').map(Number), nd2 = TREE.mage[b2].nodes[n2]; slotEquip(i, b2, n2, nd2.id); showToast(nd2.name + ' na tecla ' + (i + 1) + '.'); }
-    else { comboEquip(i, +v2.slice(2)); showToast(MAGE_COMBOS[+v2.slice(2)].n + ' na tecla ' + (i + 1) + '.'); }
+  box.addEventListener('click', ev => { const t = ev.target; if (t && t.id === 'grim-reset') { Net.send({ t: 'grimreset' }); if (G.me && G.me.feats) G.me.feats.grim285 = 1; setTimeout(() => { try { grimRender(); } catch (e) { } }, 600); } });
+  box.onchange = ev => { const s = ev.target; if (!s || !s.matches || !s.matches('select.grim-sel')) return; const si = +s.dataset.set, i = +s.dataset.key, v2 = s.value; let q = { s: -1 }, nome = 'vazio';   /* v1.285: troca o que a tecla lança, em qualquer dos dois conjuntos */
+    if (v2[0] === 's') { q = { s: +v2.slice(2) }; nome = SKILLS.mage[q.s].name; } else if (v2[0] === 'e') { const [b2, n2] = v2.slice(2).split(',').map(Number), nd2 = TREE.mage[b2].nodes[n2]; q = { b: b2, n: n2, id: nd2.id }; nome = nd2.name; } else if (v2[0] === 'c') { const C2 = MAGE_COMBOS[+v2.slice(2)]; q = { c: +v2.slice(2), id: C2.id }; nome = C2.n; }
+    slotPoe(si, i, q); showToast(nome === 'vazio' ? 'Tecla ' + (i + 1) + ' do conjunto ' + (si + 1) + ' ficou vazia.' : nome + ' na tecla ' + (i + 1) + ' do conjunto ' + (si + 1) + '.');
     grimRender(); };
   const pick = sel => { GRIM.sel = sel; if (document.activeElement && document.activeElement.matches && document.activeElement.matches('select.grim-sel')) return;   /* não redesenha a página enquanto uma lista está aberta */ const r = box.querySelector('.grim-r'); if (r) r.innerHTML = grimPage(me); box.querySelectorAll('.on').forEach(e => e.classList.remove('on')); };
   box.querySelectorAll('[data-base]').forEach(g => { g.addEventListener('mouseenter', () => { pick({ k: 'base', b: +g.dataset.base }); g.classList.add('on'); }); });
