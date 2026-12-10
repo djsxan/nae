@@ -8,7 +8,7 @@
    · Nada de texto em cima da criatura: nome, tempo e vida ficam no quadro do dono (invoca.js).
    Dentro de prédios a criatura segue pelo desenho de efeitos (sem a lista de profundidade).
    ============================================================ */
-const CR3 = { altura: 0.78, quadros: 8, quadroMs: 110 };
+const CR3 = { altura: 0.78, escala: 1.22, quadros: 8, quadroMs: 110 };
 function cr3M(hex, kind, extra) { return mat(hex, kind || 'gem', extra || {}); }
 function cr3Brilho(hex, forca, extra) { return mat(hex, 'gem', Object.assign({ emissive: hex, emissiveIntensity: forca == null ? 1.4 : forca }, extra || {})); }
 function cr3Dodeca(r) { return geo('dod' + r, () => new THREE.DodecahedronGeometry(r, 0)); }
@@ -16,16 +16,18 @@ function cr3Octa(r) { return geo('oct' + r, () => new THREE.OctahedronGeometry(r
 function cr3Ico(r, d) { return geo('ico' + r + '_' + (d || 0), () => new THREE.IcosahedronGeometry(r, d || 0)); }
 /* f = quadro 0..7, bote = 0..1 (ataque) */
 function cr3Elemental(el, f, bote) { const g = new THREE.Group(), ph = f / CR3.quadros * Math.PI * 2, H = CR3.altura, corpo = new THREE.Group(); g.add(corpo); corpo.position.z = bote * 0.22; corpo.rotation.x = bote * 0.25;
-  if (el === 'fire') {
-    const nucleo = cr3Brilho('#ffb040', 2.2), chama = cr3Brilho('#ff6a1a', 1.6, { transparent: true, opacity: 0.85 }), ponta = cr3Brilho('#ffe080', 2.4), escuro = cr3Brilho('#c8320a', 1.1);
-    const tronco = mesh(coneG(0.2, 0.62, 18), chama, 0, H * 0.45, 0); tronco.rotation.x = Math.PI; corpo.add(tronco);
-    corpo.add(mesh(sphG(0.17), nucleo, 0, H * 0.62, 0));
-    const cab = mesh(sphG(0.13), chama, 0, H * 0.9, 0); corpo.add(cab);
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + ph * 0.5, r = 0.09 + 0.03 * Math.sin(ph + i), c = mesh(coneG(0.05, 0.18 + 0.07 * Math.sin(ph * 2 + i * 1.7), 8), i % 2 ? ponta : chama, Math.cos(a) * r, H * 1.0 + 0.04 * Math.sin(ph + i), Math.sin(a) * r); c.rotation.z = Math.cos(a) * 0.35; c.rotation.x = -Math.sin(a) * 0.35; corpo.add(c); }
-    for (const s of [-1, 1]) { const bj = new THREE.Group(); bj.position.set(s * 0.17, H * 0.72, 0); bj.rotation.z = s * (0.9 + 0.15 * Math.sin(ph + s)); bj.rotation.x = -bote * 1.1; corpo.add(bj); const b = mesh(coneG(0.065, 0.36, 10), chama, 0, -0.18, 0); b.rotation.x = Math.PI; bj.add(b); bj.add(mesh(sphG(0.05), ponta, 0, -0.36, 0)); }
-    for (let i = 0; i < 6; i++) { const a = ph + i * 1.05, y = ((f / 8 + i / 6) % 1) * H * 1.2; corpo.add(mesh(sphG(0.025), i % 2 ? ponta : escuro, Math.cos(a) * 0.28, y, Math.sin(a) * 0.28)); }
-    const base = mesh(coneG(0.16, 0.22, 14), escuro, 0, 0.12, 0); base.rotation.x = Math.PI; corpo.add(base);
-    for (const s of [-1, 1]) corpo.add(mesh(sphG(0.024), cr3Brilho('#ffffff', 3), s * 0.05, H * 0.92, 0.11));
+  if (el === 'fire') {   /* chama em gota: línguas apontando para cima, miolo amarelo à frente, braços de labareda, olhos escuros */
+    const verm = cr3M('#d8300c', 'gem', { emissive: '#a01800', emissiveIntensity: 0.55, roughness: 0.6 }), lar = cr3M('#ff7a14', 'gem', { emissive: '#e04a00', emissiveIntensity: 0.6, roughness: 0.6 }), ama = cr3M('#ffc832', 'gem', { emissive: '#f0a000', emissiveIntensity: 0.65, roughness: 0.6 }), olho = cr3M('#2a0c02', 'gem'), brasa = cr3M('#ffe27a', 'gem', { emissive: '#ffb020', emissiveIntensity: 0.9 });
+    const bojo = mesh(sphG(0.24), verm, 0, 0.22, 0); bojo.scale.set(1, 0.85, 1); corpo.add(bojo);
+    const meio = mesh(sphG(0.2), lar, 0, 0.36, 0.02); meio.scale.set(1, 1.25, 1); corpo.add(meio);
+    const lingua = (m, r, h, x, y, z, rz, rx) => { const c = mesh(coneG(r, h, 12), m, x, y + h / 2, z); c.rotation.z = rz || 0; c.rotation.x = rx || 0; corpo.add(c); return c; };
+    lingua(lar, 0.17, 0.5 + 0.05 * Math.sin(ph), 0, 0.42, 0, 0.1 * Math.sin(ph), 0);
+    lingua(verm, 0.11, 0.36 + 0.05 * Math.sin(ph + 1), -0.13, 0.34, -0.04, 0.38 + 0.08 * Math.sin(ph + 2), 0);
+    lingua(verm, 0.11, 0.34 + 0.05 * Math.sin(ph + 3), 0.14, 0.34, -0.04, -0.4 + 0.08 * Math.sin(ph + 1), 0);
+    lingua(lar, 0.09, 0.3 + 0.04 * Math.sin(ph + 2), 0.02, 0.4, -0.14, 0, -0.35);
+    const mi = mesh(sphG(0.13), ama, 0, 0.33, 0.13); mi.scale.set(1, 1.3, 0.7); corpo.add(mi); lingua(ama, 0.085, 0.3 + 0.04 * Math.sin(ph * 2), 0, 0.4, 0.12, 0.08 * Math.sin(ph + 1), 0.1);
+    for (const s of [-1, 1]) { corpo.add(mesh(sphG(0.034), olho, s * 0.065, 0.42, 0.2)); const bj = new THREE.Group(); bj.position.set(s * 0.2, 0.36, 0.02); bj.rotation.z = s * (2.2 + 0.2 * Math.sin(ph + s)); bj.rotation.x = -bote * 1.2; corpo.add(bj); const b = mesh(coneG(0.07, 0.3, 10), lar, 0, 0.15, 0); bj.add(b); bj.add(mesh(sphG(0.035), ama, 0, 0.31, 0)); }
+    for (let i = 0; i < 6; i++) { const a2 = ph * 0.6 + i * 1.05, y = 0.5 + ((f / 8 + i / 6) % 1) * 0.6, r2 = 0.2 * (1 - (y - 0.5) / 0.8); corpo.add(mesh(sphG(0.022), brasa, Math.cos(a2) * r2, y, Math.sin(a2) * r2)); }
   } else if (el === 'water') {
     const agua = cr3M('#3a9ad8', 'slime', { transparent: true, opacity: 0.72, roughness: 0.05, metalness: 0.15 }), clara = cr3M('#9ad8f8', 'slime', { transparent: true, opacity: 0.6, roughness: 0.04 }), espuma = cr3M('#eaf8ff', 'gem', { transparent: true, opacity: 0.85 });
     const poca = mesh(cylG(0.32, 0.36, 0.05, 24), agua, 0, 0.025, 0); corpo.add(poca); for (let i = 0; i < 2; i++) { const o = mesh(torG(0.2 + ((f / 8 + i * 0.5) % 1) * 0.18, 0.012), espuma, 0, 0.055, 0); o.rotation.x = Math.PI / 2; corpo.add(o); }
@@ -43,7 +45,7 @@ function cr3Elemental(el, f, bote) { const g = new THREE.Group(), ph = f / CR3.q
     for (const s of [-1, 1]) corpo.add(mesh(sphG(0.026), cr3Brilho('#e0fff4', 2.6), s * 0.055, H * 0.86, 0.1));
     corpo.rotation.x += bote * 0.2;
   } else if (el === 'earth') {
-    const pedra = cr3M('#8a7a62', 'wood', { roughness: 0.95, flatShading: true }), escura = cr3M('#5e5242', 'wood', { roughness: 1, flatShading: true }), musgo = cr3M('#5a7a3a', 'fur'), brasa = cr3Brilho('#ffb04a', 1.8);
+    const pedra = cr3M('#5c5040', 'wood', { roughness: 0.95, flatShading: true }), escura = cr3M('#3a3228', 'wood', { roughness: 1, flatShading: true }), musgo = cr3M('#5a7a3a', 'fur'), brasa = cr3Brilho('#ffb04a', 1.8);
     const passo = Math.sin(ph) * 0.06;
     for (const s of [-1, 1]) { corpo.add(mesh(cr3Dodeca(0.1), escura, s * 0.11, 0.1 + Math.max(0, s * passo), s * passo)); }
     const tronco = mesh(cr3Dodeca(0.23), pedra, 0, H * 0.48, 0); tronco.scale.set(1.15, 1, 0.9); tronco.rotation.y = 0.4; corpo.add(tronco);
@@ -54,22 +56,22 @@ function cr3Elemental(el, f, bote) { const g = new THREE.Group(), ph = f / CR3.q
     for (const s of [-1, 1]) { const bj = new THREE.Group(); bj.position.set(s * 0.27, H * 0.62, 0); bj.rotation.x = -bote * 1.3 + s * passo * 2; bj.rotation.z = s * 0.25; corpo.add(bj); bj.add(mesh(cr3Dodeca(0.09), escura, 0, -0.1, 0)); bj.add(mesh(cr3Dodeca(0.11), pedra, 0, -0.26, 0.02)); }
     for (let i = 0; i < 4; i++) { const a = ph + i * 1.6; corpo.add(mesh(cr3Dodeca(0.025), escura, Math.cos(a) * 0.32, 0.05 + 0.04 * Math.sin(ph * 2 + i), Math.sin(a) * 0.32)); }
   } else {   /* holy: Luz */
-    const luz = cr3Brilho('#fff2c0', 1.5, { transparent: true, opacity: 0.88 }), ouro = cr3Brilho('#ffd870', 2, {}), veu = cr3Brilho('#fff8e0', 1.1, { transparent: true, opacity: 0.45 });
+    const luz = cr3M('#f2deA0'.toLowerCase(), 'cloth', { emissive: '#c89a30', emissiveIntensity: 0.28, roughness: 0.75 }), ouro = cr3M('#e8b030', 'gold', { emissive: '#c08a10', emissiveIntensity: 0.45 }), veu = cr3M('#fff6d8', 'cloth', { emissive: '#d8b860', emissiveIntensity: 0.22, roughness: 0.85 }), rosto = cr3M('#ffe8b8', 'skin', { emissive: '#e0a840', emissiveIntensity: 0.3 });
     const flut = 0.06 + 0.03 * Math.sin(ph);
-    const manto = mesh(coneG(0.2, H * 0.62, 20), luz, 0, flut + H * 0.31, 0); corpo.add(manto); corpo.add(mesh(coneG(0.26, H * 0.5, 20), veu, 0, flut + H * 0.26, 0));
-    corpo.add(mesh(sphG(0.11), luz, 0, flut + H * 0.78, 0));
+    const manto = mesh(coneG(0.2, H * 0.62, 20), luz, 0, flut + H * 0.31, 0); corpo.add(manto); const faixa = mesh(torG(0.105, 0.022), ouro, 0, flut + H * 0.5, 0); faixa.rotation.x = Math.PI / 2; corpo.add(faixa); const barra = mesh(torG(0.19, 0.02), ouro, 0, flut + 0.03, 0); barra.rotation.x = Math.PI / 2; corpo.add(barra);
+    corpo.add(mesh(sphG(0.105), rosto, 0, flut + H * 0.78, 0)); const capuz = mesh(sphG(0.125), veu, 0, flut + H * 0.8, -0.03); capuz.scale.set(1, 1.05, 1); corpo.add(capuz); for (const s of [-1, 1]) corpo.add(mesh(sphG(0.016), cr3M('#7a5a10', 'gem'), s * 0.04, flut + H * 0.79, 0.098));
     const halo = mesh(torG(0.13, 0.014), ouro, 0, flut + H * 0.95, -0.02); halo.rotation.x = Math.PI / 2 - 0.35; corpo.add(halo);
     for (const s of [-1, 1]) { const asa = new THREE.Group(); asa.position.set(s * 0.08, flut + H * 0.62, -0.08); asa.rotation.y = s * (0.5 + 0.25 * Math.sin(ph * 2)); corpo.add(asa); for (let i = 0; i < 4; i++) { const pena = mesh(boxG(0.04, 0.3 - i * 0.05, 0.012), veu, s * (0.08 + i * 0.07), 0.05 - i * 0.03, 0); pena.rotation.z = s * (0.5 + i * 0.25); asa.add(pena); } }
     for (const s of [-1, 1]) { const bj = new THREE.Group(); bj.position.set(s * 0.15, flut + H * 0.66, 0.02); bj.rotation.z = s * 0.4; bj.rotation.x = -bote * 1.3; corpo.add(bj); bj.add(mesh(capG(0.035, 0.2), luz, 0, -0.13, 0)); }
     for (let i = 0; i < 5; i++) { const a = ph + i * 1.26, o = mesh(cr3Octa(0.035), ouro, Math.cos(a) * 0.32, flut + H * (0.3 + 0.12 * i), Math.sin(a) * 0.32); o.rotation.y = ph * 2 + i; corpo.add(o); }
   }
-  return g; }
+  g.scale.setScalar(CR3.escala); return g; }
 /* direção 0..7 (mesma regra de dirFromVecS) a partir do movimento */
 function cr3Dir(dx, dy) { const sx = dx - dy, sy = (dx + dy) * 0.5; return ((Math.round(Math.atan2(sx, sy) / (Math.PI / 4)) % 8) + 8) % 8; }
 function cr3SpriteElem(el, f, bote, dir) { return scen3('cr3|' + el + '|' + f + '|' + bote + '|' + dir, () => { const g = cr3Elemental(el, f, bote / 3), a = dir * Math.PI / 4; g.rotation.y = Math.atan2(Math.cos(a) + Math.sin(a) / 2, Math.cos(a) - Math.sin(a) / 2);   /* tela -> mundo (inverso de dirFromVecS); frente do modelo em +Z */ const w = new THREE.Group(); w.add(g); return w; }); }
 /* morto erguido: o corpo de origem, tingido */
 const CR3_TINTA = new WeakMap();
-function cr3Tinge(s) { if (!s || !s.c) return s; let t = CR3_TINTA.get(s); if (t) return t; const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; const x = c.getContext('2d'); x.filter = 'grayscale(0.55) sepia(0.35) hue-rotate(55deg) saturate(0.9) brightness(0.72) contrast(1.1)'; x.drawImage(s.c, 0, 0); x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(90,140,70,0.16)'; x.fillRect(0, 0, c.width, c.height); t = Object.assign({}, s, { c }); CR3_TINTA.set(s, t); return t; }
+function cr3Tinge(s) { if (!s || !s.c) return s; let t = CR3_TINTA.get(s); if (t) return t; const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height; const x = c.getContext('2d'); x.filter = 'grayscale(0.5) sepia(0.3) hue-rotate(50deg) saturate(0.85) brightness(0.58) contrast(1.35)'; x.drawImage(s.c, 0, 0); x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(60,110,50,0.12)'; x.fillRect(0, 0, c.width, c.height); t = Object.assign({}, s, { c }); CR3_TINTA.set(s, t); return t; }
 function cr3SpriteMorto(s, f, atk, dir) { const co = s.co || { mt: 'skeleton' }; let sp = null;
   try { if (co.mt && typeof monSprite3D === 'function' && MON[co.mt]) sp = monSprite3D(co.mt, f, atk, dir); else if (co.nk && typeof npcSprite3D === 'function' && NPC_LOOKS[co.nk]) sp = npcSprite3D(co.nk, { dir, walk: f >= 0 ? Math.round(f * 1.5) : -1, nid: co.nid }); } catch (e) { sp = null; }
   if (!sp && typeof monSprite3D === 'function') sp = monSprite3D('skeleton', f, atk, dir); return sp ? cr3Tinge(sp) : null; }
