@@ -52,6 +52,7 @@ function estDoGolpe(p, mult) { const el = p && p._el; if (el && EST_EL[el]) retu
 function estTick(now) { if (now - (S.estT || 0) < 1000) return; S.estT = now; const t = now_();
   const todos = Object.values(S.monsters || {}).filter(m => m.hp > 0 && m.est).concat(Object.values(S.players).filter(p => p.est && !p.downed), Object.values(S.npcs || {}).filter(n => n.est && !n.dead));
   for (const e of todos) { const by = e.estBy && S.players[e.estBy];
+    if ((e.est.burn || 0) > t && estTipo(e) === 'p') { e.hp = Math.max(1, e.hp - Math.max(1, Math.round(e.maxHp * 0.01))); sendStat(e); }   /* v1.290: jogador em chamas perde 1% da vida por segundo */
     if ((e.est.poison || 0) > t) { if (estTipo(e) === 'p') { e.hp = Math.max(1, e.hp - Math.max(1, Math.round(e.maxHp * 0.012))); sendStat(e); } else if (by) { S._estIn = 1; try { estDano(e, by, 0.2); } finally { S._estIn = 0; } } }
     if ((e.est.shock || 0) > t && by) for (const q of estPerto(e, 1.3, by)) if (estTem(q, 'wet') && !estTem(q, 'shock')) { estPoe(q, 'shock', 0, by); estAviso(q, '⚡ o choque passou', 'shock'); S._estIn = 1; try { estDano(q, by, 0.4); } finally { S._estIn = 0; } } } }
 /* frascos de óleo e de veneno: arremesso no alvo mais perto na direção em que o herói olha (6 casas) */
