@@ -17,7 +17,7 @@ J.run(`(function () {
   /* refúgio */
   ok(rf && cvIn(rf.x, rf.y) && canStand(rf.x, rf.y, 0, 0.2), 'a Mãe Candeia mora na gruta das rochas da Baía da Caveira');
   Object.assign(M, { x: dn.x + 0.7, y: dn.y, fl: -1, fb: bi }); falas.length = 0; npcAction(M, { n: 'oc_mestra', a: 'oclicao', k: 'necro' }); ok(!camSabe(M, 'erguer') && /Mãe Candeia, na gruta das rochas/.test(falas.join()), 'a Dona Dorvina não ensina necromancia: manda para o refúgio');
-  Object.assign(M, { x: rf.x + 0.8, y: rf.y, fl: 0, fb: -1 }); for (let i = 0; i < 2; i++) { dia++; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); } ok(camSabe(M, 'erguer') && camSabe(M, 'dreno'), 'no refúgio, duas lições: Erguer Morto e Dreno de Vida');
+  Object.assign(M, { x: rf.x + 0.8, y: rf.y, fl: 0, fb: -1 }); falas.length = 0; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); ok(!camSabe(M, 'erguer') && /encomenda da Dorvina/.test(falas.join()), 'v1.302: sem a encomenda da Dorvina a Candeia não ensina'); ocmRec(M).n = 5; for (let i = 0; i < 2; i++) { dia++; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'necro' }); } ok(camSabe(M, 'erguer') && camSabe(M, 'dreno'), 'no refúgio, duas lições: Erguer Morto e Dreno de Vida');
   dia++; npcAction(M, { n: 'oc_refugio', a: 'oclicao', k: 'medium' }); ok(camSabe(M, 'espiritos'), 'a Mãe Candeia também ensina os outros caminhos ocultos');
   /* Erguer Morto */
   Object.assign(M, { x: 300.5, y: 300.5 }); lanca('erguer'); ok(M.mp === M.maxMp && msgs.some(s => /corpo recente/.test(s)), 'sem corpo por perto, Erguer Morto não gasta mana');

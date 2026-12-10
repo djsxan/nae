@@ -82,7 +82,7 @@ function packUseFolded(p, k) { const D = LOOT[k] && LOOT[k].pack; if (!D || !p.i
 function packLeave(p) { if (!p) return; const own = estOwner(p); for (const id in packsS()) if (packsS()[id].own === own) delete packsS()[id]; }
 /* mochilas dos NPCs: viajantes e mensageiros andam com uma; quem passa por uma mochila largada há muito tempo leva */
 const NPC_PACK_KINDS = { courier: 'saco', messenger: 'saco', farmer: 'saco', hunter: 'couro', merchant: 'viajante', peddler: 'armacao' };
-function npcPackOf(n) { if (n.pk !== undefined) return n.pk; let h = 0; for (const ch of String(n.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; h = Math.abs(h); const sz = NPC_PACK_KINDS[n.kind] || (n.transient && h % 10 < 6 ? PACK_SZ_K[1 + h % 4] : null);
+function npcPackOf(n) { if (n.pk !== undefined) return n.pk; if (/^oc_/.test(String(n.kind || ''))) return null;   /* v1.302: Dorvina, Baltasar e Candeia não andam de mochila */ let h = 0; for (const ch of String(n.id)) h = (h * 31 + ch.charCodeAt(0)) | 0; h = Math.abs(h); const sz = NPC_PACK_KINDS[n.kind] || (n.transient && h % 10 < 6 ? PACK_SZ_K[1 + h % 4] : null);
   n.pk = sz ? { sz, sk: PACK_SK_K[(h >> 3) % PACK_SK_K.length], fb: 1 + h % 4 } : null; return n.pk; }
 const npcPackCode = n => { const k = npcPackOf(n); return k && typeof packCode === 'function' ? packCode(k.sz, k.sk, k.fb) : 0; };
 function packTick(now) { if (!S.packs && !Object.values(S.players).some(p => p.pkGrab)) return;
