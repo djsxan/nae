@@ -1165,7 +1165,7 @@ function mageSpell(p, sk, msg, now) {
     return true;
   }
   if (sk.id === 'arcbolt') {   /* v1.285 Seta Arcana: um projétil reto de 6 casas; acerta o primeiro monstro (ou, com o ataque a pessoas ligado, a primeira pessoa) na linha */
-    const a = +msg.a || p.fa || 0, ca = Math.cos(a), sa = Math.sin(a), R = 6, lin = (o, rad) => { const dx = o.x - p.x, dy = o.y - p.y, al = dx * ca + dy * sa; return al >= 0.3 && al <= R && Math.abs(-dx * sa + dy * ca) <= rad ? al : -1; }; let tgt = null, alvoP = null, best = 1e9;
+    const a = +msg.a || p.fa || 0, ca = Math.cos(a), sa = Math.sin(a), R = 6 * (typeof camAlcMul === 'function' ? camAlcMul(p, 'arcbolt') : 1), lin = (o, rad) => { const dx = o.x - p.x, dy = o.y - p.y, al = dx * ca + dy * sa; return al >= 0.3 && al <= R && Math.abs(-dx * sa + dy * ca) <= rad ? al : -1; }; let tgt = null, alvoP = null, best = 1e9;
     for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const al = lin(m, 0.45 + (MON[m.type].rad || 0)); if (al < 0 || al >= best) continue; best = al; tgt = m; }
     if (p.pplAuto) for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel)) continue; const al = lin(q, 0.5); if (al < 0 || al >= best) continue; best = al; alvoP = q; tgt = null; }
     let alvoN = null; if (p.pplAuto && !alvoP) for (const n of Object.values(S.npcs || {})) { if (n.dead || n.downed || n.entOf || (n.fl || 0) !== (p.fl || 0)) continue; const al = lin(n, 0.5); if (al < 0 || al >= best) continue; best = al; alvoN = n; tgt = null; }
