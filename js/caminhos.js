@@ -10,6 +10,9 @@ const CAMINHOS = {
   dissipar: { n: 'Dissipar', cam: 'Abjurador', ic: '🧹', mp: 14, cd: 10000, alc: 7, aula: 'def', nv: 1, d: 'Desfaz a magia onde está o mouse (até 7 casas): tira todos os estados de quem estiver ali (molhado, em chamas, congelado, oleado…) e apaga um efeito de magia no chão (Lodaçal, Tempestade, Chão de Brasas, Selo…).' },
   espelho: { n: 'Espelho Arcano', cam: 'Abjurador', ic: '🪞', mp: 18, cd: 14000, aula: 'def', nv: 3, d: 'Por 1,5 s, a próxima magia que acertaria você volta para quem lançou. É preciso acertar o tempo.' },
   selo: { n: 'Selo', cam: 'Abjurador', ic: '🔒', mp: 30, cd: 30000, alc: 7, aula: 'def', nv: 5, d: 'Um selo de 3 casas onde está o mouse (até 7 casas), por 5 s: ninguém lança magia lá dentro, nem você.' } };
+/* efeitos das magias de caminho que nascem em outros arquivos: CAM_FX[id] = (p, m, tx, ty, now) => false se não pegou (não gasta mana).
+   CAM_ANTES[id] (cliente) = (aim, mw) => true se abriu uma escolha em vez de lançar direto. */
+const CAM_FX = {}, CAM_ANTES = {};
 const CAM_EST = { rec: 0.85, alc: 1.15, ouro: 300, alcOk: ['arcbolt', 'ember', 'dissipar', 'selo'] };
 function camNv(p, C) { return typeof escNv === 'function' ? escNv(p, C.aula) : 0; }
 function camSabe(p, id) { const C = CAMINHOS[id]; return !!C && p && p.cls === 'mage' && p.voc !== 0 && camNv(p, C) >= C.nv; }
@@ -31,6 +34,7 @@ function camLanca(p, m) { const id = String(m.id || ''), C = CAMINHOS[id], now =
     if (!n) { tell(p, 'Dissipar: não há magia nem estado para desfazer ali.'); ok = false; } else sfx(tx, ty, '🧹', '#d8ecf4'); }
   else if (id === 'espelho') { p.buffs = p.buffs || {}; p.buffs.espelho = now + 1500 * (typeof varMul === 'function' ? varMul(p, 'dur') : 1); sfx(p.x, p.y, '🪞 espelho', '#cfe0ff'); }
   else if (id === 'selo') { S.selos = (S.selos || []).filter(f => f.until > now && f.by !== p.id); { const sr = 3 * (typeof varMul === 'function' ? varMul(p, 'area') : 1), sm = 5000 * (typeof varMul === 'function' ? varMul(p, 'dur') : 1); S.selos.push({ k: 'selo', x: tx, y: ty, fl: p.fl || 0, r: sr, by: p.id, until: now + sm, avisoT: 0 }); sfx(tx, ty, '🔒 SELO', '#e0c8ff', 0, true); near(tx, ty, { t: 'camfx', k: 'selo', x: tx, y: ty, r: sr, ms: sm }); } }
+  else if (CAM_FX[id]) ok = CAM_FX[id](p, m, tx, ty, now) !== false;
   if (!ok) return; p.mp -= C.mp; p.pcd[id] = now + C.cd * camRecMul(p, id); p.lastCombat = now; if (typeof useGain === 'function') useGain(p, 'magic', 2); near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'castup', ms: 500 }); sendStat(p); Net.toOne(p.id, { t: 'pcd', id, ms: Math.round(p.pcd[id] - now) }); }
 function camEstudoComeca(p, m) { if (typeof escRec !== 'function' || !escMago(p) || escTorre(p) < 0) return; const bib = S.npcs.esc_bib; if (!bib || (p.fl || 0) !== (bib.fl || 0) || dist(p.x, p.y, bib.x, bib.y) > 5) { tell(p, 'Fale com a Dona Pergamena, na Biblioteca.'); return; }
   const id = String(m.id || ''), asp = m.asp === 'alc' ? 'alc' : 'rec', r = escDe(p), nome = camNomeMagia(id); r.est = r.est || { ok: {}, cur: null }; r.est.mag = r.est.mag || {}; if (!nome || !camConhece(p, id)) { tell(p, 'Você ainda não sabe essa magia.'); return; }
