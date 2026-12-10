@@ -10,11 +10,11 @@
      faz. Quebra ao atacar ou lançar outra magia.
    ============================================================ */
 const ILU = { iscaMs: 6000, iscaR: 8, disfMs: Math.round((typeof ESTATE_DAY_MS !== 'undefined' ? ESTATE_DAY_MS : 720000) / 24), invMs: 5000 };
-if (typeof ESC !== 'undefined') ESC.aulas.ilu = { n: 'Ilusão', id: 'esc_p_ilu', nome: 'Mestra Mirra Véu-de-Prata', fem: 1, cor: '#7a8ab0', fl: -1, at: [12, 5], h: [16, 20], quando: 'no fim da tarde, das 16h às 20h', onde: 'na Câmara de Provas (porão)', lic: 'Mente clara: 5% mais experiência por um dia.' };
+if (typeof ESC !== 'undefined') ESC.aulas.ilu = { n: 'Ilusão', id: 'esc_p_ilu', nome: 'Mestra Mirra Véu-de-Prata', fem: 1, cor: '#7a8ab0', fl: -1, at: [12, 5], h: [8, 22], quando: 'de dia, das 8h às 22h', onde: 'na Câmara de Provas (porão)', lic: 'Mente clara: 5% mais experiência por um dia.' };
 if (typeof CAMINHOS !== 'undefined') Object.assign(CAMINHOS, {
   isca: { n: 'Isca', cam: 'Ilusionista', ic: '🎭', mp: 15, cd: 15000, alc: 6, aula: 'ilu', nv: 1, d: 'Uma cópia sua aparece onde está o mouse (até 6 casas) por 6 s. Os monstros a até 8 casas dela largam você e ficam voltados para a isca.' },
   disfarce: { n: 'Disfarce', cam: 'Ilusionista', ic: '🥸', mp: 30, cd: 5000, aula: 'ilu', nv: 3, d: 'Uma vez por dia: por 1 hora do jogo, sentinelas e moradores não reconhecem você, e um crime cometido nesse tempo não é visto. Desfaz ao lutar.' },
-  invis: { n: 'Invisibilidade', cam: 'Ilusionista', ic: '👻', mp: 25, cd: 30000, aula: 'ilu', nv: 5, d: 'Por 5 s os monstros não enxergam você e as sentinelas não veem o que você faz. Quebra ao atacar ou lançar outra magia.' } });
+  invis: { n: 'Invisibilidade', cam: 'Ilusionista', ic: '👻', mp: 25, cd: 30000, aula: 'ilu', nv: 5, d: 'Por 5 s os monstros e os outros jogadores não enxergam você, e as sentinelas não veem o que você faz. Quebra ao atacar ou lançar outra magia.' } });
 const iluTem = (p, k) => !!(p && p.buffs && (p.buffs[k] || 0) > now_());
 function iluQuebra(p, porque) { if (!p || !p.buffs) return; let n = 0; for (const k of ['iluInv', 'iluDisf']) if ((p.buffs[k] || 0) > now_()) { p.buffs[k] = 0; n++; } if (n) { sfx(p.x, p.y, '🎭 a ilusão se desfez', '#b8c8e8'); if (porque) tell(p, 'A ilusão se desfez: ' + porque + '.'); Net.toOne(p.id, { t: 'ilume', inv: 0, disf: 0 }); } }
 if (typeof CAM_FX !== 'undefined') {

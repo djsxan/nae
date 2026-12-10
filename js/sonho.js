@@ -15,13 +15,13 @@
    Todas são magia oculta: quem vê pode denunciar.
    ============================================================ */
 const ONI = { perto: 2.6, sonoMs: 8000, sonoJog: 3000, fracoHp: 260, humorMedo: -20, humorPesadelo: -12, descanso: 40, lentoMs: 20000 };
-const EMP = { r: 6, humor: 15, ms: 6000, turba: 5 };
+const EMP = { r: 6, humor: 15, ms: 6000, turba: 5, pazMs: 3000 };
 if (typeof OCU !== 'undefined') { OCU.cam.sonho = { n: 'Oniromante', ic: '🌙', max: 2, d: 'Sono na 1ª lição e Entrar no Sonho na 2ª.' }; OCU.cam.empata = { n: 'Empata', ic: '💗', max: 3, d: 'Ler Coração na 1ª lição, Acalmar ou Apavorar na 2ª e Voz da Multidão na 3ª.' }; }
 if (typeof CAMINHOS !== 'undefined') Object.assign(CAMINHOS, {
   sono: { n: 'Sono', cam: 'Oniromante', ic: '💤', mp: 22, cd: 25000, alc: 6, aula: 'oc_sonho', nv: 1, oc: 1, d: 'Adormece por 8 s um morador ou um monstro fraco (não chefe) a até 6 casas; num jogador, 3 s. Magia oculta.' },
   sonho: { n: 'Entrar no Sonho', cam: 'Oniromante', ic: '🌙', mp: 30, cd: 3000, aula: 'oc_sonho', nv: 2, oc: 1, d: 'A até 2,5 casas de quem dorme, uma vez por alvo por noite: tirar um segredo, plantar medo (humor baixo; por um dia foge de você e não denuncia a sua magia) ou dar pesadelo (não descansa). Magia oculta.' },
   coracao: { n: 'Ler Coração', cam: 'Empata', ic: '💗', mp: 10, cd: 10000, alc: 6, aula: 'oc_empata', nv: 1, oc: 1, d: 'Mostra o humor de um morador a até 6 casas e o que ele pensa de você e de outro jogador por perto. Magia oculta.' },
-  acalma: { n: 'Acalmar ou Apavorar', cam: 'Empata', ic: '🫳', mp: 20, cd: 20000, alc: 6, aula: 'oc_empata', nv: 2, oc: 1, d: 'Por 6 s o alvo (morador, monstro que não seja chefe) para de lutar, ou foge de você. Num jogador, Apavorar deixa lento por 6 s. Magia oculta.' },
+  acalma: { n: 'Acalmar ou Apavorar', cam: 'Empata', ic: '🫳', mp: 20, cd: 20000, alc: 6, aula: 'oc_empata', nv: 2, oc: 1, d: 'Por 6 s o alvo (morador, monstro que não seja chefe) para de lutar, ou foge de você. Num jogador, Acalmar impede de atacar por 3 s (levar dano quebra a calma) e Apavorar deixa lento por 6 s. Magia oculta.' },
   multidao: { n: 'Voz da Multidão', cam: 'Empata', ic: '📣', mp: 40, cd: 5000, aula: 'oc_empata', nv: 3, oc: 1, d: 'Uma vez por dia: em 6 casas, sobe ou desce 15 de humor de todos os moradores. Pode esfriar ou atiçar uma revolta de fome. Magia oculta.' } });
 const oniFechado = (e, now) => typeof vidFechado === 'function' && vidFechado(e, now);
 const oniDorme = (e, now) => !!e && !e.dead && (e.sleeping || e.sleep != null || (e.ocuSono || 0) > now);
@@ -49,7 +49,7 @@ if (typeof CAM_FX !== 'undefined') {
   CAM_FX.acalma = function (p, m, tx, ty, now) { const pavor = m.q === 'pavor', e = typeof camAlvoEm === 'function' ? camAlvoEm(p, tx, ty, 1.6) : null; if (!e || e === p) { tell(p, 'Acalmar ou Apavorar: aponte para um morador, monstro ou jogador a até 6 casas.'); return false; } const mon = !!(S.monsters && S.monsters[e.id]), jog = !!S.players[e.id], ms = EMP.ms * (typeof varMul === 'function' ? varMul(p, 'dur') : 1);
     if (mon && (MON[e.type] || {}).boss) { tell(p, 'Um chefe não se dobra a isso.'); return false; } if (oniFechado(e, now)) { tell(p, 'O alvo está de corpo fechado.'); return false; }
     if (mon) { e.aggro = null; e.atk = null; if (pavor) { e.flee = { from: p.id, until: now + ms }; e.calmUntil = 0; } else { e.flee = null; e.calmUntil = Math.max(e.calmUntil || 0, now + ms); } }
-    else if (jog) { if (!pavor) { tell(p, 'Acalmar não age em jogadores; Apavorar, sim.'); return false; } if (!pvpOk(p, e)) { tell(p, 'Não alcança esse jogador.'); return false; } e.slowUntil = Math.max(e.slowUntil || 0, now + ms); tell(e, '😨 Um pavor sem motivo aperta o seu peito: ' + p.name + ' apavorou você (lento por 6 s).'); }
+    else if (jog) { if (!pvpOk(p, e)) { tell(p, 'Não alcança esse jogador.'); return false; } if (!pavor) { e.ocuPaz = now + EMP.pazMs; tell(e, '🫳 Uma calma estranha desce sobre você: ' + p.name + ' acalmou você. Por 3 s você não consegue atacar (pode andar e se curar; levar dano quebra a calma).'); } else e.slowUntil = Math.max(e.slowUntil || 0, now + ms); if (pavor) tell(e, '😨 Um pavor sem motivo aperta o seu peito: ' + p.name + ' apavorou você (lento por 6 s).'); }
     else { e.fight = null; if (pavor) { e.flee = { id: p.id, until: now + ms }; if (typeof moodAdd === 'function') moodAdd(e, -3); } else { e.flee = null; if (typeof estPara === 'function') estPara(e, ms); e.ocuCalmo = now + ms; } }
     sfx(e.x, e.y, pavor ? '😨 apavorado' : '🫳 acalmado', '#f0b8d8', 0, true); return true; };
   CAM_FX.multidao = function (p, m, tx, ty, now) { const desce = m.q === 'desce', d = typeof escDia === 'function' ? escDia() : estDay(); p.feats = p.feats || {}; if (p.feats.multDia === d) { tell(p, 'A Voz da Multidão só se ergue uma vez por dia.'); return false; }

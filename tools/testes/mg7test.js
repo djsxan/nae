@@ -11,7 +11,7 @@ J.run(`(function () {
   const nasce = (tipo, x, y) => { const ids = new Set(Object.keys(S.monsters)); spawnAt(tipo, x, y); return S.monsters[Object.keys(S.monsters).find(k => !ids.has(k))]; };
   /* aula */
   { const p = S.npcs.esc_p_ilu; ok(p && p.fl === -1 && canStandFloor(p.x, p.y, bi, -1, 0.2), 'a Mestra Mirra dá aula na Câmara de Provas, no porão'); Object.assign(M, { x: p.x + 0.6, y: p.y, fl: -1, fb: bi }); const x0 = M.xp; npcAction(M, { n: 'esc_p_ilu', a: 'escaula' }); ok(escDe(M).n.ilu === 1 && M.xp > x0 && buffOn(M, 'licIlu'), 'aula de Ilusão no fim da tarde: experiência e a lição do dia');
-    hora = 9; dia = 801; falas.length = 0; npcAction(M, { n: 'esc_p_ilu', a: 'escaula' }); ok(escDe(M).n.ilu === 1 && /Volte no horário/.test(falas.join()), 'fora do horário não tem aula'); Object.assign(M, { x: 300.5, y: 300.5, fl: 0, fb: -1 }); }
+    hora = 23; dia = 801; falas.length = 0; npcAction(M, { n: 'esc_p_ilu', a: 'escaula' }); ok(escDe(M).n.ilu === 1 && /Volte no horário/.test(falas.join()), 'fora do horário não tem aula'); Object.assign(M, { x: 300.5, y: 300.5, fl: 0, fb: -1 }); }
   { M.buffs.licIlu = 0; const g = () => { M.xp = 0; const l = M.lvl; gainXp(M, 100); return M.lvl === l ? M.xp : -1; }, a = g(); M.buffs.licIlu = t() + 60000; ok(g() === Math.round(a * 1.05), 'a lição de Ilusão dá 5% mais experiência'); }
   lanca('isca', 303, 300.5); ok(!(S.iscas && S.iscas.length) && msgs.some(s => /aula de Ilusão, nível 1/.test(s)), 'sem nível de Ilusão, a Isca não sai');
   /* isca */
