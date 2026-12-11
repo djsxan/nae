@@ -419,7 +419,7 @@ function hostOnClient(from, m) {
       else if (m.a === 'tp' && isFinite(x) && isFinite(y)) { p.x = clamp(x, 1, MAP_W - 2); p.y = clamp(y, 1, MAP_H - 2); p.z = +m.z || 0; p.fl = 0; p.fb = -1; Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: p.z, fl: 0, fb: -1 }); }
       break;
     }
-    case 'atk': playerStrike(p, m.k, +m.a, now_(), +m.c); break;
+    case 'atk': if (typeof cvConduz === 'function' && cvConduz(p)) break; playerStrike(p, m.k, +m.a, now_(), +m.c); break;   /* lista 31: conduzindo a carroça não se ataca */
     case 'wpn': wpnSwap(p, m.k); break;   /* etapa 4: O troca entre as armas que você tem (qualquer vocação) */
     case 'parry': if (m.on) { if (p.atk && !p.atk.done && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; p.atk = null; } if (!p.atk && !p.downed && now_() >= (p.stunUntil || 0)) p.parry = { t0: now_(), a: +m.a || 0 }; } else p.parry = null; break;
     case 'parrya': if (p.parry && isFinite(+m.a)) p.parry.a = +m.a; break;   // virar o escudo não reinicia o tempo da defesa perfeita

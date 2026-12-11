@@ -883,7 +883,7 @@ const NPC_DIALOG = {
   courier3: { greet: "Tomé, carroceiro. Devagar, mas a carga chega inteira. Quase sempre.", opts: [['O que você faz?', { local: 'Quando alguém tem oficina e loja, eu levo a produção de uma para a outra. Se me atacarem no caminho, a carga se perde… então trate bem os mensageiros.' }]] },
   agent: { greet: 'Salam! Bem-vindo à Casa das Mãos de Ouro. Sente-se, aceita um chá? Aqui você acha as mãos mais honestas de Nae: quem cozinha, arruma, carrega… e quem protege. Os candidatos mudam todo dia.', opts: [
     ['Ver os candidatos de hoje', { open: 'agency' }],
-    ['Como funciona?', { local: 'Você precisa ter uma casa (alugada ou comprada). Escolha um candidato no quadro: cada um tem um jeito e um salário por dia. Na contratação eu cobro um dia de salário. Depois o salário sai sozinho todo dia, primeiro do banco. Sem dinheiro, o empregado avisa e, no dia seguinte, vai embora. Por enquanto, um doméstico por casa.' }],
+    ['Como funciona?', { local: 'Você precisa ter uma casa (alugada ou comprada) ou a Herdade da Baía (aí o doméstico mora lá). Escolha um candidato no quadro: cada um tem um jeito e um salário por dia. Na contratação eu cobro um dia de salário. Depois o salário sai sozinho todo dia, primeiro do banco. Sem dinheiro, o empregado avisa e, no dia seguinte, vai embora. Por enquanto, um doméstico por casa.' }],
     ['O que um doméstico faz?', { local: 'Em casa: cozinha com o que tiver no baú, arruma a cama (dormir em cama arrumada descansa mais), serve comida e água quando você chega com fome ou sede e, na suíte, prepara o banho. Fale com ele (F) para mandar seguir você, carregar coisas, levar tudo para casa ou fazer uma massagem. Seguindo você, ele coleta junto.' }]] },
   broker: { greet: 'Bem-vindo à Imobiliária Chave de Bronze! Casas, lojas, oficinas: se tem porta em Nae, eu sei de quem é a chave. Quer ver o que está livre?', opts: [
     ['Ver imóveis (mapa e lista)', { open: 'estate' }],
@@ -1046,7 +1046,7 @@ canvas.addEventListener('mousedown', e => {
   if (G.pplAuto && e.button === 0 && typeof personUnderMouse === 'function') { const t = personUnderMouse(e.clientX, e.clientY); if (t) { G.pTarget = t; Net.send({ t: 'ptarget', k: t.k, id: t.id }); showToast('Alvo: ' + t.name); } }
   if (G.entPick && e.button === 0) { G.entPick = false; const mon = typeof monsterUnderMouse === 'function' ? monsterUnderMouse(e.clientX, e.clientY) : null; if (mon) Net.send({ t: 'ent', a: 'order', o: 'attack', id: mon.id }); else showToast('Nenhum inimigo ali.'); return; }   /* alvo da guardiã */   /* escolhendo o alvo de um trabalho sujo */
   if (e.button === 0 && G.me && G.me.shea && !G.briga && inCombatZone() && typeof monsterUnderMouse === 'function' && monsterUnderMouse(e.clientX, e.clientY)) brigaSet(true, 1);   /* lista 21: clicar num monstro ergue os punhos */
-  if (inCombatZone() && !((G.dev || G.devTools) && G.devPlace) && !interactHere(e) && !(e.button === 0 && G.me && G.me.shea && !G.briga && !G.me.dragMode)) {
+  if (inCombatZone() && !(typeof cvConduzEu === 'function' && cvConduzEu()) && !((G.dev || G.devTools) && G.devPlace) && !interactHere(e) && !(e.button === 0 && G.me && G.me.shea && !G.briga && !G.me.dragMode)) {
     const me = G.me;
     if (e.button === 3 || e.button === 4) { e.preventDefault(); if (!G.melee) G.melee = { k: 'under', t0: performance.now(), btn: e.button }; return; }   /* combate (01/12): segurar o botão lateral carrega o golpe de baixo (também no celular) */
     if (e.button === 2) { G.parrying = true; G.parryT0 = performance.now(); const w = screenToWorld(e.clientX, e.clientY), a = Math.atan2(w.y - me.y, w.x - me.x); me.fa = a; Net.send({ t: 'parry', on: 1, a }); return; }
@@ -1116,7 +1116,7 @@ function interactHere(e) {
 }
 function combatFacing() { return inCombatZone() && !G.me.running && !G.climbing && !G.walkNow; }
 function strike(k, c = 0) {
-  const me = G.me; if (!me || me.downed || me.carrying || me.lifted || performance.now() < (G.stunUntil || 0)) return;
+  const me = G.me; if (typeof cvConduzEu === 'function' && cvConduzEu()) return; if (!me || me.downed || me.carrying || me.lifted || performance.now() < (G.stunUntil || 0)) return;
   let a = me.fa ?? 0; if (G.walkNow && G.mouseW) { a = Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x); me.fa = a; G.faceLock = { a, until: performance.now() + 350 }; }   /* andando: o golpe vai para o mouse e o herói vira na hora */ Net.send({ t: 'atk', k, a, c });
   predictStrike(me, k, a, c);
 }

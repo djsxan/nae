@@ -81,7 +81,8 @@ function hd4Passo(dt) { const Q = hd4Rec(); if (!Q || !Q.p.length) return; const
     const temSub = Object.values(q.sub || {}).reduce((s, n) => s + n, 0); q.ativa = !!k && temOut < HD4.buf && temSub < HD4.buf * 2; if (!q.ativa || !pode) { q.on = 0; continue; } q.on = 1;
     q.pr = (q.pr || 0) + dt * (D.lenha ? 1 : q.rede.k) / D.ms; if (q.pr >= 1) { q.pr = 0; for (const [kk, n] of Object.entries(rc.need)) { q.in[kk] -= n; if (!q.in[kk]) delete q.in[kk]; } if (D.lenha) q.lenha--; Object.entries(rc.out).forEach(([o, n], j) => { const B = j ? (q.sub = q.sub || {}) : q.out; B[o] = (B[o] || 0) + n; }); q.feitos = (q.feitos || 0) + 1; } }
   /* fontes: giram quando têm força */
-  for (const q of Q.p) { const D = HD4.pecas[q.t]; if (D.fonte) q.on = q.rede && q.rede.forca > 0 ? 1 : 0; }
+  const trabalha = Q.p.some(m => { const Dm = HD4.pecas[m.t]; return !Dm.fonte && m.on && (Dm.rec || Dm.rc || Dm.esp); });   /* lista 31: a fonte só gira quando alguma máquina está trabalhando */
+  for (const q of Q.p) { const D = HD4.pecas[q.t]; if (D.fonte) q.on = q.rede && q.rede.forca > 0 && trabalha ? 1 : 0; }
   /* esteiras e divisores: de trás para a frente, um passo por segundo */
   for (const q of Q.p) { if (!(q.t === 'esteira' || q.t === 'divisor') || !q.it) continue; q.t0 = (q.t0 || 0) + dt / HD4.passo; if (q.t0 < 1) continue;
     if (q.t === 'divisor') { const ord = [q.d, (q.d + 3) & 3, (q.d + 1) & 3]; q.vez = ((q.vez || 0) + 1) % 3; let foi = false; for (let k = 0; k < 3 && !foi; k++) { const d = ord[(q.vez + k) % 3]; if (entrega(q, q.it, d)) foi = true; } if (foi) { q.it = null; q.t0 = 0; } else q.t0 = 1; continue; }
@@ -89,13 +90,15 @@ function hd4Passo(dt) { const Q = hd4Rec(); if (!Q || !Q.p.length) return; const
   /* baús de entrada: um item por segundo na esteira da frente */
   for (const q of Q.p) { if (q.t !== 'entrada') continue; q.t0 = (q.t0 || 0) + dt / HD4.passo; if (q.t0 < 1) continue; q.t0 = 0; const k = Object.keys(q.bau || {}).find(kk => q.bau[kk] > 0); if (k && entrega(q, k)) { q.bau[k]--; if (!q.bau[k]) delete q.bau[k]; } } }
 function hd4Envia() { const Q = hd4Rec(); if (!Q || !Q.p.length) return; const L = [], E = [];
-  for (const q of Q.p) { const [x, y] = hd4Pos(q.i); if ((q.t === 'esteira' || q.t === 'divisor') && q.it) { const [dx, dy] = HD4_DIR[q.d & 3], t = Math.min(1, q.t0 || 0) - 0.5; L.push([Math.round((x + dx * t) * 20), Math.round((y + dy * t) * 20), HD4_ITEM[q.it] ?? 7, q.d & 3, (q.t0 || 0) < 1 ? 1 : 0]); } }   /* v1.278: no centro da casa (número inteiro), em vigésimos, com o rumo para o cliente alisar o passo */
+  for (const q of Q.p) { const [x, y] = hd4Pos(q.i); if ((q.t === 'esteira' || q.t === 'divisor') && q.it) { const [dx, dy] = HD4_DIR[q.d & 3], t = Math.min(1, q.t0 || 0) - 0.5; L.push([Math.round((x + dx * t) * 20), Math.round((y + dy * t) * 20), typeof l31Idx === 'function' ? l31Idx(q.it) : HD4_ITEM[q.it] ?? 7, q.d & 3, (q.t0 || 0) < 1 ? 1 : 0]); } }   /* v1.278: no centro da casa (número inteiro), em vigésimos, com o rumo para o cliente alisar o passo */
   for (const p of Object.values(S.players)) if (!(p.fl || 0) && Math.abs(p.x - 628) < 40 && Math.abs(p.y - 636) < 40) Net.toOne(p.id, { t: 'hdbelt', l: L }); }
+/* lista 31: baú de entrada e de saída mostram o volume (nível 0–4) e o item que mais tem: principal*10000 + nível*1000 (múltiplos de 40: não mexem no giro, que é (v/10)&3) */
+function hd4BauV(q) { if ((q.t !== 'entrada' && q.t !== 'saida') || typeof l31Nivel !== 'function') return 0; const B = q.bau || {}; let n = 0, pk = null, pn = 0; for (const k in B) { n += B[k] || 0; if ((B[k] || 0) > pn) { pn = B[k]; pk = k; } } const nv = l31Nivel(n); return nv ? l31Idx(pk) * 10000 + nv * 1000 : 0; }
 /* coloca no mundo o que está salvo (e marca as que giram) */
-function hd4Apply() { const Q = hd4Rec(); if (!Q) return; for (const q of Q.p) { const D = HD4.pecas[q.t], v = (q.d & 3) * 10 + (q.on && hd4Gira(q.t) ? 1 : 0); hdPut(q.i, D.mod, v); } }
+function hd4Apply() { const Q = hd4Rec(); if (!Q) return; for (const q of Q.p) { const D = HD4.pecas[q.t], v = (q.d & 3) * 10 + (q.on && hd4Gira(q.t) ? 1 : 0) + hd4BauV(q); hdPut(q.i, D.mod, v); } }
 let hd4OnAntes = '';
 function hd4Tick(now) { const Q = hd4Rec(); if (!Q || !Q.p.length) return; if (S.hd4T && now - S.hd4T < HD4.tick) return; const dt = S.hd4T ? Math.min(2000, now - S.hd4T) : HD4.tick; S.hd4T = now;
-  hd4Passo(dt); const on = Q.p.map(q => q.on ? 1 : 0).join(''); if (on !== hd4OnAntes) { hd4OnAntes = on; hd4Apply(); } hd4Envia(); }
+  hd4Passo(dt); const on = Q.p.map(q => (q.on ? 1 : 0) + ':' + hd4BauV(q)).join(''); if (on !== hd4OnAntes) { hd4OnAntes = on; hd4Apply(); } hd4Envia(); }
 /* ---- construir, girar, desmontar, encher e esvaziar ---- */
 function hd4Conta(Q, t) { const D = HD4.pecas[t]; return D.maq ? Q.p.filter(q => HD4.pecas[q.t].maq).length : Q.p.filter(q => HD4.pecas[q.t].max === D.max).length; }
 function hd4Msg(p, m, H) { const a = m.a; if (!/^mq/.test(a || '')) return false; const Q = hd4Rec();
@@ -163,7 +166,7 @@ if (typeof NATURE !== 'undefined' && typeof mHdMoinho === 'function') Object.ass
   hditem: [mHd4Item, 1.0], hdburrov: [typeof hdVira === 'function' ? hdVira(() => mHdBurro()) : mHdBurro, 1.0] });
 /* as que giram trocam de quadro com o tempo */
 if (typeof objSprite === 'function' && typeof O !== 'undefined') { const _osH4 = objSprite; objSprite = function (o, x, y) { if (o === O.HDPROTO && x != null) { const q = HD_FOTO[y * MAP_W + x]; if (q && /^hdm_/.test(q[0]) && q[1] % 10 === 1) return natureSprite(q[0], q[1] - 1 + 1 + Math.floor(performance.now() / 200) % 4);
-    if (q && q[0] === 'hdm_esteira' && q[1] % 10 === 0 && G.hdBelt && G.hdBelt.length && performance.now() - (G.hdBeltT || 0) < 3000) return natureSprite(q[0], q[1] + 1 + Math.floor(performance.now() / 150) % 4) || natureSprite(q[0], q[1]); }   /* v1.278: esteira com carga na linha rola */ return _osH4.apply(this, arguments); }; }
+    if (q && q[0] === 'hdm_esteira' && q[1] % 10 === 0 && G.hdBelt && G.hdBelt.length && performance.now() - (G.hdBeltT || 0) < 3000 && (typeof l31EsteiraTemItem !== 'function' || l31EsteiraTemItem(x, y))) return natureSprite(q[0], q[1] + 1 + Math.floor(performance.now() / 150) % 4) || natureSprite(q[0], q[1]); }   /* v1.278: esteira com carga na linha rola */ return _osH4.apply(this, arguments); }; }
 /* itens andando nas esteiras */
 function hd4BeltItems(items, ox, oy) { const L = G.hdBelt; if (!L || !G.me || performance.now() - (G.hdBeltT || 0) > 3000) return; const dentro = !!(typeof hdCasaBi === 'function' && !(G.me.fl || 0) && hdCasaBi(bldAt(G.me.rx, G.me.ry))), av = Math.min(0.5, (performance.now() - (G.hdBeltT || 0)) / 1000);
   for (const [x20, y20, c, d, mv] of L) { const [dx, dy] = HD4_DIR[d & 3] || [0, 0], x = x20 / 20 + (mv ? dx * av : 0), y = y20 / 20 + (mv ? dy * av : 0), s = natureSprite('hditem', c); if (!s) continue; const p = iso(x, y), tx = Math.round(x), ty = Math.round(y), casa = typeof hdCasaBi === 'function' && hdCasaBi(WORLD.bld[ty * MAP_W + tx]); if (casa && !dentro) continue;

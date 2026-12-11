@@ -65,7 +65,8 @@ if (typeof document !== 'undefined' && typeof G !== 'undefined' && typeof Nae !=
   function l27Rumo(me, v) { const a0 = Math.atan2(v[1], v[0]);
     for (const da of L27.giros) { const a = a0 + da, ux = Math.cos(a), uy = Math.sin(a); if (estradaEm(me.x + ux * 1.2, me.y + uy * 1.2) && estradaEm(me.x + ux * 2.2, me.y + uy * 2.2) && canStand(me.x + ux * 0.7, me.y + uy * 0.7, 0, 0.26) && WORLD.bld[tileAt(me.x + ux * 1.2, me.y + uy * 1.2)] < 0) return [ux, uy]; }
     /* curva fechada, entroncamento ou caminho de uma casa só: basta o chão logo à frente ser estrada */
-    for (const da of L27.curvas) { const a = a0 + da, ux = Math.cos(a), uy = Math.sin(a); if (estradaEm(me.x + ux * 1.0, me.y + uy * 1.0) && canStand(me.x + ux * 0.6, me.y + uy * 0.6, 0, 0.26) && WORLD.bld[tileAt(me.x + ux * 1.0, me.y + uy * 1.0)] < 0) return [ux, uy]; } return null; }
+    for (const da of L27.curvas) { const a = a0 + da, ux = Math.cos(a), uy = Math.sin(a); if (estradaEm(me.x + ux * 1.0, me.y + uy * 1.0) && canStand(me.x + ux * 0.6, me.y + uy * 0.6, 0, 0.26) && WORLD.bld[tileAt(me.x + ux * 1.0, me.y + uy * 1.0)] < 0) return [ux, uy]; }
+    if (typeof l31Salto === 'function') return l31Salto(me, v, (x, y) => estradaEm(x, y) && WORLD.bld[tileAt(x, y)] < 0, (x, y) => canStand(x, y, 0, 0.26) && WORLD.bld[tileAt(x, y)] < 0);   /* lista 31: atravessa o vão até a estrada continuar */ return null; }
   function l27Passeia() { const me = G.me; if (!l27PodePassear()) { if (typeof showToast === 'function') showToast('Para passear, fique a pé em cima de uma estrada.'); return; }
     let v0 = [1, 0]; try { if (typeof dirVec === 'function') { const d = dirVec(me.dir); if (d && (d[0] || d[1])) { const n = Math.hypot(d[0], d[1]); v0 = [d[0] / n, d[1] / n]; } } } catch (e) { }
     let v = l27Rumo(me, v0); if (!v) for (const g of [Math.PI / 2, -Math.PI / 2, Math.PI]) { const a = Math.atan2(v0[1], v0[0]) + g; v = l27Rumo(me, [Math.cos(a), Math.sin(a)]); if (v) break; }

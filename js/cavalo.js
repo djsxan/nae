@@ -320,6 +320,9 @@ if (typeof G !== 'undefined' && typeof setInterval === 'function' && typeof docu
 //  a pé, puxar é lento (60% do passo). Montado, na cidade, F perto de quem compra vende a carga sem descer.
 // ============================================================
 const CVC = { max: 3, fol: 1.6, pe: 0.6 };
+/* lista 31: quem conduz ou puxa a carroça, ou vai de carona, não ataca (o clique batia nos próprios seguranças e na doméstica) */
+function cvConduz(q) { return !!q && (cvPuxa(q) || !!(S.cvCar && S.cvCar[q.id])); }
+function cvConduzEu() { return !!(G.carona || (G.hdPuxa && G.hdPuxa.id === G.myId)); }
 function cvPuxa(q) { try { return !!(q && typeof hd6Rec === 'function' && typeof hdRec === 'function' && hdRec() && hd6Rec().puxa === estOwner(q)); } catch (e) { return false; } }
 function cavPuxaEu() { return !!(typeof G !== 'undefined' && G.hdPuxa && G.hdPuxa.id === G.myId); }
 
@@ -382,6 +385,7 @@ function cavAutoDir(me, C) { const A = C.auto;
   /* seguir a estrada: a direção mais parecida com a atual cuja frente é estrada; sem nenhuma, para */
   const [vx, vy] = C.vDir || [1, 0], a0 = Math.atan2(vy, vx); let best = null;
   for (const da of [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.9, -0.9, 1.2, -1.2]) { const a = a0 + da, ux = Math.cos(a), uy = Math.sin(a); if (cavEstradaEm(me.x + ux * 1.2, me.y + uy * 1.2) && cavEstradaEm(me.x + ux * 2.2, me.y + uy * 2.2) && cavLivre(me.x + ux * 0.8, me.y + uy * 0.8)) { best = [ux, uy]; break; } }
+  if (!best && typeof l31Salto === 'function') best = l31Salto(me, [vx, vy], cavEstradaEm, cavLivre);   /* lista 31: atravessa o vão (portão, largo, emenda) até a estrada continuar */
   if (!best) { C.auto = null; return null; } return best; }
 /* cada quadro, no movimento local: passageiro segue quem conduz; montado, a inércia, as curvas e o automático */
 function cavMove(v, me, now, dt) { const C = G.cav;
