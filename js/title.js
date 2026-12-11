@@ -13,9 +13,9 @@ function titlePhoto() {
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const leve = () => typeof SET !== 'undefined' && ['min', 'vlow', 'low'].includes(SET.quality);   /* gráfico baixo: sem poeira, vapor e respiração do gato */
   let ready = false, catPatch = null, flamePatch = null, vw = 0, vh = 0, dpr = 1;
-  const rain = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: .9 + Math.random() * .8, l: 18 + Math.random() * 26 }));
-  const motes = Array.from({ length: 60 }, () => ({ x: 500 + Math.random() * 1500, y: 300 + Math.random() * 900, s: 1 + Math.random() * 2.2, p: Math.random() * 6.28 }));
-  const steam = Array.from({ length: 30 }, (_, i) => ({ a: i / 30, p: Math.random() * 6.28, w: 20 + Math.random() * 18, v: .05 + Math.random() * .025, d: Math.random() * 2 - 1, b: Math.random() * 2 - 1, o: .6 + Math.random() * .6 }));
+  let rain = [], motes = [], steam = []; const sorteia = () => { rain = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: .9 + Math.random() * .8, l: 18 + Math.random() * 26 }));
+  motes = Array.from({ length: 60 }, () => ({ x: 500 + Math.random() * 1500, y: 300 + Math.random() * 900, s: 1 + Math.random() * 2.2, p: Math.random() * 6.28 }));
+  steam = Array.from({ length: 30 }, (_, i) => ({ a: i / 30, p: Math.random() * 6.28, w: 20 + Math.random() * 18, v: .05 + Math.random() * .025, d: Math.random() * 2 - 1, b: Math.random() * 2 - 1, o: .6 + Math.random() * .6 })); };   /* sorteado só quando a imagem chega (não mexe nos números aleatórios do jogo ao abrir) */
   const fit = () => { dpr = Math.min(1.5, devicePixelRatio || 1); vw = innerWidth; vh = innerHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); cv.style.width = vw + 'px'; cv.style.height = vh + 'px'; if (still && ready) frame(0); };
   const prep = () => { catPatch = document.createElement('canvas'); catPatch.width = CAT.w; catPatch.height = CAT.h; const g = catPatch.getContext('2d');
     g.drawImage(img, CAT.x, CAT.y, CAT.w, CAT.h, 0, 0, CAT.w, CAT.h); g.globalCompositeOperation = 'destination-in';
@@ -56,7 +56,7 @@ function titlePhoto() {
     if (estreita) { const bf = ctx.createLinearGradient(0, vh * .4, 0, vh); bf.addColorStop(0, 'rgba(3,2,1,0)'); bf.addColorStop(.45, 'rgba(3,2,1,.7)'); bf.addColorStop(1, 'rgba(3,2,1,.92)'); ctx.fillStyle = bf; ctx.fillRect(0, 0, vw, vh); }   /* celular em pé: sombra embaixo, onde fica o menu */
     if (!still) requestAnimationFrame(frame);
   };
-  img.onload = () => { ready = true; prep(); if (still) frame(0); };
+  img.onload = () => { sorteia(); ready = true; prep(); if (still) frame(0); };
   img.src = 'img/lobby/porao.jpg'; addEventListener('resize', fit); fit();
   TITLE.on = true; ctx.fillStyle = '#050403'; ctx.fillRect(0, 0, cv.width, cv.height); if (!still) requestAnimationFrame(frame);
 }

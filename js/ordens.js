@@ -210,8 +210,8 @@ if (typeof G !== 'undefined' && typeof Nae !== 'undefined') {
   if (typeof hd7Abrir === 'function') { const _h7O = hd7Abrir; hd7Abrir = function () { const r = _h7O.apply(this, arguments); try { if (G.hdB && G.hdB.on) Net.send({ t: 'hd', a: 'info' }); } catch (e) { } return r; }; }
   /* F: baú das máquinas e abrigos abrem o painel */
   if (typeof hdF === 'function') Nae.gancho('hdF', 'ordens.f', function (next) { try { const me = G.me; if (me && !me.downed && G.hd && G.hd.eu && typeof hdDentro === 'function' && hdDentro(me.x, me.y) && !(me.fl || 0)) {
-        const mq = document.getElementById('ordmqbau'); if (mq) { mq.remove(); G.ordMq = null; return true; }
-        const ab = document.getElementById('ordabr'); if (ab) { ab.remove(); return true; }
+        const mq = document.getElementById('ordmqbau'); if (mq && mq.isConnected === true) { mq.remove(); G.ordMq = null; return true; }
+        const ab = document.getElementById('ordabr'); if (ab && ab.isConnected === true) { ab.remove(); return true; }
         const c = ordAchaPerto(ordMeuTile(), { hdm_entrada: 1, hdm_saida: 1 }, 2); if (c >= 0 && Math.hypot((c % MAP_W) + 0.5 - me.x, Math.floor(c / MAP_W) + 0.5 - me.y) < 2.4) { Net.send({ t: 'hd', a: 'mqbau', op: 'ver', i: c }); return true; }
         const a = ordAchaPerto(ordMeuTile(), ORD_ABR_SPR, 2); if (a >= 0 && Math.hypot((a % MAP_W) + 0.5 - me.x, Math.floor(a / MAP_W) + 0.5 - me.y) < 2.6) { Net.send({ t: 'hd', a: 'abrinfo', i: a }); return true; } } } catch (e) { } return next(); }, 520);
   /* clique direito: também abrir o abrigo e o baú e desmontar fora do modo construção */
