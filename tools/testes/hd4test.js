@@ -31,7 +31,7 @@ J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;   /* v1.2
   roda(90000); const far = (sai.bau && sai.bau.farinha) || 0; ok(far >= 4 && (deb.out.palha || 0) + ((sai.bau && sai.bau.palha) || 0) >= 0, 'trigo virou farinha no baú de saída (' + far + ')');
   ok(belt.length > 10 && belt.some(m => m.l.length), 'quem está perto vê os itens andando na esteira');
   /* 6. recolher do baú de saída e da debulhadora */
-  Object.assign(B, { x: 624.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqusa', i: sai.i }); ok(B.inv.farinha === far && !Object.keys(sai.bau).length, 'F no baú de saída recolhe a farinha');
+  Object.assign(B, { x: 624.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqbau', i: sai.i, op: 'take', k: 'farinha', q: 999 }); ok(B.inv.farinha === far && !Object.keys(sai.bau).length, 'o baú de saída abre como baú normal e dá para pegar a farinha (lista 32)');
   Object.assign(B, { x: 621.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqusa', i: deb.i }); ok(B.inv.palha >= 6, 'F na debulhadora recolhe a palha que ficou nela (' + B.inv.palha + ')');
   /* 7. forno a lenha */
   const fo = faz('forno', 627, RY - 4, 0); B.inv.farinha = 3; B.inv.firewood = 1; Object.assign(B, { x: 627.5, y: RY + -2.6 }); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(fo.in.farinha === 3 && fo.lenha === HD4.lenhaPor, 'farinha e lenha no forno');
@@ -48,11 +48,11 @@ J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;   /* v1.2
   const n0 = Q.p.filter(q => HD4.pecas[q.t].maq).length; for (let k = 0; k < 8; k++) faz('debulha', 618 + k, RY - 12, 0); ok(Q.p.filter(q => HD4.pecas[q.t].maq).length === HD4.maxMaq && msgs.some(t => /12 máquinas/.test(t)), 'teto de 12 máquinas (as fontes contam)');
   /* 12. girar e desmontar */
   const es = Q.p.find(q => q.t === 'esteira'), d0 = es.d; Object.assign(B, { x: (es.i % MAP_W) + 0.5, y: Math.floor(es.i / MAP_W) + 1.4 }); hdMsg(B, { a: 'mqgira', i: es.i }); ok(es.d === ((d0 + 1) & 3), 'girou a esteira');
-  const lg = B.inv.log; hdMsg(B, { a: 'mqtira', i: es.i }); ok(!Q.p.includes(es) && B.inv.log === lg + 1 && WORLD.obj[es.i] === O.NONE, 'desmontou a esteira (volta metade do material)');
+  const lg = B.inv.log; hdMsg(B, { a: 'mqtira', i: es.i }); ok(!Q.p.includes(es) && B.inv.log === lg + HD4.pecas.esteira.need.log && WORLD.obj[es.i] === O.NONE, 'desmontou a esteira (devolve todo o material, lista 32)');
   /* 13. divisor reparte */
   Q.p = Q.p.filter(q => !['esteira', 'divisor', 'entrada', 'saida'].includes(q.t)); let cx = 0, cy = 0; for (let y = 630; y <= 642 && !cx; y++) for (let x = 618; x <= 636; x++) { if ([[-1, 0], [0, 0], [1, 0], [0, -1], [0, 1]].every(([dx, dy]) => hdObraOk(H, 'mq', I(x + dx, y + dy)) && !hd4NoRiacho(I(x + dx, y + dy)))) { cx = x; cy = y; break; } }
   const ent = faz('entrada', cx - 1, cy, 0), dv = faz('divisor', cx, cy, 0), sa1 = faz('saida', cx + 1, cy, 0), sa2 = faz('saida', cx, cy - 1, 0), sa3 = faz('saida', cx, cy + 1, 0);
-  B.inv.grao = 9; Object.assign(B, { x: cx - 0.5, y: cy + 1.4 }); hdMsg(B, { a: 'mqusa', i: ent.i }); roda(30000); const cnt = [sa1, sa2, sa3].map(s => (s.bau && s.bau.grao) || 0); ok(cnt.reduce((a, b) => a + b, 0) === 9 && cnt.every(c => c >= 2), 'o divisor repartiu o grão nas três saídas (' + cnt.join(', ') + ')');
+  B.inv.grao = 9; Object.assign(B, { x: cx - 0.5, y: cy + 1.4 }); hdMsg(B, { a: 'mqbau', i: ent.i, op: 'put', k: 'grao', q: 9 }); roda(30000); const cnt = [sa1, sa2, sa3].map(s => (s.bau && s.bau.grao) || 0); ok(cnt.reduce((a, b) => a + b, 0) === 9 && cnt.every(c => c >= 2), 'o divisor repartiu o grão nas três saídas (' + cnt.join(', ') + ')');
   /* 14. salvo e refeito */
   const antes = JSON.stringify(Q.p.map(q => [q.t, q.i, q.d])); hdApply(); ok(JSON.stringify(hd4Rec().p.map(q => [q.t, q.i, q.d])) === antes && Q.p.every(q => WORLD.obj[q.i] === O.HDPROTO && S.hdObj[q.i][0] === HD4.pecas[q.t].mod), 'as peças ficam salvas e voltam iguais ao abrir o reino');
   sys = _sys; console.log(out.join(String.fromCharCode(10)));

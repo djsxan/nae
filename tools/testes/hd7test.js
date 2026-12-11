@@ -1,5 +1,5 @@
 /* Martelo de construção (v1.241.0): vem no baú do tio; quem já tinha a herdade ganha um; usar o martelo manda abrir o modo
-   construção; desmontar obra devolve metade; abrigo com animais não desmonta; quem não é da herdade não desmonta. */
+   construção; desmontar obra devolve todo o material (lista 32); abrigo com animais não desmonta; quem não é da herdade não desmonta. */
 const { carregarJogo } = require('../carregar-jogo');
 const J = carregarJogo();
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
@@ -16,7 +16,7 @@ J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;
   Object.assign(B.inv, { log: 40, palha: 10, ore: 20 }); const vai = (p, i) => Object.assign(p, { x: (i % MAP_W) + 0.5, y: Math.floor(i / MAP_W) + 1.2, fl: 0 });
   const e1 = I(620, 639); vai(B, e1); hdMsg(B, { a: 'obra', o: 'espant', i: e1 }); ok(H.obras.some(o => o.o === 'espant' && o.i === e1), 'espantalho construído');
   vai(C, e1); hdMsg(C, { a: 'obratira', i: e1 }); ok(H.obras.some(o => o.i === e1), 'quem não é da herdade não desmonta');
-  const l0 = B.inv.log, p0 = B.inv.palha; vai(B, e1); hdMsg(B, { a: 'obratira', i: e1 }); ok(!H.obras.some(o => o.i === e1) && !S.hdObj[e1] && B.inv.log === l0 + 1 && B.inv.palha === p0 + 1, 'desmontar devolve metade (1 tora e 1 palha) e o lugar fica livre');
+  const l0 = B.inv.log, p0 = B.inv.palha; vai(B, e1); hdMsg(B, { a: 'obratira', i: e1 }); ok(!H.obras.some(o => o.i === e1) && !S.hdObj[e1] && B.inv.log === l0 + HD2.obras.espant.need.log && B.inv.palha === p0 + (HD2.obras.espant.need.palha || 0), 'desmontar devolve todo o material (lista 32) e o lugar fica livre');
   const g1 = I(622, 640); vai(B, g1); hdMsg(B, { a: 'obra', o: 'galinheiro', i: g1 }); H.anim = H.anim || []; H.anim.push({ id: 'a1', k: 'galinha', fome: 0 }); msgs.length = 0; hdMsg(B, { a: 'obratira', i: g1 });
   ok(H.obras.some(o => o.i === g1) && msgs.some(t => /animais/.test(t)), 'galinheiro com galinhas não se desmonta'); H.anim = [];
   hdMsg(B, { a: 'obratira', i: g1 }); ok(!H.obras.some(o => o.i === g1), 'sem animais, desmonta');

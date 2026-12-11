@@ -405,8 +405,8 @@ if (typeof progEvent === 'function') { Nae.gancho('progEvent', 'staff.progEvent'
   return next(m, now);
 }, 2900); }
 function staffPanel(id, title, html) {
-  let d = document.getElementById(id); if (d) d.remove(); d = document.createElement('div'); d.id = id; d.className = 'gpanel lift-panel'; d.style.width = 'min(560px, calc(100vw - 32px))'; d.style.maxHeight = '80vh'; d.style.overflowY = 'auto';
-  d.innerHTML = '<div class="gp-head"><span>' + title + '</span><button class="gp-x" data-x>✕</button></div>' + html; document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => d.remove(); return d;
+  let d = document.getElementById(id); const rol = d ? d.scrollTop : 0; if (d) d.remove(); d = document.createElement('div'); d.id = id; d.className = 'gpanel lift-panel'; d.style.width = 'min(560px, calc(100vw - 32px))'; d.style.maxHeight = '80vh'; d.style.overflowY = 'auto';
+  d.innerHTML = '<div class="gp-head"><span>' + title + '</span><button class="gp-x" data-x>✕</button></div>' + html; document.body.appendChild(d); if (rol) d.scrollTop = rol; d.querySelector('[data-x]').onclick = () => d.remove(); return d;   /* redesenhar mantém a rolagem */
 }
 function agencyOpen() { Net.send({ t: 'emp', a: 'cands' }); }
 function agencyRender(m) {

@@ -890,3 +890,20 @@ body.nae:not(.ingame) #game { visibility: hidden; }
 #trilha .tr-rumo button { text-align: left; background: #2a2018; border: 1px solid #8a6a2a; color: #e8dcc0; border-radius: 7px; padding: 5px 8px; cursor: pointer; font: inherit; font-weight: 400; font-size: 12px; }
 #trilha .tr-rumo button:hover { border-color: #f0dc9a; }
 #trilha .tr-skip { margin-top: 6px; background: none; border: 0; color: #9a8c74; text-decoration: underline; cursor: pointer; font: inherit; font-size: 12px; padding: 0; }
+/* tela inicial nova (11/12): o porão à noite — menu na coluna escura da esquerda, logo de metal, botões em Cormorant Garamond */
+body.nae #title-menu { left: max(24px, 6.5vw); top: 0; bottom: 0; padding-bottom: 8vh; width: min(340px, 72vw); gap: 26px; justify-content: center; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
+body.nae #title-menu .nae-logo-img { margin: 0; padding: 0; line-height: 0; font-size: 0; letter-spacing: 0; }
+body.nae #title-menu .nae-logo-img img { display: block; width: min(340px, 70vw); height: auto; filter: drop-shadow(0 6px 14px rgba(0,0,0,.85)); }
+body.nae #title-menu .nae-nav2 { border-left: 0; padding-left: 0; gap: 3px; align-items: flex-start; }
+body.nae #title-menu .nae-nav2 button { font: 500 20px 'Cormorant Garamond', Georgia, 'Times New Roman', serif; letter-spacing: .2em; text-transform: uppercase; color: #a3957a; padding: 6px 0; transform: none; transition: color .3s, letter-spacing .3s; }
+body.nae #title-menu .nae-nav2 button:hover, body.nae #title-menu .nae-nav2 button:focus-visible { color: #eadfc6; letter-spacing: .27em; transform: none; }
+body.nae #title-menu .nae-nav2 button.jogar { color: #eadfc6; font-size: 27px; font-weight: 600; margin-bottom: 6px; }
+body.nae #title-menu .nae-nav2 button.menor { font-size: 15px; }
+body.nae #title-menu .nae-nav2 button.on { color: #e8823a; }
+body.nae #title-menu .nae-nav2 button.on::before { content: ''; }
+@media (max-width: 760px) { body.nae #title-menu { top: 0; bottom: 0; justify-content: center; } }
+body.nae #title-menu .nae-ver { position: fixed; left: max(24px, 6.5vw); bottom: 20px; font: 14px 'Cormorant Garamond', Georgia, serif; letter-spacing: .1em; color: #a3957a; opacity: .65; text-shadow: 0 1px 6px #000; }
+@media (prefers-reduced-motion: reduce) { body.nae #title-menu .nae-nav2 button { transition: none; } }
+/* celular em pé: a cena mostra vela, pão e caneca em cima; o menu desce. Tela baixa (celular deitado): logo e botões menores */
+@media (max-aspect-ratio: 85/100) { body.nae #title-menu { justify-content: flex-end; padding-bottom: 11vh; gap: 18px; } body.nae #title-menu .nae-logo-img img { width: min(300px, 64vw); } }
+@media (max-height: 520px) { body.nae #title-menu { gap: 10px; padding-bottom: 6vh; } body.nae #title-menu .nae-logo-img img { width: min(340px, 70vw, 60vh); } body.nae #title-menu .nae-nav2 button { font-size: 16px; padding: 3px 0; } body.nae #title-menu .nae-nav2 button.jogar { font-size: 22px; margin-bottom: 2px; } body.nae #title-menu .nae-nav2 button.menor { font-size: 13px; } body.nae #title-menu .nae-ver { bottom: 8px; } }
