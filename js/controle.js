@@ -13,7 +13,7 @@ const PAD_MAPA = [
   ['LB + A / B / X / Y / RB', 'habilidades 1 a 5'], ['Direcional ↑ ↓ ← →', 'mochila (I) · tirar/pôr mochila (B) · bandagem (9) · beber (0)'], ['LB + ← / →', 'poção de vida (Q) / de mana (E)'], ['LB + R3', 'mago: trocar o conjunto de magias (6)'], ['LT + ↑ → ↓ ←', 'cinto de uso rápido: itens 1, 2, 3 e 4'],
   ['LB + ↑ / ↓', 'mapa (M) / sentar (V)'], ['View', 'painel (TAB) · segurar: este mapa dos botões'], ['Menu', 'menu (Esc)'], ['Em janelas', 'direcional escolhe · A confirma · B fecha']];
 if (typeof window !== 'undefined' && typeof document !== 'undefined') (function () {
-  let prev = [], on = false, aim = null, viewT = 0, lbUsado = false, foco = -1, focoEl = null, ret = null, lastUI = 0;
+  let prev = [], arma = {}, on = false, aim = null, viewT = 0, lbUsado = false, foco = -1, focoEl = null, ret = null, lastUI = 0;
   const cv = () => document.getElementById('game');
   const key = (k, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true }));
   const tap = k => { key(k, true); setTimeout(() => key(k, false), 40); };
@@ -33,9 +33,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
       d.innerHTML = '<b>🎮 Controle</b><div class="gp-note" style="margin-bottom:6px">Solte o View para fechar.</div>' + PAD_MAPA.map(([b, f]) => '<div style="display:flex;gap:10px;padding:3px 0;border-top:1px solid rgba(255,255,255,.07)"><span style="min-width:170px;color:#ffd890">' + b + '</span><span>' + f + '</span></div>').join(''); document.body.appendChild(d); } d.hidden = false; }
   window.addEventListener('gamepadconnected', e => { if (typeof showToast === 'function') showToast('🎮 Controle conectado: ' + (e.gamepad.id || '').split('(')[0].trim() + '. Segure View para ver os botões.'); });
   window.addEventListener('gamepaddisconnected', () => { if (typeof G !== 'undefined') G.joy = null; if (ret) ret.style.display = 'none'; if (typeof showToast === 'function') showToast('🎮 Controle desconectado.'); });
-  function loop() { requestAnimationFrame(loop); const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null; if (!gp || typeof G === 'undefined' || !G.started) { if (on) { on = false; G.joy = null; if (ret) ret.style.display = 'none'; } return; }
-    const b = i => { const x = gp.buttons[i]; return !!x && (x.pressed || x.value > PAD.trig); }, cur = gp.buttons.map((_, i) => b(i)), down = i => cur[i] && !prev[i], up = i => !cur[i] && prev[i];
-    const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < PAD.dead ? 0 : v; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3), now = performance.now();
+  function loop() { requestAnimationFrame(loop); const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected && g.mapping === 'standard') : null;   /* v1.307.2: só controle padrão (volante, joystick e afins mandavam andar sozinho) */ if (!gp || typeof G === 'undefined' || !G.started) { if (on) { on = false; G.joy = null; if (ret) ret.style.display = 'none'; } return; }
+    const A = arma[gp.index] || (arma[gp.index] = { id: gp.id, b: [], a: [] }); if (A.id !== gp.id) { A.id = gp.id; A.b = []; A.a = []; }   /* botão e alavanca só valem depois de vistos soltos/no centro uma vez */
+    const b = i => { const x = gp.buttons[i], v = !!x && (x.pressed || x.value > PAD.trig); if (!v) A.b[i] = 1; return v && !!A.b[i]; }, cur = gp.buttons.map((_, i) => b(i)), down = i => cur[i] && !prev[i], up = i => !cur[i] && prev[i];
+    const ax = i => { const v = gp.axes[i] || 0; if (Math.abs(v) < PAD.dead) { A.a[i] = 1; return 0; } return A.a[i] ? v : 0; }, lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3), now = performance.now();
     if (cur.some(x => x) || lx || ly || rx || ry) on = true; if (!on) { prev = cur; return; }
     /* segurar View: mapa dos botões; tocar: painel (TAB) */
     if (down(8)) viewT = now; if (cur[8] && viewT && now - viewT > PAD.holdView) mapa(true); if (up(8)) { if (now - viewT <= PAD.holdView) tap('Tab'); mapa(false); viewT = 0; }
