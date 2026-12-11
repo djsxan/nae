@@ -2474,7 +2474,8 @@ function stairH(x, y) {
   const d = WORLD.stair[ty * MAP_W + tx];
   if (!d) return -1;
   const along = d === 1 ? x - tx : d === 2 ? tx - x : d === 3 ? y - ty : ty - y;
-  return clamp((WORLD.stairK[ty * MAP_W + tx] + 0.5 + along) / STAIR_N, 0, 1);
+  const N = (WORLD.stairN && WORLD.stairN[ty * MAP_W + tx]) || STAIR_N;   /* v1.308: rampa longa (trilha em zigue-zague) */
+  return clamp((WORLD.stairK[ty * MAP_W + tx] + 0.5 + along) / N, 0, 1);
 }
 // posição livre para quem está na altura z (contínua, 0..1)
 function canStandZ(x, y, z, r = 0.24, fl = 0, fb = -1) {

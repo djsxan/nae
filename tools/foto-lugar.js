@@ -21,7 +21,7 @@ const PORT = 9963;
   for (const [k, [x, y]] of pts.entries()) {
     await p.evaluate((x, y, H, Z, A) => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true);   /* a fase 0 do dia é o meio-dia (resHour) */ } catch (e) { }
       if (Z) { SCALE = Z; G.zoomUser = true; }
-      const me = S.players[G.myId]; const fl = A | 0, fb = fl ? bldAt(x, y) : -1; Object.assign(me, { x, y, z: 0, fl, fb }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl, fb }); }, x, y, +(process.env.HORA || 12), +(process.env.ZOOM || 0), +(process.env.ANDAR || 0));
+      const me = S.players[G.myId]; const fl = A | 0, fb = fl ? bldAt(x, y) : -1, t = tileAt(x, y), z = fl ? 0 : WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] === 1 ? 1 : Math.max(0, stairH(x, y));   /* 11/12: em chão alto ou na rampa, fica na altura certa */ Object.assign(me, { x, y, z, fl, fb }); G.path = null; G.pathGoal = null; Object.assign(G.me, { x, y, rx: x, ry: y, z, fl, fb }); }, x, y, +(process.env.HORA || 12), +(process.env.ZOOM || 0), +(process.env.ANDAR || 0));
     await W(5000); await p.screenshot({ path: path.join(OUT, 'lugar-' + (k + 1) + '.png') });
     if (process.env.DEPOIS) console.log('depois: ' + JSON.stringify(await p.evaluate(e => eval(e), process.env.DEPOIS).catch(e => 'erro ' + e.message)));   /* DEPOIS="expressão": avaliada no jogo depois de cada foto (para conferir o estado) */
   }

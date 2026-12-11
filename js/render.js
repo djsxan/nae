@@ -745,7 +745,7 @@ function objSprite(o, x, y) {
     case O.LOWWALL: return wallSprite(v, true, typeof hdMuroHera === 'function' && hdMuroHera(i));   /* v1.242: a muralha da Herdade tem hera */
     case O.PORTEIRA: return smallSprite('porteira');
     case O.GATE: { const gi = WORLD.gateId[i]; if (gi < 0) return gateSprite(true); const gq = WORLD.gates[gi]; return (gq.vert ? y === gq.y : x === gq.x1) ? gateHouseSprite(gi) : null; }
-    case O.STAIRS: return stairsSprite(WORLD.stair[i], WORLD.stairK[i]);
+    case O.STAIRS: return stairsSprite(WORLD.stair[i], WORLD.stairK[i], (WORLD.stairN && WORLD.stairN[i]) || 0);
   }
   return null;
 }
@@ -1031,8 +1031,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     const i = y * MAP_W + x, o = WORLD.obj[i], g = WORLD.ground[i];
     const wx = (x - y) * HTW, wy = (x + y) * HTH, sx = wx + ox, sy = wy + oy;
     if (sx < -140 || sx > vw + 140 || sy < -60 || sy > vh + 300) continue;
-    if (g === T.CLIFF) items.push({ d: x + y, k: 0, cliff: true, x, y, sx, sy, o });
-    else if (o !== O.NONE && !FLAT.has(o) && o !== O.PART && g === T.CLIFF) { upper.push({ d: x + y, k: 0, x, y, o, sx, sy: sy - FLOOR_PX }); }
+    if (g === T.CLIFF) { items.push({ d: x + y, k: 0, cliff: true, x, y, sx, sy, o }); if (o !== O.NONE && o !== O.WATERFALL && !FLAT.has(o) && o !== O.PART && WORLD.fl1[i] === 1) upper.push({ d: x + y, k: 0, x, y, o, sx, sy: sy - FLOOR_PX }); }   /* v1.308: objetos em cima do chão alto (mirante, mesa do Covil) não eram desenhados */
     else if (o === O.PART && x === STAGE.x - 1 && y === STAGE.y) items.push({ d: x + y, k: 0, x, y, o: O.GUILLOTINE, sx, sy });   // prancha da guilhotina
     else if (o !== O.NONE && !FLAT.has(o) && o !== O.PART) { items.push({ d: x + y, k: 0, x, y, o, sx, sy, inside: !!(typeof O.HDPROTO !== 'undefined' && o === O.HDPROTO && typeof hdCasaBi === 'function' && G.me && !(G.me.fl || 0) && hdCasaBi(WORLD.bld[y * MAP_W + x]) && hdCasaBi(bldAt(G.me.rx, G.me.ry))) });   /* v1.250: máquinas dentro da casa da Herdade aparecem com a casa aberta */ if (o === O.TREE || o === O.PINE || o === O.OAK || o === O.BIRCH || o === O.WILLOW) visTrees.push({ wx, wy }); }
     if (o === O.FLOWER || o === O.FLOWERBED) visFlowers.push({ wx, wy });

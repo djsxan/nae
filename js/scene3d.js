@@ -1282,6 +1282,14 @@ function mStairs(dir, part) {
   }
   return o;
 }
+/* v1.308: degrau de trilha de montanha (rampa longa de n degraus): bloco de rocha até a altura do degrau, com terra batida em cima */
+function mTrilha(dir, k, n) {
+  const H = WALL_H / n, top = (k + 1) * H, o = grp(), R = rng(1301 + k * 7 + dir);
+  o.add(wbox(1, Math.max(0.02, top - 0.06), 1, 0, (top - 0.06) / 2, 0, smat('rock', '#857d70', { bump: 1.4 }), 1));
+  o.add(wbox(1, 0.06, 1, 0, top - 0.03, 0, smat('oldplank', '#6e5a44', { bump: 0.8 }), 1));
+  if (R() < 0.35) o.add(wbox(0.18, 0.08, 0.14, (R() - 0.5) * 0.7, top + 0.04, (R() - 0.5) * 0.7, smat('rock', '#9a9286', { bump: 1 }), 1));
+  return o;
+}
 function mSlab(v) {
   const o = grp(wbox(1, 0.15, 1, 0, -0.075, 0, smat('stoneblock', '#857f74', { bump: 1 }), 1));
   return o;
@@ -3197,7 +3205,7 @@ function interiorSprite(b, fl = 0) {
   wrap('wallSprite', (v, low, ivy, od, e) => `wa|${v}|${low ? 1 : 0}|${ivy ? 1 : 0}|${od | 0}|${e | 0}`, (v, low, ivy, od, e) => mWall(v, low, ivy, od, e | 0));
   wrap('gateSprite', a => `ga|${a ? 1 : 0}`, a => mGate(a));
   wrap('towerSprite', (v, off) => `to|${v}|${off ?? 4}`, (v, off) => { const g = mTower(v), o = off ?? 4; g.position.set((Math.floor(o / 3) - 1) * 0.5, 0, (o % 3 - 1) * 0.5); return grp(g); });
-  wrap('stairsSprite', (d, k) => `st|${d}|${k | 0}`, (d, k) => mStairs(d, k | 0));
+  wrap('stairsSprite', (d, k, n) => `st|${d}|${k | 0}|${n | 0}`, (d, k, n) => (n | 0) ? mTrilha(d, k | 0, n | 0) : mStairs(d, k | 0));
   wrap('slabSprite', v => `sl|${v}`, v => mSlab(v));
   wrap('cliffSprite', (h, v, s) => `cl|${h}|${v}|${s}`, (h, v, s) => mCliff(h, v, s));
   wrap('buildingSprite', (b, n) => `bd|${archKey(b)}|${b.door || 'S'}` + (b.mstyle ? '|' + b.mstyle : '') + (b.kind === 'castle' ? ((typeof G !== 'undefined' && G.rkHd) ? '|K' + G.rkHd : '') : '') + (b.phouse && typeof HERALDS !== 'undefined' && HERALDS[b.phouse] ? '|' + HERALDS[b.phouse].house + HERALDS[b.phouse].charge + HERALDS[b.phouse].field + HERALDS[b.phouse].field2 + HERALDS[b.phouse].metal : ''), (b, n) => mBuildingRot(b, false));
