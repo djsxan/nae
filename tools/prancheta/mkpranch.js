@@ -51,5 +51,11 @@ rep(/ctx\.fillStyle = COL\.w; ctx\.fillRect\(0, 0, W, H\);/, 'ctx.fillStyle = CO
 rep(/<p class="small"><b>Mapa atualizado em 28\/11<\/b>.*?<\/p>/, '<p class="small"><b>Mapa atualizado em ' + new Date().toLocaleDateString('pt-BR').slice(0, 5) + '</b>: o mapa inteiro de 768 × 768 (🗺 mostra tudo, ⤢ volta à cidade). Aproxime para ver a cidade casa por casa. <b>✨ Gerar</b>: marque uma área (retângulo, laço, pincel ou clicar num prédio/lugar) e peça estética, natureza, prédios ou estradas.</p>');
 rep(/const ns = Math\.max\(2\.5, Math\.min\(48, view\.s \* k\)\);/, 'const ns = Math.max(0.5, Math.min(48, view.s * k));');
 page += '\n' + fs.readFileSync(path.join(D, 'gerar.js.html'), 'utf8').replace('__WDATA__', JSON.stringify(WDATA));
+/* 11/12: editor de interiores dentro da Prancheta (mkied.js); o botão do prédio abre a planta de verdade */
+const strRep = (a, b) => { const n = page.split(a).length - 1; if (n !== 1) throw new Error('base.html: ' + n + 'x ' + a.slice(0, 60)); page = page.split(a).join(b); };
+strRep(`<div class="row"><button id="pInt">Planta do interior' + (ins ? ' ✓' : '') + '</button>`, `<div class="row"><button id="pIed" class="pri" title="Abre a planta do prédio, andar por andar: móveis, paredes, moradores, piso e escadas">🛋 Editar interior</button>' + (ins ? '<button id="pInt">Etiquetas antigas ✓</button>' : '') + '`);
+strRep(`$('pInt').onclick = () => { let it = S.items.find(i => i.t === 'interior' && i.bi === b.i)`, `$('pIed').onclick = () => iedAbre(b.i, b.n); if ($('pInt')) $('pInt').onclick = () => { let it = S.items.find(i => i.t === 'interior' && i.bi === b.i)`);
+page = page.split("window.addEventListener('keydown', e => { if (").join("window.addEventListener('keydown', e => { if (window.IED_ON) return; if (");
+page += '\n' + require('./mkied')(OUT);
 fs.writeFileSync(path.join(OUT, 'index.html'), page);
 console.log('ok: ' + (page.length / 1024).toFixed(0) + ' KB de página, mapa768.png ' + (fs.statSync(path.join(OUT, 'mapa768.png')).size / 1024).toFixed(0) + ' KB, ' + MAPD.b.length + ' prédios na cidade, ' + WDATA.regions.length + ' regiões, ' + WDATA.places.length + ' lugares');
