@@ -7,7 +7,7 @@ J.run(`(function () {
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t); initNpcs();
   const bi = BUILDINGS.findIndex(b => b.kind === 'school'), b = BUILDINGS[bi], ei = BUILDINGS.findIndex(q => q.vk === 'estufa'), e = BUILDINGS[ei], I = (x, y) => y * MAP_W + x;
   ok(bi === 63 && b.w === 17 && b.h === 12 && b.door === 'E' && floorsOf(b) === 5 && minFl(b) === -1, 'a Escola continua sendo o prédio 63, agora 17 x 12, com 5 andares e porão');
-  ok(BUILDINGS.slice(ei + 1).every(q => q.hdSub === 'gruta') && e.w === 7 && e.h === 4 && e.deco === 'greenhouse' && e.y === b.y + b.h && e.x === b.x, 'a Estufa de Herbologia é o último prédio da lista (depois dela, só a gruta da Candeia, que é só subsolo), colada ao sul da Escola');
+  ok(BUILDINGS.slice(ei + 1).every(q => subRocha(q)) && e.w === 7 && e.h === 4 && e.deco === 'greenhouse' && e.y === b.y + b.h && e.x === b.x, 'a Estufa de Herbologia é o último prédio da lista (depois dela, só os subsolos de rocha: gruta, mina e caverna), colada ao sul da Escola');
   { let limpo = true; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (WORLD.bld[I(x, y)] !== bi) limpo = false; ok(limpo, 'o lote inteiro é da Escola (nenhum prédio vizinho por cima)'); }
   { const [dx, dy] = doorTile(b); ok(dx === b.x + b.w - 1 && dy === b.y + 6 && canStand(dx + 1, dy, 0) && canStand(dx + 2, dy, 0), 'a porta fica a leste, no meio do saguão, com a rua livre na frente'); }
   ok(canStand(b.x - 1, b.y + 6, 0) && canStand(b.x + 5, b.y - 1, 0) && canStand(b.x + 5, b.y + b.h + 4, 0), 'sobra passagem junto da muralha a oeste, na rua ao norte e ao sul do pátio');
