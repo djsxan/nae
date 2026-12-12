@@ -215,7 +215,7 @@ function clientOnServer(m) {
     case 'hotel': G.hotel = m; if (G.dialog && G.dialog.id === 'hotelkeeper') setDialogText(m.room >= 0 ? 'Sua cabine é a ' + (m.room + 1) + ', por mais ' + m.until + ' dia(s). O baú fica ao lado do catre.' : 'Você não tem cabine. Vagas agora: ' + m.free + ' de 6.'); if ($('hchest') && !$('hchest').classList.contains('hidden')) hotelChestShow(); break;
     case 'wt': WT.ph = m.ph ?? null; WT.rain = m.rain ?? null; break;
     case 'denied': if (m.why === 'ver') { if (verNum(m.ver) > verNum(VERSION)) { netMsg('O reino está numa versão mais nova. Atualizando o jogo…'); saveUpdPos(); setTimeout(() => location.replace(updUrl()), 1200); } else { netMsg('O anfitrião está numa versão antiga do jogo. Peça para ele sair e reabrir o reino; tentando de novo…'); Net.reset(); setTimeout(worldTry, 8000); } break; } askRoomPw(m.why === 'pwbad'); break;
-    case 'wsp': { const W = G.wsp || (G.wsp = {}), A = W[m.id] || (W[m.id] = []); A[m.i] = m.d; if (A.filter(x => x != null).length === m.n) { delete W[m.id]; for (const k in W) if (+k < m.id) delete W[k]; try { clientOnServer(JSON.parse(A.join(''))); } catch (e) { console.warn('cópia do mundo', e); } } break; }   /* cópia do mundo em pedaços */
+    case 'wsp': { const W = G.wsp || (G.wsp = {}), A = W[m.id] || (W[m.id] = []); A[m.i] = m.d; if (A.filter(x => x != null).length === m.n) { delete W[m.id]; for (const k in W) if (+k < m.id) delete W[k]; const abre = t => { try { clientOnServer(JSON.parse(t)); } catch (e) { console.warn('cópia do mundo', e); } }; if (m.z) redeAbre(A.join('')).then(abre).catch(e => console.warn('cópia do mundo', e)); else abre(A.join('')); } break; }   /* cópia do mundo em pedaços */
     case 'wsnap': if (!Net.isHost) { try { const wp = worldPre(m.wid || 'legacy'); RLM.name = m.wname; worldTouch(m.wid || 'legacy', m.wname || 'Nae', m.host || '', null); localStorage.setItem(wp + 'nae-world-estate-v1', JSON.stringify(m.est || {})); localStorage.setItem(wp + 'nae-world-bank-v1', JSON.stringify(m.bank || {})); } catch (e) { } WN.succ = m.succ || []; } break;   // guarda a cópia do mundo
     case 'roompw': G.roomLocked = m.on; pzRoomRefresh(); break;
     case 'npc': if (G.dialog && G.dialog.id === m.n) { setDialogText(m.text); if (m.n === 'captain') later(50, () => G.dialog && buildDialogOptions('captain')); } break;
@@ -303,7 +303,7 @@ function applySnapshot(m, now) {
     e.hp = hpPct; e.maxHp = 100; e.z = z;
     e.srvDir = dir; e.srvWalk = !!(fl & 1); if (e !== G.me) { e.running = !!(fl & 256); e.fl = flx != null ? flx : ((fl >> 11) & 3) - 1; if (e.fl) { const fbx = WORLD.bld[tileAt(e.rx ?? e.x, e.ry ?? e.y)]; if (fbx >= 0) e.fb = fbx; } else e.fb = -1;   /* o prédio dos outros jogadores vem da posição (banho, varandas, andares) */ e.crouch = !!(fl & 8192); e.slide = !!(fl & 16384); e.sit = fl & 512 ? { chair: fl & 1024 ? 1 : 0 } : null; e.sleepB = fl & 32768 ? 1 : null; e.bowDrawT = fl & 65536 ? (e.bowDrawT || performance.now()) : 0; }
     e.buf.push({ t: now, x, y });
-    if (e.buf.length > 6) e.buf.shift();
+    if (e.buf.length > 10) e.buf.shift();
   }
   for (const id in G.players) if (!seenP.has(id) && id !== G.myId) G.players[id].visible = false;
   const seenM = new Set();
@@ -317,7 +317,7 @@ function applySnapshot(m, now) {
     e.hp = hp; e.flags = flags; e.face = face; e.lost = (flags >> 5) & 31; if (dg != null && dg >= 0) e.dg = dg; e.altT = (alt || 0) / 10; e.carrying = carrying || null;
     { const t = Math.round(y) * MAP_W + Math.round(x); e.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : 0; }
     e.buf.push({ t: now, x, y });
-    if (e.buf.length > 6) e.buf.shift();
+    if (e.buf.length > 10) e.buf.shift();
   }
   for (const id in G.monsters) if (!seenM.has(+id) && !G.monsters[id].dieAt) delete G.monsters[id];
   if (G.target && (!G.monsters[G.target] || G.monsters[G.target].dieAt)) setTarget(null);
@@ -327,7 +327,7 @@ function applySnapshot(m, now) {
 function interp(e, now) {
   const b = e.buf;
   if (!b.length) return;
-  const t = now - INTERP_MS;
+  const t = now - (Net.isHost ? INTERP_MS : G.interpMs || INTERP_MS);   /* js/rede.js: a folga se ajusta à conexão */
   let x, y;
   if (t <= b[0].t) { x = b[0].x; y = b[0].y; }
   else if (t >= b[b.length - 1].t) { x = b[b.length - 1].x; y = b[b.length - 1].y; }
