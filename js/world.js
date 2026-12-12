@@ -73,17 +73,17 @@ const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
 const Z = { VILLAGE: 0, FIELDS: 1, FOREST: 2, SWAMP: 3, BONES: 4, ORCS: 5, WILD: 6, OUTSKIRTS: 7, OLIVE: 8, CORK: 9, MOUNT: 10, OLD: 11 };
 const ZONES = [
   { name: 'Cidadela de Nae', stars: 0, mons: [] },
-  { name: 'Campos de Nae', stars: 1, mons: ['rat', 'deer', 'deer', 'boar'] },
-  { name: 'Pinhal do Norte', stars: 2, mons: ['wolf', 'wolf', 'spider', 'deer', 'boar'] },
+  { name: 'Campos de Nae', stars: 1, mons: ['rat', 'deer', 'deer', 'boar', 'rabbit', 'rabbit'] },
+  { name: 'Pinhal do Norte', stars: 2, mons: ['wolf', 'wolf', 'spider', 'deer', 'deer', 'boar', 'rabbit', 'bear'] },
   { name: 'Salinas Podres', stars: 2, mons: ['toad', 'toad', 'rat', 'slime'] },
   { name: 'Colinas da Necrópole', stars: 4, mons: ['spider', 'wolf', 'skeleton'] },
   { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'goblin'] },
   { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'spider', 'spider'] },
   { name: 'Arredores de Nae', stars: 0, mons: [] },
-  { name: 'Olivais e Vinhas', stars: 1, mons: ['rat', 'deer', 'boar'] },
-  { name: 'Bosque dos Sobreiros', stars: 2, mons: ['boar', 'boar', 'deer', 'wolf'] },
+  { name: 'Olivais e Vinhas', stars: 1, mons: ['rat', 'deer', 'boar', 'rabbit', 'rabbit'] },
+  { name: 'Bosque dos Sobreiros', stars: 2, mons: ['boar', 'boar', 'deer', 'deer', 'wolf', 'rabbit'] },
   { name: 'Serra do Norte', stars: 3, mons: ['wolf', 'wolf', 'spider', 'boar'] },
-  { name: 'Mata Antiga', stars: 4, mons: ['wolf', 'spider', 'boar', 'deer'] },
+  { name: 'Mata Antiga', stars: 4, mons: ['wolf', 'spider', 'boar', 'deer', 'deer', 'rabbit', 'bear'] },
 ];
 
 function hash2(x, y, s) {

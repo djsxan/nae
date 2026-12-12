@@ -568,8 +568,8 @@ function fallAngle(ms) {
   const t = ms / 1100; if (t >= 1) return 0;
   return (t < 0.25 ? t / 0.25 : t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35) * 1.15;
 }
-const PAINT_AS = { dragon: 'troll', deer: 'wolf', boar: 'wolf', bandit: 'goblin', deserter: 'goblin', deserterchief: 'goblin', orcchief: 'orc', cryptlord: 'skeleton', elderslime: 'slime', wisp: 'slime' };
-const MON_H = { dragon: 420, bandit: 84, deserter: 90, wisp: 70, orcchief: 140, cryptlord: 120, deserterchief: 104, elderslime: 70, deer: 70, boar: 46, rat: 30, slime: 40, wolf: 58, spider: 52, toad: 44, goblin: 68, skeleton: 92, orc: 104, troll: 150 };
+const PAINT_AS = { dragon: 'troll', deer: 'wolf', boar: 'wolf', rabbit: 'rat', bear: 'wolf', bandit: 'goblin', deserter: 'goblin', deserterchief: 'goblin', orcchief: 'orc', cryptlord: 'skeleton', elderslime: 'slime', wisp: 'slime' };
+const MON_H = { dragon: 420, bandit: 84, deserter: 90, wisp: 70, orcchief: 140, cryptlord: 120, deserterchief: 104, elderslime: 70, deer: 70, boar: 46, rat: 30, rabbit: 26, bear: 92, slime: 40, wolf: 58, spider: 52, toad: 44, goblin: 68, skeleton: 92, orc: 104, troll: 150 };
 // aviso do golpe inimigo: arco vermelho no chão que enche durante a preparação (dá tempo de aparar ou esquivar)
 function drawTelegraph(ctx, e, sx, sy, now) {
   const an = e.anim, k = Math.min(1, (now - an.t0) / an.W), seg = 10, pts = [[sx, sy]], mode = SET.tele || 'soft';
@@ -595,6 +595,7 @@ function drawMonsterEntity(ctx, e, sx, sy, now) {
     if (e.anim && e.anim.W && e.anim.reach && now - e.anim.t0 < e.anim.W + 120) drawTelegraph(ctx, e, sx, sy, now);
     if (!ak && e.blockAt && now - e.blockAt < 350) { ak = 'parry'; atk = 6; }
     const f = e.walking ? Math.floor(e.walkDist * 4) % 8 : -1;
+    if (!ak && atk < 0 && !e.walking && !MON_LOOK[e.type]) { const ac = ((e.flags || 0) >> 10) & 3; if (ac) ak = ac === 2 ? 'deita' : 'pasta'; }   /* v1.313: rotina dos bichos (js/fauna.js) */
     const hurtF = e.hitAt && now - e.hitAt < 300 && atk < 0 && MON_LOOK[e.type] ? Math.min(11, Math.floor((now - e.hitAt) / 300 * 12)) : -1;
     if (e.knockUntil && now < e.knockUntil) { const kf = FALLS['km' + e.id]; if (now < e.knockUntil - 600 && kf) { drawFall(ctx, kf, sx, sy, now); return; } ak = 'getup'; atk = Math.min(11, Math.floor((1 - (e.knockUntil - now) / 600) * 12)); }
     const s = monSprite3D(e.type, hurtF >= 0 ? -1 : f, atk, e.dir || 0, hurtF, ak, MON_LOOK[e.type] ? (e.lost || 0) : 0);

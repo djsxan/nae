@@ -93,7 +93,7 @@ function rigidApply(f, R) {
 }
 
 // ---------- ragdoll de quadrúpedes (lobo, cervo, javali, rato, sapo, aranha) ----------
-const QUAD_RAG = new Set(['wolf', 'deer', 'boar', 'rat', 'toad', 'spider']);
+const QUAD_RAG = new Set(['wolf', 'deer', 'boar', 'rat', 'toad', 'spider', 'rabbit', 'bear']);
 function stepAny(f) { return f.mode === 'rag' ? ragStep(f) : f.mode === 'quad' ? quadStep(f) : rigidStep(f); }
 function applyAny(f, R) { if (f.mode === 'rag') ragApply(f, R); else if (f.mode === 'quad') quadApply(f, R); else rigidApply(f, R); }
 function quadStart(f, R) {

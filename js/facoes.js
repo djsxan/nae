@@ -44,7 +44,7 @@ function faActions() {
   if (fx('estInBiz')) { const b = estInBiz(); if (b) add('Gerenciar ' + ((PROPS_BY[b.pid] || {}).name || 'o negócio'), () => bizOpen(b.pid)); }
   if (fx('estNearSign')) { const P = estNearSign(); if (P) add('Ver a placa: ' + P.name, () => estToggle(true, P.kind === 'bank' || P.kind === 'hotel' ? 'shop' : P.kind, P.id)); }
   if (fx('nearHarvest') && nearHarvest() >= 0) add('Colher', () => Net.send({ t: 'harvest', i: nearHarvest() }));
-  if (me.inv && (me.inv.venison || me.inv.pork) && typeof nearFireC === 'function' && nearFireC()) add('Assar a carne na fogueira', () => Net.send({ t: 'cook' }));
+  if (me.inv && (me.inv.venison || me.inv.pork || me.inv.carne_coelho || me.inv.carne_urso) && typeof nearFireC === 'function' && nearFireC()) add('Assar a carne na fogueira', () => Net.send({ t: 'cook' }));
   if (faWater()) add('Beber água', () => drinkGo());
   if ((me.arw || []).length) add('Arrancar a flecha cravada', () => Net.send({ t: 'pullarrow' }));
   /* ações iguais (ex.: duas formas de abrir o mesmo baú) aparecem uma vez só */

@@ -23,7 +23,7 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.312.0';
+const VERSION = 'v1.313.0';
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -191,6 +191,8 @@ const MON = {
   elderslime: { name: 'Lodo Ancião',     hp: 480, dmg: [10, 20], xp: 300, gold: [0, 0],   speed: 1.1, atk: 1600, aggro: 6, big: true, boss: true, base: 'slime', cs: 1.9, trophy: 'slimecore' },
   spiderqueen: { name: 'Rainha-Aranha', hp: 560, dmg: [14, 26], xp: 380, gold: [40, 90], speed: 2.3, atk: 1250, aggro: 7, big: true, boss: true, base: 'spider', cs: 2.3, trophy: 'queensilk' },
   smugglercap: { name: 'Capitão Duarte da Enseada', hp: 640, dmg: [15, 27], xp: 400, gold: [80, 140], speed: 2.1, atk: 1200, aggro: 7, big: true, boss: true, base: 'bandit', trophy: 'covekey' },
+  rabbit:   { name: 'Coelho',            hp: 12,  dmg: [0, 0],   xp: 6,   gold: [0, 0],   speed: 3.4, atk: 1400, aggro: 0, beh: 'flee' },   /* v1.313: fauna viva (js/fauna.js) */
+  bear:     { name: 'Urso-Pardo',        hp: 300, dmg: [14, 26], xp: 120, gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 0, beh: 'retal' },
 };
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
@@ -250,6 +252,11 @@ const LOOT = {
   map:      { name: 'Mapa da região',    price: 7,  icon: '🗺', color: '#e8d8a8', desc: 'Copiado à mão em Pergaminhos & Mapas. Vale no Empório.' },
   rattail:  { name: 'Rabo de Ratazana', price: 4,   icon: '〰', color: '#c8a090', desc: 'Fino e pelado. Alguém paga por isso.' },
   goo:      { name: 'Gosma Viva',       price: 6,   icon: '●', color: '#6ad84a', desc: 'Ainda se mexe um pouco.' },
+  pele_coelho: { name: 'Pele de Coelho', price: 6, icon: '▰', color: '#c8b8a0', desc: 'Macia e leve. Boa para forrar luvas e capuzes.' },
+  pele_urso: { name: 'Pele de Urso', price: 48, icon: '▰', color: '#5a3e28', desc: 'Enorme e pesada. Vale bem na alfaiataria e no curtume.' },
+  garra_urso: { name: 'Garra de Urso', price: 24, icon: '⟆', color: '#e8dcc0', desc: 'Troféu de caçador. Colecionadores pagam bem.' },
+  carne_coelho: { name: 'Carne de Coelho', price: 5, icon: '◖', color: '#d89a8a', desc: 'Carne crua e magra. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
+  carne_urso: { name: 'Carne de Urso', price: 14, icon: '◖', color: '#a84a3a', desc: 'Carne crua e gordurosa. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
   pelt:     { name: 'Pele de Lobo',     price: 22,  icon: '▰', color: '#9a9a9a', desc: 'Grossa e quente. Os alfaiates adoram.' },
   silk:     { name: 'Seda de Aranha',   price: 14,  icon: '❋', color: '#e8e8f0', desc: 'Fio resistente como corda.' },
   toadskin: { name: 'Couro de Sapo',    price: 13,  icon: '◆', color: '#7a9a4a', desc: 'Úmido e elástico.' },
@@ -306,7 +313,7 @@ const WAND_WOODS = [['Carvalho', 0, 0], ['Salgueiro', 0, 0], ['Bétula', 0, 0], 
 const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio de prata', 0, 0], ['cristal', 0, 0], ['resina', 0, 0]];   /* v1.288: o núcleo muda o comportamento do feitiço */
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
-  rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8]], wolf: [['pelt', 0.95]],
+  rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8]], wolf: [['pelt', 0.95]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
   bandit: [['pouch', 0.35]], deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
   spider: [['silk', 0.85]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
@@ -435,7 +442,7 @@ const SEVER_FROM = { slashL: [['head', 0.35], ['armA', 0.35], ['armB', 0.3]], sl
 // ===== sobrevivência (fase 4) e morte permanente (fase 5) =====
 const SURV = { foodMin: 45, waterMin: 30, coldMin: 5, infectChance: 0.12 };   // minutos até esvaziar / esfriar
 const PERMADEATH = false;   // desligada por enquanto: quem morre acorda no Templo (perde metade do XP da fase). Antes: morrer (sangrar até o fim, desistir, decapitação) apaga o personagem; cair da conexão nunca mata
-const FOOD = { bread: 28, cookedmeat: 40, venison: 22, pork: 22, berries: 12, apple: 15, stew: 55, pie: 45 };
+const FOOD = { bread: 28, cookedmeat: 40, venison: 22, pork: 22, carne_coelho: 14, carne_urso: 26, berries: 12, apple: 15, stew: 55, pie: 45 };
 // receitas do fogão (meat = carne crua de cervo ou javali)
 const RECIPES = {
   roast: { name: 'Carne Assada', need: { meat: 1 }, out: 'cookedmeat', desc: 'Assa a carne crua. Sem risco de enjoo.' },

@@ -254,7 +254,7 @@ if (typeof drawHeroEntity === 'function' && typeof Nae !== 'undefined') Nae.ganc
 //  Nível 2: Espaço montado empina. Nível 3: Espaço a galope derrapa (para na hora). Nível 4: nunca se assusta.
 // ============================================================
 const CVV = { xp: [0, 100, 300, 700], nomes: ['Desconfiado', 'Acostumado', 'Companheiro', 'Inseparável'], fol: [100, 110, 120, 130], assobio: [70, 90, 120, 160],
-  susto: [0.15, 0.07, 0.03, 0], sustoCd: 30000, medo: ['spider', 'boar', 'rat', 'toad', 'deer'], medoR: 4.5, derruba: [0.5, 0.35, 0.2, 0], queda: [1, 0.9, 0.8, 0.65], monta: 20, escova: { xp: 15, preco: 25 }, calma: 5, sustoMs: 6000, perto: 5, empinaMs: 1900,
+  susto: [0.15, 0.07, 0.03, 0], sustoCd: 30000, medo: ['spider', 'boar', 'rat', 'toad', 'deer', 'bear'], medoR: 4.5, derruba: [0.5, 0.35, 0.2, 0], queda: [1, 0.9, 0.8, 0.65], monta: 20, escova: { xp: 15, preco: 25 }, calma: 5, sustoMs: 6000, perto: 5, empinaMs: 1900,
   comer: { xp: 8, max: 3, fol: 25, itens: ['apple', 'cenoura', 'cevada', 'wheat'] },
   sobe: ['', '', 'mais fôlego, ouve o assobio de mais longe e empina com Espaço (montado)', 'derrapa com Espaço a galope e quase não se assusta', 'nunca se assusta e ouve o assobio de muito longe'] };
 if (typeof LOOT !== 'undefined') LOOT.escova = { name: 'Escova de Cavalo', price: CVV.escova.preco, icon: '🧹', color: '#a8794a', kg: 0.2, desc: 'Do Estábulo. Perto do seu cavalo, escove uma vez por dia: o vínculo sobe. Não gasta.' };
