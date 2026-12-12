@@ -62,10 +62,10 @@ function luzFlash(now, inside) { const rain = (typeof ATM !== 'undefined' && ATM
 function luzMapDraw(ctx, vw, vh, day, now) { if (LUZ.v < 4 || !LUZ_MX) return false;
   const k = Math.min(1, day.dark / 0.62), rain = (typeof ATM !== 'undefined' && ATM.rain) || 0, fog = (typeof ATM !== 'undefined' && ATM.fog) || 0, moon = luzMoon();
   const dk = Math.max(0.55, Math.min(0.92, (LUZ.v === 5 ? 0.86 : 0.74) + 0.08 - 0.22 * moon + 0.08 * rain + 0.04 * fog)), inside = performance.now() - (LUZ.inAt || 0) < 300, fl = luzFlash(now, inside) * k;
-  const amb = Math.min(1, 1 - k * dk + fl * 0.6);   /* lua cheia clareia a noite; chuva e névoa escurecem; o relâmpago acende tudo por um instante */   /* força da luz do mundo: 1 de dia, ~0.25 à noite */
+  const breu = day.breu ? 1 : 0, amb = breu ? 0.025 : Math.min(1, 1 - k * dk + fl * 0.6);   /* v1.311 breu (mina): sem o piso de claridade da noite, só as luzes de verdade */   /* lua cheia clareia a noite; chuva e névoa escurecem; o relâmpago acende tudo por um instante */   /* força da luz do mundo: 1 de dia, ~0.25 à noite */
   const lw = Math.ceil(vw / 2), lh = Math.ceil(vh / 2); if (LUZ_MAP.width !== lw || LUZ_MAP.height !== lh) { LUZ_MAP.width = lw; LUZ_MAP.height = lh; }
   const X = LUZ_MX; X.setTransform(0.5, 0, 0, 0.5, 0, 0); X.globalCompositeOperation = 'source-over';
-  const NC = inside ? [84, 82, 90] : LUZ_NIGHT, mix = (a, b, t) => Math.round(a + (b - a) * t), base = [mix(255, NC[0], k), mix(255, NC[1], k), mix(255, NC[2], k)].map(c => Math.round(c * amb + (1 - amb) * c * 0.15));
+  const NC = inside ? [84, 82, 90] : LUZ_NIGHT, mix = (a, b, t) => Math.round(a + (b - a) * t), base = [mix(255, NC[0], k), mix(255, NC[1], k), mix(255, NC[2], k)].map(c => Math.round(c * amb + (breu ? 0 : (1 - amb) * c * 0.15)));
   const bs = fl > 0 ? base.map(c => Math.round(c + (235 - c) * fl * 0.55)) : base; X.fillStyle = 'rgb(' + bs.join(',') + ')'; X.fillRect(0, 0, vw, vh);
   X.globalCompositeOperation = 'lighter';
   const me = G.me; if (me && !me.dead && k > 0.05) G.lights.push({ x: vw / 2, y: vh / 2 + 30 - 14, rt: 2.2, c: '255,236,205', a: 0.5 });   /* a luz em volta de você: nunca fica no breu total */

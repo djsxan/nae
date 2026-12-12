@@ -1254,8 +1254,8 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (it.x != null && it.y != null && it.k !== 6 && it.k !== 7) return nr(it.x, it.y, it.x + 1, it.y + 1) && (it.y >= ib.y + ib.h || it.x >= ib.x + ib.w);
     return false; };
   for (const it of items) { if (it.inside) continue;
-    if (ib && inFront(it)) { if ((ib.deco === 'thermae' && it.k !== 4) || ib.hdSub === 'gruta') continue;   /* dentro das Termas: as torres e o muro do portão leste, que ficam na frente, somem */ if (IMODE === 'cut' && it.k === 4) cutL.push(it); else if (IMODE !== 'hide' || it.k === 5) front.push(it); continue; }
-    if (IR && it.d > IR.d && it.sx > IR.l && it.sx < IR.r && it.sy > IR.t && it.sy < IR.b) { if (ib && ((ib.deco === 'thermae' && it.k !== 4) || ib.hdSub === 'gruta') && !it.e) continue; front.push(it); continue; } drawItem(it); }
+    if (ib && inFront(it)) { if ((ib.deco === 'thermae' && it.k !== 4) || subRocha(ib)) continue;   /* dentro das Termas: as torres e o muro do portão leste, que ficam na frente, somem */ if (IMODE === 'cut' && it.k === 4) cutL.push(it); else if (IMODE !== 'hide' || it.k === 5) front.push(it); continue; }
+    if (IR && it.d > IR.d && it.sx > IR.l && it.sx < IR.r && it.sy > IR.t && it.sy < IR.b) { if (ib && ((ib.deco === 'thermae' && it.k !== 4) || subRocha(ib)) && !it.e) continue; front.push(it); continue; } drawItem(it); }
   for (const it of upper) drawItem(it);
   for (const it of sky) drawItem(it);   // o dragão voando passa por cima de tudo
   if (typeof drawBowTop === 'function') drawBowTop(ctx, now);
@@ -1341,7 +1341,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
   }
   if (inside && day.dark > 0.05 && !(typeof luzInside === 'function' && luzInside(inside.b, ox, oy, day))) { const b = inside.b, c = iso(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5); G.lights.push({ x: c.sx + ox, y: c.sy + oy - 20, r: Math.max(b.w, b.h) * 22, c: '255,200,140', a: 1 }); }
-  if (G.cellarDark && inside) { const b = inside.b, c = iso(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5); G.lights = [{ x: c.sx + ox, y: c.sy + oy + (bldDims(b).H / floorsOf(b)) * HV - 20, r: 150, c: '255,180,100', a: 0.9, flick: 1 }]; }   // porão: só a luz das velas
+  if (G.cellarDark && inside && inside.b.hdSub !== 'mina') {   /* v1.311: na mina não há lampião no meio: só a tocha, o cristal e a boca */  const b = inside.b, c = iso(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5); G.lights = [{ x: c.sx + ox, y: c.sy + oy + (bldDims(b).H / floorsOf(b)) * HV - 20, r: 150, c: '255,180,100', a: 0.9, flick: 1 }]; }   // porão: só a luz das velas
   // 7) iluminação noturna (camada em resolução reduzida = luz suave)
   if (day.dark > 0.01 && !(typeof luzMapDraw === 'function' && luzMapDraw(ctx, vw, vh, day, now))) {
     const lw = Math.ceil(vw / 2), lh = Math.ceil(vh / 2);
