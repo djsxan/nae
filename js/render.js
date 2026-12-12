@@ -1341,7 +1341,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
   }
   if (inside && day.dark > 0.05 && !(typeof luzInside === 'function' && luzInside(inside.b, ox, oy, day))) { const b = inside.b, c = iso(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5); G.lights.push({ x: c.sx + ox, y: c.sy + oy - 20, r: Math.max(b.w, b.h) * 22, c: '255,200,140', a: 1 }); }
-  if (G.cellarDark && inside && inside.b.hdSub !== 'mina') {   /* v1.311: na mina não há lampião no meio: só a tocha, o cristal e a boca */  const b = inside.b, c = iso(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5); G.lights = [{ x: c.sx + ox, y: c.sy + oy + (bldDims(b).H / floorsOf(b)) * HV - 20, r: 150, c: '255,180,100', a: 0.9, flick: 1 }]; }   // porão: só a luz das velas
+  if (G.cellarDark && inside && inside.b.hdSub !== 'mina' && inside.b.hdSub !== 'caverna') {   /* v1.311: na mina não há lampião no meio: só a tocha, o cristal e a boca */  const b = inside.b, c = iso(b.x + b.w / 2 - 0.5, b.y + b.h / 2 - 0.5); G.lights = (G.lights || []).filter(l => l.tch).concat([{ x: c.sx + ox, y: c.sy + oy + (bldDims(b).H / floorsOf(b)) * HV - 20, r: 150, c: '255,180,100', a: 0.9, flick: 1 }]);   /* v1.312: a tocha de quem carrega continua acesa no porão */ }   // porão: só a luz das velas
   // 7) iluminação noturna (camada em resolução reduzida = luz suave)
   if (day.dark > 0.01 && !(typeof luzMapDraw === 'function' && luzMapDraw(ctx, vw, vh, day, now))) {
     const lw = Math.ceil(vw / 2), lh = Math.ceil(vh / 2);

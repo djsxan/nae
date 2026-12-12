@@ -120,5 +120,5 @@ function grutaLuzes() { const bi = grutaBi(), b = BUILDINGS[bi], V = G.view; if 
   return out; }
 Nae.depois(() => {
   if (typeof vlDayFix === 'function') Nae.gancho('vlDayFix', 'gruta.escura', function (next, day) { const d = next(day); try { if (d && grutaDentro() && d.dark < 0.72) return Object.assign({}, d, { dark: 0.72, night: true }); } catch (e) { } return d; }, 7600);
-  if (typeof luzMapDraw === 'function') Nae.gancho('luzMapDraw', 'gruta.luzes', function (next, ctx, vw, vh, day, now) { try { if (grutaDentro()) G.lights = grutaLuzes(); } catch (e) { } return next(ctx, vw, vh, day, now); }, 7620);
+  if (typeof luzMapDraw === 'function') Nae.gancho('luzMapDraw', 'gruta.luzes', function (next, ctx, vw, vh, day, now) { try { if (grutaDentro()) G.lights = (G.lights || []).filter(l => l.tch).concat(grutaLuzes()); } catch (e) { }   /* v1.312: a luz da tocha de quem está na gruta fica */ return next(ctx, vw, vh, day, now); }, 7620);
 });

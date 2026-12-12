@@ -1769,7 +1769,7 @@ function monsterThink(m, players, now, dt) {
   }
   let tgt = null;
   const pred = d.beh === 'pred';
-  const valid = p => p && !p.dev && !buffOn(p, 'smoke') && (!p.downed || (pred && !p.carriedBy)) && p.z < 0.5 && !inSafe(p.x, p.y);
+  const valid = p => p && !p.dev && !buffOn(p, 'smoke') && (!p.downed || (pred && !p.carriedBy)) && p.z < 0.5 && !(p.fl || 0) && !inSafe(p.x, p.y);   /* v1.312: quem está em outro andar (subsolo da mina, caverna, sobrado) não é visto pelos monstros de fora */
   // lobo: sempre caça quem está de joelhos ou caído; quem está cansado, 50% de chance (sorteio renovado a cada 8 s)
   const prey = p => {
     if (!pred) return true;
@@ -1778,7 +1778,7 @@ function monsterThink(m, players, now, dt) {
     return false;
   };
   if (m.taunt && m.taunt.until > now && valid(S.players[m.taunt.pid])) tgt = S.players[m.taunt.pid];
-  if (!tgt && m.aggro) { const q = S.players[m.aggro], ok = q && !q.dev && !buffOn(q, 'smoke') && !inMist(q, m) && (!q.downed || (pred && !q.carriedBy)) && q.z < 0.5;
+  if (!tgt && m.aggro) { const q = S.players[m.aggro], ok = q && !q.dev && !buffOn(q, 'smoke') && !inMist(q, m) && (!q.downed || (pred && !q.carriedBy)) && q.z < 0.5 && !(q.fl || 0);
     if (ok) { const dq = dist(m.x, m.y, q.x, q.y), sees = dq <= 16 && (dq < 4 || sightClear(m.x, m.y, q.x, q.y)); if (sees) m.lostAt = 0; else m.lostAt = m.lostAt || now; if (sees || now - m.lostAt < 5000) tgt = q; else { m.aggro = null; m.lostAt = 0; m.returning = true; } } else m.aggro = null; }
   if (!tgt) {
     let best = 99;
