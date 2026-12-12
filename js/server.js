@@ -879,7 +879,7 @@ function respawnTemple(p) {
   if (p.arrows && p.arrows.length) { p.arrows = []; near(p.x, p.y, { t: 'unstick', k: 'p', id: p.id, all: 1 }); }
   if (PERMADEATH && !p.dev && !p.devPowers) { permaDeath(p, p.decap ? 'decapitado' : 'sangrando no chão'); return; }
   if (p.carriedBy && S.players[p.carriedBy]) S.players[p.carriedBy].carrying = null;
-  p.carriedBy = null; p.downed = null; p.revive = null;
+  p.carriedBy = null; p.downed = null; p.revive = null; if (typeof l33Livra === 'function') l33Livra(p);
   p.xp = Math.floor(p.xp / 2);
   p.hp = p.maxHp; p.mp = p.maxMp; p.lastCombat = 0; p.atk = null; p.parry = null; p.cst = cstMaxOf(p); p.lost = (p.lost || 0) & ~LOST.head; p.decap = false; p.knockUntil = 0;
   if (p.body) for (const k of BODY_PARTS) { if (p.lost & (LOST[k] || 0)) { p.body[k] = 0; p.bleed[k] = 0; continue; } p.body[k] = 100; p.bleed[k] = 0; }

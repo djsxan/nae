@@ -254,7 +254,7 @@ if (typeof drawHeroEntity === 'function' && typeof Nae !== 'undefined') Nae.ganc
 //  Nível 2: Espaço montado empina. Nível 3: Espaço a galope derrapa (para na hora). Nível 4: nunca se assusta.
 // ============================================================
 const CVV = { xp: [0, 100, 300, 700], nomes: ['Desconfiado', 'Acostumado', 'Companheiro', 'Inseparável'], fol: [100, 110, 120, 130], assobio: [70, 90, 120, 160],
-  susto: [0.15, 0.07, 0.03, 0], sustoCd: 30000, medo: ['spider', 'boar', 'rat', 'toad', 'deer', 'bear'], medoR: 4.5, derruba: [0.5, 0.35, 0.2, 0], queda: [1, 0.9, 0.8, 0.65], monta: 20, escova: { xp: 15, preco: 25 }, calma: 5, sustoMs: 6000, perto: 5, empinaMs: 1900,
+  susto: [0.15, 0.07, 0.03, 0], sustoCd: 30000, medo: ['spider', 'boar', 'rat', 'toad', 'deer', 'bear', 'wolf'], medoR: 4.5, medoLobo: 8, derruba: [0.5, 0.35, 0.2, 0], queda: [1, 0.9, 0.8, 0.65], monta: 20, escova: { xp: 15, preco: 25 }, calma: 5, sustoMs: 6000, perto: 5, empinaMs: 1900,
   comer: { xp: 8, max: 3, fol: 25, itens: ['apple', 'cenoura', 'cevada', 'wheat'] },
   sobe: ['', '', 'mais fôlego, ouve o assobio de mais longe e empina com Espaço (montado)', 'derrapa com Espaço a galope e quase não se assusta', 'nunca se assusta e ouve o assobio de muito longe'] };
 if (typeof LOOT !== 'undefined') LOOT.escova = { name: 'Escova de Cavalo', price: CVV.escova.preco, icon: '🧹', color: '#a8794a', kg: 0.2, desc: 'Do Estábulo. Perto do seu cavalo, escove uma vez por dia: o vínculo sobe. Não gasta.' };
@@ -271,7 +271,7 @@ function cvSusto(h, r, sx, sy, porque) { const nv = cvNiv(h), ch = CVV.susto[nv 
   r.susto = now_() + CVV.sustoMs; r.calmo = false; const dx = r.x - sx, dy = r.y - sy, l = Math.hypot(dx, dy) || 1, fx = r.x + dx / l * 4, fy = r.y + dy / l * 4;
   r.foge = typeof canStandZ === 'function' && canStandZ(fx, fy, 0, 0.18, 0, -1) && WORLD.bld[tileAt(fx, fy)] < 0 ? { x: fx, y: fy } : null; return true; }
 function cvViuMonstro(h, r, now) { if (now - (r.vT || 0) < 1000) return; r.vT = now; if (!S.monsters) return; const tn = now_();
-  for (const id in S.monsters) { const o = S.monsters[id]; if (!o || o.hp <= 0 || !CVV.medo.includes(o.type) || dist(o.x, o.y, r.x, r.y) > CVV.medoR) continue; o.flee = { x: r.x, y: r.y, until: tn + 3500 }; o.aggro = null; o.atk = null; }   /* lista 22: aranha, javali e os bichos pequenos fogem do cavalo (e não o assustam) */
+  for (const id in S.monsters) { const o = S.monsters[id]; if (!o || o.hp <= 0 || !CVV.medo.includes(o.type) || dist(o.x, o.y, r.x, r.y) > (o.type === 'wolf' ? CVV.medoLobo : CVV.medoR)) continue; if (o.type === 'wolf') { o.dragUntil = 0; o.taunt = null; } o.flee = { x: r.x, y: r.y, until: tn + 3500 }; o.aggro = null; o.atk = null; }   /* lista 22: aranha, javali e os bichos pequenos fogem do cavalo (e não o assustam) */
   if (r.susto || (r.st && r.st !== 'ok') || tn < (r.sustoCd || 0)) return; let m = null, bd = CVV.perto;
   for (const id in S.monsters) { const o = S.monsters[id]; if (!o || o.hp <= 0 || CVV.medo.includes(o.type)) continue; const d = dist(o.x, o.y, r.x, r.y); if (d < bd) { bd = d; m = o; } }
   if (!m) { r.viu = null; return; } if (r.viu === m.id) return; r.viu = m.id; cvSusto(h, r, m.x, m.y, 'monstro'); }

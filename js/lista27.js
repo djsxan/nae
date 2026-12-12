@@ -13,7 +13,7 @@ const L27 = { passo: 1.7, tick: 120, giros: [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.6
 /* ================= SERVIDOR ================= */
 /* 1. ninguém fica preso dentro de uma peça recém-posta */
 function l27Solta() { if (typeof S === 'undefined' || !S.players || typeof hdOk !== 'function' || !hdOk() || typeof canStand !== 'function') return 0; let n = 0;
-  for (const p of Object.values(S.players)) { if (!p || (p.fl || 0) || (p.z || 0) || !hdDentro(p.x, p.y) || canStand(p.x, p.y, 0, 0.15)) continue; const b0 = WORLD.bld[tileAt(p.x, p.y)]; let ok = null;
+  for (const p of Object.values(S.players)) { if (!p || p.sleep != null || p.sit || p.aff || p.bath || p.cav || p.carriedBy || (p.fl || 0) || (p.z || 0) ||   /* lista 33: quem dorme, senta ou monta está em cima da peça de propósito */ !hdDentro(p.x, p.y) || canStand(p.x, p.y, 0, 0.15)) continue; const b0 = WORLD.bld[tileAt(p.x, p.y)]; let ok = null;
     for (let r = 0.4; r <= 8 && !ok; r += 0.4) for (let k = 0; k < 16 && !ok; k++) { const a = k * Math.PI / 8, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!inBounds(Math.round(x), Math.round(y))) continue; if (WORLD.bld[tileAt(x, y)] === b0 && canStand(x, y, 0, 0.3)) ok = [x, y]; }
     if (!ok) continue; p.x = ok[0]; p.y = ok[1]; n++; Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: 0, fb: p.fb ?? -1 }); }
   return n; }

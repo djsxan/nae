@@ -149,7 +149,7 @@ function lieDown(k) {
   if (me.sit) standUp();
   me.sleep = { bed: k, ox: me.x, oy: me.y }; me.x = me.rx = b.x; me.y = me.ry = b.y; me.dir = dirFromVec(b.dx, b.dy, 0); me.sleepB = 1;
   G.path = null; G.pathGoal = null; me.walking = false;
-  Net.send({ t: 'sleep', on: 1, b: k }); showToast('Você deita para dormir. Mexa-se para levantar.');
+  Net.send({ t: 'sleep', on: 1, b: k, bx: b.x, by: b.y, bf: b.fl || 0 }); showToast('Você deita para dormir. Mexa-se para levantar.');
 }
 function getUp() {
   const me = G.me; if (!me || !me.sleep) return;

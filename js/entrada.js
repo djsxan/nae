@@ -126,7 +126,7 @@ body.ent-on #title-menu,body.ent-on #lobby .scroll{visibility:hidden}
       P.innerHTML = '<button class="eback" id="ent-menu">← ' + (lista().length ? 'Seus heróis' : 'Menu') + '</button><div class="eh">Novo herói</div><h2>Plebeu</h2><div class="escroll ef" id="ent-f"></div>'
         + '<div class="eact"><button class="ego" id="ent-go">Criar e jogar</button></div><div class="emsg" id="ent-msg"></div>';
       const f = $e('ent-f'), add = (rot, el) => { if (!el) return; const l = document.createElement('label'); l.textContent = rot; f.append(l, el); };
-      add('Nome', $e('name')); add('Corpo', $e('bodysel')); add('Roupa e cores', $e('rp-lobby')); add('Cor do brasão', $e('swatches'));
+      add('Nome', $e('name')); add('Corpo', $e('bodysel')); add('Roupa e cores', $e('rp-lobby')); /* lista 33: a cor do brasão deixou de ser escolhida (sai do nome) */
       const bc = $e('bodycfg'); if (bc) { const dt = document.createElement('details'); dt.innerHTML = '<summary>Ajuste do corpo</summary>'; dt.appendChild(bc); f.appendChild(dt); }
       $e('name').oninput = () => { rotulo(); if (typeof updateSavedInfo === 'function') updateSavedInfo(); };
       if (lista().length) { const lb = document.createElement('label'); lb.className = 'epular'; lb.innerHTML = '<input type="checkbox" id="ent-pular"> Pular a Travessia e começar no Bairro do Porto'; f.appendChild(lb); }   /* só quem já tem herói pode pular a chegada pelo mar */
@@ -145,7 +145,7 @@ body.ent-on #title-menu,body.ent-on #lobby .scroll{visibility:hidden}
     if (typeof selectClass === 'function') selectClass('knight'); if (typeof updateSavedInfo === 'function') updateSavedInfo(); ENT.sel = null; mostra('novo'); }
   function criar() { const nm = ($e('name').value || '').trim(), msg = $e('ent-msg'); if (!nm) { msg.textContent = 'Dê um nome ao seu herói.'; $e('name').focus(); return; }
     if (lista().some(([, c]) => c.name.trim().toLowerCase() === nm.toLowerCase())) { msg.textContent = 'Você já tem um herói chamado ' + nm + '. Escolha outro nome.'; return; }
-    G.travPular = !!($e('ent-pular') && $e('ent-pular').checked); if (typeof selectClass === 'function') selectClass('knight'); ENT.volta = 'novo'; mostra('reino'); }
+    G.travPular = !!($e('ent-pular') && $e('ent-pular').checked); if (typeof chosenColor !== 'undefined' && typeof HERALDRY !== 'undefined') { let h = 0; for (const c of nm) h = (h * 31 + c.charCodeAt(0)) >>> 0; chosenColor = HERALDRY[h % HERALDRY.length]; } if (typeof selectClass === 'function') selectClass('knight'); ENT.volta = 'novo'; mostra('reino'); }
   function reino() { monta(); if ($e('ent').classList.contains('hidden')) { document.body.classList.add('ent-on'); $e('ent').classList.remove('hidden'); }
     if (ENT.modo !== 'novo') { if (!ENT.sel) { const L = lista(); if (!L.length) { mostra('novo'); return; } const nm0 = ($e('name').value || '').trim().toLowerCase(), m0 = L.find(([, c]) => c.name.trim().toLowerCase() === nm0); ENT.sel = (m0 || L[0])[1]; }   /* Atualizar e reabrir: fica o herói que já estava no nome */ if (typeof pickChar === 'function') pickChar(ENT.sel); ENT.volta = 'lista'; }
     if (!($e('name').value || '').trim()) { mostra('novo'); return; } mostra('reino'); }

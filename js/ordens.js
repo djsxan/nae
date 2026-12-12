@@ -199,7 +199,7 @@ function ordAbrPainel(m) { const esc = s => String(s == null ? '' : s).replace(/
   const L = d.querySelectorAll('.lift-list > div'); const sec = Array.from(L).find(x => /Histórico/.test(x.textContent)); if (sec) sec.insertAdjacentHTML('afterend', '<div style="padding:2px 8px 8px">' + hist + '</div>'); d.dataset.i = m.i; }
 /* onde fica cada coisa no chão da Herdade (para o clique e o F) */
 const ORD_ABR_SPR = { hdgalinheiro: 1, hdcurral: 1, hdchiqueiro: 1, hdcolmeia: 1 };
-function ordAchaPerto(i, chaves, r) { if (typeof HD_FOTO === 'undefined') return -1; const x0 = i % MAP_W, y0 = Math.floor(i / MAP_W); let best = -1, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const j = (y0 + dy) * MAP_W + x0 + dx, F = HD_FOTO[j]; if (!F || !chaves[F[0]]) continue; const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = j; } } return best; }
+function ordAchaPerto(i, chaves, r, bld) {   /* lista 33: com 'bld', só vale o que está no mesmo prédio (o F atravessava a parede da Casa das Máquinas e abria o baú de entrada no lugar do baú da casa) */ if (typeof HD_FOTO === 'undefined') return -1; const x0 = i % MAP_W, y0 = Math.floor(i / MAP_W); let best = -1, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const j = (y0 + dy) * MAP_W + x0 + dx, F = HD_FOTO[j]; if (!F || !chaves[F[0]] || (bld !== undefined && WORLD.bld[j] !== bld)) continue; const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = j; } } return best; }
 function ordMeuTile() { const me = G.me; return Math.round(me.y) * MAP_W + Math.round(me.x); }
 if (typeof G !== 'undefined' && typeof Nae !== 'undefined') {
   if (typeof progEvent === 'function') Nae.gancho('progEvent', 'ordens.msgs', function (next, m, now) { try {
@@ -212,7 +212,7 @@ if (typeof G !== 'undefined' && typeof Nae !== 'undefined') {
   if (typeof hdF === 'function') Nae.gancho('hdF', 'ordens.f', function (next) { try { const me = G.me; if (me && !me.downed && G.hd && G.hd.eu && typeof hdDentro === 'function' && hdDentro(me.x, me.y) && !(me.fl || 0)) {
         const mq = document.getElementById('ordmqbau'); if (mq && mq.isConnected === true) { mq.remove(); G.ordMq = null; return true; }
         const ab = document.getElementById('ordabr'); if (ab && ab.isConnected === true) { ab.remove(); return true; }
-        const c = ordAchaPerto(ordMeuTile(), { hdm_entrada: 1, hdm_saida: 1 }, 2); if (c >= 0 && Math.hypot((c % MAP_W) + 0.5 - me.x, Math.floor(c / MAP_W) + 0.5 - me.y) < 2.4) { Net.send({ t: 'hd', a: 'mqbau', op: 'ver', i: c }); return true; }
+        const c = ordAchaPerto(ordMeuTile(), { hdm_entrada: 1, hdm_saida: 1 }, 2, WORLD.bld[ordMeuTile()]); if (c >= 0 && Math.hypot((c % MAP_W) + 0.5 - me.x, Math.floor(c / MAP_W) + 0.5 - me.y) < 2.4) { Net.send({ t: 'hd', a: 'mqbau', op: 'ver', i: c }); return true; }
         const a = ordAchaPerto(ordMeuTile(), ORD_ABR_SPR, 2); if (a >= 0 && Math.hypot((a % MAP_W) + 0.5 - me.x, Math.floor(a / MAP_W) + 0.5 - me.y) < 2.6) { Net.send({ t: 'hd', a: 'abrinfo', i: a }); return true; } } } catch (e) { } return next(); }, 520);
   /* clique direito: também abrir o abrigo e o baú e desmontar fora do modo construção */
   if (typeof hdMenuAcoes === 'function') { const _hmO = hdMenuAcoes; hdMenuAcoes = function (i) { const L = _hmO.apply(this, arguments).slice(); try { const a = ordAchaPerto(i, ORD_ABR_SPR, 1); if (a >= 0) L.unshift(['abrinfo@' + a, '🐾 Ver o abrigo (bichos, histórico, opções)']);

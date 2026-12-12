@@ -213,11 +213,11 @@ if (typeof empMassage === 'function' && typeof S !== 'undefined') {
   empMassage = function (n, r, p) {
     if (p.sleep == null || !S.players[p.id]) { empSay(n, 'Ué, levantou?'); return; }
     const bd = BEDS[p.sleep], H = empHome(r), len = Math.hypot(bd.dx, bd.dy) || 1, ux = bd.dx / len, uy = bd.dy / len;
-    n.x = bd.x + ux * 0.16; n.y = bd.y + uy * 0.16; n.walk = false; n.legs = null; n.path = null; n.walkKey = null; n.dir = dirFromVecS(-ux, -uy);   /* sobre o quadril, olhando para a cabeça */
+    n.fl = bd.fl || 0; n.fb = bd.fl ? bd.bi : -1; n.x = bd.x + ux * 0.16; n.y = bd.y + uy * 0.16; n.walk = false; n.legs = null; n.path = null; n.walkKey = null; n.dir = dirFromVecS(-ux, -uy);   /* sobre o quadril, olhando para a cabeça */
     const hh = (bd.apt ? (H && H.A && H.A.suite ? 0.2 : 0.07) : 0.24) + 0.13, lines = ['Relaxe os ombros…', 'Respire fundo…', 'Deixe o peso ir embora…', 'Só mais um pouquinho…', 'Aqui está bem tenso…'];
     near(n.x, n.y, { t: 'massage', pid: p.id, mid: n.id, on: 1, ms: 20000, h: hh }); const say1 = 1 + Math.floor(Math.random() * 2);
     for (let k = 0; k < 4; k++) setTimeout(() => { if (p.sleep == null || !S.npcs[n.id] || !n.task) return; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'massride', ms: 5000, tx: bd.x - ux, ty: bd.y - uy }); if (k === say1) empSay(n, lines[Math.floor(Math.random() * lines.length)]); }, k * 5000);
-    n.task = { until: now_() + 20000, done: () => { near(n.x, n.y, { t: 'massage', pid: p.id, mid: n.id, on: 0 }); const off = [bd.x - uy * 0.9, bd.y + ux * 0.9]; if (WORLD.bld[tileAt(off[0], off[1])] === WORLD.bld[tileAt(bd.x, bd.y)]) { n.x = off[0]; n.y = off[1]; }   /* desce da cama pelo lado */
+    n.task = { until: now_() + 20000, done: () => { near(n.x, n.y, { t: 'massage', pid: p.id, mid: n.id, on: 0 }); const off = [bd.x - uy * 0.9, bd.y + ux * 0.9]; if (WORLD.bld[tileAt(off[0], off[1])] === WORLD.bld[tileAt(bd.x, bd.y)]) { n.x = off[0]; n.y = off[1]; }   /* desce da cama pelo lado */ if (H && H.P && H.P.hd && bd.fl) { n.fl = 0; n.fb = -1; n.x = H.x; n.y = H.y; }   /* lista 33: volta ao térreo */
       if (p.sleep == null || !S.players[p.id]) { empSay(n, 'Levantou antes do fim!'); return; }
       p.hp = p.maxHp; p.cst = cstMaxOf(p); if (p.bleed) for (const k in p.bleed) p.bleed[k] = 0; if (p.body) for (const k in p.body) p.body[k] = Math.max(p.body[k], 100); const t = now_(); p.buffs.warm = Math.max(p.buffs.warm || 0, t + 600000); p.buffs.rested = Math.max(p.buffs.rested || 0, t + 900000);
       sendStat(p); tell(p, r.n + ' terminou a massagem: vida e fôlego cheios, membros recuperados, aquecido e bem descansado.'); empSay(n, 'Pronto. Como novo.'); } };
