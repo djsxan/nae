@@ -859,7 +859,7 @@ function goDown(p, m) {
   if (p.carrying) dropCarried(p);
   for (const id in S.monsters) { const q = S.monsters[id]; if (q.aggro === p.id) q.aggro = null; if (q.taunt && q.taunt.pid === p.id) q.taunt = null; }
   near(p.x, p.y, { t: 'down', id: p.id });
-  sys(`${p.name} caiu diante de ${m ? (m.name || (MON[m.type] && MON[m.type].name) || 'um inimigo') : 'um inimigo'}. Ajude-o!`);
+  if (m && m.afoga) sys(`${p.name} se afogou e foi parar na margem. Ajude!`); else sys(`${p.name} caiu diante de ${m ? (m.name || (MON[m.type] && MON[m.type].name) || 'um inimigo') : 'um inimigo'}. Ajude-o!`);
   sendStat(p);
 }
 function revivePlayer(p, frac, by) {
@@ -3376,7 +3376,7 @@ function hostTick() {
     for (const n of Object.values(S.npcs || {})) { if (Math.abs(n.x - r.x) > VIEW_RADIUS + 4 || Math.abs(n.y - r.y) > VIEW_RADIUS + 4) continue; ni++; const row = [n.id, Math.round(n.x * 100), Math.round(n.y * 100), (n.downed ? 1 : 0) | (n.dead ? 2 : 0) | (n.dragBy && n.dragMode !== 'back' ? 4 : 0) | (n.dragMode === 'foot' ? 8 : 0) | (n.walk && n.faceT == null ? 32 : 0) | (n.lead && n.lead.phase === 'walk' ? 64 : 0) | (n.crawl ? 128 : 0) | (n.sleeping ? 256 : 0) | (n.job && n.job.st === 'levando' ? 512 : 0) | (n.drunkT > now ? 1024 : 0) | (n.arrest || n.aggro || n.fight || n.threat || n.chaseNpc || n.goFetch ? 2048 : 0) | (n.sitting ? 4096 : 0) | (n.sitting && n.doze ? 8192 : 0), n.onBack || 0, n.carrying || 0, n.fl || 0, n.fl ? n.fb : -1, typeof npcPackCode === 'function' ? npcPackCode(n) : 0];
       const key = row.join(','), q = sm0[n.id]; if (!q || q.k !== key) { sm0[n.id] = { k: key, c: 1 }; np.push(row); } else if (q.c < 2) { q.c++; np.push(row); } else if ((sent.k + ni) % 20 === 0) np.push(row); }
     const coK = co.map(c => c[0] + ':' + c[5] + ':' + c[9]).join(','), CS = S.coSent || (S.coSent = {}), cs = CS[r.id], coSend = !cs || cs.k !== coK || Date.now() - cs.t > 3000; if (coSend) CS[r.id] = { k: coK, t: Date.now() };   /* corpos: só quando muda (e um reenvio a cada 3 s) */
-    const sm = { t: 's', p: pl, m: ml, ch, co: coSend ? co : undefined, np, pk: typeof packRows === 'function' ? packRows(r) : undefined, jc: (S.cells || []).map(c => c.open ? 1 : 0) }; S.bw = S.bw || {}; if (r.id !== Net.myId && Date.now() - ((S.bw[r.id] || {}).t || 0) > 2000) S.bw[r.id] = { t: Date.now(), kb: JSON.stringify(sm).length * 10 / 1024 };
+    const sm = { t: 's', p: pl, m: ml, ch, co: coSend ? co : undefined, np, pk: typeof packRows === 'function' ? packRows(r) : undefined, jc: (S.cells || []).map(c => c.open ? 1 : 0), jg: typeof rioRows === 'function' ? rioRows(r) : undefined }; S.bw = S.bw || {}; if (r.id !== Net.myId && Date.now() - ((S.bw[r.id] || {}).t || 0) > 2000) S.bw[r.id] = { t: Date.now(), kb: JSON.stringify(sm).length * 10 / 1024 };
     Net.toOne(r.id, sm, true);
   }
 }

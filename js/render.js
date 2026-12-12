@@ -846,6 +846,7 @@ const FOG_TEX = (() => {
   return c;
 })();
 let fogPat = null;
+const fogVolta = (v, m) => ((v % m) + m) % m;   /* v1.315: resto sempre positivo; no oeste do mapa a névoa deixava uma faixa sem cobrir à esquerda */
 function drawAtmosphere(ctx, W, H, now, day, cam) {
   const t = now / 1000;
   // névoa (duas camadas com movimento lento, presa ao mundo)
@@ -855,7 +856,7 @@ function drawAtmosphere(ctx, W, H, now, day, cam) {
     ctx.save();
     for (let l = 0; l < 2; l++) {
       const sp = l ? 9 : 5, sc = l ? 1.6 : 2.4;
-      ctx.setTransform(sc, 0, 0, sc * 0.7, -((c.sx * SCALE * (l ? 0.9 : 0.75) + t * sp * 6) % (256 * sc)), -((c.sy * SCALE * (l ? 0.9 : 0.75) + t * sp) % (256 * sc * 0.7)));
+      ctx.setTransform(sc, 0, 0, sc * 0.7, -fogVolta(c.sx * SCALE * (l ? 0.9 : 0.75) + t * sp * 6, 256 * sc), -fogVolta(c.sy * SCALE * (l ? 0.9 : 0.75) + t * sp, 256 * sc * 0.7));
       ctx.globalAlpha = ATM.fog * (l ? 0.7 : 0.9) * (typeof LUZ !== 'undefined' && LUZ.v >= 4 && day.dark > 0.3 ? 0.45 : 1);   /* no mapa de luz a névoa da noite fica leve (senão vira manchas escuras) */
       ctx.fillStyle = fogPat; ctx.fillRect(0, 0, W / sc + 512, H / (sc * 0.7) + 512);
     }
@@ -954,7 +955,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   drawWater(ctx, { x0: 0, y0: 0, x1: vw, y1: vh }, now, day);
   ctx.save(); ctx.translate(ox, oy); drawWaterDetail(ctx, minX, maxX, minY, maxY, now, day); ctx.restore();
   // 2) chão pintado
-  { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (typeof natSeasonCheck === 'function') natSeasonCheck(); const ngk = ng + '|' + (typeof NAT_EST_K !== 'undefined' ? NAT_EST_K : ''); if (ngk !== (G._natG ?? -1)) { G._natG = ngk; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
+  { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (typeof natSeasonCheck === 'function') natSeasonCheck(); window.NAT_FECHA = !!(day && day.night) && ng > 0; const ngk = ng + '|' + (typeof NAT_EST_K !== 'undefined' ? NAT_EST_K : '') + '|' + (window.NAT_FECHA ? 'f' : 'a'); if (ngk !== (G._natG ?? -1)) { G._natG = ngk; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
   let budget = G.started ? 2 : 6;
   const cx0 = Math.floor(-ox / CHUNK), cx1 = Math.floor((vw - ox) / CHUNK), cy0 = Math.floor(-oy / CHUNK), cy1 = Math.floor((vh - oy) / CHUNK);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
@@ -1110,7 +1111,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
       else if (it.k === 0 && it.o === O.TOWER) { const p = iso(it.x - 0.5, it.y - 0.5); castShadow(towerSprite(WORLD.tvar[it.y * MAP_W + it.x], WORLD.toff[it.y * MAP_W + it.x]), p.sx + ox, p.sy + oy, sh, kSh); }
       else if (it.k === 4 && it.first) castShadow(it.sp, it.sx, it.sy, sh, kSh);
       else if (it.k === 1 && !it.e.dieAt) castShadow(R3.ok ? monSprite3D(it.e.type, -1, -1, 0) : monSprite(PAINT_AS[it.e.type] || it.e.type, 0, -1), it.sx, it.sy, sh, kSh);
-      else if ((it.k === 2 || it.k === 3) && !it.e.downed) castShadow(R3.ok ? (() => { R3.canWait = true; try { return it.e.isNpc ? npcSprite3D(it.e.kind, { dir: 0, walk: -1, nid: it.e.id }) : heroSprite3D(it.e.cls, it.e.skin, it.e.color, { dir: 0, walk: -1 }); } finally { R3.canWait = false; } })() : (it.e.isNpc ? npcSprite(it.e.kind, { view: 'S', walk: -1 }) : heroSprite(it.e.cls, it.e.skin, it.e.color, { view: 'S', walk: -1 })), it.sx, it.sy, sh, kSh);
+      else if ((it.k === 2 || it.k === 3) && !it.e.downed && !(it.e._nd > 0)) castShadow(R3.ok ? (() => { R3.canWait = true; try { return it.e.isNpc ? npcSprite3D(it.e.kind, { dir: 0, walk: -1, nid: it.e.id }) : heroSprite3D(it.e.cls, it.e.skin, it.e.color, { dir: 0, walk: -1 }); } finally { R3.canWait = false; } })() : (it.e.isNpc ? npcSprite(it.e.kind, { view: 'S', walk: -1 }) : heroSprite(it.e.cls, it.e.skin, it.e.color, { view: 'S', walk: -1 })), it.sx, it.sy, sh, kSh);
     }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = shAlpha; ctx.imageSmoothingEnabled = true; ctx.drawImage(shadowC, 0, 0, Math.round(W * dpr), Math.round(H * dpr)); ctx.restore();
   }

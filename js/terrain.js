@@ -243,6 +243,7 @@ function natGrassTile(g2, p, i, x, y, gt, z, cols) {
     if (F.capim) { g2.strokeStyle = col; g2.lineWidth = 0.7; g2.beginPath(); g2.moveTo(fx, fy); g2.quadraticCurveTo(fx + 1, fy - 4, fx + 2 + R() * 2, fy - 7 - R() * 3); g2.stroke(); continue; }
     const hs = 2 + R() * 2.5; g2.strokeStyle = 'rgba(58,96,38,0.8)'; g2.lineWidth = 0.55; g2.beginPath(); g2.moveTo(fx, fy); g2.lineTo(fx + (R() - 0.5), fy - hs); g2.stroke();
     if (F.espiga) { for (let q = 0; q < 3; q++) dab(g2, fx, fy - hs - q * 1.1, 0.9, 0.8, col); continue; }
+    if (window.NAT_FECHA) { dab(g2, fx, fy - hs + 0.2, F.r * 0.42, F.r * 0.7, col); dab(g2, fx, fy - hs + 0.2, F.r * 0.42, F.r * 0.7, 'rgba(34,58,26,0.42)'); continue; }   /* v1.314: à noite a flor fecha (js/chao.js) */
     dab(g2, fx, fy - hs, F.r, F.r * 0.8, col); if (F.miolo) dab(g2, fx, fy - hs - 0.2, F.r * 0.4, F.r * 0.35, F.miolo);
   }
 }
@@ -314,6 +315,7 @@ function buildChunk(cx, cy) {
     const p = iso(x, y), i = y * MAP_W + x, gt = WORLD.ground[i], z = WORLD.zone[i];
     if (p.sx < X0 - 40 || p.sx > X0 + CHUNK + 40 || p.sy < Y0 - 24 || p.sy > Y0 + CHUNK + 24) continue;
     const R = rng(i * 7 + 3);
+    if (NATG && typeof chaoDet === 'function') chaoDet(g2, p, i, x, y, gt, z);   /* v1.314: folhas, gravetos, raízes, pedrinhas e cogumelos (js/chao.js) */
     if (gt === T.GRASS || gt === T.FOREST) {
       const cols = matCols(gt, z);
       if (NATG) natGrassTile(g2, p, i, x, y, gt, z, cols);
