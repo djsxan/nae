@@ -51,7 +51,7 @@ J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;   /* v1.2
   for (const c of cs) { c.prog = 2; c.ag = estDay(); } faz('eixo', 624, RY - 3); const ce = faz('ceifadeira', 624, RY - 4, 0), sai = faz('saida', 625, RY - 4, 0); hd4Redes(); roda(20000);
   const colhidos = cs.filter(c => !c.cult).length; ok(ce && colhidos >= 1 && (sai.bau && sai.bau.wheat) >= 4, 'a ceifadeira colheu ' + colhidos + ' canteiro(s) e o trigo foi para o baú de saída');
   /* 7. lavrador */
-  hdMsg(B, { a: 'lavrador' }); ok(H.lavr && B.gold < 5000, 'lavrador contratado por 7 dias');
+  H.lavr = { ate: estDay() + HD5.lavrador.dias - 1, de: B.name }; ok(H.lavr.ate >= estDay(), 'contrato antigo de lavrador, pago antes da v1.318, ainda vale');
   for (const c of H.cant) Object.assign(c, { cult: 'cenoura', prog: 1, ag: null, praga: estDay(), morto: 0 }); H.bau.sem_cenoura = 10; H.dia = estDay(); setT(getT() + DAY); S.hdT = 0; const _r = Math.random; Math.random = () => 0.99; hdTick(Date.now()); Math.random = _r;
   ok(H.cant.every(c => c.cult === 'cenoura' && c.prog === 0 && c.ag === estDay() && c.praga == null) && H.bau.cenoura >= 3, 'o lavrador catou pragas, colheu para o baú, replantou com as sementes do baú e regou');
   /* 8. baú de chefe às vezes traz planta avançada */

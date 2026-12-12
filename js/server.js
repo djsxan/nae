@@ -4717,6 +4717,8 @@ function wvMsg(p, m) {
 //  fila na porta, desvio de quem está na frente, curvas suaves, cada um no seu ritmo e na sua "faixa". Nunca atravessa parede.
 // ============================================================
 const ROAD_T = new Set([T.COBBLE, T.STONE, T.BRIDGE, T.DIRT, T.FLOORSTONE]);
+/* v1.318: chão que o NPC da vez prefere contornar (canteiros da Herdade): função casa -> true, ligada só durante a caminhada dele */
+let NPC_EVITA = null;
 function npcPath(sx, sy, tx, ty, maxN = 16000) {
   const W = MAP_W; sx = Math.round(sx); sy = Math.round(sy); const gx = Math.round(tx), gy = Math.round(ty);
   if (!inBounds(sx, sy) || !inBounds(gx, gy)) return null;
@@ -4744,7 +4746,7 @@ function npcPath(sx, sy, tx, ty, maxN = 16000) {
       if (!edgeOk(x, y, nx, ny)) continue;
       if (dx && dy && (!walkableTile(x + dx, y, 0) || !walkableTile(x, y + dy, 0))) continue;
       if (WORLD.stair[nk]) continue;
-      const c = gk + (dx && dy ? 1.414 : 1) * (ROAD_T.has(WORLD.ground[nk]) || WORLD.bld[nk] >= 0 || WORLD.rdir[nk] ? 1 : (WORLD.zone[nk] === Z.VILLAGE || inSafe(nx, ny)) ? 2.6 : 1.3);   /* como gente de verdade: na cidade anda pelas ruas, só corta pela grama se for muito mais perto */
+      const c = gk + (dx && dy ? 1.414 : 1) * (ROAD_T.has(WORLD.ground[nk]) || WORLD.bld[nk] >= 0 || WORLD.rdir[nk] ? 1 : (WORLD.zone[nk] === Z.VILLAGE || inSafe(nx, ny)) ? 2.6 : 1.3) + (NPC_EVITA && NPC_EVITA(nk) ? 12 : 0);   /* como gente de verdade: na cidade anda pelas ruas, só corta pela grama se for muito mais perto */
       if (c < (g.get(nk) ?? 1e9)) { g.set(nk, c); prev.set(nk, k); const h = hf(nx, ny); push(nk, c + h * 0.9); if (h < bestH) { bestH = h; best = nk; } }
     }
   }
@@ -4760,7 +4762,7 @@ function npcStand(x, y, r) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = tx + dx, yy = ty + dy; if (!inBounds(xx, yy)) continue; const i = yy * MAP_W + xx; if (WORLD.ground[i] === T.CLIFF && WORLD.fl1[i] > 0) continue; const rr = OBJ_R[WORLD.obj[i]]; if (rr && (x - xx) * (x - xx) + (y - yy) * (y - yy) < (rr + r) * (rr + r)) return false; }
   return true;
 }
-const npcLine = (ax, ay, bx, by) => { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 0.3); for (let k = 1; k <= n; k++) { const t = k / n; if (!npcStand(ax + (bx - ax) * t, ay + (by - ay) * t, 0.24)) return false; } return true; };
+const npcLine = (ax, ay, bx, by) => { const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 0.3), ta = tileAt(ax, ay), tb = tileAt(bx, by); for (let k = 1; k <= n; k++) { const t = k / n; if (NPC_EVITA) { const mx = ax + (bx - ax) * t, my = ay + (by - ay) * t; for (const [ex, ey] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) { const q = tileAt(mx + ex, my + ey); if (q !== ta && q !== tb && NPC_EVITA(q)) return false; } } if (!npcStand(ax + (bx - ax) * t, ay + (by - ay) * t, 0.24)) return false; } return true; };
 let DOOR_TILES = null;
 const doorTiles = () => DOOR_TILES || (DOOR_TILES = BUILDINGS.map((b, bi) => { const [x, y] = doorTile(b), v = DOOR_V[b.door || 'S']; return { bi, x, y, k: y * MAP_W + x, ox: x + v[0] * 1.3, oy: y + v[1] * 1.3 }; }));
 function npcLegs(n, tx, ty) {   // pontos de passagem: sai pela porta de onde está e entra pela porta de onde vai (de frente)
@@ -4822,7 +4824,9 @@ function npcWalk(n, tx, ty, speed, dt) {
     if (ax || ay) { ux += ax; uy += ay; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; } }
   // curvas suaves: o rumo gira para o desejado (não vira de uma vez)
   if (n.hx == null) { n.hx = ux; n.hy = uy; } { const k = Math.min(1, dt * (calm ? 7 : 14)); let hx = n.hx + (ux - n.hx) * k, hy = n.hy + (uy - n.hy) * k; const l = Math.hypot(hx, hy) || 1; n.hx = hx / l; n.hy = hy / l; if (n.hx * ux + n.hy * uy < 0.2) { n.hx = ux; n.hy = uy; } }
-  const st = Math.min(d, speed * dt), nx = n.x + n.hx * st, ny = n.y + n.hy * st;
+  const st = Math.min(d, speed * dt); let nx = n.x + n.hx * st, ny = n.y + n.hy * st;
+  if (NPC_EVITA && NPC_EVITA(tileAt(nx, ny)) && !NPC_EVITA(tileAt(n.x, n.y)) && !NPC_EVITA(tileAt(gx, gy))) { const gd = Math.hypot(gx - n.x, gy - n.y) || 1; n.hx = (gx - n.x) / gd; n.hy = (gy - n.y) / gd; nx = n.x + n.hx * st; ny = n.y + n.hy * st;
+    if (NPC_EVITA(tileAt(nx, ny))) { const sx = n.x + Math.sign(gx - n.x) * Math.min(st, Math.abs(gx - n.x)), sy = n.y + Math.sign(gy - n.y) * Math.min(st, Math.abs(gy - n.y)); if (Math.abs(sx - n.x) > 0.01 && !NPC_EVITA(tileAt(sx, n.y))) { nx = sx; ny = n.y; } else if (Math.abs(sy - n.y) > 0.01 && !NPC_EVITA(tileAt(n.x, sy))) { nx = n.x; ny = sy; } } }   /* a curva ou o desvio ia pisar no canteiro: segue reto para o ponto */
   // fila na porta: se alguém está passando pela porta, espera a vez (no máximo uns 3 s)
   let nearDoor = false; if (calm) { const D = doorTiles(); for (const dr of D) { if (Math.abs(dr.x - nx) > 1.3 || Math.abs(dr.y - ny) > 1.3) continue; const dd = dist(nx, ny, dr.x, dr.y); if (dd > 1.05) continue; nearDoor = true;
       S.doorQ = S.doorQ || {}; const c = S.doorQ[dr.k], other = c && c.id !== n.id && now - c.t < 500 && S.npcs[c.id] && dist(S.npcs[c.id].x, S.npcs[c.id].y, dr.x, dr.y) < 1.1;
