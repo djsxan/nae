@@ -24,7 +24,7 @@ const ALTO = {
     trilhas: [[[385, 146], [385, 136]], [[398, 146], [398, 136]]], largura: 2
   },
   torres: [   /* v1.310: torres de vigia de madeira (3x3 casas no alto), escada de degraus até em cima, sino e braseiro */
-    { nome: 'Torre do Pinhal', c: [244, 150], escada: [[244, 159], [244, 152]] },
+    { nome: 'Torre do Pinhal', c: [244, 150], escada: [[244, 159], [244, 152]], clareira: 7 },
     { nome: 'Torre da Ponte', c: [529, 441], escada: [[538, 441], [531, 441]] } ],
   sinoMs: 20000, sinoR: 80,   /* o sino toca de novo depois desse tempo e se ouve até essa distância (casas) */
   queda: { agua: 0.06, chao: 0.15 },   /* quem cai do alto perde essa parte da vida (na água machuca menos) */
@@ -110,7 +110,7 @@ if (!TEST3D && MAP_W >= 768) (function altoTiles() {
   /* ---- Torres de vigia (v1.310) ---- */
   { if (!W.vigia) W.vigia = new Uint8Array(MAP_W * MAP_H);
     for (const Tw of ALTO.torres) { const [cx, cy] = Tw.c;
-      for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++) { if (!inb(x, y)) continue; const i = idx(x, y); if (W.ground[i] !== T.WATER && !W.rdir[i] && W.obj[i] !== O.NONE && W.bld[i] < 0) W.obj[i] = O.NONE; }   /* clareira */
+      const CR = Tw.clareira || 4; for (let y = cy - CR; y <= cy + CR + 4; y++) for (let x = cx - CR; x <= cx + CR; x++) { if (!inb(x, y)) continue; const i = idx(x, y); if ((CR > 4 && Math.hypot(x - cx, y - cy) > CR + 0.5 && !(Math.abs(x - cx) <= 2 && y > cy)) || (CR <= 4 && y > cy + 4)) continue; /* clareira redonda; a mais larga também abre a faixa da escada até o pé */ if (W.ground[i] !== T.WATER && !W.rdir[i] && W.obj[i] !== O.NONE && W.bld[i] < 0) W.obj[i] = O.NONE; }   /* clareira */
       for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) { const i = idx(x, y); W.ground[i] = T.CLIFF; W.height[i] = 5; W.fl1[i] = 1; W.obj[i] = O.NONE; W.rdir[i] = 0; }
       const PT = trilha(Tw.escada, 1), ft = PT[PT.length - 1]; for (const f of [1, 2]) { const x = ft[0] + ft[3] * f, y = ft[1] + ft[4] * f, i = idx(x, y); if (!(W.ground[i] === T.CLIFF && W.fl1[i] === 1)) { W.ground[i] = T.CLIFF; W.height[i] = 5; W.fl1[i] = 1; W.obj[i] = O.NONE; } }
       const alto = (x, y) => W.ground[idx(x, y)] === T.CLIFF && W.fl1[idx(x, y)] === 1;
