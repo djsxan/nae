@@ -107,7 +107,7 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof monsterThin
     const r = next(m, players, now, dt);
     try { if (S.monsters[m.id] && FNA.herb.includes(m.type) && !m.ac && !m.wander && now < (m.waitUntil || 0) && !(m.flee && m.flee.until > now) && !m.aggro) m.ac = 1; } catch (e) { }   /* parado entre um passeio e outro: pastando */
     return r;
-  }, 39520);
+  }, 39530);
 }
 /* itens novos: peso na mochila e quem compra */
 if (typeof ITEM_KG !== 'undefined') Object.assign(ITEM_KG, { pele_coelho: 0.2, pele_urso: 4, garra_urso: 0.2, carne_coelho: 0.4, carne_urso: 1.5 });
