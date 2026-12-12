@@ -4,7 +4,9 @@
    v1.308.0 — Mirante da Serra: platô na serra a oeste da cachoeira do Rio Claro, trilha em zigue-zague subindo a encosta,
    bancos, marco de pedra, braseiro de vigia e mureta na borda.
    v1.309.0 — Falésia e Farol: a ponta do cabo das Gaivotas sobe numa falésia com o farol no alto e trilha desde a vila;
-   luneta nos dois mirantes (F: olha em volta e marca no mapa o que avistou); a lanterna do farol gira de noite. */
+   luneta nos dois mirantes (F: olha em volta e marca no mapa o que avistou); a lanterna do farol gira de noite.
+   v1.310.0 — Torres de vigia: duas torres de madeira (pinhal e Ponte da Guarda) com escada, sino (F toca: todos por perto
+   ouvem) e braseiro no alto. */
 const ALTO = {
   mirante: {
     nome: 'Mirante da Serra', topo: [354, 39], rx: 6.5, ry: 3.6,
@@ -21,6 +23,10 @@ const ALTO = {
     nome: 'Ravina do Rio Claro', oeste: [385.5, 127, 3.8, 8], leste: [398.5, 127, 3.8, 8], ponte: [389, 395, 127],
     trilhas: [[[385, 146], [385, 136]], [[398, 146], [398, 136]]], largura: 2
   },
+  torres: [   /* v1.310: torres de vigia de madeira (3x3 casas no alto), escada de degraus até em cima, sino e braseiro */
+    { nome: 'Torre do Pinhal', c: [244, 150], escada: [[244, 159], [244, 152]] },
+    { nome: 'Torre da Ponte', c: [529, 441], escada: [[538, 441], [531, 441]] } ],
+  sinoMs: 20000, sinoR: 80,   /* o sino toca de novo depois desse tempo e se ouve até essa distância (casas) */
   queda: { agua: 0.06, chao: 0.15 },   /* quem cai do alto perde essa parte da vida (na água machuca menos) */
   lunetaR: 110   /* casas que a luneta descobre no mapa */
 };
@@ -101,6 +107,16 @@ if (!TEST3D && MAP_W >= 768) (function altoTiles() {
     const [px0, px1, py] = R.ponte;
     for (const y of [py, py + 1]) for (let x = px0; x <= px1; x++) { const i = idx(x, y); if (W.ground[i] === T.CLIFF && W.fl1[i] === 1) continue; W.fl1[i] = 2; W.ponte[i] = 1; W.obj[i] = O.NONE; }
     for (const x of [px0 - 1, px1 + 1]) for (const y of [py, py + 1]) { const i = idx(x, y); if (!(W.ground[i] === T.CLIFF && W.fl1[i] === 1)) { W.ground[i] = T.CLIFF; W.height[i] = 5; W.fl1[i] = 1; W.obj[i] = O.NONE; W.river[i] = 0; } } }
+  /* ---- Torres de vigia (v1.310) ---- */
+  { if (!W.vigia) W.vigia = new Uint8Array(MAP_W * MAP_H);
+    for (const Tw of ALTO.torres) { const [cx, cy] = Tw.c;
+      for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++) { if (!inb(x, y)) continue; const i = idx(x, y); if (W.ground[i] !== T.WATER && !W.rdir[i] && W.obj[i] !== O.NONE && W.bld[i] < 0) W.obj[i] = O.NONE; }   /* clareira */
+      for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) { const i = idx(x, y); W.ground[i] = T.CLIFF; W.height[i] = 5; W.fl1[i] = 1; W.obj[i] = O.NONE; W.rdir[i] = 0; }
+      const PT = trilha(Tw.escada, 1), ft = PT[PT.length - 1]; for (const f of [1, 2]) { const x = ft[0] + ft[3] * f, y = ft[1] + ft[4] * f, i = idx(x, y); if (!(W.ground[i] === T.CLIFF && W.fl1[i] === 1)) { W.ground[i] = T.CLIFF; W.height[i] = 5; W.fl1[i] = 1; W.obj[i] = O.NONE; } }
+      const alto = (x, y) => W.ground[idx(x, y)] === T.CLIFF && W.fl1[idx(x, y)] === 1;
+      for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) { if (!alto(x, y)) continue; let v = 0;
+        [[1, 0, -1], [2, 1, 0], [4, 0, 1], [8, -1, 0]].forEach(([bit, a, b]) => { const j = idx(x + a, y + b); if (!alto(x + a, y + b) && !W.stair[j]) v |= bit; }); W.vigia[idx(x, y)] = v || 16; }
+      W.obj[idx(cx - 1, cy - 1)] = O.SINO; W.obj[idx(cx + 1, cy - 1)] = O.BRAZIER; } }
   /* ---- quedas: borda sem mureta de um lugar alto, com rio ou chão logo abaixo ---- */
   { if (!W.queda) W.queda = new Uint8Array(MAP_W * MAP_H); const tops = [];
     const area = (cx, cy, r) => { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (inb(x, y) && W.ground[idx(x, y)] === T.CLIFF && W.fl1[idx(x, y)] === 1) tops.push([x, y]); };
@@ -110,6 +126,20 @@ if (!TEST3D && MAP_W >= 768) (function altoTiles() {
 
 })();
 /* ---- luneta (v1.309): F perto dela olha em volta; o mapa passa a mostrar tudo o que se avista (raio ALTO.lunetaR) ---- */
+function altoPerto(o) {
+  const me = typeof G !== 'undefined' && G.me; if (!me || me.downed || (me.fl || 0) || (me.z || 0) < 0.5) return null;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = Math.round(me.x) + dx, y = Math.round(me.y) + dy; if (inBounds(x, y) && WORLD.obj[y * MAP_W + x] === o && Math.hypot(x - me.x, y - me.y) <= 1.8) return [x, y]; }
+  return null;
+}
+/* servidor: o sino toca; quem está por perto ouve (e sabe de onde) */
+function altoSino(p) {
+  if (!p || p.downed || !((p.z || 0) >= 0.5)) return false; let sino = null;
+  for (let dy = -2; dy <= 2 && !sino; dy++) for (let dx = -2; dx <= 2 && !sino; dx++) { const x = Math.round(p.x) + dx, y = Math.round(p.y) + dy; if (inBounds(x, y) && WORLD.obj[y * MAP_W + x] === O.SINO && Math.hypot(x - p.x, y - p.y) <= 1.8) sino = [x, y]; }
+  if (!sino) return false; const k = sino[1] * MAP_W + sino[0], now = now_(); S.altoSino = S.altoSino || {}; if (now - (S.altoSino[k] || 0) < ALTO.sinoMs) { tell(p, 'O sino ainda está balançando.'); return false; } S.altoSino[k] = now;
+  const T0 = ALTO.torres.find(t => Math.abs(t.c[0] - sino[0]) <= 2 && Math.abs(t.c[1] - sino[1]) <= 2), nome = T0 ? T0.nome : 'torre de vigia'; let n = 0;
+  for (const id in S.players) { const q = S.players[id]; if (!q || Math.hypot(q.x - sino[0], q.y - sino[1]) > ALTO.sinoR) continue; n++; tell(q, q === p ? '🔔 Você toca o sino da ' + nome + '. Todos por perto ouvem.' : '🔔 O sino da ' + nome + ' está tocando: alguém avisa de perigo.'); }
+  return n;
+}
 function altoLunetaPerto() {
   const me = typeof G !== 'undefined' && G.me; if (!me || me.downed || (me.fl || 0) || (me.z || 0) < 0.5) return null;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = Math.round(me.x) + dx, y = Math.round(me.y) + dy; if (!inBounds(x, y) || WORLD.obj[y * MAP_W + x] !== O.LUNETA) continue; if (Math.hypot(x - me.x, y - me.y) <= 1.8) return [x, y]; }
@@ -125,7 +155,7 @@ function altoLunetaOlha([lx, ly]) {
   if (G.me) G.me.dir = typeof dirFromVec === 'function' ? dirFromVec(0, 1, G.me.dir) : G.me.dir;
   return true;
 }
-if (typeof Nae !== 'undefined') Nae.depois(() => { if (typeof hdF === 'function') Nae.gancho('hdF', 'alto.luneta', function (next) { try { const L = altoLunetaPerto(); if (L) return altoLunetaOlha(L); } catch (e) { } return next(); }, 560); });   /* hdF nasce em herdade.js, que carrega depois */
+if (typeof Nae !== 'undefined') Nae.depois(() => { if (typeof hdF === 'function') Nae.gancho('hdF', 'alto.luneta', function (next) { try { const L = altoLunetaPerto(); if (L) return altoLunetaOlha(L); if (altoPerto(O.SINO)) { Net.send({ t: 'alto', a: 'sino' }); return true; } } catch (e) { } return next(); }, 560); });   /* hdF nasce em herdade.js, que carrega depois */
 /* ---- ponte suspensa: balança de leve, e mais quando tem alguém em cima ---- */
 function altoBalanco(x, y) {
   const now = performance.now(); let gente = false;
@@ -141,7 +171,7 @@ if (typeof Nae !== 'undefined') Nae.depois(() => {
     Net.send({ t: 'alto', a: 'pula', x: Math.round(x), y: Math.round(y) }); return r;
   }, 100);
   if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'alto.msgs', function (next, from, m) {
-    if (m && m.t === 'alto') { const p = S.players && S.players[from]; try { if (p && m.a === 'pula') altoPula(p, m.x | 0, m.y | 0); } catch (e) { } return; }
+    if (m && m.t === 'alto') { const p = S.players && S.players[from]; try { if (p && m.a === 'pula') altoPula(p, m.x | 0, m.y | 0); if (p && m.a === 'sino') altoSino(p); } catch (e) { } return; }
     return next(from, m);
   }, 39600);
 });

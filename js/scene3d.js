@@ -701,6 +701,21 @@ function mLuneta() { const g = grp(), wood = smat('wood', '#6a4a2c', { bump: 0.8
   const tubo = new THREE.CylinderGeometry(0.05, 0.075, 0.75, 12); tubo.rotateZ(Math.PI / 2 - 0.35); tubo.translate(0.05, 0.98, 0); g.add(mk(tubo, brass));
   const ocular = new THREE.CylinderGeometry(0.035, 0.035, 0.12, 10); ocular.rotateZ(Math.PI / 2 - 0.35); ocular.translate(-0.33, 0.85, 0); g.add(mk(ocular, dark));
   g.add(mk(new THREE.SphereGeometry(0.06, 10, 8).translate(0, 0.92, 0), brass)); return g; }
+/* v1.310: sino de bronze num cavalete de madeira (torres de vigia) */
+function mSino() { const g = grp(), wood = smat('wood', '#5a3e24', { bump: 0.8 }), bronze = smat(null, '#a67a3a', { metal: 0.85, rough: 0.35 });
+  for (const x of [-0.32, 0.32]) g.add(wbox(0.08, 1.1, 0.08, x, 0.55, 0, wood, 1)); g.add(wbox(0.76, 0.08, 0.1, 0, 1.08, 0, wood, 1));
+  const b = new THREE.CylinderGeometry(0.1, 0.22, 0.32, 14, 1, true); b.translate(0, 0.86, 0); g.add(mk(b, bronze)); g.add(mk(new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.0, 0), bronze));
+  g.add(mk(new THREE.SphereGeometry(0.04, 8, 6).translate(0, 0.7, 0), smat(null, '#3a3a3a', { metal: 0.6 }))); return g; }
+/* v1.310: uma casa da torre de vigia: quatro esteios do chão até o andar de cima, travessas em X, assoalho de tábuas e
+   corrimão nas bordas de fora (v = bits 1 norte, 2 leste, 4 sul, 8 oeste: lados com corrimão) */
+function mVigia(v) { const o = grp(), H = WALL_H, esteio = smat('wood', '#5e4128', { bump: 1 }), tab = smat('oldplank', '#8a6a44', { bump: 1 }), pedra = smat('stoneblock', '#8a8274', { bump: 1.2 });
+  o.add(wbox(1, 0.25, 1, 0, 0.125, 0, pedra, 1));
+  for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) o.add(wbox(0.12, H, 0.12, x, H / 2, z, esteio, 1));
+  for (const yb of [H * 0.33, H * 0.66]) { o.add(wbox(0.9, 0.08, 0.06, 0, yb, -0.42, esteio, 1)); o.add(wbox(0.06, 0.08, 0.9, -0.42, yb, 0, esteio, 1)); }
+  o.add(wbox(1, 0.1, 1, 0, H - 0.05, 0, tab, 1));
+  const lado = [[1, 0, -0.47, 1, 0.06], [2, 0.47, 0, 0.06, 1], [4, 0, 0.47, 1, 0.06], [8, -0.47, 0, 0.06, 1]];
+  for (const [bit, x, z, w, d] of lado) if (v & bit) { o.add(wbox(w, 0.06, d, x, H + 0.55, z, esteio, 1)); o.add(wbox(w, 0.05, d, x, H + 0.28, z, esteio, 1)); for (const t of [-0.4, 0, 0.4]) o.add(wbox(0.06, 0.55, 0.06, w > 0.5 ? t : x, H + 0.28, w > 0.5 ? z : t, esteio, 1)); }
+  return o; }
 function mLighthouse() { const g = grp(), white = smat(null, '#ece6d8', { rough: 0.8 }), red = smat(null, '#a8322a', { rough: 0.6 }), dark = smat(null, '#2a2a2e', { metal: 0.6, rough: 0.4 }), glass = smat(null, '#fff2b0', { emissive: '#ffd060', emissiveIntensity: 2.2 });
   g.add(mk(new THREE.CylinderGeometry(0.62, 0.72, 0.4, 16).translate(0, 0.2, 0), smat('stoneblock', '#8a8274', { bump: 1.2 })));
   for (let k = 0; k < 4; k++) { const y0 = 0.4 + k * 0.62; g.add(mk(new THREE.CylinderGeometry(0.5 - (k + 1) * 0.05, 0.5 - k * 0.05, 0.62, 16).translate(0, y0 + 0.31, 0), k % 2 ? red : white)); }
@@ -855,7 +870,7 @@ function mFarmhouse(v) { v = v | 0; const g = grp(), wall = v === 1 ? smat('ston
   const al = mk(new THREE.BoxGeometry(1.45, 0.05, 0.62), roof); al.rotation.x = 0.3; al.position.set(-0.38, 0.16 + 0.9, D / 2 + 0.3); g.add(al);
   g.add(mk(new THREE.BoxGeometry(0.5, 0.06, 0.22).translate(-1.0, 0.16 + 0.25, D / 2 + 0.25), wood));
   return g; }
-const NATURE = { farmhouse: [mFarmhouse, 1.0], gondola: [mGondola, 1.0], olive: [mOlive, 1.7], lighthouse: [mLighthouse, 1.0], luneta: [mLuneta, 1.0], board: [mNoticeBoard, 1.0], wheel: [mWaterWheel, 1.0], guilp: [mGuilPlank, 1.0], guil: [mGuillotineG, 1.0], stool: [mStool, 1.0], fcrate: [mFruitCrate, 1.0], oak: [mOak, 2.15], birch: [mBirch, 2.0], willow: [mWillow, 2.05], fern: [mFern, 1.15], roots: [mRoots, 1.0], shrooms: [mShrooms, 0.95], berry: [mBerry, 1.05], herb: [mHerb, 1.0], boulder: [mBoulder, 1.15] };
+const NATURE = { farmhouse: [mFarmhouse, 1.0], gondola: [mGondola, 1.0], olive: [mOlive, 1.7], lighthouse: [mLighthouse, 1.0], luneta: [mLuneta, 1.0], sino: [mSino, 1.0], board: [mNoticeBoard, 1.0], wheel: [mWaterWheel, 1.0], guilp: [mGuilPlank, 1.0], guil: [mGuillotineG, 1.0], stool: [mStool, 1.0], fcrate: [mFruitCrate, 1.0], oak: [mOak, 2.15], birch: [mBirch, 2.0], willow: [mWillow, 2.05], fern: [mFern, 1.15], roots: [mRoots, 1.0], shrooms: [mShrooms, 0.95], berry: [mBerry, 1.05], herb: [mHerb, 1.0], boulder: [mBoulder, 1.15] };
 function natureSprite(kind, v) { const N = NATURE[kind]; if (!N || !S3.ok) return null; return scen3('nt|' + kind + '|' + v, () => { const g = N[0](v); g.scale.setScalar(N[1]); return g; }); }
 function rockGeo(seed, r, sx, sy, sz) {
   const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, R = rng(seed), off = [R() * 9, R() * 9, R() * 9];
@@ -3221,6 +3236,7 @@ function interiorSprite(b, fl = 0) {
   wrap('stairsSprite', (d, k, n) => `st|${d}|${k | 0}|${n | 0}`, (d, k, n) => (n | 0) ? mTrilha(d, k | 0, n | 0) : mStairs(d, k | 0));
   wrap('slabSprite', v => `sl|${v}`, v => mSlab(v));
   wrap('ponteSprite', v => `pn|${v}`, v => mPonte(v));
+  wrap('vigiaSprite', v => `vg|${v}`, v => mVigia(v));
   wrap('cliffSprite', (h, v, s) => `cl|${h}|${v}|${s}`, (h, v, s) => mCliff(h, v, s));
   wrap('buildingSprite', (b, n) => `bd|${archKey(b)}|${b.door || 'S'}` + (b.mstyle ? '|' + b.mstyle : '') + (b.kind === 'castle' ? ((typeof G !== 'undefined' && G.rkHd) ? '|K' + G.rkHd : '') : '') + (b.phouse && typeof HERALDS !== 'undefined' && HERALDS[b.phouse] ? '|' + HERALDS[b.phouse].house + HERALDS[b.phouse].charge + HERALDS[b.phouse].field + HERALDS[b.phouse].field2 + HERALDS[b.phouse].metal : ''), (b, n) => mBuildingRot(b, false));
   // luzes das janelas na altura nova das paredes

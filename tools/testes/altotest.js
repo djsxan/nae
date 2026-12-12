@@ -54,6 +54,14 @@ J.run(`(function () {
     const p = { id: 'tq', name: 'Teste', x: top[0], y: top[1], z: 1, hp: 100, maxHp: 100, fl: 0 }; S.players.tq = p; const pulou = altoPula(p, ax, ay);
     ok(pulou && p.z === 0 && p.x === ax, 'andar para fora da borda: a pessoa cai lá embaixo');
     const longe = { id: 'tq2', x: top[0] + 5, y: top[1], z: 1, hp: 100, maxHp: 100, fl: 0 }; ok(!altoPula(longe, ax, ay), 'longe da borda não cai'); delete S.players.tq; }
+  /* v1.310: torres de vigia */
+  for (const Tw of ALTO.torres) { const [cx, cy] = Tw.c, ci = cy * MAP_W + cx; ok(WORLD.ground[ci] === T.CLIFF && WORLD.fl1[ci] === 1 && WORLD.vigia[ci] > 0, Tw.nome + ': o alto da torre é chão alto de madeira');
+    let [x, y] = Tw.escada[0], z = 0; const [bx, by] = Tw.escada[1], dx = Math.sign(bx - x), dy = Math.sign(by - y); for (let s = 0; s < 200; s++) { const nx = x + dx * 0.1, ny = y + dy * 0.1; if (!canStandZ(nx, ny, z)) break; x = nx; y = ny; z = heightAt(x, y, z); if (z === 1 && WORLD.fl1[tileAt(x, y)] === 1) break; }
+    ok(z === 1, Tw.nome + ': a escada sobe até o alto (z ' + z.toFixed(2) + ')');
+    ok(WORLD.obj[(cy - 1) * MAP_W + cx - 1] === O.SINO, Tw.nome + ': tem sino no alto'); }
+  { const [cx, cy] = ALTO.torres[0].c, p = { id: 'ts', name: 'Vigia', x: cx - 1, y: cy, z: 1, hp: 100, maxHp: 100, fl: 0 }, perto = { id: 'tp2', name: 'Perto', x: cx + 20, y: cy, z: 0, hp: 100, maxHp: 100 }, longe = { id: 'tl', name: 'Longe', x: cx + 300, y: cy, z: 0, hp: 100, maxHp: 100 };
+    S.players.ts = p; S.players.tp2 = perto; S.players.tl = longe; const n = altoSino(p); ok(n === 2, 'o sino toca e quem está por perto ouve (' + n + ' ouviram, quem está longe não)');
+    ok(!altoSino(p), 'o sino não toca de novo logo em seguida'); delete S.players.ts; delete S.players.tp2; delete S.players.tl; }
   /* o desenho da rampa longa usa o degrau certo */
   ok(typeof stairsSprite === 'function', 'desenho da escada existe');
   } catch (er) { ok(false, 'erro: ' + (er && er.stack || er)); }

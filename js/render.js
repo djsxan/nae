@@ -687,6 +687,7 @@ function objSprite(o, x, y) {
     case O.ARCHTARGET: return natureSprite('archtarget', 0) || treeSprite(v, 1, 3);
     case O.LIGHTHOUSE: return natureSprite('lighthouse', 0) || treeSprite(v, 1, 3);
     case O.LUNETA: return natureSprite('luneta', 0);   /* v1.309: luneta dos mirantes */
+    case O.SINO: return natureSprite('sino', 0);   /* v1.310: sino das torres de vigia */
     case O.FARMHOUSE: return natureSprite('farmhouse', v % 3) || treeSprite(v, 1, 3);
     case O.HULL: return natureSprite('hull', 0) || treeSprite(v, 1, 3);
     case O.BOAT: return natureSprite('boat', (v % 3) * 8 + 2) || treeSprite(v, 1, 3);
@@ -1182,7 +1183,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
     if (it.k === 0) {
       if (it.cliff) {
-        const i = it.y * MAP_W + it.x, h = WORLD.height[i] || 1, s = cliffSprite(h, Math.floor(hash2(it.x, it.y, 3) * 4), h === 4 ? 1 : 0);
+        const i = it.y * MAP_W + it.x, h = WORLD.height[i] || 1, vg = WORLD.vigia && WORLD.vigia[i], s = vg && typeof vigiaSprite === 'function' ? (vigiaSprite(vg) || cliffSprite(h, 0, 0)) : cliffSprite(h, Math.floor(hash2(it.x, it.y, 3) * 4), h === 4 ? 1 : 0);   /* v1.310: torre de vigia de madeira */
         blitV(s, it.sx, it.sy, it.d);
         if (it.o === O.WATERFALL) { drawWaterfallLive(ctx, it.sx, it.sy, CLIFF_H[h], now); if (Math.random() < 0.5) spawnPart('mist', it.sx - ox + (Math.random() - 0.5) * 50, it.sy - oy + 18); }
         return;
