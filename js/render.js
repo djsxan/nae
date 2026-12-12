@@ -686,6 +686,7 @@ function objSprite(o, x, y) {
     case O.GONDOLA: return natureSprite('gondola', 0) || treeSprite(v, 1, 3);
     case O.ARCHTARGET: return natureSprite('archtarget', 0) || treeSprite(v, 1, 3);
     case O.LIGHTHOUSE: return natureSprite('lighthouse', 0) || treeSprite(v, 1, 3);
+    case O.LUNETA: return natureSprite('luneta', 0);   /* v1.309: luneta dos mirantes */
     case O.FARMHOUSE: return natureSprite('farmhouse', v % 3) || treeSprite(v, 1, 3);
     case O.HULL: return natureSprite('hull', 0) || treeSprite(v, 1, 3);
     case O.BOAT: return natureSprite('boat', (v % 3) * 8 + 2) || treeSprite(v, 1, 3);
@@ -756,6 +757,7 @@ function drawSway(ctx, s, x, y, k, alpha) {
 // partes animadas ao vivo (fogo, bandeira, água)
 function liveParts(ctx, o, sx, sy, x, y, now) {
   switch (o) {
+    case O.LIGHTHOUSE: { const a = now / 1600; G.lights.push({ x: sx, y: sy - 150, r: 40, c: '255,228,150', a: 1 }, { x: sx + Math.cos(a) * 260, y: sy - 60 + Math.sin(a) * 130, r: 95, c: '255,236,170', a: 0.75 }); break; }   /* v1.309: a lanterna gira e acende o mar */
     case O.TORCH: liveFlame(ctx, sx, sy - 36, 0.5, now, x * 3 + y); G.lights.push({ x: sx, y: sy - 40, r: 42, c: '255,170,80', a: 0.95, flick: 1 }); if (Math.random() < 0.04) spawnPart('ember', sx - G.view.ox, sy - G.view.oy - 60); break;
     case O.BRAZIER: liveFlame(ctx, sx, sy - 21, 0.6, now, x + y * 5); G.lights.push({ x: sx, y: sy - 28, r: 50, c: '255,160,70', a: 1, flick: 1 }); if (Math.random() < 0.08) spawnPart('ember', sx - G.view.ox, sy - G.view.oy - 50); break;
     case O.CAMPFIRE: liveFlame(ctx, sx, sy - 4, 0.9, now, x * 7 + y); G.lights.push({ x: sx, y: sy - 16, r: 56, c: '255,150,60', a: 1, flick: 1 }); if (Math.random() < 0.08) spawnPart('smoke', sx - G.view.ox, sy - G.view.oy - 30); if (Math.random() < 0.1) spawnPart('ember', sx - G.view.ox, sy - G.view.oy - 16); break;
@@ -1206,7 +1208,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (it.k === 8) { drawCoin(ctx, it, now); return; }
     if (it.k === 9) { drawObjFall(ctx, it, now); return; }
     if (it.k === 10) { drawCabinDoor(ctx, it); return; }
-    if (it.k === 5) { pblit(ctx, slabSprite(Math.floor(hash2(it.x, it.y, 4) * 3)), it.sx, it.sy - FLOOR_PX); return; }
+    if (it.k === 5) { const pi = it.y * MAP_W + it.x, ps = WORLD.ponte && WORLD.ponte[pi] && typeof ponteSprite === 'function' ? ponteSprite(WORLD.ponte[it.y * MAP_W + it.x - 1] ? (WORLD.ponte[pi + 1] ? 1 : 2) : 0) : null; pblit(ctx, ps || slabSprite(Math.floor(hash2(it.x, it.y, 4) * 3)), it.sx, it.sy - FLOOR_PX + (ps ? altoBalanco(it.x, it.y) : 0)); return; }   /* v1.309: ponte suspensa da Ravina */
     const e = it.e;
     ctx.imageSmoothingEnabled = false;
     if (it.k === 1) {

@@ -26,6 +26,34 @@ J.run(`(function () {
   let bancos = 0, mureta = 0; for (let yy = ty - 6; yy <= ty + 6; yy++) for (let xx = tx - 9; xx <= tx + 9; xx++) { const o = WORLD.obj[yy * MAP_W + xx]; if (o === O.BENCH) bancos++; if (o === O.LOWWALL) mureta++; }
   ok(bancos >= 2 && mureta >= 4, 'no alto: bancos (' + bancos + ') e mureta na borda (' + mureta + ')');
   ok(canStandZ(tx, ty, 1), 'dá para ficar de pé no meio do platô');
+  /* v1.309: Falésia e Farol */
+  const F = ALTO.falesia, fi = Math.round(F.topo[1]) * MAP_W + Math.round(F.topo[0]);
+  ok(WORLD.ground[fi] === T.CLIFF && WORLD.fl1[fi] === 1, 'a ponta do cabo é chão alto (falésia)');
+  ok(WORLD.obj[F.farol[1] * MAP_W + F.farol[0]] === O.LIGHTHOUSE, 'o farol fica no alto da falésia');
+  { let fx = F.trilha[0][0], fy = F.trilha[0][1], fz = 0, trava = null; for (let s = 0; s < 400; s++) { const nx = fx + 0.1; if (!canStandZ(nx, fy, fz)) { trava = nx.toFixed(2); break; } fx = nx; fz = heightAt(fx, fy, fz); if (WORLD.fl1[tileAt(fx, fy)] === 1 && WORLD.ground[tileAt(fx, fy)] === T.CLIFF) break; }
+    ok(fz === 1, 'a trilha do farol sobe até o alto da falésia (z ' + fz.toFixed(2) + (trava ? ', travou em x ' + trava : '') + ')'); }
+  ok(WORLD.obj[F.luneta[1] * MAP_W + F.luneta[0]] === O.LUNETA && WORLD.obj[M.luneta[1] * MAP_W + M.luneta[0]] === O.LUNETA, 'luneta no farol e no mirante');
+  /* a luneta marca no mapa */
+  G.me = { x: M.luneta[0], y: M.luneta[1] + 1, z: 1, fl: 0, dir: 0 }; const perto = altoLunetaPerto(); ok(!!perto, 'perto da luneta, no alto, o F acha a luneta');
+  G.me.z = 0; ok(!altoLunetaPerto(), 'lá embaixo (z 0) não usa a luneta do alto'); G.me.z = 1;
+  G.fog = new Uint8Array(MAP_W * MAP_H); G.fogKeyName = fogKey(); const longe = (M.luneta[1] + 80) * MAP_W + M.luneta[0];
+  altoLunetaOlha(perto); ok(G.fog[longe] === 1, 'pela luneta, o mapa mostra lugares a 80 casas');
+  /* v1.309: Ravina do Rio Claro */
+  const RV = ALTO.ravina, [px0, px1, py] = RV.ponte;
+  { let x = RV.trilhas[0][0][0], y = RV.trilhas[0][0][1], z = 0; for (let s = 0; s < 200; s++) { const ny = y - 0.1; if (!canStandZ(x, ny, z)) break; y = ny; z = heightAt(x, y, z); if (z === 1 && WORLD.fl1[tileAt(x, y)] === 1) break; }
+    ok(z === 1, 'a trilha oeste sobe até o alto do paredão (z ' + z.toFixed(2) + ')'); }
+  { let x = px0 - 1, y = py, z = 1, trava = null; for (let s = 0; s < 120 && x < px1 + 1; s++) { const nx = x + 0.1; if (!canStandZ(nx, y, z)) { trava = nx.toFixed(2); break; } x = nx; z = heightAt(x, y, z); }
+    ok(!trava && x >= px1 + 0.9 && z === 1, 'atravessa a ponte suspensa lá no alto' + (trava ? ' (travou em ' + trava + ')' : '')); }
+  ok(WORLD.ground[py * MAP_W + Math.round((px0 + px1) / 2)] === T.WATER || WORLD.ground[py * MAP_W + Math.round((px0 + px1) / 2)] === T.SHALLOW, 'embaixo da ponte corre o rio');
+  ok(!canStandZ((px0 + px1) / 2, py, 0) || WORLD.ground[py * MAP_W + Math.round((px0 + px1) / 2)] === T.SHALLOW, 'a ponte não tranca quem anda no rio embaixo');
+  let qa = 0, qc = 0; for (let i = 0; i < WORLD.queda.length; i++) { if (WORLD.queda[i] === 1) qa++; else if (WORLD.queda[i] === 2) qc++; }
+  ok(qa > 4 && qc > 0, 'há bordas de onde se cai no rio (' + qa + ') e no chão (' + qc + ')');
+  /* queda no servidor: tira vida, cai na altura 0 */
+  { let alvo = -1; for (let i = 0; i < WORLD.queda.length && alvo < 0; i++) if (WORLD.queda[i] === 1) alvo = i; const ax = alvo % MAP_W, ay = Math.floor(alvo / MAP_W); let top = null;
+    for (const [a, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (ay + b2) * MAP_W + ax + a; if (WORLD.ground[j] === T.CLIFF && WORLD.fl1[j] === 1) top = [ax + a, ay + b2]; }
+    const p = { id: 'tq', name: 'Teste', x: top[0], y: top[1], z: 1, hp: 100, maxHp: 100, fl: 0 }; S.players.tq = p; const pulou = altoPula(p, ax, ay);
+    ok(pulou && p.z === 0 && p.x === ax, 'andar para fora da borda: a pessoa cai lá embaixo');
+    const longe = { id: 'tq2', x: top[0] + 5, y: top[1], z: 1, hp: 100, maxHp: 100, fl: 0 }; ok(!altoPula(longe, ax, ay), 'longe da borda não cai'); delete S.players.tq; }
   /* o desenho da rampa longa usa o degrau certo */
   ok(typeof stairsSprite === 'function', 'desenho da escada existe');
   } catch (er) { ok(false, 'erro: ' + (er && er.stack || er)); }
