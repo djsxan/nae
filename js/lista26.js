@@ -92,7 +92,7 @@ function c26RodaItens() { const me = G.me, L = []; if (!me || me.downed || (me.f
 function c26RodaFaz(k) { if (k === 'c26para' || k === 'c26puxa') Net.send({ t: 'hd', a: 'espuxa' }); else if (k === 'c26atrela') Net.send({ t: 'hd', a: 'esatrela' }); else if (k === 'c26solta') Net.send({ t: 'hd', a: 'essolta' }); else if (k === 'a26abre') { const c = c26CavPerto(); Net.send({ t: 'cv', a: 'a26ver', id: c ? c.id : null }); } else return false; return true; }
 function a26Fecha() { const d = document.getElementById('a26p'); if (d) d.remove(); G.a26 = null; }
 function a26Painel(m) { G.a26 = m; let d = document.getElementById('a26p'); if (!d) { d = document.createElement('div'); d.id = 'a26p'; d.className = 'gpanel'; d.style.width = 'min(580px, 94vw)'; document.body.appendChild(d); }
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), inv = (G.me && G.me.inv) || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), inv = G.me ? (typeof vsLivre === 'function' ? vsLivre(G.me) : G.me.inv || {}) : {};
   const it = (k, n, act) => { const Lk = LOOT[k]; return Lk ? '<button class="est-item" data-' + act + '="' + k + '" title="' + esc(Lk.name) + '"><span style="color:' + Lk.color + '">' + Lk.icon + '</span><b>' + n + '</b></button>' : ''; };
   let h = '<div class="gp-head"><span>👝 ' + esc(m.nome) + (m.meu ? '' : ' · de ' + esc(m.dono)) + '</span><button class="gp-x">✕</button></div>';
   if (m.meu) { const pecas = Object.keys(inv).filter(k => inv[k] > 0 && (L26.alf[k] || L26.sela[k]));

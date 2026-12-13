@@ -20,7 +20,7 @@ J.run(`(function () {
   /* ---- etapa 2: servidor ---- */
   const p = { id: 'k', name: 'Kael', cls: 'knight', voc: 1, lvl: 3, x: 300, y: 300, inv: { axe: 1, pickaxe: 1, sickle: 1, amulet_luck: 1, wp_dagger: 1, wp_halberd: 1, bread: 3, goldring: 1, log: 4 }, pots: { hp: 2, mp: 0, band: 2 }, potCd: 0, bleed: {}, body: {}, gold: 0, hp: 50, maxHp: 100, food: 40, prof: {}, feats: {}, buffs: {}, pk: { sz: 'saco', sk: 'rustico' }, color: '#888', skin: SKINS.knight[0].id }; S.players.k = p;
   const cap0 = invCap(p); let Q = ivRec(p); ok(Q.v === 1 && Q.ferr.length === 3 && Q.armas.includes('dagger') && Q.armas.includes('halberd') && !Q.armas.includes('sword') && Q.amuleto === 'amulet_luck', 'primeira vez: armas guardadas, ferramentas e amuleto se arrumam sozinhos');
-  ok(invCap(p) === cap0 + 4, 'o que está equipado não ocupa a mochila (3 ferramentas e o amuleto liberam 4 lugares)');
+  ok(invCap(p) === cap0 + 6, 'o que está equipado não ocupa a mochila (3 ferramentas, o amuleto e as 2 armas guardadas liberam 6 lugares)');
   ok(ivVis(p) === 'w.' + Q.armas.join('.') + '_t.' + Q.ferr.join('.'), 'os outros recebem as armas guardadas e as ferramentas para desenhar');
   const eq = o => hostOnClient('k', Object.assign({ t: 'eq' }, o));
   eq({ a: 'poe', s: 'cinto', i: 0, k: 'bread' }); eq({ a: 'poe', s: 'cinto', i: 1, k: 'band' }); ok(p.eq.cinto.join() === 'bread,band', 'comida e bandagem vão para o cinto'); eq({ a: 'poe', s: 'cinto', i: 2, k: 'mp' }); ok(!p.eq.cinto.includes('mp'), 'poção que você não tem não entra'); falas.length = 0; eq({ a: 'poe', s: 'cinto', i: 2, k: 'log' }); ok(p.eq.cinto.length === 2 && falas.length, 'tora não vai no cinto');

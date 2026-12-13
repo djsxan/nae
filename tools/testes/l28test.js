@@ -56,7 +56,7 @@ J.run(`(function () {
   /* 6. itens da esteira: centro da casa, rumo e se está andando */
   HD9.semTeto = 1; const mq = (pc, x, y, d) => { perto(x, y); hdMsg(B, { a: 'mqfaz', pc, i: I(x, y), d: d || 0 }); return hd4Em(hd4Rec(), I(x, y)); };
   const e1 = mq('esteira', 630, 640, 0), e2 = mq('esteira', 631, 640, 0); ok(!!e1 && !!e2, 'duas esteiras montadas'); e1.it = 'wheat'; e1.t0 = 0.5; Object.assign(B, { x: 630, y: 641, fl: 0 }); env.length = 0; S.hd4T = 0; hd4Tick(now_() + 600000);
-  const bm = env.filter(m => m && m.t === 'hdbelt').pop(); ok(!!bm && bm.l.length === 1 && bm.l[0].length === 5 && Math.abs(bm.l[0][1] / 20 - 640) < 0.01 && bm.l[0][0] / 20 >= 629.5 && bm.l[0][0] / 20 <= 631.5, 'o item vai na linha do centro da esteira, com rumo e andamento (' + (bm ? JSON.stringify(bm.l[0]) : 'sem mensagem') + ')');
+  const bm = env.filter(m => m && m.t === 'hdbelt').pop(); ok(!!bm && bm.l.length === 1 && bm.l[0].length === 7 && [I(630, 640), I(631, 640)].includes(bm.l[0][5]) && Math.abs(bm.l[0][1] / 20 - 640) < 0.01 && bm.l[0][0] / 20 >= 629.5 && bm.l[0][0] / 20 <= 631.5, 'o item vai na linha do centro da esteira, com rumo e andamento (' + (bm ? JSON.stringify(bm.l[0]) : 'sem mensagem') + ')');
   /* 7. linhas prontas: cada exemplo, montado dentro da Casa das Máquinas, leva o que entra até o baú de saída */
   HD9.semTeto = 0; B.gold = 50000; Object.assign(B.inv, { log: 900, ore: 900, rope: 20, flaxraw: 20 });
   for (const k of ['oeste', 'sul', 'estab', 'deck', 'maq']) { Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.5 }); hdMsg(B, { a: 'ala', k }); }
@@ -65,8 +65,8 @@ J.run(`(function () {
   let rxx = -1; for (let x = HD4.riacho.x0 + 12; x > HD4.riacho.x0; x--) if (hd4NoRiacho(I(x, HD4.riacho.y)) && !HD4_DIR.some(([dx, dy]) => WORLD.bld[I(x + dx, HD4.riacho.y + dy)] >= 0)) { rxx = x; break; }
   const rd = mq('roda', rxx, HD4.riacho.y); ok(!!rd, "roda d'água no riacho, longe de qualquer parede");
   const entra = { farinha: 'wheat', pao: 'wheat', paou: 'wheat', tabua: 'log', longe: 'wheat' }, sai = { farinha: 'farinha', pao: 'bread', paou: 'bread', tabua: 'tabua', longe: 'grao' };
-  ok(L28_LINHAS.every(ln => entra[ln.k] && sai[ln.k]), 'todos os exemplos têm entrada e saída conhecidas');
-  for (const ln of L28_LINHAS) for (const d of [0, 1]) { let base = -1;
+  const LN5 = L28_LINHAS.filter(ln => entra[ln.k] && sai[ln.k]); ok(LN5.length === 5, 'os cinco primeiros exemplos continuam lá (os outros em linhastest.js)');
+  for (const ln of LN5) for (const d of [0, 1]) { let base = -1;
     for (let y = mb.y; y < mb.y + mb.h && base < 0; y++) for (let x = mb.x; x < mb.x + mb.w && base < 0; x++) { const P = l28LinhaPecas(ln, I(x, y), d); if (P.every(q => WORLD.bld[q.i] === hd9Bi('maq') && hdObraOk(H, 'mq', q.i) && !hd4Em(Q4, q.i))) base = I(x, y); }
     if (base < 0) { ok(false, 'linha ' + ln.k + ' girada ' + d + ': não coube na Casa das Máquinas'); continue; }
     const P = l28LinhaPecas(ln, base, d), feitas = P.map(q => mq(q.t, q.i % MAP_W, Math.floor(q.i / MAP_W), q.d));
