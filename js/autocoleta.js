@@ -8,7 +8,7 @@
 /* v1.253.1 (05/12): a auto coleta nunca arranca toco (o toco é o que faz a árvore rebrotar); "Mato da Herdade" limpa
    capim, moitas e flores dentro da cerca pelo mesmo pedido do F ('hd' limpar), e conta na missão de limpar o mato. */
 const AC = { raio: 30, matoMs: [1100, 2500], esperaMs: 2600, lutaR: 3.4, golpeMs: 650,
-  recursos: [{ k: 'mato', n: 'Mato da Herdade (limpar)', i: '🍃', hd: 1 }, { k: 'log', n: 'Lenha (árvores, sem os tocos)', i: '🪵', tool: 'axe', item: 'log' },
+  recursos: [{ k: 'mato', n: 'Mato da Herdade (limpar)', i: '🍃', hd: 1 }, { k: 'log', n: 'Toras (árvores, sem os tocos)', i: '🪵', tool: 'axe', item: 'log' },
     { k: 'hardwood', n: 'Madeira de lei (carvalho)', i: '🌳', tool: 'axe', item: 'hardwood' },
     { k: 'ore', n: 'Minério (pedras e rochas)', i: '⛏', tool: 'pickaxe', item: 'ore' },
     { k: 'flaxraw', n: 'Linho e plantas', i: '🌿', tool: 'sickle', item: 'flaxraw' },

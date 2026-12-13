@@ -20,7 +20,7 @@ function jobsPrompt() {
   if (typeof estChestHere === 'function' && estChestHere()) return 'F: abrir o baú';
   if (typeof empNear === 'function' && empNear()) return empPrompt();
   if (typeof segNear === 'function' && segNear()) return segPrompt();   /* seus empregados: o F abre as ordens */
-  if (typeof entLogNear === 'function' && entLogNear()) return 'F: recolher o galho (lenha)';
+  if (typeof entLogNear === 'function' && entLogNear()) return 'F: recolher o galho (toras)';
   if (G.riding) return 'F: descer da guardiã';
   if (typeof csHint === 'function' && csHint()) return csHint();
   if (typeof velHint === 'function' && velHint()) return velHint();

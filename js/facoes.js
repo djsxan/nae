@@ -25,7 +25,7 @@ function faActions() {
   if (fx('houseNear')) { const h = houseNear(); if (h) own.add(h.id); if (h) add('Falar com ' + faName(h.id, 'o nobre'), () => Net.send({ t: 'house', a: 'open', id: h.id })); }
   if (fx('courtNear')) { const c = courtNear(); if (c) own.add(c.id); if (c) add('Falar com ' + faName(c.id, 'a corte'), () => Net.send({ t: 'court', a: 'open', id: c.id })); }
   if (fx('entNear')) { const e = entNear(); if (e) add('Ordens para a guardiã', () => entMenu(e)); }
-  if (fx('entLogNear')) { const g = entLogNear(); if (g) add('Pegar o galho caído (lenha)', () => Net.send({ t: 'ent', a: 'log', id: g.id })); }
+  if (fx('entLogNear')) { const g = entLogNear(); if (g) add('Pegar o galho caído (toras)', () => Net.send({ t: 'ent', a: 'log', id: g.id })); }
   if (fx('mealNear') && mealNear()) add('Comer da bandeja', () => Net.send({ t: 'emp', a: 'mealeat' }));
   if (fx('purseNear')) { const pu = purseNear(); if (pu) add('Pegar a bolsa caída', () => Net.send({ t: 'emp', a: 'purse', id: pu.id })); }
   if (fx('dummyNear') && dummyNear() && !G.training) add('Treinar no boneco', () => { const fd = fx('dummyFacing') ? dummyFacing() : null; Net.send({ t: 'train', a: 'start', i: fd ? DUMMIES.indexOf(fd) : undefined }); });

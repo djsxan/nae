@@ -62,10 +62,10 @@ function hd12Trabalho(w, H) { const d = estDay(), B = H.bau = H.bau || {}, xy = 
             if (!c.cult) { const qual = hd12Semente(c, B), C = qual && HD2.cult[qual]; if (C) { for (const [k, n] of Object.entries(C.sem)) tira(k, n); Object.assign(c, { cult: qual, prog: 0, d0: d }); } }
             if (c.cult && c.ag !== d && (!poco || (w.rega | 0) > 0)) { c.ag = d; c.seca = 0; if (poco) w.rega--; } hdPut(c.i, 'hdcant', hdCantV(c)); }   /* v1.279: rega com o regador (10 regas por enchida no poço) */ w.col = (w.col | 0) + col; } }; } }
     if (t === 'maq' && typeof hd4Rec === 'function') { const Q = hd4Rec(), soma = o => Object.values(o || {}).reduce((s, q) => s + q, 0);
-      for (const q of Q.p) { const D = HD4.pecas[q.t]; if (!D) continue; const pronto = soma(q.out) + soma(q.sub) + (q.t === 'saida' || D.esp ? soma(q.bau) : 0), usa = D.rec || D.rc ? hd4Usa(D).filter(k => (B[k] || 0) > 0) : [], cabe = HD4.buf - soma(q.in), lenha = D.lenha && (q.lenha || 0) < 1 && (B.firewood || 0) > 0;
+      for (const q of Q.p) { const D = HD4.pecas[q.t]; if (!D) continue; const pronto = soma(q.out) + soma(q.sub) + (q.t === 'saida' || D.esp ? soma(q.bau) : 0), usa = D.rec || D.rc ? hd4Usa(D).filter(k => (B[k] || 0) > 0) : [], cabe = HD4.buf - soma(q.in), fogo = (B.firewood || 0) > 0 ? 'firewood' : typeof LENHA !== 'undefined' && (B.log || 0) > LENHA.sobra ? 'log' : null, lenha = D.lenha && (q.lenha || 0) < 1 && !!fogo;
         if (!(pronto > 0 || (usa.length && cabe > 0) || lenha)) continue; const [x, y] = xy(q.i);
         return { x, y: y + 1, ms: 2200, txt: 'cuidou d' + (/a$/.test(D.n) ? 'a ' : 'o ') + D.n.toLowerCase(), faz: () => { if (!Q.p.includes(q)) return; for (const Bx of [q.out, q.sub].concat(q.t === 'saida' || D.esp ? [q.bau] : [])) for (const [k, n] of Object.entries(Bx || {})) { poe(k, n); delete Bx[k]; }
-            if (D.lenha && (q.lenha || 0) < 1 && (B.firewood || 0) > 0) { tira('firewood', 1); hd4Poe(q, 'firewood'); }
+            if (D.lenha && (q.lenha || 0) < 1 && fogo && (B[fogo] || 0) > 0) { tira(fogo, 1); hd4Poe(q, fogo); }
             if (D.rec || D.rc) { let livre = HD4.buf - soma(q.in); for (const k of hd4Usa(D)) { while (livre > 0 && (B[k] || 0) > 0) { tira(k, 1); hd4Poe(q, k); livre--; } } } } }; } }
     if (t === 'adubo') { for (const ob of H.obras) { if (ob.o !== 'compost') continue; const Cp = H.comp[ob.i] = H.comp[ob.i] || { n: 0, pronto: 0, dia: d }, tem = (B.esterco || 0) > 0 || (B.palha || 0) > 6;
         if (!(Cp.pronto > 0 || (tem && Cp.n < HD2.compPor * 3))) continue; const [x, y] = xy(ob.i);

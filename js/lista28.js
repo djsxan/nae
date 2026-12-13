@@ -77,7 +77,7 @@ if (typeof document !== 'undefined' && typeof G !== 'undefined' && typeof Nae !=
    recebe por qualquer lado; peças coladas dispensam esteira. */
 const L28_LINHAS = [
   { k: 'farinha', n: 'Farinha', poe: 'trigo', sai: 'farinha', p: [['entrada', 0, 0, 0], ['debulha', 1, 0, 0], ['mo', 2, 0, 0], ['saida', 3, 0, 0]], txt: 'Quatro peças coladas em fila, sem esteira. A palha fica na debulhadora (F nela recolhe).' },
-  { k: 'pao', n: 'Pão', poe: 'trigo (e lenha no forno)', sai: 'pão', p: [['entrada', 0, 0, 0], ['debulha', 1, 0, 0], ['mo', 2, 0, 0], ['forno', 3, 0, 0], ['saida', 4, 0, 0]], txt: 'Cinco em fila. O forno não usa força: F nele com lenha na mochila.' },
+  { k: 'pao', n: 'Pão', poe: 'trigo (e lenha no forno)', sai: 'pão', p: [['entrada', 0, 0, 0], ['debulha', 1, 0, 0], ['mo', 2, 0, 0], ['forno', 3, 0, 0], ['saida', 4, 0, 0]], txt: 'Cinco em fila. O forno não usa força: F nele com toras ou lenha na mochila.' },
   { k: 'paou', n: 'Pão em duas fileiras', poe: 'trigo (e lenha no forno)', sai: 'pão', p: [['entrada', 0, 0, 0], ['debulha', 1, 0, 0], ['esteira', 2, 0, 1], ['mo', 2, 1, 2], ['forno', 1, 1, 2], ['saida', 0, 1, 2]], txt: 'Cabe em 3 por 2 casas: a esteira faz a curva e a fileira de baixo volta para o começo.' },
   { k: 'tabua', n: 'Tábuas', poe: 'toras', sai: 'tábuas', p: [['entrada', 0, 0, 0], ['serra', 1, 0, 0], ['saida', 2, 0, 0]], txt: 'Três peças coladas. Cada tora vira 2 tábuas.' },
   { k: 'longe', n: 'Com esteiras', poe: 'trigo', sai: 'grão', p: [['entrada', 0, 0, 0], ['esteira', 1, 0, 0], ['debulha', 2, 0, 0], ['esteira', 3, 0, 0], ['saida', 4, 0, 0]], txt: 'Quando as peças ficam afastadas, a esteira leva de uma à outra (um item por casa).' }];

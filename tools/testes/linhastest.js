@@ -39,6 +39,10 @@ J.run(`(function () {
   ok(mqCurva(q(1, 0), at) === 1 && mqCurva(q(1, 1), at) === -1, 'esteira que recebe pelo lado faz a curva para o lado certo'); ok(mqCurva(q(2, 1), at) === 0, 'recebendo por trás e pelo lado, continua reta (junção)');
   const c0 = mqCaminho(q(1, 0), at, 0), c1 = mqCaminho(q(1, 0), at, 1), cm = mqCaminho(q(1, 0), at, 0.5); ok(Math.abs(c0.x - 0.5) < 0.01 && Math.abs(c0.y) < 0.01 && Math.abs(c1.x - 1) < 0.01 && Math.abs(c1.y - 0.5) < 0.01, 'o item entra pela borda oeste e sai pela borda sul'); ok(Math.abs(Math.hypot(cm.x - 0.5, cm.y - 0.5) - 0.5) < 0.01, 'no meio do caminho está no arco');
   const n0 = mqCaminho(q(1, 1), at, 0); ok(Math.abs(n0.x - c1.x) < 0.01 && Math.abs(n0.y - c1.y) < 0.01, 'uma curva emenda na outra sem salto');
+  /* tora queima como lenha e racha em duas */
+  { const fo = { t: 'forno', i: 2, d: 0 }; ok(hd4Aceita(fo, 'log') && hd4Aceita(fo, 'firewood'), 'forno aceita tora e lenha'); hd4Poe(fo, 'log'); const c1 = fo.lenha; hd4Poe(fo, 'firewood'); ok(c1 === 2 * HD4.lenhaPor && fo.lenha === 3 * HD4.lenhaPor, '1 tora vale 2 lenhas (assa ' + c1 + ')'); ok(hd4Aceita({ t: 'serra', i: 3, d: 0 }, 'log') && !hd4Aceita({ t: 'serra', i: 3, d: 0 }, 'firewood'), 'na serra a tora continua virando tábua');
+    B.inv = { log: 5 }; hostOnClient('B', { t: 'racha', q: 2 }); ok(B.inv.log === 5 && !B.inv.firewood && msgs.some(t => /machado/.test(t)), 'sem machado não racha'); B.inv.axe = 1; hostOnClient('B', { t: 'racha', q: 2 }); ok(B.inv.log === 3 && B.inv.firewood === 4, 'com machado, 2 toras viram 4 lenhas');
+    Q.p.length = 0; const f2 = { id: 990, t: 'forno', i: I(mb.x + 2, mb.y + 2), d: 0 }; Q.p.push(f2); perto(mb.x + 2, mb.y + 3); B.inv = { log: 40, axe: 1 }; hdMsg(B, { a: 'mqusa', i: f2.i }); ok(f2.lenha === 16 && B.inv.log === 38, 'F no forno queima só 2 toras, não a pilha toda'); Q.p.length = 0; }
   /* dois ingredientes */
   const sg = { t: 'salgadeira', i: 1, d: 0, in: {} }; let sal = 0; for (let k = 0; k < 20; k++) if (hd4Aceita(sg, 'sal')) { hd4Poe(sg, 'sal'); sal++; } ok(sal === 4 && hd4Aceita(sg, 'px_sardinha'), 'sal sozinho enche só 4 lugares: o peixe ainda entra');
 })();`);
