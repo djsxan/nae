@@ -21,9 +21,9 @@ const TRAV = {
     { n: 'A Ponte da Guarda', d: 'Suba a estrada para o norte, passe o poste da caveira e fale com o guarda na ponte do Canal do Porto. Aperte M para ver o mapa.' },
     { n: 'O portão', d: 'Atravesse o Bairro do Porto, suba a rua e entre em Nae pelo portão leste.' }] };
 const TV_NPCS = [
-  { id: 'tv_oren', name: 'Oren Salgado, o Contramestre', kind: 'tv_oren', at: [620.5, 682.5] },
+  { id: 'tv_oren', name: 'Oren Salgado, o Contramestre', kind: 'tv_oren', at: [619.3, 689.4] },
   { id: 'tv_benta', name: 'Ti Benta, a Cozinheira', kind: 'tv_benta', vk: 'caldeirao', at: [614.5, 665.5] },
-  { id: 'tv_ze', name: 'Zé Gaivota, o Marujo', kind: 'tv_ze', at: [618.6, 676.5] },
+  { id: 'tv_ze', name: 'Zé Gaivota, o Marujo', kind: 'tv_ze', at: [617.4, 684.6] },
   { id: 'tv_simao', name: 'Velho Simão, o Vigia', kind: 'tv_simao', at: [636.5, 653.5] },
   { id: 'tv_tessa', name: 'Viúva Tessa', kind: 'tv_tessa', at: [602.5, 556.5] },
   { id: 'tv_guarda', name: 'Guarda Bastião, da Ponte', kind: 'tv_guarda', at: [539.5, 454.5] } ];
@@ -65,7 +65,7 @@ function tvNext(p, extra) { const T = p.feats.trav, s = T.s, pr = TRAV.premio[s]
 function tvFim(p, pulou) { const T = p.feats.trav; T.s = TRAV.N + 1; if (pulou) T.off = 1; for (const id of T.w || []) if (S.monsters[id] && !S.monsters[id].aggro) delete S.monsters[id]; if (!p.pk) p.pk = { sz: 'saco', sk: 'rustico' };   /* quem pula ou termina sem mochila leva o saco */
   if (!pulou) tell(p, '⚓ Você chegou a Nae. Começam os seus primeiros passos na cidade.');
   if (typeof trStart === 'function' && p.voc === 0 && !(p.feats.tr && p.feats.tr.s > 1)) { trStart(p); p._trK = null; if (typeof trSend === 'function') setTimeout(() => { if (S.players[p.id]) trSend(p); }, 800); } }
-function tvStart(p) { p.feats = p.feats || {}; p.feats.trav = { s: 1, v: 3, st: Date.now(), t: [] }; delete p.feats.tr; p.inv.tv_colher = 1; p.pk = null; p.poc = ['tv_colher'];   /* chega sem mochila: o Oren devolve o saco */ tvTp(p, 620.6, 688.5); p._tvK = null;
+function tvStart(p) { p.feats = p.feats || {}; p.feats.trav = { s: 1, v: 3, st: Date.now(), t: [] }; delete p.feats.tr; p.inv.tv_colher = 1; p.pk = null; p.poc = ['tv_colher'];   /* chega sem mochila: o Oren devolve o saco */ tvTp(p, PALAF.inicio[0], PALAF.inicio[1]); p._tvK = null;
   setTimeout(() => { if (!S.players[p.id]) return; tell(p, '⚓ O Bom Ganho foi tomado por piratas e está ancorado na Baía da Caveira. Você acorda no porão, sem a sua mochila, com uma colher de prata escondida no bolso. Alguém chama no píer.'); tvSend(p); sendStat(p); }, 2500); }
 function tvLobos(p, T) { const F = tvCar(); T.w = []; T.k = 0;
   for (let k = 0; k < TRAV.lobos; k++) { let x = F[0] - 3 + k * 5, y = F[1] - 3; for (let t = 0; t < 30 && !canStand(x, y, 0); t++) { x = F[0] - 5 + Math.random() * 9; y = F[1] - 5 + Math.random() * 4; }
@@ -139,7 +139,7 @@ if (typeof hostOnClient === 'function' && typeof S !== 'undefined') { const _hoT
     if (t0 && typeof t0 === 'object' && isFinite(t0.s)) { let s = clamp(t0.s | 0, 1, 11); const velha = !t0.v; if (velha) s = s <= 4 ? 1 : s === 5 ? 9 : s <= 7 ? 10 : 11; else if (t0.v === 2) s = ({ 1: 1, 2: 2, 3: 5, 4: 7, 5: 8, 6: 9, 7: 10, 8: 11 })[clamp(t0.s | 0, 1, 8)];   /* Travessia antiga (Ponta das Gaivotas) e a de 7 passos (v2): cada passo vai para o seu lugar na de 10 */
       const v3 = t0.v === 3; p.feats.trav = { s, v: 3, off: t0.off ? 1 : 0, st: Date.now(), t: Array.isArray(t0.t) ? t0.t.slice(0, 11).map(x => +x || 0) : [], pk: v3 && t0.pk ? 1 : 0, poff: v3 && t0.poff ? 1 : 0, pon: v3 && t0.pon ? 1 : 0, benta: !velha && t0.benta ? 1 : 0, ate: !velha && t0.ate ? 1 : 0, drank: v3 && t0.drank ? 1 : 0, fx0: v3 ? t0.fx0 | 0 : 0, axe: v3 && t0.axe ? 1 : 0, vendeu: !velha && t0.vendeu ? 1 : 0, her: v3 ? (t0.her | 0) : 0, cvok: v3 && t0.cvok ? 1 : 0, cvid: v3 && t0.cvid ? String(t0.cvid) : 0, eqok: v3 && t0.eqok ? 1 : 0, eqdado: v3 && t0.eqdado ? 1 : 0 };   /* lista 24: a herança e o cavalo não se perdem ao sair e voltar */
       if (s >= 2 && !p.pk && tvOn(p)) p.pk = { sz: 'saco', sk: 'rustico' };
-      if (tvOn(p)) { if (!f0.tr) delete p.feats.tr; if (velha && s === 1) { p.inv.tv_colher = p.inv.tv_colher || 1; tvTp(p, 620.6, 688.5); } else if (!isFinite(m.px)) { const [x, y] = tvBen(); tvTp(p, x, y); } } }
+      if (tvOn(p)) { if (!f0.tr) delete p.feats.tr; if (velha && s === 1) { p.inv.tv_colher = p.inv.tv_colher || 1; tvTp(p, PALAF.inicio[0], PALAF.inicio[1]); } else if (!isFinite(m.px)) { const [x, y] = tvBen(); tvTp(p, x, y); } } }
     else if (!f0.tr && p.voc === 0 && !(p.lvl > 1) && m.trav === 1) tvStart(p);   /* herói novo: chega preso no Bom Ganho */
     else if (!f0.tr && p.voc === 0 && !(p.lvl > 1) && m.trav === 0) { p.feats.trav = { s: TRAV.N + 1, v: 3, off: 1, t: [] }; if (!p.pk) p.pk = { sz: 'saco', sk: 'rustico' }; if (!isFinite(m.px)) tvTp(p, 596.5, 436.5); }   /* quem já tem herói pode começar no porto */
     setTimeout(() => { const q = S.players[from]; if (q && q.feats && q.feats.trav) { q._tvK = null; Net.toOne(q.id, { t: 'trav', v: tvView(q) }); } }, 1600); } }

@@ -1927,7 +1927,7 @@ function devTp(x, y) { const me = G.me; Object.assign(me, { x, y, rx: x, ry: y, 
 // ---------- sobrevivência: assar, beber, ícones das necessidades ----------
 function nearObjKinds(r, test) { const me = G.me; for (let y = Math.round(me.y) - 2; y <= Math.round(me.y) + 2; y++) for (let x = Math.round(me.x) - 2; x <= Math.round(me.x) + 2; x++) { if (!inBounds(x, y)) continue; const i = y * MAP_W + x; if (test(WORLD.ground[i], WORLD.obj[i]) && dist(x, y, me.x, me.y) < r) return true; } return false; }
 const nearFireC = () => nearObjKinds(1.9, (g, o) => o === O.CAMPFIRE || o === O.BRAZIER || o === O.TORCH) || (G.fires || []).some(f => dist(f.x, f.y, G.me.x, G.me.y) < 1.9);
-const nearWaterC = () => nearObjKinds(1.9, (g, o) => g === T.WATER || g === T.SHALLOW || o === O.WELL || o === O.FOUNTAIN);
+const nearWaterC = () => !(typeof PALAF !== 'undefined' && G.me && PALAF.tab.has(tileAt(G.me.x, G.me.y))) && nearObjKinds(1.9, (g, o) => g === T.WATER || g === T.SHALLOW || o === O.WELL || o === O.FOUNTAIN);
 function nearHarvest() { const me = G.me; let best = -1, bd = 1.7; for (let y = Math.round(me.y) - 2; y <= Math.round(me.y) + 2; y++) for (let x = Math.round(me.x) - 2; x <= Math.round(me.x) + 2; x++) { if (!inBounds(x, y)) continue; const i = y * MAP_W + x, o = WORLD.obj[i]; if (o !== O.BERRY && o !== O.HERB) continue; const d = dist(x, y, me.x, me.y); if (d < bd) { bd = d; best = i; } } return best; }
 function survivalAction() {
   const me = G.me, raw = me.inv && (me.inv.venison || me.inv.pork || me.inv.carne_coelho || me.inv.carne_urso), hv = nearHarvest();

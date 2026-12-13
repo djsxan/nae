@@ -127,11 +127,11 @@ const CV_NPCS = [
   { id: 'cv_sombra', name: 'Sombra, o Contrabandista', kind: 'cv_sombra', at: [568.5, 646.5] },
   { id: 'cv_ze', name: 'Zé Bigorna, o Ferramenteiro', kind: 'cv_ze', vk: 'ferramentas', stock: ['axe', 'pickaxe', 'sickle', 'enxada', 'regador', 'vara', 'martelo', 'escova'] },   /* lista 22 */
   { id: 'cv_juca', name: 'Juca Caolho', kind: 'cv_p1', route: [[582, 665], [591, 665], [596, 670], [608, 673], [622, 670], [634, 664], [622, 670], [608, 673], [596, 670], [591, 665]] },
-  { id: 'cv_gancho', name: 'Gancho Ferreira', kind: 'cv_p2', route: [[604, 681], [612, 682], [618, 679], [626, 676]] },
+  { id: 'cv_gancho', name: 'Gancho Ferreira', kind: 'cv_p2', route: [[606, 685], [614, 685], [624, 685], [633, 685], [633, 678]] },
   { id: 'cv_mara', name: 'Mara Sal', kind: 'cv_p3', route: [[606, 645], [607, 656], [607, 668], [611, 672]] },
   { id: 'cv_tico', name: 'Tico Vela-Rota', kind: 'cv_p4', route: [[586, 664.5], [582.8, 663.5], [582.5, 658], [581, 656], [582.5, 658], [582.8, 663.5]] },
   { id: 'cv_barto', name: 'Bartô Cicatriz', kind: 'cv_p5', route: [[630, 667], [634, 667], [629, 671]] },
-  { id: 'cv_nina', name: 'Nina Pólvora', kind: 'cv_p6', route: [[620, 676], [620, 686], [621, 680]] } ];
+  { id: 'cv_nina', name: 'Nina Pólvora', kind: 'cv_p6', route: [[620, 676], [620, 686], [620, 697.5], [620, 686]] } ];
 const CV_TALK = {
   cv_rubra: ['Na Caveira manda quem é mais forte. Hoje sou eu. Amanhã, quem sabe.', 'A Coroa quer a minha cabeça. Que venha buscar: a barra é estreita e os canhões do forte ainda cospem.', 'Butim dividido em partes iguais, o capitão leva duas. É o Código.', 'Quem bate em quem não reage paga multa. Quem insiste, a tripulação ensina.'],
   cv_ze: ['Ferramenta boa é a que dura. As minhas duram mais que o dono.', 'Machado, picareta, foice: tudo forjado aqui, sem passar pela Coroa.', 'A Herdade da costa? O velho Bartolomeu comprava enxada comigo.'],

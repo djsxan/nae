@@ -207,7 +207,8 @@ function matCols(g, z) {
 }
 function tileInfo(x, y) {
   if (!inBounds(x, y)) return [T.WATER, Z.WILD];
-  const i = y * MAP_W + x; return [WORLD.ground[i], WORLD.zone[i]];
+  const i = y * MAP_W + x; if (typeof PALAF !== 'undefined' && PALAF.tab.has(i)) return [T.WATER, WORLD.zone[i]];   /* v1.328: as palafitas têm borda reta; as tábuas são desenhadas por cima da água em js/palafitas.js */
+  return [WORLD.ground[i], WORLD.zone[i]];
 }
 
 const chunks = new Map();
@@ -309,11 +310,13 @@ function buildChunk(cx, cy) {
   g2.putImageData(img, 0, 0);
   g2.save(); g2.scale(TEXR, TEXR); g2.translate(-X0, -Y0); g2.lineCap = 'round';
   const tl = unIso(X0, Y0), tr = unIso(X0 + CHUNK, Y0), bl = unIso(X0, Y0 + CHUNK), br = unIso(X0 + CHUNK, Y0 + CHUNK);
-  const minX = Math.max(0, Math.floor(Math.min(tl.x, tr.x, bl.x, br.x)) - 1), maxX = Math.min(MAP_W - 1, Math.ceil(Math.max(tl.x, tr.x, bl.x, br.x)) + 1);
-  const minY = Math.max(0, Math.floor(Math.min(tl.y, tr.y, bl.y, br.y)) - 1), maxY = Math.min(MAP_H - 1, Math.ceil(Math.max(tl.y, tr.y, bl.y, br.y)) + 1);
+  const minX = Math.max(0, Math.floor(Math.min(tl.x, tr.x, bl.x, br.x)) - 2), maxX = Math.min(MAP_W - 1, Math.ceil(Math.max(tl.x, tr.x, bl.x, br.x)) + 1);
+  const minY = Math.max(0, Math.floor(Math.min(tl.y, tr.y, bl.y, br.y)) - 2), maxY = Math.min(MAP_H - 1, Math.ceil(Math.max(tl.y, tr.y, bl.y, br.y)) + 1);
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
     const p = iso(x, y), i = y * MAP_W + x, gt = WORLD.ground[i], z = WORLD.zone[i];
-    if (p.sx < X0 - 40 || p.sx > X0 + CHUNK + 40 || p.sy < Y0 - 24 || p.sy > Y0 + CHUNK + 24) continue;
+    const pal = typeof PALAF !== 'undefined' && PALAF.tab.has(i);
+    if (p.sx < X0 - 40 || p.sx > X0 + CHUNK + 40 || p.sy < Y0 - (pal ? 60 : 24) || p.sy > Y0 + CHUNK + 24) continue;
+    if (pal) { if (typeof palafTabua === 'function') palafTabua(g2, p, x, y, i); continue; }
     const R = rng(i * 7 + 3);
     if (NATG && typeof chaoDet === 'function') chaoDet(g2, p, i, x, y, gt, z);   /* v1.314: folhas, gravetos, raízes, pedrinhas e cogumelos (js/chao.js) */
     if (gt === T.GRASS || gt === T.FOREST) {

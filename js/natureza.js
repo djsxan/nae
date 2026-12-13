@@ -335,7 +335,7 @@ if (typeof NATURE !== 'undefined' && typeof crown === 'function') { let natOld =
 const NAT_SNOWF = { [T.GRASS]: 1, [T.FOREST]: 1, [T.DIRT]: 0.95, [T.DEAD]: 1, [T.SWAMP]: 0.8, [T.SAND]: 0.6, [T.STONE]: 0.75, [T.COBBLE]: 0.5, [T.BRIDGE]: 0.6, [T.CLIFF]: 0.85 };
 function natSnowCover(x, y, s) { const m = vnoise(x / 6, y / 6, 7321) * 0.7 + vnoise(x / 2, y / 2, 7322) * 0.3; return clamp((m - (1 - s)) * 5 + 0.5, 0, 1); }
 function natSnowAt(x, y) { const s = NAT_EST.snow; if (s <= 0) return 0; const xi = Math.round(x), yi = Math.round(y); if (!inBounds(xi, yi)) return 0; const i = yi * MAP_W + xi;
-  if (WORLD.bld && WORLD.bld[i] >= 0) return 0; return natSnowCover(x, y, s) * (NAT_SNOWF[WORLD.ground[i]] || 0); }
+  if (WORLD.bld && WORLD.bld[i] >= 0 || typeof PALAF !== 'undefined' && PALAF.tab.has(i)) return 0;   /* nas tábuas das palafitas não fica pegada */ return natSnowCover(x, y, s) * (NAT_SNOWF[WORLD.ground[i]] || 0); }
 const NAT_PEG = [], NAT_PEG_L = new Map();
 function natPegTick(now) { if (NAT_EST.snow <= 0) { NAT_PEG.length = 0; NAT_PEG_L.clear(); return; }
   const one = (id, e, big) => { if (!e || e.visible === false || e.dead || (e.z || 0) > 0.05) return; const x = e.rx ?? e.x, y = e.ry ?? e.y; if (x == null) return; const L = NAT_PEG_L.get(id);

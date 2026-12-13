@@ -958,10 +958,11 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   { const ng = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.chaoOff ? 1 + (typeof gfx === 'function' ? gfx('grama') : 1) : 0; if (typeof natSeasonCheck === 'function') natSeasonCheck(); window.NAT_FECHA = !!(day && day.night) && ng > 0; const ngk = ng + '|' + (typeof NAT_EST_K !== 'undefined' ? NAT_EST_K : '') + '|' + (window.NAT_FECHA ? 'f' : 'a'); if (ngk !== (G._natG ?? -1)) { G._natG = ngk; NATG = ng > 0; chunks.clear(); } }   /* v1.269: grama densa e flores; repinta o chão quando a densidade muda */
   let budget = G.started ? 2 : 6;
   const cx0 = Math.floor(-ox / CHUNK), cx1 = Math.floor((vw - ox) / CHUNK), cy0 = Math.floor(-oy / CHUNK), cy1 = Math.floor((vh - oy) / CHUNK);
+  { const falta = []; for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (!chunks.has(chunkKey(cx, cy))) falta.push([cx, cy]);   /* v1.328: pinta primeiro o chão em volta do herói (o meio da tela); ao chegar num lugar novo, pinta mais por quadro */
+    if (falta.length) { const mx = (cx0 + cx1) / 2, my = (cy0 + cy1) / 2, t0 = performance.now(), muito = G.started && falta.length > (cx1 - cx0 + 1) * (cy1 - cy0 + 1) * 0.35, lim = muito ? 90 : 0; falta.sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
+      for (const [cx, cy] of falta) { if (budget <= 0 && performance.now() - t0 > lim) break; budget--; chunks.set(chunkKey(cx, cy), buildChunk(cx, cy)); } } }
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-    const key = chunkKey(cx, cy);
-    let ch = chunks.get(key);
-    if (!ch) { if (budget-- <= 0) continue; ch = buildChunk(cx, cy); chunks.set(key, ch); }
+    const ch = chunks.get(chunkKey(cx, cy)); if (!ch) continue;
     ctx.drawImage(ch, cx * CHUNK + ox - 0.3, cy * CHUNK + oy - 0.3, CHUNK + 0.6, CHUNK + 0.6);
   }
   if (typeof natPegDraw === 'function' && G.started) natPegDraw(ctx, ox, oy, now);   /* v1.272: pegadas na neve */

@@ -1089,17 +1089,17 @@ function arrHarbor(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, 
   { const i = idx(612, H.yq + 9); if (ground[i] === T.WATER) obj[i] = O.SHIP; }   /* navio dos viajantes junto ao píer grande */ }
 /* Ponta das Gaivotas (A Travessia, 30/11): cabo de terra na costa sudeste, vila de pescadores com praça, defumadouro, o píer onde o Andorinha-do-Mar ancora,
    o Farol da Falésia na ponta, frutas silvestres na trilha e a estrada até o Bairro do Porto, cruzando o Canal do Porto na Ponte da Guarda */
-const GAIVOTAS = { cape: [[564,624],[596,596],[620,608],[638,628],[644,652],[632,674],[608,684],[584,672],[570,650]], sq: [600, 640, 614, 647], pier: [620, 674, 690], ship: [626, 687], farol: [639, 651], bridge: [536, 457], ben: [604, 638],
+const GAIVOTAS = { cape: [[564,624],[596,596],[620,608],[638,628],[644,652],[632,674],[608,684],[584,672],[570,650]], sq: [600, 640, 614, 647], pier: [620, 674, 699], ship: [615.4, 693.6], farol: [639, 651], bridge: [536, 457], ben: [604, 638],
   road: [[606, 648], [606, 628], [602, 600], [598, 572], [585, 540], [566, 512], [548, 488], [538, 470], [536, 457], [542, 440], [552, 424], [558, 419]], berries: [[618, 640], [624, 645], [628, 640], [631, 648], [622, 652], [615, 656], [610, 612], [596, 590], [604, 584]] };
 /* Baía da Caveira (Prancheta 01/12, aprovada na página "Baía da Caveira"): a pequena Nassau dos piratas no cabo — praia com barracas de lona, a Rua da Baía,
    a Ilhota dos Porcos protegendo a baía, o Forte Velho em ruína na ponta oeste, a Gruta do Contrabando nas pedras, a carenagem e os navios ancorados */
 const CAVEIRA = { beach: [[584,671],[600,677],[616,679],[630,673],[640,664],[642,668],[632,678],[612,684],[594,680],[582,674]],
-  islet: [[588,697],[612,694],[640,693],[660,695],[660,700],[636,701],[610,701],[590,700]], rua: [[580,664],[590,664],[594,669],[608,672],[622,669],[636,662]],
-  fort: [578, 657, 4.6], rocks: [[561,639],[568,635],[573,643],[569,652],[561,650]], cave: [566, 645], careen: [637, 670], ships: [[610,690],[646,689],[604,692],[634,690],[652,684]],
-  tents: [[587,673],[589,675],[591,677],[605,677],[607,679],[610,678],[613,677],[616,677],[610,681],[614,681],[606,682],[624,674],[627,673],[629,671]],
+  islet: [[582,699],[587,696],[594,695],[600,697],[603,700],[598,704],[590,705],[584,703]], rua: [[580,664],[590,664],[594,669],[608,672],[622,669],[636,662]],
+  fort: [578, 657, 4.6], rocks: [[561,639],[568,635],[573,643],[569,652],[561,650]], cave: [566, 645], careen: [637, 670], ships: [],
+  tents: [[587,673],[589,675],[591,677],[594,672],[597,673],[605,677],[607,679],[610,678],[613,677],[616,677],[626,677],[629,676],[628,674],[631,673],[632,669]],
   stalls: [[601,640],[603,640],[601,643],[603,645],[601,647],[603,647],[611,647],[613,647]], skulls: [[600,604],[606,604]], cannons: [[575,661],[579,661],[574,656],[576,653]],
   box: [556, 590, 664, 704] };
-function cvIn(x, y) { if (typeof GAIVOTAS === 'undefined' || MAP_W < 768) return false; const B = CAVEIRA.box; if (x < B[0] || x > B[2] || y < B[1] || y > B[3]) return false; return arrPoly(GAIVOTAS.cape, x, y) || arrPoly(CAVEIRA.beach, x, y) || arrPoly(CAVEIRA.rocks, x, y); }   /* dentro da terra sem Coroa */
+function cvIn(x, y) { if (typeof GAIVOTAS === 'undefined' || MAP_W < 768) return false; const B = CAVEIRA.box; if (x < B[0] || x > B[2] || y < B[1] || y > B[3]) return false; return (x >= 602 && x <= 635 && y >= 678 && y <= 700) || arrPoly(GAIVOTAS.cape, x, y) || arrPoly(CAVEIRA.beach, x, y) || arrPoly(CAVEIRA.rocks, x, y); }   /* dentro da terra sem Coroa */
 function arrCaveira(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, K = CAVEIRA;
   const each = (P, f) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) if (inb(x, y) && arrPoly(P, x + 0.5, y + 0.5)) f(x, y, idx(x, y)); };
@@ -1126,14 +1126,27 @@ function arrCaveira(W) { const { ground, obj, rdir, zone, river, idx, inb } = W,
   for (const [x, y] of K.stalls) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER) obj[i] = O.STALL; }
   for (const [x, y] of K.skulls) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i]) obj[i] = O.SKULLPOLE; }
   for (const [x, y, o] of [[588, 670, O.BARREL], [589, 670, O.BARREL], [596, 671, O.CRATE], [618, 680, O.CAMPFIRE], [603, 683, O.CAMPFIRE], [633, 667, O.LOG], [634, 674, O.BARREL], [622, 676, O.CRATE], [623, 678, O.BARREL]]) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i] && obj[i] === O.NONE) obj[i] = o; } }
+/* A vila de palafitas (v1.328, 13/12, opção C escolhida pelo dono): o desembarque da Baía. Uma passarela comprida sobre a água liga o Encalhado,
+   o Bom Ganho atracado e a carenagem; as lojas ficam em cima de estacas, entre a praia e a passarela, de frente para quem chega.
+   `deck` são retângulos de tábuas [x0, y0, x1, y1]; `tab` guarda as casas do deque (o chão delas é desenhado em js/palafitas.js). */
+const PALAF = { deck: [[603, 684, 634, 686], [619, 680, 621, 699], [605, 681, 616, 683], [622, 681, 631, 683], [603, 679, 604, 683], [633, 676, 634, 683], [618, 697, 624, 699]],
+  lojas: [['corda', 607.5, 681.5], ['isca', 613.5, 681.5], ['amuleto', 624.5, 681.5]], torre: [629.5, 681.5], navio: [615.4, 693.6], vizinho: [643, 692.4], inicio: [620.6, 693.4], costa: 680, tab: new Set() };
+function arrPalafitas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, K = PALAF;
+  for (let y = 677; y <= 692; y++) for (let x = 584; x <= 650; x++) { const i = idx(x, y), lim = K.costa + Math.round((vnoise(x / 4.5, 3.3, 611) - 0.5) * 2.6); if (y >= lim && ground[i] !== T.WATER && !(x >= 634 && y < 680)) { ground[i] = T.WATER; obj[i] = O.NONE; rdir[i] = 0; river[i] = 0; } }   /* a areia termina antes da passarela */
+  for (let y = 672; y < K.costa; y++) for (let x = 619; x <= 621; x++) { const i = idx(x, y); if (ground[i] === T.WATER) continue; ground[i] = T.DIRT; obj[i] = O.NONE; rdir[i] = 2; }   /* a descida da rua até o começo das tábuas */
+  for (const [x0, y0, x1, y1] of K.deck) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = idx(x, y); if (ground[i] !== T.WATER && ground[i] !== T.SHALLOW && ground[i] !== T.BRIDGE && y < K.costa) { if (!rdir[i]) { obj[i] = O.NONE; } continue; }
+    ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = y1 - y0 > x1 - x0 ? 2 : 1; river[i] = 0; zone[i] = Z.VILLAGE; K.tab.add(i); }
+  for (const [x, y] of [[605, 675], [611, 676], [616, 675], [624, 678], [632, 675]]) { const i = idx(x, y); if (ground[i] !== T.WATER && !rdir[i] && W.bld?.[i] == null) obj[i] = O.PALM; }   /* coqueiros na beira da praia, atrás das lojas */
+  const bloco = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) obj[idx(x, y)] = O.PART; };
+  for (const [, cx, cy] of K.lojas) bloco(cx - 1.5, cy - 0.5, cx + 1.5, cy + 0.5); bloco(629, 681, 630, 682);   /* lojas e torre de vigia */
+  for (let y = 688; y <= 699; y++) for (let x = 613; x <= 617; x++) { const i = idx(x, y); if (ground[i] === T.WATER) obj[i] = O.PART; }   /* o casco do Bom Ganho */
+  for (let y = 690; y <= 694; y++) for (let x = 637; x <= 648; x++) { const i = idx(x, y); if (ground[i] === T.WATER) obj[i] = O.PART; }   /* o navio ancorado ao lado */
+  for (const [x, y, o] of [[605, 683, O.BARREL], [610, 681, O.CRATE], [610, 682, O.BARREL], [616, 681, O.CRATE], [622, 681, O.BARREL], [627, 681, O.CRATE], [627, 682, O.CRATE], [631, 681, O.BARREL], [624, 697, O.CRATE], [624, 698, O.BARREL], [618, 697, O.CRATE]]) obj[idx(x, y)] = o; }
 function arrGaivotas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, G0 = GAIVOTAS; if (MAP_W < 768) return;
   for (let y = 590; y <= 690; y++) for (let x = 560; x <= 650; x++) { const [cx, cy] = arrJit(x, y, 5); if (!arrPoly(G0.cape, cx, cy)) continue; const i = idx(x, y); if (ground[i] === T.WATER || ground[i] === T.SAND) continue; zone[i] = Z.VILLAGE; if (ground[i] === T.FOREST) ground[i] = T.GRASS;   /* o cabo é aberto, de capim e vento: poucas árvores */
     if ([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE, O.MUSHROOM, O.STUMP, O.LOG].includes(obj[i])) { const h = hash2(x, y, 4711); obj[i] = h < 0.07 ? O.PINE : h < 0.25 ? O.BUSH : h < 0.6 ? O.TALLGRASS : O.NONE; } }
   for (let y = G0.sq[1]; y <= G0.sq[3]; y++) for (let x = G0.sq[0]; x <= G0.sq[2]; x++) { const i = idx(x, y); if (ground[i] === T.WATER) continue; ground[i] = (x + y) % 4 ? T.DIRT : T.STONE; obj[i] = O.NONE; rdir[i] = 1; }   /* pracinha de terra batida */
   for (let y = G0.sq[1] - 12; y <= G0.sq[3] + 12; y++) for (let x = G0.sq[0] - 10; x <= G0.sq[2] + 12; x++) { if (!inb(x, y)) continue; const i = idx(x, y); if (ground[i] !== T.WATER && ground[i] !== T.SAND) { zone[i] = Z.VILLAGE; if ([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.BOULDER, O.DEADTREE].includes(obj[i])) obj[i] = O.NONE; } }
-  const [px, py0, py1] = G0.pier; for (let y = py0; y <= py1; y++) for (const x of [px, px + 1]) { const i = idx(x, y); ground[i] = ground[i] === T.WATER || ground[i] === T.SHALLOW ? T.BRIDGE : T.DIRT; obj[i] = O.NONE; rdir[i] = 2; }   /* píer comprido até a água funda */
-  for (let x = px - 2; x <= px + 3; x++) { const i = idx(x, py1); ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = 1; }
-  { const [sx, sy] = G0.ship, i = idx(sx, sy); for (let y = sy - 3; y <= sy + 3; y++) for (let x = sx - 3; x <= sx + 3; x++) { const j = idx(x, y); if (inb(x, y) && (Math.abs(x - px) > 1 || y > py1) && ground[j] !== T.BRIDGE) { ground[j] = T.WATER; obj[j] = O.NONE; } } obj[i] = O.SHIP; }   /* o Andorinha-do-Mar ancorado */
   { const [fx, fy] = G0.farol; for (let y = fy - 2; y <= fy + 2; y++) for (let x = fx - 2; x <= fx + 2; x++) { const i = idx(x, y); if (!inb(x, y) || ground[i] === T.WATER) continue; obj[i] = O.NONE; ground[i] = Math.hypot(x - fx, y - fy) < 2.2 ? T.STONE : ground[i]; } obj[idx(fx, fy)] = O.LIGHTHOUSE; }
   const lane = (a, b2) => { const n = Math.ceil(Math.hypot(b2[0] - a[0], b2[1] - a[1]) * 2); for (let k = 0; k <= n; k++) { const x = Math.round(a[0] + (b2[0] - a[0]) * k / n), y = Math.round(a[1] + (b2[1] - a[1]) * k / n), dir = Math.abs(b2[0] - a[0]) >= Math.abs(b2[1] - a[1]) ? 1 : 2;
     for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]]) { const i = idx(x + ox, y + oy); if (!inb(x + ox, y + oy)) continue; if (ground[i] === T.WATER || ground[i] === T.SHALLOW) ground[i] = T.BRIDGE; else if (ground[i] !== T.BRIDGE && ground[i] !== T.COBBLE && ground[i] !== T.FLOORSTONE) ground[i] = T.DIRT; if (obj[i] !== O.LIGHTHOUSE && obj[i] !== O.SHIP) obj[i] = O.NONE; rdir[i] = dir; river[i] = ground[i] === T.BRIDGE ? 0 : river[i]; } } };
@@ -1141,7 +1154,8 @@ function arrGaivotas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W
   lane([614, 644], G0.farol);   /* trilha do farol (o caminho até o píer agora é a Rua da Baía) */
   for (const [x, y] of G0.berries) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i]) obj[i] = O.BERRY; }   /* frutas silvestres na trilha */
   { const [bx, by] = G0.bridge; for (const [dx, dy, o] of [[-3, -2, O.BANNER], [3, -2, O.LAMP], [-3, 2, O.LAMP], [4, 1, O.BARREL]]) { const i = idx(bx + dx, by + dy); if (inb(bx + dx, by + dy) && ground[i] !== T.WATER && ground[i] !== T.BRIDGE) obj[i] = o; } }
-  for (const [x, y, o] of [[608, 664, O.CRATE], [609, 664, O.BARREL], [612, 666, O.CRATE], [598, 657, O.HAY], [624, 635, O.WELL], [601, 649, O.LOG], [602, 650, O.LOG]]) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i]) obj[i] = o; } arrCaveira(W); }
+  for (const [x, y, o] of [[608, 664, O.CRATE], [609, 664, O.BARREL], [612, 666, O.CRATE], [598, 657, O.HAY], [624, 635, O.WELL], [601, 649, O.LOG], [602, 650, O.LOG]]) { const i = idx(x, y); if (inb(x, y) && ground[i] !== T.WATER && !rdir[i]) obj[i] = o; } arrCaveira(W);
+  arrPalafitas(W);   /* v1.328: a vila de palafitas do desembarque (passarela, píer, lojas e o Bom Ganho) */ }
 function arrPort(W) { const { ground, obj, idx, inb, C } = W; let y = MAP_W >= 768 ? MAP_H + 20 : W.y1 + 1;   /* mapa 768: o cais do fim da estrada sul deu lugar ao Bairro do Porto */ while (y < MAP_H - 2 && ground[idx(C, y)] !== T.WATER) y++; const y0 = y;
   for (let k = 0; k < 9; k++) for (let w = -1; w <= 1; w++) { const i = idx(C + w, y0 + k); if (inb(C + w, y0 + k) && ground[i] === T.WATER) { ground[i] = T.BRIDGE; obj[i] = O.NONE; W.rdir[i] = 2; } }
   for (let w = -4; w <= 4; w++) for (let k = 9; k <= 10; k++) { const i = idx(C + w, y0 + k); if (inb(C + w, y0 + k) && ground[i] === T.WATER) { ground[i] = T.BRIDGE; obj[i] = O.NONE; W.rdir[i] = 1; } }
