@@ -63,9 +63,9 @@ const telaDe = (p, js) => p.evaluate(js => { const c = document.getElementById('
       await W(3000);
       const g = await telaDe(p, 'Object.values(G.monsters).filter(m => dist(m.rx, m.ry, G.me.x, G.me.y) < 4).map(m => ({ x: m.rx, y: m.ry }))');
       const ax = g.reduce((s, v) => s + v[0], 0) / g.length * VW / 100, ay = g.reduce((s, v) => s + v[1], 0) / g.length * VH / 100 - 20;
-      await p.mouse.move(ax, ay); await p.mouse.down(); await W(700); await foto(p, 'combate');
+      await p.mouse.move(ax, ay); await p.evaluate(() => barTroca(1, 1)); await W(400); await p.keyboard.down('1'); await W(700); await foto(p, 'combate');   /* 13/12: o golpe sai da barra Arma */
       M.combate = { voce: pct(await ent(p, 'G.me')), alvos: g, mira: [Math.round(1000 * ax / VW) / 10, Math.round(1000 * ay / VH) / 10] };
-      await p.mouse.up(); await W(1500); await limpar(p);
+      await p.keyboard.up('1'); await W(1500); await limpar(p);
     }
     if (cls === 'knight' && quer('coleta')) {
       const t = await p.evaluate(f => { let best = null, bd = 1e9; for (let y = (f[1] | 0) - 25; y < (f[1] | 0) + 25; y++) for (let x = (f[0] | 0) - 25; x < (f[0] | 0) + 25; x++) { const i = y * MAP_W + x; if (WORLD.obj[i] === O.TREE && !inSafe(x, y)) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (REACH[(y + dy) * MAP_W + x + dx]) { const d = Math.hypot(x - f[0], y - f[1]); if (d < bd) { bd = d; best = [x, y, x + dx + 0.5, y + dy + 0.5]; } } } return best; }, fora);

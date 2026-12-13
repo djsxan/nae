@@ -18,7 +18,7 @@ function gmBuild() {
     if (sec) { const mv = [sec]; let n = sec.nextElementSibling; while (n) { mv.push(n); n = n.nextElementSibling; } for (const el of mv) right.insertBefore(el, quit); }
   }
   box.classList.add('gm'); box.innerHTML = '';
-  box.insertAdjacentHTML('beforeend', '<div class="gm-head"><span class="gm-title">Nae</span><span class="gm-hint">TAB ou Esc fecha · o mundo continua</span><a class="gm-guide" href="guia.html" target="_blank" rel="noopener">📖 Guia do jogo</a> <a class="gm-guide" href="roadmap.html" target="_blank" rel="noopener">🗺 Roadmap</a><span class="gp-gold"><span class="coin"></span><b id="gm-gold">0</b></span><button class="gm-x" title="Fechar (Esc)">✕</button></div>' +
+  box.insertAdjacentHTML('beforeend', '<div class="gm-head"><span class="gm-title">Nae</span><span class="gm-hint">TAB ou Esc fecha · o mundo continua</span><a class="gm-guide" href="enciclopedia.html" target="_blank" rel="noopener">📖 Enciclopédia</a> <a class="gm-guide" href="roadmap.html" target="_blank" rel="noopener">🗺 Roadmap</a><span class="gp-gold"><span class="coin"></span><b id="gm-gold">0</b></span><button class="gm-x" title="Fechar (Esc)">✕</button></div>' +
     '<nav class="gm-tabs">' + GM_TABS.map(([k, n, ic]) => '<button data-gt="' + k + '"' + (k === 'weaver' ? ' class="gm-dev"' : '') + '><i>' + ic + '</i><span>' + n + '</span></button>').join('') + '</nav><div class="gm-body" id="gm-body"></div>');
   const body = box.querySelector('#gm-body');
   for (const [k] of GM_TABS) { const p = document.createElement('div'); p.className = 'gm-pane'; p.dataset.pane = k; body.appendChild(p); }
@@ -50,14 +50,14 @@ function emBuild() {
   if ($('escmenu')) return; gmBuild();
   const d = document.createElement('div'); d.id = 'escmenu'; d.className = 'hidden';
   d.innerHTML = '<div class="em-veil"></div><div class="em-left"><div class="nae-logo">NAE<small>Pausa · o mundo continua</small></div><nav class="nae-nav nae-nav2">'
-    + [['resume', 'Continuar'], ['opts', 'Configurações'], ['guide', 'Guia do jogo'], ['road', 'Roadmap'], ['diag', 'Copiar diagnóstico'], ['quit', 'Sair para o menu inicial']].map(([k, n]) => '<button data-em="' + k + '">' + n + '</button>').join('')
+    + [['resume', 'Continuar'], ['opts', 'Configurações'], ['guide', 'Enciclopédia'], ['road', 'Roadmap'], ['diag', 'Copiar diagnóstico'], ['quit', 'Sair para o menu inicial']].map(([k, n]) => '<button data-em="' + k + '">' + n + '</button>').join('')
     + '</nav><div class="em-keys">TAB · personagem, habilidades, jornada, mapa e negócios</div></div><section class="em-opts hidden"><div class="em-opts-head"><h2>Configurações</h2><button class="em-back" data-em="back">Voltar</button></div><div class="em-opts-body"></div></section>';
   document.body.appendChild(d);
   const op = gmPane('opts'), body = d.querySelector('.em-opts-body'); if (op) while (op.firstChild) body.appendChild(op.firstChild);   /* as configurações passam a morar aqui */
   for (const id of ['pz-quit', 'pz-resume']) { const q = body.querySelector('#' + id); if (q) q.style.display = 'none'; }   /* sair e continuar ficam na lista da esquerda */
   d.addEventListener('click', ev => { const b = ev.target.closest('[data-em]'); if (!b) return; const k = b.dataset.em;
     if (k === 'resume') emClose(); else if (k === 'opts') emOpts(!EM.opts); else if (k === 'back') emOpts(false);
-    else if (k === 'guide') window.open('guia.html', '_blank', 'noopener'); else if (k === 'road') window.open('roadmap.html', '_blank', 'noopener');
+    else if (k === 'guide') window.open('enciclopedia.html', '_blank', 'noopener'); else if (k === 'road') window.open('roadmap.html', '_blank', 'noopener');
     else if (k === 'diag') { if (typeof diagCopy === 'function') diagCopy(); }
     else if (k === 'quit') { quitToMenu(); } });
 }

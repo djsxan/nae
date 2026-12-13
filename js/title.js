@@ -94,7 +94,7 @@ function titleMenu() {
   const lob = document.getElementById('lobby'); if (!lob) return;
   document.body.classList.add('nae');
   const m = document.createElement('div'); m.id = 'title-menu';
-  m.innerHTML = '<h1 class="nae-logo nae-logo-img"><img src="img/lobby/nae-logo.png" alt="Nae" width="1200" height="417"></h1><nav class="nae-nav nae-nav2">' + [['heroes', 'Jogar'], ['opts', 'Configurações'], ['guide', 'Guia do jogo'], ['road', 'Roadmap'], ['quit', 'Sair']].map(([k, n]) => '<button data-p="' + k + '"' + (k === 'heroes' ? ' class="jogar"' : k === 'guide' || k === 'road' || k === 'quit' ? ' class="menor"' : '') + '>' + n + '</button>').join('') + '</nav><nav class="nae-nav" style="display:none">' + '<a class="nae-guide" href="guia.html" target="_blank" rel="noopener">Guia do jogo</a><a class="nae-guide" href="roadmap.html" target="_blank" rel="noopener">Roadmap</a></nav><div class="nae-ver" id="nae-ver"></div>';
+  m.innerHTML = '<h1 class="nae-logo nae-logo-img"><img src="img/lobby/nae-logo.png" alt="Nae" width="1200" height="417"></h1><nav class="nae-nav nae-nav2">' + [['heroes', 'Jogar'], ['opts', 'Configurações'], ['guide', 'Enciclopédia'], ['road', 'Roadmap'], ['quit', 'Sair']].map(([k, n]) => '<button data-p="' + k + '"' + (k === 'heroes' ? ' class="jogar"' : k === 'guide' || k === 'road' || k === 'quit' ? ' class="menor"' : '') + '>' + n + '</button>').join('') + '</nav><nav class="nae-nav" style="display:none">' + '<a class="nae-guide" href="guia.html" target="_blank" rel="noopener">Guia do jogo</a><a class="nae-guide" href="roadmap.html" target="_blank" rel="noopener">Roadmap</a></nav><div class="nae-ver" id="nae-ver"></div>';
   lob.appendChild(m);
   const v = document.getElementById('version'); if (v) document.getElementById('nae-ver').textContent = v.textContent || (typeof VERSION !== 'undefined' ? VERSION : '');
   const opts = document.createElement('section'); opts.id = 'nae-opts'; opts.className = 'nae-opts';
@@ -148,7 +148,7 @@ function titleMenu() {
     rl.querySelector('#nae-rcreate').onclick = () => { const sel = document.querySelector('input[name=nae-rw]:checked'); devGate(() => realmCreate({ name: document.getElementById('nae-rname').value, pw: document.getElementById('nae-rpw').value, wid: sel && sel.value !== 'new' ? sel.value : null })); };
     try { const msg = sessionStorage.getItem('nae-realm-msg'); if (msg) { sessionStorage.removeItem('nae-realm-msg'); const b = document.getElementById('nae-rmsg'); b.textContent = msg; b.classList.remove('hidden'); setTimeout(() => document.getElementById('nae-contb') && document.getElementById('name').value.trim() && document.getElementById('nae-contb').click(), 400); } } catch (e) { } }
   const open = k => {
-    if (k === 'guide') { window.open('guia.html', '_blank', 'noopener'); return; }
+    if (k === 'guide') { window.open('enciclopedia.html', '_blank', 'noopener'); return; }
     if (k === 'road') { window.open('roadmap.html', '_blank', 'noopener'); return; }
     if (k === 'quit') { window.close(); setTimeout(() => { if (!document.hidden) { const d = document.getElementById('nae-quitmsg') || Object.assign(document.createElement('div'), { id: 'nae-quitmsg' }); d.textContent = 'O navegador não deixou o jogo fechar a aba sozinho. Feche a aba normalmente (Ctrl+W).'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); } }, 300); return; }
     document.body.classList.toggle('nae-playing', k === 'heroes' || k === 'realm');

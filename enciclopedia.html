@@ -7,7 +7,7 @@
 <meta name="description" content="A enciclopédia do jogo Nae: itens, monstros, lugares, moradores, máquinas, magias e regras, com busca e links.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,700;1,400&family=Cinzel:wght@600;700&display=swap">
-<link rel="stylesheet" href="wiki/guia.css">
+<link rel="stylesheet" href="wiki/guia.css?v=1.324.0">
 <style>
 :root{--mesa:#4a3a2a;--perg:#f3e9d2;--perg2:#eadcbd;--tinta:#231a10;--apag:#6b573c;--fio:#c9b48a;--rubro:#9b2417;--azul:#1f4372;--ouro:#a87a1c;--link:#1f4b86;--nota:#f8f0dc;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--mesa:#0e0b07;--perg:#211a12;--perg2:#2b2218;--tinta:#ecdfc4;--apag:#b09a76;--fio:#4d3f2b;--rubro:#e27a62;--azul:#8fb4e4;--ouro:#d6a94a;--link:#93b9ea;--nota:#2a2117;color-scheme:dark}}
@@ -65,7 +65,7 @@ main figure{margin:12px 0 18px;max-width:640px;border:1px solid var(--fio);backg
   <nav><a href="#acaso">Artigo ao acaso</a><a href="index.html">Jogar</a></nav>
 </header>
 <div class="folha"><aside class="lado" id="lado"></aside><main id="m"><p>Abrindo a enciclopédia…</p></main></div>
-<script src="wiki/dados.js"></script>
+<script src="wiki/dados.js?v=1.324.0"></script>
 <script>
 { const W = window.WIKI || { ver: '', a: [] }, A = W.a, $ = i => document.getElementById(i), M = $('m'), por = {}; for (const a of A) por[a.i] = a;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), nu = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

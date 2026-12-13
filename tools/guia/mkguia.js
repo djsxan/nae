@@ -1,4 +1,4 @@
-/* Gera o guia.html (Guia do Viajante). Versionado em tools/guia/ desde 29/11: as fotos ficam em img/guia/ e as posições das
+/* Gera os capítulos do "Comece aqui" da Enciclopédia (antes, o guia.html). Versionado em tools/guia/ desde 29/11: as fotos ficam em img/guia/ e as posições das
    marcações numeradas em tools/guia/marcas.json, as duas coisas feitas pelo tools/guia/fotos-guia.js. Nada vem do Temp.
    Uso: VER=1.204.0 node tools/guia/mkguia.js */
 const fs = require('fs'), path = require('path'), RAIZ = path.resolve(__dirname, '..', '..');
@@ -585,5 +585,5 @@ ${FAQ.map(f => `<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).jo
   if(sel)sel.addEventListener('change',()=>{const t=document.getElementById(sel.value);if(t)t.scrollIntoView({behavior:'smooth'});});
 })();
 </script>${SITE ? '\n</body>\n</html>\n' : ''}`;
-const out = path.join(RAIZ, 'guia.html');
+const out = path.join(RAIZ, 'tools', '.saida', 'wiki', 'guia-fonte.html'); fs.mkdirSync(path.dirname(out), { recursive: true });   /* 13/12: o Guia virou o "Comece aqui" da Enciclopédia; tools/wiki/mkwiki.js lê daqui */
 fs.writeFileSync(out, html); console.log((html.length / 1e6).toFixed(2) + 'MB');
