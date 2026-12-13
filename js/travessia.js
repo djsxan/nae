@@ -16,7 +16,7 @@ const TRAV = {
     { n: 'O machado e a picareta', d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até o depósito de lenha, o telheiro ao lado da porta do Defumadouro. Lá você ganha uma picareta: quebre uma pedra (segure F perto dela) e traga 2 minérios para o caixote de pedra do mesmo depósito. Lenha e pedra pesam: repare na mochila.' },
     { n: 'A Feira do Butim', d: 'Venda a colher de prata ao Dário, na Feira do Butim (a pracinha morro acima). Ele compra também o linho que sobrou.' },
     { n: 'A adaga', d: 'Volte ao Oren, no píer: ele guardou uma lâmina para você.' },
-    { n: 'A carenagem', d: 'Raspe os dois lodos grudados no casco deitado da carenagem, na ponta leste da praia. Saque a adaga com G, bata e se afaste: o fôlego manda na luta.' },
+    { n: 'A carenagem', d: 'Raspe os dois lodos grudados no casco deitado da carenagem, na ponta leste da praia. Saque a adaga com G, clique num lodo e bata com 1 a 4, na barra Arma; depois se afaste: o fôlego manda na luta.' },
     { n: 'A corte da Capitã', d: 'Entre no Encalhado, o navio deitado na areia, e fale com a Capitã Rubra.' },
     { n: 'A Ponte da Guarda', d: 'Suba a estrada para o norte, passe o poste da caveira e fale com o guarda na ponte do Canal do Porto. Aperte M para ver o mapa.' },
     { n: 'O portão', d: 'Atravesse o Bairro do Porto, suba a rua e entre em Nae pelo portão leste.' }] };
