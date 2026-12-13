@@ -9,7 +9,7 @@
 //  Fica salvo em S.estate.hd. Visual: js/herdade3d.js (casa em ruína, canteiros, praia).
 // ============================================================
 const HD = { box: [608, 604, 643], degrau: [999999, 608],   /* 04/12: o usuário pediu o canto sudoeste reto (sem degrau): o terreno toma a ponta leste da praça */ casa: [620, 629, 5, 4], porta: [622, 633], gate: [615, 617],   /* v1.248: portão oeste mais ao norte (era 621–623): entra-se a cavalo em campo aberto, não de cara com a parede */ gateSul: [626, 628],   /* v1.240: box = x mínimo, y do norte, y do sul; do y do degrau para baixo o terreno começa mais a leste (a praça da Baía fica de fora); gate = linhas do portão oeste; gateSul = colunas do portão sul */ mato: 20, telhado: { log: 6, rope: 2 }, cerca: { log: 8 }, plantar: { wheat: 2 },
-  cresce: 2, colhe: 4, maxCant: 12, pescaMs: [10000, 30000], venda: 5000, cartaDias: 3, nivel: 4, bau: 16,
+  cresce: 2, colhe: 4, maxCant: 24, pescaMs: [10000, 30000], venda: 5000, cartaDias: 3, nivel: 4, bau: 16,
   heranca: { wheat: 4, rope: 2, sickle: 1, vara: 1, regador: 1, hd_diario: 1, martelo: 1 } };
 const HD_MATO = () => [O.TALLGRASS, O.FERN, O.BUSH, O.BERRY, O.ROOTS, O.SHROOMS, O.HERB, O.FLOWER, O.MUSHROOM].filter(o => o != null);
 const HD_PASSOS = ['Receber a herança', 'Limpar o mato', 'Consertar o telhado', 'Erguer a cerca com portão', 'Plantar o primeiro trigo'];
@@ -25,7 +25,7 @@ const HD2 = {
     ervas: { n: 'Ervas', sem: { herb: 1 }, est: ['spring', 'summer', 'autumn'], dias: 1, colhe: { herb: 3 }, v: 12 },
     repolho: { n: 'Repolho', sem: { sem_repolho: 1 }, est: ['autumn'], dias: 2, colhe: { repolho: 2 }, v: 3 },
     vinha: { n: 'Vinha', sem: { muda_vinha: 1 }, est: ['spring', 'summer', 'autumn'], dias: 3, colhe: { uva: 5 }, so: 'autumn', perene: 1, v: 5 } },
-  rega: 10, foraEst: 0.1, adubo: 1.5, praga: { summer: 0.05, spring: 0.02, autumn: 0.02, winter: 0.005 }, contagio: 0.3, espRaio: 4, maxCant: 24, vasos: 4, compPor: 3,
+  rega: 10, foraEst: 0.1, adubo: 1.5, praga: { summer: 0.05, spring: 0.02, autumn: 0.02, winter: 0.005 }, contagio: 0.3, espRaio: 4, maxCant: 48, vasos: 4, compPor: 3,
   obras: { poco: { n: 'Poço', need: { log: 4, ore: 6 }, max: 1 }, compost: { n: 'Composteira', need: { log: 4 }, max: 2 }, espant: { n: 'Espantalho', need: { log: 2, palha: 2 }, max: 4 }, estufa: { n: 'Estufa', need: { log: 8 }, ouro: 150, max: 1 } },
   restos: ['palha', 'berries', 'apple', 'cenoura', 'repolho', 'esterco'] };
 /* ---- etapa 3: animais ---- */
@@ -223,7 +223,10 @@ function hdLavMsg(p, m, H) { const a = m.a, d = estDay();
   if (a === 'arar') { if ((p.fl || 0) || WORLD.bld[tileAt(p.x, p.y)] >= 0) return true; if (H.passo < 5) { tell(p, 'Primeiro termine de reerguer a herdade.'); return true; } if (!p.inv.enxada) { tell(p, 'Precisa de uma enxada (Empório do Borin).'); return true; } const i = m.i | 0;
     if (H.cant.length >= HD2.maxCant) { tell(p, 'Já há ' + HD2.maxCant + ' canteiros.'); return true; } if (!hdObraOk(H, 'cant', i) || WORLD.ground[i] === T.SAND || dist(p.x, p.y, (i % MAP_W) + 0.5, Math.floor(i / MAP_W) + 0.5) > 2) { tell(p, 'Aqui não dá para arar: um lugar limpo de terra ou capim, dentro da cerca.'); return true; }
     hdObra(p, 2000, 'reap', () => { if (!hdObraOk(H, 'cant', i)) return; H.cant.push({ i, cult: null, prog: 0, d0: estDay(), por: p.name }); hdPut(i, 'hdcant', 0); hdSalva(); tell(p, 'Terra arada. F no canteiro para semear.'); }); return true; }
-  if (a === 'desfazer') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c || (c.cult && !c.morto)) return true; H.cant = H.cant.filter(q => q !== c); hdTira(c.i); hdSalva(); tell(p, 'Canteiro desfeito.'); return true; }
+  if (a === 'desfazer') { const c = H.cant.find(q => q.i === (m.i | 0)); if (!c) return true; if (dist(p.x, p.y, (c.i % MAP_W) + 0.5, Math.floor(c.i / MAP_W) + 0.5) > 3.2) { tell(p, 'Chegue perto do canteiro para desfazer.'); return true; }
+    const C = !c.morto && c.cult && HD2.cult[c.cult], volta = C ? (hdMaduro(c) ? C.colhe : C.sem) : null, oque = volta ? Object.entries(volta).map(([k, n]) => n + ' ' + hdNomeK(k).toLowerCase()).join(', ') : '';   /* lista 35 (v1.326): com planta também desfaz, depois de confirmar; a semente (ou a colheita, se estiver madura) volta para o baú */
+    if (C && !m.sim) { Net.toOne(p.id, { t: 'hdpergunta', a: 'desfazer', i: c.i, txt: 'Desfazer este canteiro de ' + C.n.toLowerCase() + (hdMaduro(c) ? ', que está maduro' : ', que ainda está crescendo') + '? Volta para o baú: ' + oque + '.' }); return true; }
+    H.cant = H.cant.filter(q => q !== c); hdTira(c.i); if (volta) { H.bau = H.bau || {}; for (const [k, n] of Object.entries(volta)) H.bau[k] = (H.bau[k] || 0) + n; } hdSalva(); tell(p, 'Canteiro desfeito.' + (oque ? ' Voltou para o baú: ' + oque + '.' : '')); return true; }
   if (a === 'semear') { const c = H.cant.find(q => q.i === (m.i | 0)), C = HD2.cult[m.cult]; if (!c || c.cult || c.morto || !C) return true; if (!hdTem(p, C.sem)) { tell(p, 'Faltam sementes: ' + hdFalta(p, C.sem) + '.'); return true; }
     hdObra(p, 1500, 'kneelput', () => { if (c.cult || !hdTem(p, C.sem)) return; hdGasta(p, C.sem); Object.assign(c, { cult: m.cult, prog: 0, d0: estDay(), ag: null, seca: 0, praga: null, adubo: 0 }); hdPut(c.i, 'hdcant', 1); sendStat(p); hdSalva();
       tell(p, '🌱 ' + C.n + ' semeado: ' + C.dias + ' dia(s), regando todo dia.' + (C.est.includes(seasonNow().k) ? '' : ' Atenção: não é a estação dele, quase não cresce fora da estufa.')); }); return true; }

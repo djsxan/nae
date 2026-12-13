@@ -24,6 +24,10 @@ function vlTick(n, r, now, dt) { const key = n.emp, H = empHome(r), q = empOwner
     return; }
   if (!empGo(n, empTgt(H), spd, dt)) return;   /* voltou para casa com a bolsa */
   const v = S2.purse, txt = Object.entries(S2.sold).map(([k, c]) => c + 'x ' + tName(k)).join(', ') || 'nada'; r.sell = null; r.mode = 'home';
+  if (r.home === 'hd') {   /* v1.326: na Herdade não há banco perto: a bolsa vai para a sua mão (ou para a sua conta, se você estiver fora) */
+    if (v > 0) { if (q) { q.gold = (q.gold || 0) + v; sendStat(q); } else { const B = bankLoad(), A = B.acc[key] || (B.acc[key] = { g: 0, loan: 0, due: 0, wk: estDay() }); A.g += v; bankSave(); } }
+    for (const k of Object.keys(r.inv || {})) if (r.inv[k] > 0) { empDeposit(key, r, null); break; }   /* o que ninguém quis volta para o baú */
+    if (q) tell(q, r.n + ' voltou das vendas: ' + txt + (v > 0 ? ' por ' + v + ' de ouro, na sua bolsa.' : '.')); empSay(n, 'Pronto, vendido.'); estateSave(); empSend(r, key); return; }
   const seg = (typeof segList === 'function' ? segList(key) : []).find(x => !x.jail && !x.flee && !x.carry && S.npcs[segNid(x)] && !S.npcs[segNid(x)].dead);
   if (v > 0 && seg) { seg.carry = v; seg.bankRet = seg.mode === 'bank' ? 'follow' : seg.mode; seg.mode = 'bank'; empSay(S.npcs[segNid(seg)], 'Levo os ' + v + ' de ouro ao banco, patrão.'); if (q) tell(q, r.n + ' vendeu ' + txt + ' por ' + v + ' de ouro e entregou ao ' + seg.n + ', que está levando ao banco.'); }
   else if (v > 0) { const B = bankLoad(), A = B.acc[key] || (B.acc[key] = { g: 0, loan: 0, due: 0, wk: estDay() }); A.g += v; bankSave(); if (q) tell(q, r.n + ' vendeu ' + txt + ' por ' + v + ' de ouro e, sem segurança em casa, depositou ela mesma no banco.'); }

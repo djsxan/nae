@@ -704,7 +704,7 @@ function updateQuests() {
 }
 // ---------- painéis: inventário (I) e jornada (J) ----------
 function togglePanel(id, force) {
-  if (typeof gmToggle === 'function') { const t = { inv: 'char', journal: 'journal', tree: 'skills' }[id]; if (force === false) { if (GM.on && GM.tab === t) gmClose(); } else if (force === true) gmOpen(t); else gmToggle(t); return; }
+  if (typeof gmToggle === 'function') { const t = { inv: 'inv', journal: 'journal', tree: 'skills' }[id]; if (force === false) { if (GM.on && GM.tab === t) gmClose(); } else if (force === true) gmOpen(t); else gmToggle(t); return; }
   const el = $(id), open = force != null ? force : el.classList.contains('hidden');
   for (const o of ['inv', 'journal', 'tree']) $(o).classList.add('hidden');
   if (!open) return;

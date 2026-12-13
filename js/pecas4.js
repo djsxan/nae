@@ -25,7 +25,7 @@ if (typeof LOOT !== 'undefined') { Object.assign(LOOT, {
     an_vigor: { name: 'Anel de Cobre', price: 110, icon: '💍', color: '#c8824a', kg: 0.05, anel: 1, desc: 'Anel: +4% de fôlego máximo enquanto estiver num dos dedos.' },
     an_guarda: { name: 'Anel de Ferro', price: 150, icon: '💍', color: '#9aa0a8', kg: 0.05, anel: 1, desc: 'Anel: 3% menos dano em qualquer parte do corpo enquanto estiver num dos dedos.' },
     an_trevo: { name: 'Anel do Trevo', price: 170, icon: '💍', color: '#5ab86a', kg: 0.05, anel: 1, desc: 'Anel: 5% mais chance de achado raro na coleta enquanto estiver num dos dedos.' } });
-  if (LOOT.amulet_luck) LOOT.amulet_luck.desc = 'Amuleto: +5% de chance de acerto crítico enquanto estiver no espaço do amuleto (TAB → Personagem).';
+  if (LOOT.amulet_luck) LOOT.amulet_luck.desc = 'Amuleto: +5% de chance de acerto crítico enquanto estiver no espaço do amuleto (TAB → Inventário).';
   if (LOOT.goldring) { LOOT.goldring.anel = 1; LOOT.goldring.desc = (LOOT.goldring.desc || '') + ' No dedo: +2% de vida máxima.'; } }
 /* sobrevestes das casas: cota de malha com as cores da casa (entram no fim da lista do tronco: o código das outras não muda) */
 if (typeof HOUSES !== 'undefined' && typeof PCA !== 'undefined') for (const h of HOUSES) { const k = 'pc_casa_' + h.id; PCA.p[k] = ['tronco', 'malha', 'Sobreveste da ' + h.n, '🦺']; PCA.porEsp.tronco.push(k); PCA.casa = PCA.casa || {}; PCA.casa[k] = h;
@@ -51,11 +51,11 @@ function pc4Msg(p, m) { const a = m.a, k = String(m.k || ''); if (a !== 'consert
   const falta = Object.entries(R.need).filter(([q, n]) => ((p.inv || {})[q] || 0) < n).map(([q, n]) => (n - ((p.inv || {})[q] || 0)) + ' ' + LOOT[q].name.toLowerCase()); if (falta.length) { tell(p, 'Para fazer ' + LOOT[k].name.toLowerCase() + ' falta: ' + falta.join(', ') + '.'); return true; }
   for (const [q, n] of Object.entries(R.need)) { p.inv[q] -= n; if (!p.inv[q]) delete p.inv[q]; } if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { for (const [q, n] of Object.entries(R.need)) p.inv[q] = (p.inv[q] || 0) + n; tell(p, 'Sua mochila está cheia.'); return true; }
   p.inv[k] = (p.inv[k] || 0) + 1; const boa = lv >= R.nv + 2; ivRec(p); p.eq.d = p.eq.d || {}; if (boa && p.inv[k] === 1) p.eq.d[k] = PC4.bemFeita; if (typeof profGain === 'function') profGain(p, R.prof, 10 + R.nv * 6); sendStat(p); ivManda(p);
-  tell(p, '🔨 Você fez: ' + LOOT[k].name + (boa ? ' (bem-feita: aguenta mais golpes)' : '') + '. Vista em TAB → Personagem.'); return true; }
+  tell(p, '🔨 Você fez: ' + LOOT[k].name + (boa ? ' (bem-feita: aguenta mais golpes)' : '') + '. Vista em TAB → Inventário.'); return true; }
 /* presente da casa a quem jurou lealdade e tem favor alto */
 function pc4Presente(p) { try { if (typeof hRec !== 'function' || !p) return false; const H = hRec(), k = estOwner(p), id = H.vow[k]; if (!id) return false; const fav = (H.favor[k] || {})[id] || 0; if (fav < PC4.favor) return false; p.feats = p.feats || {}; const ja = p.feats.pcg || ''; if (ja.split(',').includes(id)) return false;
     const item = 'pc_casa_' + id; if (!LOOT[item]) return false; if (!p.inv[item] && Object.keys(p.inv).length >= invCapOf(p)) return false; p.feats.pcg = ja ? ja + ',' + id : id; p.inv[item] = (p.inv[item] || 0) + 1; sendStat(p); ivManda(p); const h = HOUSES.find(q => q.id === id);
-    tell(p, '⚜ ' + (h ? h.lord : 'O lorde') + ' manda um presente pela sua lealdade: ' + LOOT[item].name + '. Vista em TAB → Personagem.'); return true; } catch (e) { return false; } }
+    tell(p, '⚜ ' + (h ? h.lord : 'O lorde') + ' manda um presente pela sua lealdade: ' + LOOT[item].name + '. Vista em TAB → Inventário.'); return true; } catch (e) { return false; } }
 
 if (typeof Nae !== 'undefined') {
   if (typeof S !== 'undefined') {

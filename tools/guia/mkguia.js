@@ -334,7 +334,7 @@ ${fig(I.med, 'Os medalhões da borda esquerda', [[...at(MK.medalhoes.itens[0]), 
 ${tip('O segredo da tela', `Fique de olho no <b>aviso de ação</b>, a etiqueta escura que aparece embaixo do seu herói (veja a foto do quadro de avisos, no capítulo 7). Sempre que houver algo para fazer por perto (falar, beber, abrir um baú, sentar), ele aparece. Basta apertar ${K('F')}.`, 'key')}
 <h3>O menu do jogo</h3>
 <p>Aperte ${K('TAB')} para abrir o menu. O mundo continua andando enquanto ele está aberto, então feche antes de uma briga!</p>
-${fig(I.menu, 'O menu do jogo na aba Personagem', [[...at(MK.painel.abas), '<b>Abas</b>: personagem, talentos, habilidades, jornada, mapa, negócios, casas…'], [...at(MK.painel.barras), '<b>Barras</b>: vida, mana, estamina e experiência.'], [...at(MK.painel.corpo, 1.6), '<b>Corpo</b>: cada parte pode se ferir.'], [...at(MK.painel.sobrev, 1.6), '<b>Sobrevivência</b>: fome, sede e frio em números.'], [...at(MK.painel.mochila, 1.6), '<b>Mochila</b>: você começa com 3 poções de vida, 2 de mana, 3 bandagens e um cantil que nunca seca.']], '')}
+${fig(I.menu, 'O menu do jogo na aba Personagem', [[...at(MK.painel.abas), '<b>Abas</b>: personagem, inventário, talentos, habilidades, jornada, mapa, negócios, casas…'], [...at(MK.painel.barras), '<b>Barras</b>: vida, mana, estamina e experiência.'], [...at(MK.painel.corpo, 1.6), '<b>Corpo</b>: cada parte pode se ferir.'], [...at(MK.painel.sobrev, 1.6), '<b>Sobrevivência</b>: fome, sede e frio em números.'], [...at(MK.painel.mochila, 1.6), '<b>Mochila</b>: você começa com 3 poções de vida, 2 de mana, 3 bandagens e um cantil que nunca seca.']], '')}
 </section>
 
 <section class="ch" id="controles">${head(3, 'Dez teclas para começar. O resto vem com o tempo.')}
@@ -421,8 +421,8 @@ ${tip('Cuidado com o fôlego', 'Cada golpe, defesa e esquiva gasta fôlego (a ba
 <li><b>Perdeu um membro?</b> O ferreiro faz prótese e a Irmã Lúmina devolve com um ritual (o primeiro é de graça).</li>
 </ul>
 <h3>Equipamento: o que você veste é o que protege</h3>
-<p>Abra o menu (${K('TAB')}) na aba <b>Personagem</b>. O herói aparece com os espaços em volta. Clique num espaço para escolher o que vai nele, ou arraste o item da mochila. O que está vestido aparece no corpo e <b>não ocupa a mochila</b>.</p>
-${fig('img/guia/inv-tela.jpg', 'A aba Personagem com a tela de equipamento', [], 'A ficha à esquerda; à direita, o herói com cabeça, tronco, pernas, pés e mãos de um lado, e costas, mãos da arma e do escudo, amuleto e anéis do outro. Embaixo, o cinto, as armas guardadas, as ferramentas, o espaço escondido e a mochila.')}
+<p>Abra o menu (${K('TAB')}) na aba <b>Inventário</b>, ou aperte ${K('I')}. O herói aparece com os espaços em volta. Clique num espaço para escolher o que vai nele, ou arraste o item da mochila. O que está vestido aparece no corpo e <b>não ocupa a mochila</b>.</p>
+${fig('img/guia/inv-tela.jpg', 'A aba Inventário com a tela de equipamento', [], 'À esquerda, o herói com cabeça, tronco, pernas, pés e mãos de um lado, e costas, mãos da arma e do escudo, amuleto e anéis do outro. Embaixo, o cinto, as armas guardadas, as ferramentas, o espaço escondido e a mochila.')}
 <ul class="plain">
 <li><b>Armadura em peças.</b> Pano protege 10%, couro 20%, malha 30%, ferro 45% e aço 55%, cada peça na parte que cobre. Sem peça numa parte, o golpe ali entra inteiro.</li>
 <li><b>Cada guilda dá um kit.</b> Cavaleiro: cota de malha, elmo aberto e grevas. Arqueiro: couro da cabeça aos pés. Mago: manto, capuz e sapatos.</li>

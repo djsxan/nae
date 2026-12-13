@@ -54,7 +54,7 @@ J.run(`(function () {
   B.inv.palha = 7; vai(ci); hdMsg(B, { a: 'comp', i: ci }); ok(H.comp[ci].n === 7 && !B.inv.palha, '7 restos na composteira');
   dia(false); vai(ci); hdMsg(B, { a: 'comp', i: ci }); ok(B.inv.adubo === 2 && H.comp[ci].n === 1, 'no dia seguinte: 2 adubos (sobrou 1 resto)');
   /* 9. estufa: cresce no inverno */
-  let ei = -1; for (let y = 627; y <= 631 && ei < 0; y++) for (let x = 618; x <= 634; x++) { const i = y * MAP_W + x; for (const t of hdObraTiles('estufa', i)) if (HD_MATO().includes(WORLD.obj[t])) setObj(t, O.NONE); if (hdObraOk(H, 'estufa', i)) { ei = i; break; } }
+  let ei = -1; for (let y = 606; y <= 613 && ei < 0; y++) for (let x = 618; x <= 630; x++) { const i = y * MAP_W + x; for (const t of hdObraTiles('estufa', i)) if (HD_MATO().includes(WORLD.obj[t])) setObj(t, O.NONE); if (hdObraOk(H, 'estufa', i)) { ei = i; break; } }
   B.gold = 500; Object.assign(B, { x: (ei % MAP_W) + 0.5, y: Math.floor(ei / MAP_W) + 2.2 }); hdMsg(B, { a: 'obra', o: 'estufa', i: ei }); ok(H.obras.some(o => o.o === 'estufa') && B.gold === 350 && hdObraTiles('estufa', ei).every(t => t === ei ? WORLD.obj[t] === O.HDPROTO : WORLD.obj[t] === O.PART), 'estufa (3 por 2) construída por 8 toras e 150 de ouro');
   setEst('winter'); B.inv.sem_repolho = 1; hdMsg(B, { a: 'vaso', k: 0, op: 'semear', cult: 'repolho' }); B.feats.rega = 5; hdMsg(B, { a: 'vaso', k: 0, op: 'regar' });
   dia(false); hdMsg(B, { a: 'vaso', k: 0, op: 'regar' }); dia(false); ok(H.vasos[0].prog >= 2, 'no inverno, o repolho da estufa cresceu normal (' + H.vasos[0].prog + ' dias)');

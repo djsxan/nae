@@ -21,7 +21,7 @@ const PCA = { esp: ['cabeca', 'tronco', 'pernas', 'pes', 'maos'], nomeEsp: { cab
 PCA.porEsp = {}; for (const e of PCA.esp) PCA.porEsp[e] = Object.keys(PCA.p).filter(k => PCA.p[k][0] === e);
 function pcaDobro(e) { return e === 'tronco' || e === 'pernas' ? 2 : 1; }
 if (typeof LOOT !== 'undefined') for (const [k, [e, m, n, ic]] of Object.entries(PCA.p)) { const M = PCA.mat[m], d = pcaDobro(e);
-  LOOT[k] = { name: n, price: M.preco * d, icon: ic, color: PCA.cor[m], kg: M.kg * d, peca: e, desc: 'Peça de ' + PCA.nomeEsp[e].toLowerCase() + ', de ' + M.n + '. Vista pela aba Personagem (TAB): clique no espaço ' + PCA.nomeEsp[e] + '. Aparece no corpo e não ocupa a mochila enquanto vestida.' }; }
+  LOOT[k] = { name: n, price: M.preco * d, icon: ic, color: PCA.cor[m], kg: M.kg * d, peca: e, desc: 'Peça de ' + PCA.nomeEsp[e].toLowerCase() + ', de ' + M.n + '. Vista pela aba Inventário (TAB): clique no espaço ' + PCA.nomeEsp[e] + '. Aparece no corpo e não ocupa a mochila enquanto vestida.' }; }
 if (typeof IVE !== 'undefined') for (const e of PCA.esp) if (!IVE.unicos.includes(e)) IVE.unicos.push(e);
 /* código do desenho: um caractere por espaço (0 = nada; 1.. = posição da peça no espaço) */
 function pcaCode(eq) { return PCA.esp.map(e => { const i = eq && eq[e] ? PCA.porEsp[e].indexOf(eq[e]) : -1; return (i + 1).toString(36); }).join(''); }
@@ -60,7 +60,7 @@ function pcaAcaba(R, L) { if (typeof THREE === 'undefined' || !R) return; const 
 /* ---------- servidor ---------- */
 function pcaKit(p) { if (!p || p.voc === 0 || !PCA.kit[p.cls]) return false; if (p.voc == null && !(p.lvl > 1)) return false; p.feats = p.feats || {}; if (p.feats.pck) return false; p.feats.pck = 1; const E = ivRec(p), dados = [];
   for (const k of PCA.kit[p.cls]) { const e = PCA.p[k][0]; p.inv[k] = (p.inv[k] || 0) + 1; if (!E[e]) E[e] = k; dados.push(PCA.p[k][2].toLowerCase()); }
-  tell(p, '🛡 Kit da guilda: ' + dados.join(', ') + '. Já está vestido; veja e troque em TAB → Personagem. A armadura agora são peças: o que você veste é o que aparece.'); sendStat(p); ivManda(p); return true; }
+  tell(p, '🛡 Kit da guilda: ' + dados.join(', ') + '. Já está vestido; veja e troque em TAB → Inventário. A armadura agora são peças: o que você veste é o que aparece.'); sendStat(p); ivManda(p); return true; }
 
 if (typeof Nae !== 'undefined') {
   /* o espaço aceita a peça certa */

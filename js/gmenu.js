@@ -5,8 +5,8 @@
 //  Os painéis antigos (inventário, árvore, jornada, mapa, negócios) são reaproveitados: entram na aba.
 // ============================================================
 const GM = { tab: 'char', on: false, built: false, biz: 'hub', notes: 'all', wv: null, wvTab: 'people', wvSel: null, wvT: 0, follow: null };
-const GM_TABS = [['char', 'Personagem', '🛡'], ['skills', 'Talentos', '✦'], ['prog', 'Habilidades', '📈'], ['journal', 'Jornada', '📜'], ['map', 'Mapa', '🗺'], ['biz', 'Negócios', '🏛'], ['craft', 'Receitas e ofícios', '⚒'], ['houses', 'Casas', '⚜'], ['notes', 'Avisos', '✉'], ['opts', 'Configurações', '⚙'], ['weaver', 'Tecelão', '👁']];   /* a aba Configurações fica escondida: o conteúdo vai para o menu do Esc */
-const GM_KEYS = { i: 'char', k: 'skills', j: 'journal', m: 'map', n: 'biz', l: 'biz' };
+const GM_TABS = [['char', 'Personagem', '🛡'], ['inv', 'Inventário', '🎒'], ['skills', 'Talentos', '✦'], ['prog', 'Habilidades', '📈'], ['journal', 'Jornada', '📜'], ['map', 'Mapa', '🗺'], ['biz', 'Negócios', '🏛'], ['craft', 'Receitas e ofícios', '⚒'], ['houses', 'Casas', '⚜'], ['notes', 'Avisos', '✉'], ['opts', 'Configurações', '⚙'], ['weaver', 'Tecelão', '👁']];   /* a aba Configurações fica escondida: o conteúdo vai para o menu do Esc */
+const GM_KEYS = { i: 'inv', c: 'char', k: 'skills', j: 'journal', m: 'map', n: 'biz', l: 'biz' };
 const gmEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const gmIsDev = () => !!G.dev;   // aba do Tecelão só no modo Tecelão (vocação normal joga como todo mundo)
 
@@ -25,7 +25,7 @@ function gmBuild() {
   const pane = k => body.querySelector('[data-pane="' + k + '"]');
   // Personagem: ficha + corpo + sobrevivência + habilidades por uso, ao lado do inventário
   const ch = pane('char'); ch.innerHTML = '<div class="gm-cols"><div class="gm-c1"></div><div class="gm-c2"></div></div>';
-  ch.querySelector('.gm-c1').appendChild(left); ch.querySelector('.gm-c2').appendChild($('inv'));
+  ch.querySelector('.gm-c1').appendChild(left); pane('inv').appendChild($('inv'));   /* lista 35 (v1.326): o inventário tem aba própria */
   pane('opts').appendChild(right);
   { // habilidades por uso: aba própria
     const sec = [...left.querySelectorAll('.pz-sec')].find(e => /Habilidades por uso/.test(e.textContent)), use = left.querySelector('#pz-use'), P = pane('prog');
@@ -51,7 +51,7 @@ function emBuild() {
   const d = document.createElement('div'); d.id = 'escmenu'; d.className = 'hidden';
   d.innerHTML = '<div class="em-veil"></div><div class="em-left"><div class="nae-logo">NAE<small>Pausa · o mundo continua</small></div><nav class="nae-nav nae-nav2">'
     + [['resume', 'Continuar'], ['opts', 'Configurações'], ['guide', 'Enciclopédia'], ['road', 'Roadmap'], ['diag', 'Copiar diagnóstico'], ['quit', 'Sair para o menu inicial']].map(([k, n]) => '<button data-em="' + k + '">' + n + '</button>').join('')
-    + '</nav><div class="em-keys">TAB · personagem, habilidades, jornada, mapa e negócios</div></div><section class="em-opts hidden"><div class="em-opts-head"><h2>Configurações</h2><button class="em-back" data-em="back">Voltar</button></div><div class="em-opts-body"></div></section>';
+    + '</nav><div class="em-keys">TAB · personagem, inventário, habilidades, jornada, mapa e negócios</div></div><section class="em-opts hidden"><div class="em-opts-head"><h2>Configurações</h2><button class="em-back" data-em="back">Voltar</button></div><div class="em-opts-body"></div></section>';
   document.body.appendChild(d);
   const op = gmPane('opts'), body = d.querySelector('.em-opts-body'); if (op) while (op.firstChild) body.appendChild(op.firstChild);   /* as configurações passam a morar aqui */
   for (const id of ['pz-quit', 'pz-resume']) { const q = body.querySelector('#' + id); if (q) q.style.display = 'none'; }   /* sair e continuar ficam na lista da esquerda */
@@ -84,7 +84,8 @@ function gmShow(tab) {
   document.querySelector('#pause .gm-dev').style.display = gmIsDev() ? '' : 'none';
   if ($('gm-gold') && G.me) $('gm-gold').textContent = G.me.gold;
   G.mapOpen = tab === 'map';
-  if (tab === 'char') { if (typeof updateInv === 'function') updateInv(); if (typeof updateHud === 'function') updateHud(); }
+  if (tab === 'char') { if (typeof updateHud === 'function') updateHud(); }
+  else if (tab === 'inv') { if (typeof updateInv === 'function') updateInv(); if (typeof updateHud === 'function') updateHud(); }
   else if (tab === 'skills') { if (typeof updateTree === 'function') updateTree(); }
   else if (tab === 'prog') { if (typeof updateHud === 'function') updateHud(); }
   else if (tab === 'journal') { if (typeof updateQuests === 'function') updateQuests(); }

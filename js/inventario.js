@@ -1,6 +1,6 @@
 // ============================================================
 //  INVENTÁRIO E EQUIPAMENTO (plano de 05/12, 5 etapas)
-//  ETAPA 1 (v1.257): a tela. Dentro da aba Personagem (TAB ou I), acima da grade da mochila, o herói aparece com os
+//  ETAPA 1 (v1.257): a tela. Dentro da aba Inventário (TAB ou I), acima da grade da mochila, o herói aparece com os
 //  espaços de equipamento em volta. Nesta etapa os espaços mostram e comandam o que o jogo já tem: arma na mão (clique
 //  troca; botão saca e guarda), escudo, capa, roupa (armadura da vocação ou casual), elmo, mochila, ferramentas e o
 //  amuleto. Os espaços das etapas seguintes (pernas, pés, mãos, anéis, cinto, armas guardadas, escondido) já aparecem,
@@ -84,7 +84,7 @@ function ivVis(p) { const E = p.eq; if (!E || !E.v) return ''; const w = E.armas
 function ivManda(p) { const E = ivRec(p), v = ivVis(p); Net.toOne(p.id, { t: 'eq', eq: E, cap: typeof invCap === 'function' ? invCap(p) : 0 }); if (p._eqv !== v) { p._eqv = v; Net.toAll({ t: 'pinfo', p: pinfo(p) }); } }
 function ivMsg(p, m) { if (!p || !m) return; const E = ivRec(p), a = m.a, s = String(m.s || ''), i = m.i | 0;
   if (a === 'ver') { ivManda(p); return; }
-  if (a === 'usa') { const k = E.cinto[i]; if (k && IVE.pots[k]) { if (k === 'band') bandage(p); else if (!p.downed) usePot(p, k); ivManda(p); } else if (k && (p.inv || {})[k] > 0) { useItem(p, k); ivManda(p); } else tell(p, 'Nada nesse espaço do cinto (TAB → Personagem para pôr).'); return; }
+  if (a === 'usa') { const k = E.cinto[i]; if (k && IVE.pots[k]) { if (k === 'band') bandage(p); else if (!p.downed) usePot(p, k); ivManda(p); } else if (k && (p.inv || {})[k] > 0) { useItem(p, k); ivManda(p); } else tell(p, 'Nada nesse espaço do cinto (TAB → Inventário para pôr).'); return; }
   if (p.downed || p.bound) return;
   if (a === 'poe') { const k = String(m.k || ''); if (!ivPode(p, s, k)) { tell(p, 'Isso não vai nesse espaço.'); return; }
     if (IVE.listas.includes(s)) { const L = E[s].filter(q => q !== k); if (i >= 0 && i < IVE[s] && L.length >= IVE[s]) L[Math.min(i, L.length - 1)] = k; else if (L.length < IVE[s]) L.push(k); else L[IVE[s] - 1] = k; E[s] = L; }

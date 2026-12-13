@@ -25,7 +25,7 @@ function vsProtege(p, fn, semMao) { if (!p || !p.inv || p._fora) return fn(); co
 /* pedidos que tiram coisas da mochila */
 const VS_TIRA = new Set(['solta', 'descarta', 'trade']);
 function vsMexe(m) { if (!m || m.t === 'eq') return 0; if (VS_TIRA.has(m.t)) return 1; const a = m.a, op = m.op; if (m.t === 'pkx') return m.dir !== 'take'; if (m.t === 'npc') return a === 'sell'; if (m.t === 'estate' || m.t === 'hotel') return a === 'put';
-  if (a === 'espoe' || a === 'a26poe' || a === 'mqusa') return 1; if (a === 'bau' || a === 'mqbau') return op === 'put'; if (a === 'casa' || a === 'escbau') return op === 'poe' || op === 'cpoe'; return a === 'put' ? 1 : 0; }
+  if (a === 'espoe' || a === 'a26poe' || a === 'mqusa') return 1; if (a === 'bau' || a === 'mqbau' || a === 'mqinv') return /^put/.test(String(op || '')); if (a === 'casa' || a === 'escbau') return op === 'poe' || op === 'cpoe'; return a === 'put' ? 1 : 0; }
 /* espaço em que esta coisa se equipa com um clique na mochila */
 function vsEspaco(p, k) { if (!LOOT[k]) return null; if (typeof PCA !== 'undefined' && PCA.p[k]) return PCA.p[k][0]; if (k === 'tocha') return 'secundaria'; if (LOOT[k].tool) return 'ferr';
   if (IVE.joias.amuleto.includes(k) || LOOT[k].amuleto) return 'amuleto'; if (IVE.joias.anel.includes(k) || LOOT[k].anel) { const E = vsEq(p); return E && E.anel1 && !E.anel2 ? 'anel2' : 'anel1'; }

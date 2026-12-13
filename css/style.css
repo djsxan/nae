@@ -925,3 +925,10 @@ body.nae #title-menu .nae-ver { position: fixed; left: max(24px, 6.5vw); bottom:
 body.barra-acoes #combat-pad .slot.skill, body.barra-acoes #combat-pad #btn-attack { display: none !important; }
 #combat-pad { bottom: 52px !important; } body.barra-acoes #combat-pad { right: 152px; bottom: 2px !important; } #pplbtn { bottom: calc(262px + env(safe-area-inset-bottom, 0px)) !important; } body.barra-acoes #pplbtn { bottom: calc(184px + env(safe-area-inset-bottom, 0px)) !important; } body.unarmed:not(.barra-maos) #pplbtn { bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important; } body.touch #pplbtn { bottom: auto !important; } body.touch #barra { transform: scale(.8); transform-origin: bottom right; right: calc(130px + env(safe-area-inset-right, 0px)); bottom: 6px; } body.touch.barra-acoes #combat-pad { right: calc(262px + env(safe-area-inset-right, 0px)); }
 body.unarmed:not(.barra-maos) #barra { opacity: .45; } body.unarmed:not(.barra-maos) #barra:hover { opacity: 1; } body.unarmed:not(.barra-maos) .bar-sl { display: none; } body.em-on #barra { opacity: .25; }
+/* v1.326: aba Inventário — corpo à esquerda, mochila à direita */
+#pause .gm-pane[data-pane="inv"] #inv { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 0 26px; align-items: start; grid-auto-rows: min-content; }
+#pause .gm-pane[data-pane="inv"] #inv > * { grid-column: 2; }
+#pause .gm-pane[data-pane="inv"] #inv > .gp-head { grid-column: 1 / -1; }
+#pause .gm-pane[data-pane="inv"] #inv > #inv-eq { grid-column: 1; grid-row: 2 / span 12; }
+#pause .gm-pane[data-pane="inv"] #inv-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+@media (max-width: 860px) { #pause .gm-pane[data-pane="inv"] #inv { display: block; } }

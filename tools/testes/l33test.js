@@ -19,7 +19,7 @@ J.run(`(function () {
   const camas = BEDS.map((b, k) => hdCasaBi(b.bi) ? k : -1).filter(k => k >= 0); ok(camas.length === 4, 'quatro camas na Herdade');
   for (const k of camas) { const b = BEDS[k]; Object.assign(p, { x: b.x + 1, y: b.y + 1, fl: b.fl || 0, fb: b.fl ? b.bi : -1, sleep: null }); hostOnClient('C', { t: 'sleep', on: 1, b: k, bx: b.x, by: b.y, bf: b.fl || 0 }); l27Solta(); ok(p.sleep === k && p.x === b.x && p.y === b.y, 'cama ' + k + ': dorme e continua nela'); }
   { const b = BEDS[camas[1]]; Object.assign(p, { x: b.x + 1, y: b.y + 1, fl: 1, fb: b.bi, sleep: null }); hostOnClient('C', { t: 'sleep', on: 1, b: 0, bx: b.x, by: b.y, bf: 1 }); ok(p.sleep === camas[1], 'cama com número trocado: vale o lugar'); }
-  p.sleep = null; Object.assign(p, { x: 616.2, y: 630.4, fl: 0, fb: -1 });
+  p.sleep = null; Object.assign(p, { x: 621.2, y: 630.4, fl: 0, fb: -1 });
   /* 4. histórico */
   p.inv.wheat = 10; hostOnClient('C', { t: 'hd', a: 'bau', op: 'put', k: 'wheat', q: 4, ui: 'bau' }); ok(H.bau.wheat === 9 && H.bauLog && H.bauLog.length === 1 && H.bauLog[0].q === 'Cora' && H.bauLog[0].p[0][1] === 4, 'guardar no baú entra no histórico');
   hostOnClient('C', { t: 'hd', a: 'bau', op: 'take', k: 'wheat', q: 2, ui: 'bau' }); ok(H.bauLog.length === 1 && H.bauLog[0].t[0][1] === 2, 'tirar na mesma hora soma na mesma linha'); H.bau.wheat -= 3; l33BauVigia(); ok(H.bauLog.length === 2 && /Obras/.test(H.bauLog[1].q) && H.bauLog[1].t[0][1] === 3, 'gasto sem autor aparece como obras e serviços'); ok(env.some(m => m.t === 'hdbau' && m.log), 'o painel recebe o histórico');

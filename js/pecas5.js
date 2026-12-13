@@ -9,7 +9,7 @@
 //  · Aço como achado: o baú dos chefes às vezes traz uma peça de aço.
 // ============================================================
 const PC5 = { revMs: 4000, revPerto: 1.9, revVale: 30000, acoBau: 0.12, luz: { rt: 6.2, c: '255,186,104', a: 1 }, apreende: ['lockpick', 'wp_dagger', 'tv_adaga'] };
-if (typeof LOOT !== 'undefined') LOOT.tocha = { name: 'Tocha', price: 15, icon: '🔥', color: '#f0a040', kg: 0.8, desc: 'Vai na mão secundária (TAB → Personagem), no lugar do escudo. Ilumina de verdade à noite e nos porões; não acaba. Não combina com arma de duas mãos.' };
+if (typeof LOOT !== 'undefined') LOOT.tocha = { name: 'Tocha', price: 15, icon: '🔥', color: '#f0a040', kg: 0.8, desc: 'Vai na mão secundária (TAB → Inventário), no lugar do escudo. Ilumina de verdade à noite e nos porões; não acaba. Não combina com arma de duas mãos.' };
 if (typeof IVE !== 'undefined' && !IVE.unicos.includes('secundaria')) IVE.unicos.push('secundaria');
 function pc5Tocha(p) { if (!p || !p.eq || p.eq.secundaria !== 'tocha' || !((p.inv || {}).tocha > 0) || p.downed) return 0; try { const W = WEAPONS[wpnKey(p)]; if (W && W.two && !(p.voc === 0 && !((p.inv || {}).tv_adaga > 0))) return 0; } catch (e) { } return 1; }
 function pc5Aco() { if (Math.random() >= PC5.acoBau) return null; const L = Object.keys(PCA.p).filter(k => PCA.p[k][1] === 'aco'); return L[Math.floor(Math.random() * L.length)] || null; }

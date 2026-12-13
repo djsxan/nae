@@ -150,6 +150,7 @@ const TV_BOSQUE = (() => { if (typeof WORLD === 'undefined' || typeof MAP_W === 
   const doors = BUILDINGS.filter(q => Math.abs(q.x - cx) < 30 && Math.abs(q.y - cy) < 30).map(q => doorTile(q));
   for (let r = 4; r <= 11 && out.length < 7; r++) for (let a = 0; a < 32 && out.length < 7; a++) { const x = Math.round(cx + Math.cos(a / 32 * 6.283) * r), y = Math.round(cy + Math.sin(a / 32 * 6.283) * r), i = y * MAP_W + x, g = WORLD.ground[i];
     if (WORLD.bld[i] >= 0 || WORLD.rdir[i] || ![O.NONE, O.TALLGRASS, O.FERN].includes(WORLD.obj[i]) || g === T.WATER || g === T.SHALLOW || g === T.BRIDGE || g === T.COBBLE) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ax, ay]) => WORLD.rdir[i + ay * MAP_W + ax])) continue;   /* v1.325: nenhuma árvore encostada na trilha */
     if (out.some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) < 3) || doors.some(([dx, dy]) => Math.abs(dx - x) <= 2 && Math.abs(dy - y) <= 2)) continue;
     let viz = 0; for (let k = 0; k < 4; k++) { const j = i + [1, -1, MAP_W, -MAP_W][k]; if (WORLD.bld[j] >= 0 || BLOCKING.has(WORLD.obj[j])) viz++; } if (viz) continue;
     WORLD.obj[i] = O.TREE; out.push([x + 0.5, y + 0.5]); } return out; })();

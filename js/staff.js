@@ -40,7 +40,7 @@ function empCands() {   /* 6 candidatos por dia do jogo (os contratados somem do
 function empLoad() { const E = estateLoad(); return E.emp || (E.emp = {}); }
 /* v1.279: o doméstico pode morar na Herdade (r.home === 'hd'): o "registro" da casa é o da Herdade, com o baú da casa dela */
 function empRec(r) { if (r && r.home === 'hd') { const H = typeof hdRec === 'function' ? hdRec() : null; if (!H) return null; H.bau = H.bau || {}; return { owner: H.dono, chest: H.bau, hd: 1 }; } return r ? S.estate.r[r.home] : null; }
-function empSlots(r) { return r && r.home === 'hd' ? 40 : estChestSlots(r.home); }
+function empSlots(r) { return r && r.home === 'hd' ? (typeof hdBauMax === 'function' ? hdBauMax(hdRec()) : 40) : estChestSlots(r.home); }
 function segLoad() { const E = estateLoad(); return E.seg || (E.seg = {}); }
 const segList = key => segLoad()[key] || [];
 function empOwnerP(key) { return Object.values(S.players).find(q => estOwner(q) === key) || null; }
@@ -251,7 +251,7 @@ function empFreeFloor(H) {   /* pontos de chão livre do apartamento: sem móvei
 const EMP_FLOOR = {};
 // ---------- coleta e caça: de dia, com pouca comida no baú, sai para colher frutas e ervas e caçar cervo ou javali ----------
 const EMP_FOODS = ['bread', 'cookedmeat', 'venison', 'pork', 'berries', 'apple', 'stew', 'pie', 'herb'];
-function empFoodNeed(r) { const rec = empRec(r), ch = (rec && rec.chest) || {}, have = EMP_FOODS.reduce((a, k) => a + (ch[k] || 0), 0), cap = empSlots(r); return cap - have; }   /* busca comida até encher o baú */
+function empFoodNeed(r) { const rec = empRec(r), ch = (rec && rec.chest) || {}, have = EMP_FOODS.reduce((a, k) => a + (ch[k] || 0), 0), cap = Math.min(60, empSlots(r)); return cap - have; }   /* busca comida até encher o baú */
 function empForagePick(n, H) {
   const D = doorTiles()[H.bi], ox = D ? D.ox : H.x, oy = D ? D.oy : H.y; let best = null, bd = 1e9;
   for (const m of Object.values(S.monsters)) { if ((m.type !== 'deer' && m.type !== 'boar') || m.hp <= 0 || m.empT) continue; const d = dist(m.x, m.y, ox, oy); if (d < 75 && d < bd) { bd = d; best = { k: 'hunt', id: m.id }; } }
