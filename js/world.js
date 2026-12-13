@@ -56,7 +56,7 @@ const profLv = xp => Math.min(10, 1 + Math.floor(Math.sqrt((xp || 0) / 25)));
 O.BROTO = 84; O.MUDA = 85; O.PORTEIRA = 86; O.LUNETA = 89; O.SINO = 90;   /* v1.309: luneta dos mirantes; v1.310: sino das torres de vigia (alto.js) */   /* v1.242: porteira dos cercados da Herdade (gente passa, bicho não) */   /* lista 21: a árvore cortada volta em estágios — toco, broto no toco, muda, árvore */
 BLOCKING.add(O.BROTO);
 const GATHER = {};
-for (const o of ['TREE', 'PINE', 'BIRCH', 'WILLOW']) GATHER[o] = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'hardwood', rp: 0.04, verb: 'cortar lenha' };
+for (const o of ['TREE', 'PINE', 'BIRCH', 'WILLOW']) GATHER[o] = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'hardwood', rp: 0.04, verb: 'cortar árvore' };
 GATHER.PALM = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'hardwood', rp: 0.02, verb: 'cortar o coqueiro' };   /* lista 21 */
 GATHER.STUMP = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'log', rp: 0, verb: 'arrancar o toco', toco: 1 };
 GATHER.BROTO = { tool: 'axe', prof: 'lenhador', item: 'log', min: 1, rare: 'log', rp: 0, verb: 'arrancar o toco', toco: 1 };
