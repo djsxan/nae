@@ -5069,7 +5069,8 @@ const TRADE = {
   st_bakery: { sell: { bread: 12, pie: 4 }, buys: ['wheat', 'apple', 'berries'] },
   st_witch: { fast: 1, sell: { elixir_breath: 6, elixir_warm: 8, elixir_swift: 6, amulet_luck: 2, pot_mp: 12, pot_hp: 12, silverleaf: 8 }, buys: ['herb', 'silverleaf', 'gem', 'goo', 'toadskin', 'wispdust', 'slimecore', 'trollheart', 'dragonscale', 'rattail', 'bone'] },
   st_arcane: { sell: { wand: 4, wand_fine: 2, gem: 3, pot_mp: 8 }, buys: ['gem', 'hardwood', 'silverleaf', 'log', 'wand', 'wand_fine', 'wand_arcane'] },
-  st_tailor: { sell: { pk_cinto_rustico: 3, pk_couro_rustico: 2, pk_cinto_brasao: 1, pk_couro_brasao: 1, pk_couro_mata: 1, pk_viajante_mata: 1, pk_cinto_estrela: 1, pk_viajante_estrela: 1, pk_couro_mar: 1, pk_viajante_brasao: 1, pot_band: 15, rope: 5, cape_plum: 3, cape_night: 3, cape_emerald: 3, cape_crimson: 3, cape_ivory: 2, robe_star: 2, robe_plum: 2, robe_forest: 2 }, buys: ['flaxraw', 'pelt'] },
+  st_tailor: { sell: { pk_cinto_mata: 1, pk_cinto_mar: 1, pk_saco_brasao: 1, pk_saco_mata: 1, pk_saco_estrela: 1, pk_couro_estrela: 1, pk_viajante_mar: 1, pk_armacao_mata: 1, pk_armacao_estrela: 1, pk_armacao_mar: 1,   /* 13/12: existiam no jogo, mas ninguém vendia (achado pela Enciclopédia) */
+    pk_cinto_rustico: 3, pk_couro_rustico: 2, pk_cinto_brasao: 1, pk_couro_brasao: 1, pk_couro_mata: 1, pk_viajante_mata: 1, pk_cinto_estrela: 1, pk_viajante_estrela: 1, pk_couro_mar: 1, pk_viajante_brasao: 1, pot_band: 15, rope: 5, cape_plum: 3, cape_night: 3, cape_emerald: 3, cape_crimson: 3, cape_ivory: 2, robe_star: 2, robe_plum: 2, robe_forest: 2 }, buys: ['flaxraw', 'pelt'] },
   st_scroll: { sell: { map: 6 }, buys: ['log', 'hardwood'] },
 };
 const TRADER_POOL = ['gem', 'silverleaf', 'hardwood', 'wand', 'map', 'lockpick', 'ointment', 'pot_hp', 'pot_mp'];

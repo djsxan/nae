@@ -56,5 +56,7 @@ J.run(`(function () {
   n.downed = null;
   /* 11: o ciclo não quebra com mochilas no chão, animação e NPC com mochila */
   { let err = null; for (let k = 0; k < 5; k++) { setT(getT() + 100); try { hostTick(); } catch (e) { err = e.message; } } ok(!err, 'ciclo do anfitrião com mochilas (' + err + ')'); }
+  /* 13/12: toda mochila do jogo se compra em algum lugar */
+  { const nas = Object.values(TRADE).map(t => Object.keys(t.sell || {})).flat(), falta = Object.keys(LOOT).filter(k => k.startsWith('pk_') && !nas.includes(k)); ok(!falta.length, 'toda mochila está à venda em alguma loja' + (falta.length ? ' (faltam ' + falta.join(' ') + ')' : '')); }
   console.log(out.join(String.fromCharCode(10)));
 })();`);
