@@ -46,6 +46,7 @@ function npcStrike(n, q, now) { const D = npcMeleeOf(n), k = D.s[Math.floor(Math
   setTimeout(() => { const A = n.natk; if (!A || A.t0 !== t0) return; n.natk = null; if (n.dead || n.downed || (n.hurtT || 0) > t0) return;   /* levou golpe na preparação: interrompido */
     if (!S.players[q.id] || q.downed || dist(n.x, n.y, q.x, q.y) > B.reach * 1.1 + 0.3) { near(n.x, n.y, { t: 'swoosh', id: n.id, w: 'n' }); return; }
     const t = now_(); if (t < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; }
+    if (typeof dfDefende === 'function' && dfDefende(q, { k: 'n', o: n, A: { k } }, t)) return;   /* defesa automática */
     const BK = typeof blockEval === 'function' ? blockEval(q, k, n.x, n.y, a, t, W) : null;
     if (BK && BK.okZ) { if (BK.perfect) { n.nextAtk = t + 1600; n.stunUntil = t + 900; q.ripUntil = t + RIPOSTE_MS; q.cst = Math.min(cstMaxOf(q), q.cst + 5); near(q.x, q.y, { t: 'clang', x: (n.x + q.x) / 2, y: (n.y + q.y) / 2, perfect: 1 }); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'hurt', ms: 900 }); sendStat(q); return; }
       if (BK.shield) shieldWear(q, 3); q.cst -= BK.shield ? 8 : 16; near(q.x, q.y, { t: 'clang', x: (n.x + q.x) / 2, y: (n.y + q.y) / 2 }); if (q.cst <= 0) guardBreak(q, t); sendStat(q); return; }

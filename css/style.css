@@ -910,3 +910,18 @@ body.nae #title-menu .nae-ver { position: fixed; left: max(24px, 6.5vw); bottom:
 /* 12/12: botão dos painéis (.gp-btn) não tinha estilo nenhum e saía branco, do navegador; :where() deixa os estilos próprios de cada painel valerem */
 :where(.gp-btn) { padding: 7px 13px; border-radius: 6px; border: 1px solid #8a6a2a; background: linear-gradient(#4a3618, #2e2110); color: #f6e2a8; font-family: 'Alegreya', serif; font-weight: 700; font-size: 14px; cursor: pointer; }
 :where(.gp-btn:hover:not(:disabled)) { border-color: #e8b84a; background: linear-gradient(#5e4520, #3a2a14); } :where(.gp-btn.sm) { padding: 4px 10px; font-size: 13px; } :where(.gp-btn.ghost) { background: transparent; border-color: #6a5028; color: #d8c8a4; } :where(.gp-btn:disabled) { opacity: .5; cursor: default; }
+/* 13/12: barras de ação (js/barras.js) */
+#barra { position: fixed; z-index: 7; right: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; transition: opacity .25s ease; }
+#barra > * { pointer-events: auto; }
+.bar-abas { display: flex; align-items: center; gap: 3px; background: rgba(20,14,10,.78); border: 1px solid #6a5030; border-radius: 10px; padding: 3px; }
+.bar-abas button { border: 0; border-radius: 7px; background: transparent; color: #cdbd98; font: 600 13px 'Alegreya Sans', system-ui, sans-serif; padding: 4px 9px; cursor: pointer; }
+.bar-abas button:hover { color: #fff; } .bar-abas button.on { background: #6a4c1c; color: #ffeebb; }
+.bar-tecla { background: #e6d8b8; color: #2a1a0a; border-radius: 3px; font: 900 12px/16px Cinzel, serif; padding: 0 6px; margin: 0 4px 0 2px; cursor: help; }
+.bar-sl { display: grid; grid-template-columns: repeat(4, 60px); gap: 6px; } body:not(.barra-acoes) .bar-sl { display: none; }
+.bar-x { position: relative; width: 60px; height: 60px; border-radius: 10px; border: 1px solid #8a6a30; background: radial-gradient(circle at 45% 32%, #4a3822, #1a120a); color: #f0dca8; cursor: pointer; padding: 0; overflow: hidden; touch-action: none; }
+.bar-x:hover { border-color: #e8c45a; } .bar-x i { display: block; font-style: normal; font-size: 25px; line-height: 38px; } .bar-x small { position: absolute; left: 0; right: 0; bottom: 3px; font: 600 11px/13px 'Alegreya Sans', system-ui, sans-serif; text-align: center; }
+.bar-x b { position: absolute; left: 3px; top: 3px; background: #e6d8b8; color: #2a1a0a; border-radius: 3px; font: 900 10px/13px Cinzel, serif; padding: 0 4px; } .bar-x u { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.6); pointer-events: none; }
+.bar-x.falta { opacity: .45; } .bar-x.ativo { border-color: #ffd060; box-shadow: 0 0 10px rgba(255,200,80,.6) inset; } .bar-x.bate { animation: press .18s; }
+body.barra-acoes #combat-pad .slot.skill, body.barra-acoes #combat-pad #btn-attack { display: none !important; }
+#combat-pad { bottom: 52px !important; } body.barra-acoes #combat-pad { right: 284px; bottom: 2px !important; } body.touch #barra { transform: scale(.8); transform-origin: bottom right; right: calc(130px + env(safe-area-inset-right, 0px)); bottom: 6px; } body.touch.barra-acoes #combat-pad { right: calc(330px + env(safe-area-inset-right, 0px)); }
+body.unarmed:not(.barra-maos) #barra { opacity: .45; } body.unarmed:not(.barra-maos) #barra:hover { opacity: 1; } body.unarmed:not(.barra-maos) .bar-sl { display: none; } body.em-on #barra { opacity: .25; }

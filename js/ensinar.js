@@ -16,7 +16,7 @@ function drawEnemyArcs(ctx, now) { if (!dicasOn() || typeof G === 'undefined' ||
     const left = A.W - t, gold = left <= ENS.win, prog = Math.min(1, t / A.W), P = (ang, r) => { const p = iso(ex + Math.cos(ang) * r, ey + Math.sin(ang) * r); return [p.sx + ox, p.sy + oy]; };
     ctx.save(); const col = gold ? '255,210,90' : '230,60,45'; ctx.beginPath(); const c0 = P(0, 0); ctx.moveTo(c0[0], c0[1]); for (let s = 0; s <= 14; s++) { const q = P(a - arc + 2 * arc * s / 14, R); ctx.lineTo(q[0], q[1]); } ctx.closePath();
     ctx.fillStyle = 'rgba(' + col + ',' + (gold ? 0.32 + 0.18 * Math.sin(now / 40) : 0.08 + 0.2 * prog) + ')'; ctx.fill(); ctx.strokeStyle = 'rgba(' + col + ',0.9)'; ctx.lineWidth = gold ? 1.6 : 1; ctx.stroke();
-    if (gold) { const m = P(a, R * 0.55); ctx.font = '600 4.4px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(20,14,8,.8)'; ctx.fillText('DEFENDA', m[0] + 0.4, m[1] + 0.4); ctx.fillStyle = '#ffe7a0'; ctx.fillText('DEFENDA', m[0], m[1]); }
+    if (gold) { const m = P(a, R * 0.55); ctx.font = '600 4.4px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(20,14,8,.8)'; ctx.fillText('ESQUIVE', m[0] + 0.4, m[1] + 0.4); ctx.fillStyle = '#ffe7a0'; ctx.fillText('ESQUIVE', m[0], m[1]); }
     ctx.restore(); };
   for (const id in G.monsters) um(G.monsters[id]); for (const id in G.npcs) um(G.npcs[id]); }
 /* combo, fôlego baixo e ferimento: avisos discretos no canto */

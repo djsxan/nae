@@ -1,5 +1,5 @@
 // ============================================================
-//  ARCO — segurar o clique esquerdo puxa a corda, soltar dispara, botão direito relaxa.
+//  ARCO — segurar a tecla Atirar (barra Arma) puxa a corda, soltar dispara, Esc relaxa.
 //  Depois de cada tiro o arqueiro pega outra flecha na aljava. A flecha voa de verdade
 //  (com queda) e fica cravada onde acertou: no corpo, no chão, em árvores e paredes.
 // ============================================================
@@ -23,7 +23,7 @@ function bowCancel() { if (G.bow.st === 'drawing') Net.send({ t: 'draw', on: 0 }
 function bowUpdate(now) {
   const b = G.bow; if (!isArcher()) return;
   if (G.me.shea && b.st !== 'ready') { bowCancel(); b.want = false; }
-  if (b.st === 'nocking' && now >= b.until) { b.st = 'ready'; if (b.want && G.mouse0) bowPress(); }
+  if (b.st === 'nocking' && now >= b.until) { b.st = 'ready'; if (b.want && (G.mouse0 || G.barTiro)) bowPress(); }
 }
 const bowPow = now => G.bow.st === 'drawing' ? Math.min(1, (now - G.bow.t0) / BOW.draw) : 0;
 const bowSway = now => G.bow.st === 'drawing' ? Math.max(0, now - G.bow.t0 - BOW.draw - BOW.holdSway) / 1000 : 0;
@@ -41,7 +41,7 @@ function bowPose(e, now) {
 function arrowAim(now) {
   const me = G.me, pow = Math.max(0.15, bowPow(now)), sw = Math.min(1.5, bowSway(now)) + ((me.arrows || []).filter(q => q.part === 'armA' || q.part === 'armB').length) * 0.4;
   if (G.mouseS && typeof screenToWorld === 'function') G.mouseW = screenToWorld(G.mouseS[0], G.mouseS[1]);
-  const w0 = G.mouseW || { x: me.x + Math.cos(me.fa ?? 0) * 6, y: me.y + Math.sin(me.fa ?? 0) * 6 };
+  const alvo = typeof barAlvo === 'function' ? barAlvo() : null, w0 = alvo || G.mouseW || { x: me.x + Math.cos(me.fa ?? 0) * 6, y: me.y + Math.sin(me.fa ?? 0) * 6 };
   const a = Math.atan2(w0.y - me.y, w0.x - me.x) + Math.sin(now / 140) * sw * 0.07 + Math.sin(now / 53) * sw * 0.025;   // direto para o cursor (sem assistência), com tremor visível
   const r0 = dist(me.x, me.y, w0.x, w0.y), w = { x: me.x + Math.cos(a) * r0, y: me.y + Math.sin(a) * r0 };
   let aimH = 0.05, bd = 1.3;
@@ -180,11 +180,11 @@ function bowEvent(m, now) {
   return false;
 }
 
-// ---------- mira do corpo a corpo: segurando o clique, o arco do golpe aparece no chão até o alcance da arma ----------
-function meleeReach(k) { const me = G.me, WP = me.shea ? FIST : WEAPONS[me.wpn] || WEAPONS[WPN_DEF[me.cls]] || WEAPONS.sword, B = STRIKES[k], M = MELEE[me.cls] || MELEE.knight; return { r: B.reach * M.reach * WP.reach * (k === 'stab' && WP.stabR ? WP.stabR : 1), arc: B.arc * WP.arc, zone: B.zone }; }
+// ---------- mira do corpo a corpo: segurando a tecla do golpe, o arco aparece no chão até o alcance da arma ----------
+function meleeReach(k, punho) { const me = G.me, WP = me.shea || punho ? FIST : WEAPONS[me.wpn] || WEAPONS[WPN_DEF[me.cls]] || WEAPONS.sword, B = STRIKES[k], M = MELEE[me.cls] || MELEE.knight; return { r: B.reach * M.reach * WP.reach * (k === 'stab' && WP.stabR ? WP.stabR : 1), arc: B.arc * WP.arc, zone: B.zone }; }
 function drawMeleeArc(ctx, now) {
   const me = G.me, M0 = G.melee; if (!me || !M0) return;
-  const held = now - M0.t0, c = held < 150 ? 0 : Math.min(1, (held - 150) / 650), heavy = c >= HEAVY, R = meleeReach(M0.k), a = me.fa ?? 0, ox = G.view.ox, oy = G.view.oy;
+  const held = now - M0.t0, c = held < 150 ? 0 : Math.min(1, (held - 150) / 650), heavy = c >= HEAVY, R = meleeReach(M0.k, M0.p), a = typeof barMira === 'function' ? barMira() : me.fa ?? 0, ox = G.view.ox, oy = G.view.oy;
   const P = (ang, r) => { const p = iso(me.rx + Math.cos(ang) * r, me.ry + Math.sin(ang) * r); return [p.sx + ox, p.sy + oy]; };
   ctx.save(); const col = heavy ? '232,70,50' : '240,220,150';
   ctx.beginPath(); const c0 = P(0, 0); ctx.moveTo(c0[0], c0[1]); for (let k = 0; k <= 16; k++) { const q = P(a - R.arc + 2 * R.arc * k / 16, R.r); ctx.lineTo(q[0], q[1]); } ctx.closePath();

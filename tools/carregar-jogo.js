@@ -29,6 +29,7 @@ const worldHash = vm.runInContext(`(() => { let h = 2166136261 >>> 0; const mix 
   for (const k of keys) { const v = WORLD[k]; if (ArrayBuffer.isView(v)) { for (let i = 0; i < v.length; i++) { const x = Math.round(v[i] * 1000); mix(x); mix(x >> 8); } parts.push(k); } else if (Array.isArray(v)) { const s = JSON.stringify(v); for (let i = 0; i < s.length; i++) mix(s.charCodeAt(i)); parts.push(k + '[]'); } }
   return h.toString(16) + ' (' + parts.join(',') + ')'; })()`, ctx);
   vm.runInContext("Net.myId = 'HOST'; Net.isHost = true; Net.onServer = m => sent.push(m);", ctx);
+  if (!opt.defesa) vm.runInContext("if (typeof DEFA !== 'undefined') DEFA.on = 0;", ctx);   /* 13/12: a defesa automática sorteia; os testes que medem golpe por golpe rodam sem ela (carregarJogo({ defesa: 1 }) liga) */
   return { ctx, vm, order, loadErr, worldHash, sent, timers, run: code => vm.runInContext(code, ctx) };
 }
 module.exports = { carregarJogo };

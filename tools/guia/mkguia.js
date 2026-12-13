@@ -70,14 +70,14 @@ const QUESTS = [   /* os 7 passos da trilha (js/trilha.js); o painel do jogo mos
 const FAQ = [
   ['Não quero a trilha dos Primeiros Passos.', 'Clique em “Já conheço o jogo” no painel. Se mudar de ideia, abra a Jornada (TAB → Jornada) e clique em Reabrir.'],
   ['Não consigo sacar a arma.', `Plebeu ainda não tem arma de vocação: luta com os punhos. Compre a arma básica (150) e pague a matrícula ao mestre da guilda. Veja o capítulo 2.`],
-  ['Cliquei num morador e agora estão me perseguindo!', `O clique é golpe. Para conversar, chegue perto e aperte ${K('F')}. Se você bateu em alguém na frente de uma sentinela, aperte ${K('Y')} para se render e ir só para a cadeia.`],
+  ['Bati num morador sem querer e agora estão me perseguindo!', `Você golpeou com ele selecionado. O clique só escolhe o alvo, mas o próximo golpe vai nele: clique de novo para soltar. Para conversar, chegue perto e aperte ${K('F')}. Se você bateu em alguém na frente de uma sentinela, aperte ${K('Y')} para se render e ir só para a cadeia.`],
   ['A sentinela mandou eu guardar a arma.', `Arma sacada na cidade é ameaça. Aperte ${K('G')}. São três avisos; no terceiro você fica procurado e elas atacam.`],
   ['Minha espada (ou meu arco) sumiu!', `Ela está guardada. Coletar, carregar alguém e trabalhar guardam a arma sozinhos. Aperte ${K('G')} para sacar.`],
   ['Estou sangrando.', `Use uma bandagem (${K('B')}). Sem bandagem: fique perto do fogo para cauterizar ou procure a Irmã Lúmina, na Catedral.`],
   ['Caí no chão. E agora?', `Você tem 30 segundos. Um amigo pode te levantar segurando ${K('F')} ou te carregar (${K('H')}) até a Irmã Lúmina. Se ninguém vier, aperte ${K('R')} para desistir e acordar no Templo.`],
   ['Fui preso.', 'Espere a pena (dormir no catre faz passar 2× mais rápido), pague a fiança ao carcereiro ou tente a gazua na porta da cela.'],
   ['Não consigo coletar.', 'Precisa da ferramenta certa na mochila (machado para árvores, picareta para pedras, foice para mato alto). Carvalho e rochas grandes pedem nível 3 do ofício.'],
-  ['Bloqueei e levei o golpe mesmo assim.', 'Você defendeu na altura errada. Golpe de cima pede defesa no alto, golpe de baixo embaixo, e a estocada só se defende de lado.'],
+  ['Como eu me defendo?', 'O herói se defende sozinho de quem está à frente dele. A perícia Defesa aumenta as chances. Fique de frente para o inimigo, cuide do fôlego e use a esquiva nos golpes fortes.'],
   ['Onde fica tal loja?', `Abra o mapa (${K('M')}), escolha Cidade e passe o mouse nos ícones. O mapa vai se revelando conforme você explora.`],
   ['Dá para jogar sem sangue?', 'Sim: em Configurações, opção Sangue, escolha Desligado.'],
   ['Meu herói some se eu trocar de computador?', 'Ele fica salvo no navegador. Para levar, use TAB → Habilidades → Exportar herói, e no outro computador, Importar herói.'],
@@ -343,17 +343,17 @@ ${learn(['andar, falar e lutar', 'as teclas mais importantes', 'jogar no celular
 <div class="kc big"><div class="kk">${K('F')}</div><span><b>Interagir</b>: falar, beber, coletar, abrir, sentar. A tecla mais importante do jogo.</span></div>
 <div class="kc"><div class="kk">${K('W')}${K('A')}${K('S')}${K('D')}</div><span><b>Andar</b> (ou clique no chão)</span></div>
 <div class="kc"><div class="kk">${K('Shift')}</div><span><b>Correr</b> (gasta estamina)</span></div>
-<div class="kc"><div class="kk">🖱️ esq.</div><span><b>Golpear</b>. Segure para um golpe mais forte.</span></div>
-<div class="kc"><div class="kk">🖱️ dir.</div><span><b>Defender</b> na direção do mouse</span></div>
+<div class="kc"><div class="kk">🖱️ esq.</div><span><b>Escolher o alvo</b> ou andar até o lugar</span></div>
+<div class="kc"><div class="kk">${K("'")}</div><span><b>Trocar de barra</b> (tecla à esquerda do 1): Vocação, Arma, Corpo a corpo</span></div>
 <div class="kc"><div class="kk">${K('G')}</div><span><b>Guardar ou sacar</b> a arma</span></div>
-<div class="kc"><div class="kk">${K('1')}–${K('4')}</div><span><b>Habilidades</b> da vocação</span></div>
+<div class="kc"><div class="kk">${K('1')}–${K('8')}</div><span><b>Golpes e habilidades</b> da barra aberta. Segure para um golpe mais forte.</span></div>
 <div class="kc"><div class="kk">${K('Q')} ${K('B')}</div><span><b>Poção de vida</b> e <b>bandagem</b></span></div>
 <div class="kc"><div class="kk">${K('TAB')} ${K('M')}</div><span><b>Menu</b> e <b>mapa</b></span></div>
 <div class="kc"><div class="kk">${K('Enter')}</div><span><b>Chat</b>: escrever para os outros jogadores</span></div>
 </div>
 <h3>Para quando você estiver mais à vontade</h3>
 <ul class="plain">
-<li>${K('C')} esquiva · ${K('Z')} e a roda do mouse escolhem a altura do golpe (veja o capítulo 8)</li>
+<li>${K('C')} esquiva · ${K('R')} liga o ataque automático, que anda até o alvo (veja o capítulo 8)</li>
 <li>${K('H')} pega, carrega e larga objetos e pessoas caídas</li>
 <li>${K('T')} (segurar) abre a roda de emoções: saudar, dançar, apontar…</li>
 <li>${K('Ctrl')} agacha · ${K('V')} senta no chão · clique numa cadeira ou cama de perto para sentar ou deitar</li>
@@ -364,7 +364,7 @@ ${tip('No celular', 'Deite o celular. Aparece um joystick à esquerda para andar
 
 <section class="ch" id="regras">${head(4, 'Se você só lembrar de três coisas, que sejam estas.')}
 <div class="rules">
-<div class="rule"><div><h4>${K('F')} conversa. O clique bate.</h4><p>Clicar em alguém é atacar. Para falar com um morador, chegue perto e aperte F. Muita gente nova arruma briga sem querer assim.</p></div></div>
+<div class="rule"><div><h4>${K('F')} conversa. O clique escolhe.</h4><p>Clicar em alguém só marca a pessoa, mas o próximo golpe vai nela. Para falar com um morador, chegue perto e aperte F. Para soltar, clique de novo.</p></div></div>
 <div class="rule"><div><h4>Guarde a arma na cidade.</h4><p>Aperte ${K('G')}. Sentinelas não gostam de espada na mão: são três avisos e depois elas atacam. Saque de novo só fora dos portões.</p></div></div>
 <div class="rule"><div><h4>Caído, você tem 30 segundos.</h4><p>Se a vida acabar, você cai. Um amigo pode te levantar ou te carregar até a Irmã Lúmina, na Catedral. Ande acompanhado e leve bandagens.</p></div></div>
 </div>
@@ -388,15 +388,15 @@ ${tip('Terminou os sete?', 'Agora você conhece o básico e tem uma vocação. V
 
 <section class="ch" id="luta">${head(7, 'A luta em Nae é como uma dança: lado, altura e tempo.')}
 ${learn(['os quatro golpes', 'como defender', 'o que fazer quando cair'])}
-${fig(I.luta, 'O arco do golpe aparece no chão', [[...at(MK.combate.voce, -3, -10), '<b>Você</b>, com o clique segurado.'], [...at([(MK.combate.voce[0] + MK.combate.alvos[0][0]) / 2 - 4, MK.combate.alvos[0][1] + 3]), '<b>Arco do golpe</b>: mostra o alcance e quem vai ser atingido.'], [...at(MK.combate.alvos[1], 8, -18), '<b>Onde vai acertar</b>: parte do corpo e força.'], [...at(MK.combate.alvos[0], 3, 2), '<b>Alvos marcados</b> por um anel no chão.']], 'Segurando o clique, o arco aparece. Solte para golpear. O plebeu luta do mesmo jeito, com os punhos: menos alcance, mas cada soco gasta só metade do fôlego.')}
+${fig(I.luta, 'O arco do golpe aparece no chão', [[...at(MK.combate.voce, -3, -10), '<b>Você</b>, com a tecla do golpe segurada.'], [...at([(MK.combate.voce[0] + MK.combate.alvos[0][0]) / 2 - 4, MK.combate.alvos[0][1] + 3]), '<b>Arco do golpe</b>: mostra o alcance e quem vai ser atingido.'], [...at(MK.combate.alvos[1], 8, -18), '<b>Onde vai acertar</b>: parte do corpo e força.'], [...at(MK.combate.alvos[0], 3, 2), '<b>Alvos marcados</b> por um anel no chão.']], 'Segurando o clique, o arco aparece. Solte para golpear. O plebeu luta do mesmo jeito, com os punhos: menos alcance, mas cada soco gasta só metade do fôlego.')}
 <h3>Os quatro golpes</h3>
 <div class="atk">${atkSvg}<div class="tbl"><table><thead><tr><th>Golpe</th><th>Como</th><th>Acerta</th><th>Bom para</th></tr></thead><tbody>
-<tr><td><b>Lateral</b></td><td>clique</td><td>tronco</td><td>o equilibrado, pega até 2 inimigos</td></tr>
-<tr><td><b>De cima</b></td><td>roda ↑</td><td>cabeça</td><td>o mais forte, mas lento</td></tr>
-<tr><td><b>Estocada</b></td><td>roda ↓</td><td>tronco</td><td>rápida e longa</td></tr>
-<tr><td><b>De baixo</b></td><td>${K('Z')}</td><td>pernas</td><td>o mais rápido, deixa o inimigo lento</td></tr></tbody></table></div></div>
+<tr><td><b>Lateral</b></td><td>${K('1')}</td><td>tronco</td><td>o equilibrado, pega até 2 inimigos</td></tr>
+<tr><td><b>De cima</b></td><td>${K('2')}</td><td>cabeça</td><td>o mais forte, mas lento</td></tr>
+<tr><td><b>Estocada</b></td><td>${K('3')}</td><td>tronco</td><td>rápida e longa</td></tr>
+<tr><td><b>De baixo</b></td><td>${K('4')}</td><td>pernas</td><td>o mais rápido, deixa o inimigo lento</td></tr></tbody></table></div></div>
 <h3>Defender</h3>
-<p>Segure o <b>botão direito</b> para erguer o escudo (ou a guarda) na direção do mouse. Erguido <b>logo antes</b> do golpe chegar, é uma <b>defesa perfeita</b>: o inimigo cambaleia e você contra-ataca mais forte. Para fugir de um golpe, esquive com ${K('C')}.</p>
+<p>O herói <b>se defende sozinho</b> de quem está à frente: às vezes apara, às vezes esquiva, às vezes contra-ataca. Escudo ajuda muito, e a perícia <b>Defesa</b> melhora tudo com o uso. Pelas costas não há defesa, então não deixe ninguém dar a volta. Para fugir de um golpe forte, esquive com ${K('C')}.</p>
 ${tip('Cuidado com o fôlego', 'Cada golpe, defesa e esquiva gasta fôlego (a barra de estamina). Sem fôlego, você fica lento e a guarda quebra. Respire entre os ataques.', 'warn')}
 <h3>Quando você cai</h3>
 <ul class="plain">

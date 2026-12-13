@@ -167,7 +167,7 @@ function tickBastions(now) {
 }
 // objetos do cenário que mudaram (levantados/quebrados) — todos os clientes recebem
 function bodyBits(p) {
-  const extra = (p.parry ? 32 : 0) | (now_() < (p.stunUntil || 0) ? 64 : 0) | (p.duel ? 128 : 0);
+  const extra = (p.parry || now_() < (p._dfV || 0) ? 32 : 0) | (now_() < (p.stunUntil || 0) ? 64 : 0) | (p.duel ? 128 : 0);
   if (!p.body) return extra; const leg = Math.max(PART_STATE(p.body.legL), PART_STATE(p.body.legR), Math.min(2, PART_STATE(p.body.footL ?? 100)), Math.min(2, PART_STATE(p.body.footR ?? 100)));   /* etapa 4: pé ferido também faz mancar */
   let bl = 0; for (const k of BODY_PARTS) bl += p.bleed[k] || 0;
   return extra | leg | (PART_STATE(p.body.armA) >= 2 ? 4 : 0) | (PART_STATE(p.body.head) >= 2 ? 8 : 0) | (bl > 0 ? 16 : 0);
@@ -419,7 +419,7 @@ function hostOnClient(from, m) {
       else if (m.a === 'tp' && isFinite(x) && isFinite(y)) { p.x = clamp(x, 1, MAP_W - 2); p.y = clamp(y, 1, MAP_H - 2); p.z = +m.z || 0; p.fl = 0; p.fb = -1; Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: p.z, fl: 0, fb: -1 }); }
       break;
     }
-    case 'atk': if (typeof cvConduz === 'function' && cvConduz(p)) break; playerStrike(p, m.k, +m.a, now_(), +m.c); break;   /* lista 31: conduzindo a carroça não se ataca */
+    case 'atk': if (typeof cvConduz === 'function' && cvConduz(p)) break; p._punho = m.p ? 1 : 0; playerStrike(p, m.k, +m.a, now_(), +m.c); break;   /* lista 31: conduzindo a carroça não se ataca */
     case 'wpn': wpnSwap(p, m.k); break;   /* etapa 4: O troca entre as armas que você tem (qualquer vocação) */
     case 'parry': if (m.on) { if (p.atk && !p.atk.done && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; p.atk = null; } if (!p.atk && !p.downed && now_() >= (p.stunUntil || 0)) p.parry = { t0: now_(), a: +m.a || 0 }; } else p.parry = null; break;
     case 'parrya': if (p.parry && isFinite(+m.a)) p.parry.a = +m.a; break;   // virar o escudo não reinicia o tempo da defesa perfeita
@@ -1851,7 +1851,7 @@ function resolveMonStrike(m, A, now) {
     if (p.dev || p.downed || Math.abs((p.z || 0) - (m.z || 0)) >= 0.5 || !inArc(m.x, m.y, A.a, p.x, p.y, A.reach, A.arc)) continue;
     if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id: p.id }); continue; }       // esquivou
     if (Math.random() < treeEff(p, 'evade')) { near(p.x, p.y, { t: 'whiff', id: p.id }); continue; }   // reflexos (talento)
-    const toM = Math.atan2(m.y - p.y, m.x - p.x);
+    if (typeof dfDefende === 'function' && dfDefende(p, { k: 'm', o: m, A }, now, d.big)) continue;   /* defesa automática (js/defesa.js) */
     const BK = blockEval(p, A.k, m.x, m.y, A.a, now, A.W);
     if (BK && BK.okZ) {
       const perfect = BK.perfect; useGain(p, 'parry', perfect ? 3 : 1); if (BK.shield) shieldWear(p, d.big ? 9 : 3);
@@ -1878,15 +1878,15 @@ function playerStrike(p, k, a, now, c = 0) {
     if (!P.done && now < P.t0 + P.W && P.k !== k && p.cst >= FEINT_COST) { p.cst -= FEINT_COST; feint = true; }   // finta: troca de golpe no meio da preparação
     else if (P.done && !P.nochain && (P.n || 1) < comboMax(p) && now <= P.t0 + P.W + P.R + COMBO.late) {   /* combo: encadeia no fim do impacto; cedo demais fica guardado até a janela abrir */
       if (now < P.t0 + P.W + P.R * (1 - COMBO.win)) { p.atkQ = { k, a, c, P }; return; }
-      const st = B.st * (p.sheathed || p.duel ? FIST.st : 1) * COMBO.st; if (p.cst < st) { tell(p, 'Sem fôlego.'); return; } p.cst -= st; useGain(p, 'breath', st / 10); link = (P.n || 1) + 1;
+      const st = B.st * (punhoDe(p) ? FIST.st : 1) * COMBO.st; if (p.cst < st) { tell(p, 'Sem fôlego.'); return; } p.cst -= st; useGain(p, 'breath', st / 10); link = (P.n || 1) + 1;
       if (comboKey(k) === 'slash' && comboKey(P.k) === 'slash') k = P.k === 'slashL' ? 'slashR' : 'slashL';   /* o lateral alterna de lado sozinho */
     }
     else return;
-  } else if (p.cst < B.st * (p.sheathed || p.duel ? FIST.st : 1)) { tell(p, 'Sem fôlego.'); return; }
-  else { const st = B.st * (p.sheathed || p.duel ? FIST.st : 1); p.cst -= st; useGain(p, 'breath', st / 10); }
+  } else if (p.cst < B.st * (punhoDe(p) ? FIST.st : 1)) { tell(p, 'Sem fôlego.'); return; }
+  else { const st = B.st * (punhoDe(p) ? FIST.st : 1); p.cst -= st; useGain(p, 'breath', st / 10); }
   p.atkQ = null;
   if (now < (p.sheT || 0)) return;
-  const fist = !!p.sheathed || !!p.duel;   /* combate (01/12): o mago de cajado guardado também luta de punhos */
+  const fist = punhoDe(p);   /* combate (01/12): o mago de cajado guardado também luta de punhos */
   const M = MELEE[p.cls] || MELEE.knight, rip = now < (p.ripUntil || 0);
   const WK = wpnKey(p), WP = fist ? FIST : WEAPONS[WK], ch = isFinite(c) ? clamp(c, 0, 1) : 0;
   const n = link || (feint ? P.n || 1 : 1), ks = link ? (P.ks || [comboKey(P.k)]).concat(comboKey(k)) : feint ? (P.ks || []).slice(0, -1).concat(comboKey(k)) : [comboKey(k)];
@@ -1902,6 +1902,8 @@ function playerStrike(p, k, a, now, c = 0) {
   anim('p', p, fist ? 'punch' : 'atk_' + k, p.x + Math.cos(p.atk.a), p.y + Math.sin(p.atk.a), { ms: W + R + C, W, ang: p.atk.a, reach: p.atk.reach, arc: B.arc });
   sendStat(p);
 }
+/* golpe de mão: arma guardada, duelo do dojô ou pedido da barra Corpo a corpo (com a arma na outra mão) */
+function punhoDe(p) { return !!(p.sheathed || p.duel || p._punho); }
 // duelo: só vale se os dois ligaram o modo duelo e estão fora da cidade
 // PvP liberado em todo lugar (cidade e dentro das casas também), entre quem está no mesmo andar
 const pvpOk = (a, b) => a !== b && !a.dev && !b.dev && !b.downed && Math.abs((a.z || 0) - (b.z || 0)) < 0.5 && (a.fl || 0) === (b.fl || 0);
@@ -1921,7 +1923,7 @@ function pvpHit(p, q, A, now) { q._hitBy = { k: 'p', id: p.id, t: now };
   const duel = p.duel && p.duel === q.duel; if (!duel) witnessCrime(p, p.x, p.y); if (!duel && typeof segDefend === 'function') segDefend(p, q);
   if (q.duel && !duel) return;   /* ninguém de fora atrapalha o duelo */
   if (now < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; }
-  const toP = Math.atan2(p.y - q.y, p.x - q.x);
+  if (typeof dfDefende === 'function' && dfDefende(q, { k: 'p', o: p, A }, now)) return;   /* defesa automática (js/defesa.js) */
   const BK = blockEval(q, A.k, p.x, p.y, A.a, now, A.W);
   if (BK && BK.okZ && !BK.shield && (A.c || 0) >= HEAVY && !BK.perfect) { guardBreak(q, now); near(q.x, q.y, { t: 'clang', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); }   // sem escudo, golpe carregado fora do tempo quebra a guarda
   else if (BK && BK.okZ) {
@@ -2348,7 +2350,7 @@ function arrowHit(A, p, q, k, part, h, dx, dy, fa) {
   if (k === 'n') { const r = p ? roll(p, mult) : { dmg: Math.round(12 * mult) }; npcDamage(q, r.dmg, p); }
   else if (k === 'p') { if (p) q._hitBy = { k: 'p', id: p.id, t: now };
     if (now < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; }
-    if (hasShield(q) && q.parry && q.parry.z !== 'low' && Math.abs(angDiff(q.parry.a, fa + Math.PI)) <= PARRY_ARC) { shieldWear(q, 3); near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(fa + Math.PI) * 0.4, y: q.y + Math.sin(fa + Math.PI) * 0.4 }); sendStat(q); q._shieldK = 0.35; }   // flecha cravada no escudo; combate (29/11): o escudo segura 65% do dano (antes, tudo)
+    if (hasShield(q) && (q.parry ? q.parry.z !== 'low' && Math.abs(angDiff(q.parry.a, fa + Math.PI)) <= PARRY_ARC : typeof dfEscudo === 'function' && dfEscudo(q, q.x - Math.cos(fa) * 3, q.y - Math.sin(fa) * 3))) { shieldWear(q, 3); near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(fa + Math.PI) * 0.4, y: q.y + Math.sin(fa + Math.PI) * 0.4 }); sendStat(q); q._shieldK = 0.35; }   // flecha cravada no escudo; combate (29/11): o escudo segura 65% do dano (antes, tudo)
     if (p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y);
     const shK = q._shieldK || 1; q._shieldK = 0; const r = p ? roll(p, mult * PVP_ARROW_K * shK) : { dmg: Math.round(12 * mult * shK), crit: false };   /* combate (29/11): contra jogadores a flecha pesa mais (meta: nenhuma vocação vence mais de 60% contra outra) */
     damagePlayer(q, Math.round(r.dmg * (part === 'head' ? 1 : 1)), { x: A.x - Math.cos(fa), y: A.y - Math.sin(fa), name: p ? p.name : '' }, 0, null, part);
@@ -5129,8 +5131,8 @@ function blockEval(def, k, ax, ay, aa, now, W) {
   return { okZ, shield, perfect };
 }
 /* etapa 3: escudo erguido de frente para quem lançou a magia segura MSHIELD do dano e gasta fôlego */
-function mShield(q, src, cost) { const now = now_(); if (!src || q === src || !hasShield(q) || !q.parry || (q.cst || 0) < cost || Math.abs(angDiff(q.parry.a, Math.atan2(src.y - q.y, src.x - q.x))) > PARRY_ARC) return 1;
-  q.cst -= cost; q.cstT = now; if (now - (q._mshT || 0) > 700) { q._mshT = now; near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(q.parry.a) * 0.4, y: q.y + Math.sin(q.parry.a) * 0.4 }); shieldWear(q, 1); } return MSHIELD; }
+function mShield(q, src, cost) { const now = now_(); if (!src || q === src || !hasShield(q) || (q.cst || 0) < cost || (q.parry ? Math.abs(angDiff(q.parry.a, Math.atan2(src.y - q.y, src.x - q.x))) > PARRY_ARC : !(typeof dfEscudo === 'function' && dfEscudo(q, src.x, src.y)))) return 1; const pa = q.parry ? q.parry.a : Math.atan2(src.y - q.y, src.x - q.x);
+  q.cst -= cost; q.cstT = now; if (now - (q._mshT || 0) > 700) { q._mshT = now; near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(pa) * 0.4, y: q.y + Math.sin(pa) * 0.4 }); shieldWear(q, 1); } return MSHIELD; }
 /* etapa 4: troca de arma (tecla O passa para a próxima que você tem; usar o item no inventário escolhe aquela) */
 function wpnSwap(p, k) { if (!p || p.atk || p.downed || p.voc === 0 && !(p.inv && p.inv.tv_adaga)) return; const own = Object.keys(WEAPONS).filter(w => wpnHas(p, w)); if (!own.length) return; const cur = wpnKey(p);
   const nk = k && own.includes(k) ? k : own[(own.indexOf(cur) + 1) % own.length]; if (nk === cur && !k) { tell(p, 'Você só tem ' + WEAPONS[cur].n.toLowerCase() + '. A Forja do Hrodgar vende as outras.'); return; }

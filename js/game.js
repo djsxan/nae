@@ -487,14 +487,14 @@ function updateLocal(now, dt) {
     G.autoT = now;
     const rng2 = CLASSES[me.cls].range, cur = G.target && G.monsters[G.target];
     const keep = cur && !cur.dieAt && dist(me.x, me.y, cur.rx, cur.ry) <= rng2 * 1.5;
-    if (!keep) { let best = null, bd = rng2; for (const id in G.monsters) { const q = G.monsters[id]; if (q.dieAt || !q.visible || MON[q.type].beh) continue; const d = dist(me.x, me.y, q.rx, q.ry); if (d <= bd) { bd = d; best = q; } } if (best) setTarget(best.id); else if (cur && cur.dieAt) setTarget(null); }
+    if (!keep) { let best = null, bd = rng2; for (const id in G.monsters) { const q = G.monsters[id]; if (q.dieAt || !q.visible || MON[q.type].beh) continue; const d = dist(me.x, me.y, q.rx, q.ry); if (d <= bd) { bd = d; best = q; } } if (best) { G.alvoMeu = 0; setTarget(best.id); } else if (cur && cur.dieAt) setTarget(null); }
   }
   const stF = (me.crouch ? 1 : 0) | (me.slide ? 2 : 0);
   if (G.mouseS) G.mouseW = screenToWorld(G.mouseS[0], G.mouseS[1]);   // o cursor parado continua apontando para o mesmo lugar da TELA quando a câmera anda
   if ((combatFacing() || G.parrying) && G.mouseW && !me.sit && !me.bathing && !G.training && me.sleep == null) { let a = Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x);   /* sentado ou deitado: não gira com o mouse */
     { let best = null, bd = 3.4; for (const id in G.monsters) { const q = G.monsters[id]; if (q.dieAt || !q.visible || Math.abs((q.z || 0) - (me.z || 0)) > 0.5) continue; const d = dist(q.rx, q.ry, me.x, me.y), aq = Math.atan2(q.ry - me.y, q.rx - me.x); let df = Math.abs(aq - a) % (Math.PI * 2); if (df > Math.PI) df = Math.PI * 2 - df; if (d < bd && df < 0.95) { bd = d; best = aq; } }
       for (const id in G.players) { const q = G.players[id]; if (id === G.myId || !q.visible || q.downed || q.isNpc) continue; const d = dist(q.rx, q.ry, me.x, me.y), aq = Math.atan2(q.ry - me.y, q.rx - me.x); let df = Math.abs(aq - a) % (Math.PI * 2); if (df > Math.PI) df = Math.PI * 2 - df; if (d < bd && df < 0.95) { bd = d; best = aq; } }
-      if (best != null) a = best; }   /* assistência de mira: o inimigo perto, na direção do cursor */
+      if (best != null) a = best; const A1 = typeof barAlvo === 'function' ? barAlvo() : null; if (A1) a = Math.atan2(A1.y - me.y, A1.x - me.x); }   /* assistência de mira: o inimigo perto, na direção do cursor */
     if (G.faceLock && now < G.faceLock.until) a = G.faceLock.a != null ? G.faceLock.a : Math.atan2(G.faceLock.y - me.y, G.faceLock.x - me.x);   /* o ataque manda na direção */
     me.fa = a; me.dir = dirFromVec(Math.cos(a), Math.sin(a), me.dir); if (G.parrying && now - (G.parryAT || 0) > 70) { G.parryAT = now; Net.send({ t: 'parrya', a }); } }
   if (G.faceLock && now < G.faceLock.until && !me.sit && !me.bathing && me.sleep == null) { const a2 = G.faceLock.a != null ? G.faceLock.a : Math.atan2(G.faceLock.y - me.y, G.faceLock.x - me.x); me.fa = a2; me.dir = dirFromVec(Math.cos(a2), Math.sin(a2), me.dir); }   /* atirando ou lançando magia: de frente para o inimigo */
@@ -1044,32 +1044,17 @@ function standUp() {
 canvas.addEventListener('mousedown', e => {
   if (!G.started) return;
   if (G.pickTarget && typeof staffPick === 'function' && e.button === 0) { staffPick(e); return; }
-  if (G.pplAuto && e.button === 0 && typeof personUnderMouse === 'function') { const t = personUnderMouse(e.clientX, e.clientY); if (t) { G.pTarget = t; Net.send({ t: 'ptarget', k: t.k, id: t.id }); showToast('Alvo: ' + t.name); } }
   if (G.entPick && e.button === 0) { G.entPick = false; const mon = typeof monsterUnderMouse === 'function' ? monsterUnderMouse(e.clientX, e.clientY) : null; if (mon) Net.send({ t: 'ent', a: 'order', o: 'attack', id: mon.id }); else showToast('Nenhum inimigo ali.'); return; }   /* alvo da guardiã */   /* escolhendo o alvo de um trabalho sujo */
-  if (e.button === 0 && G.me && G.me.shea && !G.briga && inCombatZone() && typeof monsterUnderMouse === 'function' && monsterUnderMouse(e.clientX, e.clientY)) brigaSet(true, 1);   /* lista 21: clicar num monstro ergue os punhos */
-  if (inCombatZone() && !(typeof cvConduzEu === 'function' && cvConduzEu()) && !((G.dev || G.devTools) && G.devPlace) && !interactHere(e) && !(e.button === 0 && G.me && G.me.shea && !G.briga && !G.me.dragMode)) {
-    const me = G.me;
-    if (e.button === 3 || e.button === 4) { e.preventDefault(); if (!G.melee) G.melee = { k: 'under', t0: performance.now(), btn: e.button }; return; }   /* combate (01/12): segurar o botão lateral carrega o golpe de baixo (também no celular) */
-    if (e.button === 2) { G.parrying = true; G.parryT0 = performance.now(); const w = screenToWorld(e.clientX, e.clientY), a = Math.atan2(w.y - me.y, w.x - me.x); me.fa = a; Net.send({ t: 'parry', on: 1, a }); return; }
-    if (e.button === 0) G.mouse0 = true;
-    if (e.button === 0 && me.dragMode === 'grip') { Net.send({ t: 'choke', on: 1 }); G.choking = true; return; }
-    if (e.button === 0 && me.cls === 'archer' && !me.shea) { const mon = monsterUnderMouse(e.clientX, e.clientY); if (mon) setTarget(mon.id); bowPress(); return; }   // arco: segurar puxa
-    if (e.button === 2 && me.cls === 'archer' && G.bow.st === 'drawing') { bowCancel(); return; }                          // botão direito relaxa a corda
-    /* combate (01/12): o clique do mago (cajado ou punhos) e do atirador de mãos nuas é golpe lateral, como no cavaleiro (antes mandava um tiro que o servidor ignorava) */
-    if (e.button === 0) {
-      const mon = monsterUnderMouse(e.clientX, e.clientY); if (mon) setTarget(mon.id);
-      const h = G.mouseHist || [], dx = h.length > 1 ? h[h.length - 1].x - h[0].x : 0, p = iso(me.rx, me.ry), mx = (p.sx + G.view.ox) * SCALE;
-      G.melee = { k: dx < -4 ? 'slashL' : dx > 4 ? 'slashR' : e.clientX < mx ? 'slashL' : 'slashR', t0: performance.now() }; return;   // segure para carregar; solte para golpear
-    }
-  }
+  /* lista 34 (13/12): o clique só seleciona e anda; os golpes saem das barras de ação (js/barras.js) */
+  if (e.button !== 0 && !((G.dev || G.devTools) && G.devPlace)) { if (e.button > 2) e.preventDefault(); return; }
   if ((G.dev || G.devTools) && G.devPlace) { if (e.button === 2) { G.devPlace = null; return; } const w = screenToWorld(e.clientX, e.clientY); Net.send({ t: 'dev', a: 'summon', kind: G.devPlace.kind, v: G.devPlace.v, x: w.x, y: w.y }); return; }
   const me = G.me;
   const mon = monsterUnderMouse(e.clientX, e.clientY);
   if (mon) {
-    setTarget(G.target === mon.id ? null : mon.id);
-    if (G.target && dist(me.x, me.y, mon.rx, mon.ry) > CLASSES[me.cls].range) showToast('Fora de alcance: aproxime-se para atacar.');
+    const ja = G.alvoMeu && G.target === mon.id; if (G.pTarget) barPessoa(null); setTarget(ja ? null : mon.id); G.alvoMeu = ja ? 0 : 1;   /* clicar de novo tira a seleção */
     return;
   }
+  { const t = typeof personUnderMouse === 'function' && personUnderMouse(e.clientX, e.clientY, 0.5); if (t && !me.sit) { const T = G.pTarget; if (T && T.k === t.k && T.id === t.id) barPessoa(null); else { barPessoa(t); return; } } }   /* pessoa: seleciona; clicar de novo solta e anda */
   const seat = seatUnderMouse(e.clientX, e.clientY);
   if (seat >= 0 && !npcUnderMouse(e.clientX, e.clientY)) {
     const st = WORLD.seats[seat];
@@ -1098,15 +1083,13 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  if (G.started && inCombatZone()) { if (performance.now() - (G.wheelT || 0) > 220) { G.wheelT = performance.now(); const dy = e.deltaY || e.deltaX; if (dy) meleeKey(dy < 0 ? 'over' : 'stab'); } return; }   /* com Shift o Windows manda a roda como deltaX */
   SCALE = clamp(SCALE * (e.deltaY < 0 ? 1.1 : 0.9), 1.4, 7);
   G.zoomUser = true;
 }, { passive: false });
 // ---------- combate direcional (estilo Chivalry) ----------
-// clique esquerdo = lateral (lado pelo movimento do mouse) · roda: cima = de cima, baixo = estocada · botão lateral ou Z = de baixo
-// botão direito = aparar · Espaço = esquiva · F (sem nada para interagir) = chute · trocar de golpe na preparação = finta
-/* lista 21: modo briga (punhos erguidos). Com a arma guardada e os punhos baixos, o clique anda; com os punhos erguidos, o clique soca e valem os golpes de briga (P empurra ou dá voadora, C dá a banda, Shift+F chuta). */
-function brigaSet(on, auto) { if (!!G.briga === !!on) return; G.briga = !!on; if (typeof showToast === 'function') showToast(on ? '✊ Punhos erguidos' + (auto ? '' : ': o clique soca (P empurra, C dá a banda, Shift+F chuta). G de novo ' + (G.me && (G.me.voc !== 0 || (G.me.inv && G.me.inv.tv_adaga)) ? 'saca a arma.' : 'baixa os punhos.')) : 'Punhos baixos: o clique anda.'); }
+// os golpes saem das barras de ação (js/barras.js); aparar é automático (js/defesa.js) · C = esquiva · trocar de golpe na preparação = finta
+/* lista 21: modo briga (punhos erguidos). Com a arma guardada e os punhos baixos, vale a barra de antes; com os punhos erguidos, abre a barra Corpo a corpo (js/barras.js). */
+function brigaSet(on, auto) { if (!!G.briga === !!on) return; G.briga = !!on; if (typeof showToast === 'function') showToast(on ? '✊ Punhos erguidos' + (auto ? '' : ': 1 a 8 na barra Corpo a corpo. G de novo ' + (G.me && (G.me.voc !== 0 || (G.me.inv && G.me.inv.tv_adaga)) ? 'saca a arma.' : 'baixa os punhos.')) : 'Punhos baixos.'); }
 function inCombatZone() { const me = G.me; return me && !G.paused && !G.dialog && !G.mapOpen; }   // combate em todo lugar
 // clique em NPC, assento ou cama por perto: conversa/senta/deita em vez de golpear
 function interactHere(e) {
@@ -1116,21 +1099,22 @@ function interactHere(e) {
   return false;
 }
 function combatFacing() { return inCombatZone() && !G.me.running && !G.climbing && !G.walkNow; }
-function strike(k, c = 0) {
+function strike(k, c = 0, punho = 0, ang = null) {
   const me = G.me; if (typeof cvConduzEu === 'function' && cvConduzEu()) return; if (!me || me.downed || me.carrying || me.lifted || performance.now() < (G.stunUntil || 0)) return;
-  let a = me.fa ?? 0; if (G.walkNow && G.mouseW) { a = Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x); me.fa = a; G.faceLock = { a, until: performance.now() + 350 }; }   /* andando: o golpe vai para o mouse e o herói vira na hora */ Net.send({ t: 'atk', k, a, c });
-  predictStrike(me, k, a, c);
+  let a = me.fa ?? 0; const alvo = ang == null && typeof barAlvo === 'function' ? barAlvo() : null; if (ang != null) a = ang; else if (alvo) { if (!barAlcanca(k, punho)) { barLonge(); return; } a = Math.atan2(alvo.y - me.y, alvo.x - me.x); me.fa = a; G.faceLock = { a, until: performance.now() + 350 }; }   /* o golpe vai no alvo escolhido */
+  else if (G.walkNow && G.mouseW) { a = Math.atan2(G.mouseW.y - me.y, G.mouseW.x - me.x); me.fa = a; G.faceLock = { a, until: performance.now() + 350 }; }   /* andando: o golpe vai para o mouse e o herói vira na hora */ Net.send(punho && !me.shea ? { t: 'atk', k, a, c, p: 1 } : { t: 'atk', k, a, c });
+  predictStrike(me, k, a, c, punho);
 }
 /* combate (01/12): o cliente começa a animação do próprio golpe na hora, sem esperar o anfitrião (só visual; quem acerta continua sendo o servidor). Os tempos seguem playerStrike. */
-function predictStrike(me, k, a, c) {
+function predictStrike(me, k, a, c, punho) {
   const B = STRIKES[k], now = performance.now(), P = G.predAtk; if (!B || me.casting) return;
   let n = 1;
   if (P && now < P.end) {   /* o servidor recusa golpe em cima de golpe; aceita a finta na preparação e o combo no fim do impacto (etapa 2) */
     if (now <= P.t0 + P.W) { if (P.k === k) return; n = P.n || 1; }
-    else if (now <= P.t0 + P.W + P.R + COMBO.late && (P.n || 1) < comboMax(me)) { const w0 = P.t0 + P.W + P.R * (1 - COMBO.win); if (now < w0) { clearTimeout(G.predQT); G.predQT = setTimeout(() => { if (G.predAtk === P) predictStrike(me, k, a, c); }, w0 - now + 5); return; } n = (P.n || 1) + 1; if (comboKey(k) === 'slash' && comboKey(P.k) === 'slash') k = P.k === 'slashL' ? 'slashR' : 'slashL'; }
+    else if (now <= P.t0 + P.W + P.R + COMBO.late && (P.n || 1) < comboMax(me)) { const w0 = P.t0 + P.W + P.R * (1 - COMBO.win); if (now < w0) { clearTimeout(G.predQT); G.predQT = setTimeout(() => { if (G.predAtk === P) predictStrike(me, k, a, c, punho); }, w0 - now + 5); return; } n = (P.n || 1) + 1; if (comboKey(k) === 'slash' && comboKey(P.k) === 'slash') k = P.k === 'slashL' ? 'slashR' : 'slashL'; }
     else return;
   }
-  const fist = !!me.shea, st = B.st * (fist ? FIST.st : 1); if (n === 1 && (!P || now >= P.end)) { if (G.cst != null && G.cst < st) return; }
+  const fist = !!me.shea || !!punho, st = B.st * (fist ? FIST.st : 1); if (n === 1 && (!P || now >= P.end)) { if (G.cst != null && G.cst < st) return; }
   const M = MELEE[me.cls] || MELEE.knight, WP = fist ? FIST : WEAPONS[me.wpn] || WEAPONS[WPN_DEF[me.cls]] || WEAPONS.sword;
   const W = Math.round(B.W * M.spd * WP.spd * (c > 0.05 ? 0.55 : 1) * (n > 1 ? COMBO.W : 1)), C = Math.round(B.C * M.spd * WP.spd), ms = W + B.R + C, an = fist ? 'punch' : 'atk_' + k;
   G.predAtk = { k, a: an, t0: now, W, R: B.R, n, end: now + ms, prev: P && now - P.t0 < 1500 ? P.a : '' };
@@ -1138,12 +1122,12 @@ function predictStrike(me, k, a, c) {
 }
 /* combate (01/12): Shift parado + golpe = golpe carregado (solta o Shift para golpear; mesma carga do clique segurado). Correndo, o Shift continua sendo correr. No celular o Shift é o botão de correr: lá carrega segurando o botão do golpe. */
 function meleeKey(k) { if (G.keys.has('shift') && !G.walkNow && !G.melee && !document.body.classList.contains('touch')) { G.melee = { k, t0: performance.now(), shift: 1 }; return; } strike(k); }
-function meleeRelease() { const M = G.melee; if (!M) return; G.melee = null; const held = performance.now() - M.t0; strike(M.k, held < 150 ? 0 : Math.min(1, (held - 150) / 650)); }
+function meleeRelease() { const M = G.melee; if (!M) return; G.melee = null; const held = performance.now() - M.t0; strike(M.k, held < 150 ? 0 : Math.min(1, (held - 150) / 650), M.p || 0); }
 canvas.addEventListener('mousemove', e => { if (G.started) { G.mouseS = [e.clientX, e.clientY]; G.mouseW = screenToWorld(e.clientX, e.clientY); G.mouseHist = (G.mouseHist || []).filter(q => performance.now() - q.t < 180).concat([{ t: performance.now(), x: e.clientX }]); } });
-canvas.addEventListener('mouseup', e => { if (G.melee && !G.melee.shift && (G.melee.btn ? e.button === G.melee.btn : e.button === 0)) meleeRelease();
-  if (e.button === 0 && G.choking) { G.choking = false; Net.send({ t: 'choke', on: 0 }); } if (e.button === 0) { G.shootHeld = false; G.mouse0 = false; if (isArcher()) bowRelease(); } if (e.button === 3 || e.button === 4) e.preventDefault(); if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
+canvas.addEventListener('mouseup', e => { if (G.melee && !G.melee.shift && !G.melee.bar && (G.melee.btn ? e.button === G.melee.btn : e.button === 0)) meleeRelease();
+  if (e.button === 0 && G.choking) { G.choking = false; Net.send({ t: 'choke', on: 0 }); } if (e.button === 0) { G.shootHeld = false; G.mouse0 = false; } if (e.button === 3 || e.button === 4) e.preventDefault(); if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
 window.addEventListener('auxclick', e => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
-window.addEventListener('mouseup', e => { if (e.target !== canvas && G.melee && !G.melee.shift && (G.melee.btn ? e.button === G.melee.btn : e.button === 0)) meleeRelease(); if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
+window.addEventListener('mouseup', e => { if (e.target !== canvas && G.melee && !G.melee.shift && !G.melee.bar && (G.melee.btn ? e.button === G.melee.btn : e.button === 0)) meleeRelease(); if (e.button === 2 && G.parrying) { G.parrying = false; Net.send({ t: 'parry', on: 0 }); } });
 
 window.addEventListener('beforeunload', e => { if (G.started && !G.leaving) { e.preventDefault(); e.returnValue = ''; } });   /* evita fechar a aba sem querer */
 window.addEventListener('keydown', e => {
@@ -1166,7 +1150,7 @@ window.addEventListener('keydown', e => {
   if (k === '5' && G.me && SKILLS[G.me.cls].length > 4) { if (!e.repeat) castSkill(4); return; }
   if (k === 'q') { drinkPot('hp'); return; }
   if (k === 'e') { drinkPot('mp'); return; }
-  if (k === 'r' && !G.me.downed && !e.repeat) { if (G.me.cls === 'knight') Net.send({ t: 'sbash', a: G.me.fa ?? 0 }); else { G.autoAtk = !G.autoAtk; Net.send({ t: 'auto', on: G.autoAtk ? 1 : 0, slots: G.me.cls === 'mage' ? autoSlots() : undefined }); } return; }   /* arqueiro e mago: R liga/desliga o ataque automático */
+  if (k === 'r' && !G.me.downed && !e.repeat) { barAutoTroca(); return; }   /* R liga e desliga o ataque automático (todas as vocações) */
   if (k === 'r' && G.me.downed) { if (!PERMADEATH) { Net.send({ t: 'giveup' }); return; } gameAsk('Desistir é MORTE PERMANENTE: seu personagem será apagado. Tem certeza?', { yes: 'Desistir', no: 'Continuar lutando' }).then(ok => { if (ok) Net.send({ t: 'giveup' }); }); return; }
   if (k === 'f' && !e.repeat && typeof empNear === 'function' && empNear()) { empMenu(); return; }
   if (k === 'f' && !e.repeat && typeof segNear === 'function' && segNear()) { segMenu(segNear().id); return; }
@@ -1322,12 +1306,12 @@ function frame() {
 function cycleTarget() {   /* Espaço: passa para o próximo monstro mais perto (até 9 tiles) */
   const L = Object.values(G.monsters).filter(m => !m.dieAt && dist(m.rx, m.ry, G.me.x, G.me.y) <= 9).sort((a, b) => dist(a.rx, a.ry, G.me.x, G.me.y) - dist(b.rx, b.ry, G.me.x, G.me.y));
   if (!L.length) { showToast('Nenhum monstro por perto.'); return; }
-  const i = L.findIndex(m => m.id === G.target); setTarget(L[(i + 1) % L.length].id);   /* percorre do mais perto ao mais longe */
+  const i = L.findIndex(m => m.id === G.target); if (G.pTarget) barPessoa(null); G.alvoMeu = 1; setTarget(L[(i + 1) % L.length].id);   /* percorre do mais perto ao mais longe */
 }
 function attackNearest() {
   let best = null, bd = 99;
   for (const id in G.monsters) { const m = G.monsters[id]; if (m.dieAt) continue; const d = dist(m.rx, m.ry, G.me.x, G.me.y); if (d < bd) { bd = d; best = m; } }
-  if (best && bd <= 10) setTarget(best.id); else showToast('Nenhum inimigo por perto.');
+  if (best && bd <= 10) { if (G.pTarget) barPessoa(null); G.alvoMeu = 1; setTarget(best.id); } else showToast('Nenhum inimigo por perto.');
   const b = $('btn-attack'); b.classList.remove('pressed'); void b.offsetWidth; b.classList.add('pressed');
 }
 function setupJoystick() {

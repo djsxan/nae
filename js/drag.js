@@ -60,7 +60,7 @@ function drawRadial(ctx, now) {
     ctx.strokeStyle = 'rgba(232,196,90,0.8)'; ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = sel ? '#2a1a0a' : '#f0e2c0'; ctx.fillText(OPT_LABEL[o], x, y);
   });
-  ctx.fillStyle = '#f0e2c0'; ctx.font = '6px serif'; ctx.fillText('solte F', cx, cy); ctx.restore();
+  ctx.fillStyle = '#f0e2c0'; ctx.font = '6px serif'; ctx.fillText('solte', cx, cy); ctx.restore();
 }
 // barra de quem foi agarrado: martelar ESPAÇO
 function drawGripBar(ctx, now) {

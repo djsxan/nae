@@ -481,7 +481,7 @@ const TREE = {
     { name: 'Bastião', icon: '🛡', nodes: [
       { id: 'k_hp', name: 'Couro Duro', max: 3, eff: { hp: 0.06 }, desc: '+6% de vida máxima por ponto.' },
       { id: 'k_arm', name: 'Placas Reforçadas', max: 3, eff: { armor: 0.04 }, desc: '-4% de dano recebido por ponto.' },
-      { id: 'k_parry', name: 'Olho de Esgrimista', max: 3, eff: { parry: 60 }, desc: 'A janela da defesa perfeita fica 0,06s maior por ponto.' },
+      { id: 'k_parry', name: 'Olho de Esgrimista', max: 3, eff: { parry: 60 }, desc: 'Mais 2% de chance de contra-atacar por ponto, quando um golpe vem de frente.' },
       { id: 'k_stand', name: 'Pés Firmes', max: 3, eff: { knockRes: 0.25 }, desc: '25% menos chance de ser derrubado por ponto.' },
       { id: 'taunt', name: 'Provocação Inabalável', skill: true, max: 1, mp: 12, cd: 18000, desc: 'Atrai os inimigos em 6 passos; por 5s você recebe 40% menos dano e não pode ser derrubado.' }] },
     { name: 'Comando', icon: '⚑', nodes: [
@@ -577,7 +577,7 @@ const USE = {
   el_holy:  { name: 'Luz', cat: 'Magias', K: 300, desc: 'Fé Inabalável: cura mais.' },
   el_water: { name: 'Água', cat: 'Magias', K: 300, desc: 'Fonte: alcança mais longe.' },
   fist:   { name: 'Punhos', cat: 'Armas', K: 400, desc: 'Socos e chutes (no dojô, no makiwara): mais dano de mão nua.' },
-  parry:  { name: 'Aparar', cat: 'Defesa', K: 160, desc: 'Defesas bem-sucedidas: janela perfeita maior e menos fôlego gasto ao bloquear.' },
+  parry:  { name: 'Defesa', cat: 'Defesa', K: 160, desc: 'O herói se defende sozinho de quem está à frente: menos dano recebido e mais chance de aparar, esquivar e contra-atacar. Sobe com os golpes recebidos e defendidos.' },
   dodge:  { name: 'Esquiva', cat: 'Defesa', K: 160, desc: 'Esquivas: gastam menos fôlego.' },
   vigor:  { name: 'Vigor', cat: 'Defesa', K: 700, desc: 'Apanhar endurece: mais vida máxima.' },
   run:    { name: 'Corrida', cat: 'Atletismo', K: 2500, desc: 'Distância corrida: mais estamina e um pouco mais de velocidade.' },
@@ -591,7 +591,7 @@ const USE_MAX_BONUS = 0.15;
 const SENSEI_MOVES = {
   combo: { n: 'Soco em sequência', p: 40, req: 0, d: 'Três socos encadeados (cada um no fim do anterior): o terceiro sai pesado e atordoa.' },
   sweep: { n: 'Rasteira', p: 60, req: 15, d: 'Esquiva (C) colado no oponente: um chute baixo que derruba.' },
-  kamae: { n: 'Postura de defesa', p: 80, req: 30, d: 'Segurando o botão direito de mãos nuas: defesa perfeita mais fácil e um contragolpe quando acerta o tempo.' },
+  kamae: { n: 'Postura de defesa', p: 80, req: 30, d: 'De mãos nuas, você apara como quem tem arma e contra-ataca mais (6% a mais de chance).' },
   throw: { n: 'Arremesso de quadril', p: 120, req: 45, d: 'Segurando o oponente (agarrão), aperte F: joga ele no chão por cima do quadril. No duelo basta estar colado nele.' },
 };
 const hasMove = (p, k) => !!(p && p.feats && p.feats.mv && p.feats.mv[k]);

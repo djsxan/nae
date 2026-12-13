@@ -7,10 +7,10 @@
 const PAD = { dead: 0.22, aimR: 150, trig: 0.45, holdView: 550 };
 /* botões no padrão do navegador (Xbox): 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu, 10 L3, 11 R3, 12 cima, 13 baixo, 14 esquerda, 15 direita */
 const PAD_MAPA = [
-  ['Analógico esquerdo', 'andar'], ['Analógico direito', 'mirar (golpe, escudo, arco)'], ['LT (segurar)', 'correr · parado, carrega o próximo golpe'],
-  ['RT', 'golpe lateral (segure para carregar) · Atirador de arco: atirar'], ['RB (segurar)', 'escudo / defesa'], ['X', 'golpe de cima'], ['Y', 'estocada (correndo: avanço)'],
+  ['Analógico esquerdo', 'andar'], ['Analógico direito', 'mirar (golpe e arco)'], ['LT (segurar)', 'correr · parado, carrega o próximo golpe'],
+  ['RT', 'golpe principal (segure para carregar) · no arco: atirar · de mãos nuas: soco'], ['RB', 'próxima barra: Vocação, Arma, Corpo a corpo'], ['X', 'golpe de cima'], ['Y', 'estocada (correndo: avanço)'],
   ['LB (tocar)', 'golpe de baixo'], ['B', 'esquiva'], ['A', 'interagir / falar / pegar (F)'], ['L3', 'sacar ou guardar a arma (G)'], ['R3', 'executar / mirar o mais perto (X)'],
-  ['LB + A / B / X / Y / RB', 'habilidades 1 a 5'], ['Direcional ↑ ↓ ← →', 'mochila (I) · tirar/pôr mochila (B) · bandagem (9) · beber (0)'], ['LB + ← / →', 'poção de vida (Q) / de mana (E)'], ['LB + R3', 'mago: trocar o conjunto de magias (6)'], ['LT + ↑ → ↓ ←', 'cinto de uso rápido: itens 1, 2, 3 e 4'],
+  ['LB + A / B / X / Y / RB', 'espaços 1 a 5 da barra aberta'], ['Direcional ↑ ↓ ← →', 'mochila (I) · tirar/pôr mochila (B) · bandagem (9) · beber (0)'], ['LB + ← / →', 'poção de vida (Q) / de mana (E)'], ['LB + R3', 'mago: trocar o conjunto de magias (6)'], ['LT + ↑ → ↓ ←', 'cinto de uso rápido: itens 1, 2, 3 e 4'],
   ['LB + ↑ / ↓', 'mapa (M) / sentar (V)'], ['View', 'painel (TAB) · segurar: este mapa dos botões'], ['Menu', 'menu (Esc)'], ['Em janelas', 'direcional escolhe · A confirma · B fecha']];
 if (typeof window !== 'undefined' && typeof document !== 'undefined') (function () {
   let prev = [], arma = {}, on = false, aim = null, viewT = 0, lbUsado = false, foco = -1, focoEl = null, ret = null, lastUI = 0;
@@ -54,10 +54,9 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
     if (down(4)) lbUsado = false;
     if (lb) { const sk = [[0, '1'], [1, '2'], [2, '3'], [3, '4'], [5, '5']]; for (const [i, k] of sk) if (down(i)) { tap(k); lbUsado = true; } if (down(14)) { tap('q'); lbUsado = true; } if (down(15)) { tap('e'); lbUsado = true; } if (down(12)) { tap('m'); lbUsado = true; } if (down(13)) { tap('v'); lbUsado = true; } if (down(11)) { tap('6'); lbUsado = true; } }   /* v1.285: LB + R3 troca o conjunto de magias do mago */
     if (up(4) && !lbUsado) tap('z');
-    if (!lb) { if (down(0)) key('f', true); if (up(0)) key('f', false); if (down(1)) tap('c'); if (down(2)) wheel(-100); if (down(3)) wheel(100);
-      if (down(5)) mouse(2, true); if (cur[6] && (down(12) || down(13) || down(14) || down(15)) && typeof Net !== 'undefined' && typeof ivEu === 'function') Net.send({ t: 'eq', a: 'usa', i: down(12) ? 0 : down(15) ? 1 : down(13) ? 2 : 3 });   /* v1.262: LT + direcional = cinto de uso rápido (↑ 1, → 2, ↓ 3, ← 4) */ else { if (down(12)) tap('i'); if (down(13)) tap('b'); if (down(14)) tap('9'); if (down(15)) tap('0'); } }
-    if (up(5)) mouse(2, false);
-    if (down(7)) mouse(0, true); if (up(7)) mouse(0, false);
+    if (!lb) { if (down(0)) key('f', true); if (up(0)) key('f', false); if (down(1)) tap('c'); if (down(2)) barSolta('over', G.me.shea); if (down(3)) barSolta('stab', G.me.shea);
+      if (down(5)) barTroca(G.barra + 1); if (cur[6] && (down(12) || down(13) || down(14) || down(15)) && typeof Net !== 'undefined' && typeof ivEu === 'function') Net.send({ t: 'eq', a: 'usa', i: down(12) ? 0 : down(15) ? 1 : down(13) ? 2 : 3 });   /* v1.262: LT + direcional = cinto de uso rápido (↑ 1, → 2, ↓ 3, ← 4) */ else { if (down(12)) tap('i'); if (down(13)) tap('b'); if (down(14)) tap('9'); if (down(15)) tap('0'); } }
+    if (down(7)) barPrincipal(1); if (up(7)) barPrincipal(0);
     if (down(6)) key('Shift', true); if (up(6)) key('Shift', false);
     if (down(10)) tap('g'); if (down(11) && !lb) tap('x');
     prev = cur; }

@@ -728,13 +728,13 @@ function pplBtnSync() {
   const show = G.me.cls === 'archer' || G.me.cls === 'mage'; if (!b && show) { b = document.createElement('button'); b.id = 'pplbtn'; b.type = 'button'; b.title = 'Ataque automático em pessoas: bate no jogador ou morador que você clicar e revida em quem te atacar';
     b.onclick = ev => { ev.stopPropagation(); Net.send({ t: 'auto', ppl: G.pplAuto ? 0 : 1 }); }; document.body.appendChild(b); }
   if (!b) return; b.hidden = !show; b.classList.toggle('on', !!G.pplAuto); b.textContent = G.pplAuto ? '⚔ Pessoas: ligado' : '⚔ Pessoas: desligado'; }
-function personUnderMouse(cx, cy) {
-  const w = screenToWorld(cx, cy); if (!w) return null; let best = null, bd = 0.9;
+function personUnderMouse(cx, cy, raio) {
+  const w = screenToWorld(cx, cy); if (!w) return null; let best = null, bd = raio || 0.9;
   for (const id in G.players) { const e = G.players[id]; if (e === G.me || !e.visible) continue; const d = Math.hypot(e.rx - w.x, e.ry - 0.4 - w.y); if (d < bd) { bd = d; best = { k: 'p', id, name: e.name }; } }
   for (const id in G.npcs) { const e = G.npcs[id]; if (!e.visible || e.dead || (e.kind && e.kind.startsWith('ent_'))) continue; const d = Math.hypot(e.rx - w.x, e.ry - 0.4 - w.y); if (d < bd) { bd = d; best = { k: 'n', id, name: e.name || 'morador' }; } }
   return best; }
 function drawPplTarget(ctx, now) {
-  if (!G.pplAuto || !G.pTarget) return; const T = G.pTarget, e = T.k === 'p' ? G.players[T.id] : G.npcs[T.id]; if (!e || e.dead) { G.pTarget = null; return; }
-  const p = iso(e.rx, e.ry), x = p.sx + G.view.ox, y = p.sy + G.view.oy - 48 - Math.sin(now / 200) * 2;
+  if (!G.pTarget) { if (!G.alvoMeu || !G.target) return; } const T = G.pTarget, e = !T ? G.monsters[G.target] : T.k === 'p' ? G.players[T.id] : G.npcs[T.id]; if (!e || e.dead || e.npDead || e.dieAt) { if (T) G.pTarget = null; return; }   /* lista 34: marca o alvo escolhido, pessoa ou bicho */
+  const p = iso(e.rx, e.ry), x = p.sx + G.view.ox, y = p.sy + G.view.oy - (T ? 48 : Math.min(120, (MON_H[e.type] || 48) + 4)) - Math.sin(now / 200) * 2;
   ctx.save(); ctx.fillStyle = '#d83a2a'; ctx.strokeStyle = '#1a0a06'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 4, y - 5); ctx.lineTo(x + 4, y - 5); ctx.lineTo(x, y + 1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
 if (typeof setInterval === 'function' && typeof document !== 'undefined') setInterval(() => { if (G.started) pplBtnSync(); }, 1500);

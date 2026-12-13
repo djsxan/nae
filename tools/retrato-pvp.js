@@ -6,7 +6,7 @@
    Começam a 6 casas um do outro, fora da cidade. Sem poções. Só mede. Determinístico (tools/carregar-jogo.js).
    Uso: node tools/retrato-pvp.js     (NIVEL=10 N=10) */
 const { carregarJogo } = require('./carregar-jogo');
-const J = carregarJogo();
+const J = carregarJogo({ defesa: 1 });   /* 13/12: aparar é automático; MANUAL=1 mede o jeito antigo (escudo erguido na chegada), PERICIA=n dá a perícia Defesa a todos */
 if (J.loadErr.length) console.log('falhas ao carregar: ' + J.loadErr.join(' | '));
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
 J.ctx.__NIVEL = +(process.env.NIVEL || 10); J.ctx.__N = +(process.env.N || 10);
@@ -29,6 +29,7 @@ J.run(`(function () {
       for (const mid in S.monsters) delete S.monsters[mid];
       const [A, B] = ordem.map(c => P[c]); Object.assign(A, { x: X, y: Y }); Object.assign(B, { x: X + 6, y: Y });
       for (const c of ordem) { const p = P[c], q = P[c === ca ? cb : ca]; Object.assign(p, { z: 0, fl: 0, fb: -1, sheathed: false, lastCombat: 0 }); p.hp = p.maxHp; p.cst = cstMaxOf(p); p.mp = p.maxMp; p.pots = { hp: 0, mp: 0, band: 0 };
+        p.use = p.use || {}; p.use.parry = -USE.parry.K * Math.log(1 - Math.min(0.99, ${+(process.env.PERICIA || 0)} / 100)); if (${process.env.MANUAL ? 1 : 0}) DEFA.on = 0;
         if (c === 'knightNS') { p.shield = null; p.shieldHp = 0; }
         if (${JSON.stringify(process.env.ARMA || '')} && c.startsWith('knight') && typeof WEAPONS !== 'undefined' && WEAPONS[${JSON.stringify(process.env.ARMA || '')}]) { p.inv[WEAPONS[${JSON.stringify(process.env.ARMA || '')}].k] = 1; p.wpn = ${JSON.stringify(process.env.ARMA || '')}; }   /* ARMA=waraxe etc. */
         if (!c.startsWith('knight')) { p.pTgt = { k: 'p', id: q.id }; try { hostOnClient(p.id, { t: 'auto', on: 1 }); } catch (e) { } p.pplAuto = 1; p.autoAtk = 1; } }
@@ -36,7 +37,7 @@ J.run(`(function () {
       for (let k = 0; k < 900 && !fim; k++) {
         for (const c of ordem) { if (!c.startsWith('knight')) continue; const p = P[c], q = P[c === ca ? cb : ca]; if (p.downed || p.hp <= 0) continue; const d = dist(p.x, p.y, q.x, q.y), a = Math.atan2(q.y - p.y, q.x - p.x);
           if (${process.env.COMBO ? 1 : 0} && d > 1.9 && d < 3.4 && !p.atk && getT() >= (p.dashT || 0) && (p.cst ?? 0) >= STRIKES.stab.st) { p.running = true; p.walking = true; p.parry = null; try { playerStrike(p, 'stab', a, getT()); } catch (e) { } p.running = false; }
-          else if (d > 1.3) { if (!p.atk) { p.x += (q.x - p.x) / d * 0.25; p.y += (q.y - p.y) / d * 0.25; p.walking = true; p.dir = dirFromVecS(q.x - p.x, q.y - p.y); } if (c === 'knight' && hasShield(p) && !p.atk) p.parry = p.parry && p.parry.a === a ? p.parry : { t0: getT() - 2000, a, z: 'mid' }; }
+          else if (d > 1.3) { if (!p.atk) { p.x += (q.x - p.x) / d * 0.25; p.y += (q.y - p.y) / d * 0.25; p.walking = true; p.dir = dirFromVecS(q.x - p.x, q.y - p.y); } if (${process.env.MANUAL ? 1 : 0} && c === 'knight' && hasShield(p) && !p.atk) p.parry = p.parry && p.parry.a === a ? p.parry : { t0: getT() - 2000, a, z: 'mid' }; }
           else { p.walking = false; p.parry = null; if ((!p.atk || (${process.env.COMBO ? 1 : 0} && p.atk.done)) && (p.cst ?? 0) >= STRIKES.slashL.st) { try { playerStrike(p, k % 2 ? 'slashL' : 'slashR', a, getT()); } catch (e) { } } } }
         for (const c of ordem) { if (c !== 'mage') continue; const p = P[c], q = P[c === ca ? cb : ca]; if (p.downed) continue; const R = flameStats(p).R - 0.4, d = dist(p.x, p.y, q.x, q.y); if (d > R) { p.x += (q.x - p.x) / d * 0.25; p.y += (q.y - p.y) / d * 0.25; p.walking = true; } else p.walking = false; }   /* o mago anda até o alcance do jato */
         for (const c of ordem) { if (c !== 'archer') continue; const p = P[c], q = P[c === ca ? cb : ca]; if (p.downed) continue; const d = dist(p.x, p.y, q.x, q.y); if (d < 3) { const nx = p.x - (q.x - p.x) / d * 0.18, ny = p.y - (q.y - p.y) / d * 0.18; if (monStand(Math.floor(nx), Math.floor(ny), null)) { p.x = nx; p.y = ny; } } }   /* o arqueiro recua (mais devagar que quem persegue) */
