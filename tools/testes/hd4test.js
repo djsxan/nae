@@ -34,8 +34,8 @@ J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;   /* v1.2
   Object.assign(B, { x: 624.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqbau', i: sai.i, op: 'take', k: 'farinha', q: 999 }); ok(B.inv.farinha === far && !Object.keys(sai.bau).length, 'o baú de saída abre como baú normal e dá para pegar a farinha (lista 32)');
   Object.assign(B, { x: 621.5, y: RY + -0.6 }); hdMsg(B, { a: 'mqusa', i: deb.i }); ok(B.inv.palha >= 6, 'F na debulhadora recolhe a palha que ficou nela (' + B.inv.palha + ')');
   /* 7. forno a lenha */
-  const fo = faz('forno', 627, RY - 4, 0); B.inv.farinha = 3; B.inv.firewood = 1; Object.assign(B, { x: 627.5, y: RY + -2.6 }); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(fo.in.farinha === 3 && fo.lenha === HD4.lenhaPor, 'farinha e lenha no forno');
-  roda(30000); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(B.inv.bread >= 3 && fo.lenha === HD4.lenhaPor - 3, 'o forno assou 3 pães a lenha (sem força)');
+  const fo = faz('forno', 627, RY - 4, 0); B.inv.log = Math.max(B.inv.log || 0, 5); const toras0 = B.inv.log; B.inv.farinha = 3; B.inv.firewood = 1; Object.assign(B, { x: 627.5, y: RY + -2.6 }); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(fo.in.farinha === 3 && fo.lenha === HD4.lenhaPor, 'farinha e lenha no forno'); ok(B.inv.log === toras0, 'com lenha na mochila, as toras não vão para o fogo'); const guarda = B.inv.log; delete B.inv.log;
+  roda(30000); hdMsg(B, { a: 'mqusa', i: fo.i }); ok(B.inv.bread >= 3 && fo.lenha === HD4.lenhaPor - 3, 'o forno assou 3 pães a lenha (sem força)'); B.inv.log = guarda;
   /* 8. falta de força deixa mais lento: serra (5) + debulhadora (3) + mó (4) = 12 > 10 */
   const se = faz('serra', 622, RY - 1, 0); hd4Redes(); B.inv.wheat = 10; B.inv.log += 0; deb.in = { wheat: 10 }; se.in = { log: 5 }; mo.in = { grao: 5 }; roda(1000); hd4Redes(); ok(se.rede === deb.rede && deb.rede.gasto === 12 && deb.rede.k < 1, 'serra, debulhadora e mó juntas pedem 12 de 10: tudo anda a ' + Math.round(deb.rede.k * 100) + '%');
   roda(15000); ok((se.out.tabua || 0) + ((se.feitos || 0) * 2) >= 2, 'a serra fez tábuas (' + (se.feitos || 0) + ' toras)');
