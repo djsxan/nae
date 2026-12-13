@@ -11,7 +11,7 @@ J.run(`(function () {
   hostOnClient('C', { t: 'hello', name: 'Socia', cls: 'archer', lvl: 5, skin: '', ver: VERSION }); const C = S.players.C;
   Object.assign(B.inv, { log: 900, ore: 900, rope: 20 }); B.gold = 9000; Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.5, fl: 0, fb: -1 });
   const c = bnhC(); ok(!bnhEm(c[0], c[1]), 'sem o Deck de pé não há ofurô');
-  Object.assign(B, { x: c[0], y: c[1] }); msgs.length = 0; prazMsg(B, { a: 'hdsit' }); ok(!B.thSit && msgs.some(t => /Entre no ofurô/.test(t)), 'sem o ofurô, o pedido de sentar é recusado');
+  Object.assign(B, { x: c[0], y: c[1] }); msgs.length = 0; prazMsg(B, { a: 'hdsit' }); ok(!B.thSit && msgs.some(t => /Entre na água/.test(t)), 'sem o ofurô, o pedido de sentar é recusado');
   Object.assign(B, { x: HD.porta[0] + 0.5, y: HD.porta[1] + 1.5 }); hdMsg(B, { a: 'ala', k: 'deck' }); ok(H.alas.deck === 1 && bnhEm(c[0], c[1]) && !bnhEm(c[0] + 1.6, c[1]) && !bnhEm(c[0], c[1] + 1), 'com o Deck, a água do ofurô é o oval em volta do centro');
   ok(WORLD.obj[HD_DQ.ofuro[1] * MAP_W + HD_DQ.ofuro[0]] !== O.NONE && canStand(c[0], c[1], 0) && canStand(c[0] + 0.9, c[1], 0), 'entra-se no ofurô andando');
   /* sentar */
@@ -22,7 +22,7 @@ J.run(`(function () {
   ok(typeof affB !== 'function' || (affB(B) && affB(B).mode === 'seat'), 'os gestos de afeto na água enxergam o banho');
   /* bônus */
   B.buffs = {}; B.cst = 1; msgs.length = 0; for (let k = 0; k < BNH.secs + 1; k++) { S.bnhT = 0; bnhTick(Date.now()); }
-  ok(B.buffs.rested > now_() && B.buffs.warm > now_() && B.cst === cstMaxOf(B) && msgs.some(t => /Banho tomado no ofurô/.test(t)), '15 s de molho: descansado, aquecido e fôlego cheio');
+  ok(B.buffs.rested > now_() && B.buffs.warm > now_() && B.cst === cstMaxOf(B) && msgs.some(t => /Banho tomado/.test(t)), '15 s de molho: descansado, aquecido e fôlego cheio');
   /* boiar: só sozinho */
   Object.assign(C, { x: c[0] - 0.4, y: c[1], fl: 0 }); msgs.length = 0; prazMsg(C, { a: 'hdfloat' }); ok(!C.thSit && msgs.some(t => /só com você/.test(t)), 'boiar pede o ofurô vazio');
   prazMsg(C, { a: 'hdsit' }); ok(C.thSit && C.thSit.hd && dist(B.x, B.y, C.x, C.y) > 0.5, 'duas pessoas sentam juntas no ofurô');

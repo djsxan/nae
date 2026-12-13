@@ -10,8 +10,8 @@ J.run(`(function () {
   hdObra = (p, ms, anim, fim) => fim(); initNpcs(); estateLoad(); const H = hdRec(), I = (x, y) => y * MAP_W + x;
   const Su = hd9Bi('sul'), Oe = hd9Bi('oeste'), bS = BUILDINGS[Su], bO = BUILDINGS[Oe], casa = BUILDINGS[hdBi()];
   ok(Su >= 0 && Oe >= 0 && bS.lot && bO.lot && Su > hdBi() && WORLD.bld[I(627, 630)] === -1 && WORLD.obj[I(617, 630)] === O.NONE && WORLD.ground[I(617, 630)] === T.GRASS, 'as duas alas existem no fim da lista, como lote invisível (capim limpo)');
-  ok(bO.x + bO.w === casa.x && bO.y === casa.y && bS.x === casa.x + casa.w && bS.y === casa.y, 'a cozinha colada a oeste da sala e a biblioteca a leste');
-  ok(BUILDINGS.filter(b => b.hdAla).every(b => b.y > HD4.riacho.y + 1 || b.x + b.w <= HD4.riacho.x0) && !hdReservado(I(637, 629)) && !hdReservado(I(627, 627)) && !hdReservado(I(627, 625)), 'nenhuma ala pisa no riacho; a margem norte e o leste do deck ficam livres para as máquinas');
+  ok(bO.x + bO.w === casa.x && bO.y === casa.y && bS.x === casa.x + casa.w && bS.y + bS.h === casa.y + casa.h, 'a cozinha colada a oeste da sala e a biblioteca a leste');
+  ok(BUILDINGS.filter(b => b.hdAla).every(b => b.y > HD4.riacho.y || b.x + b.w <= HD4.riacho.x0) && !hdReservado(I(637, 629)) && !hdReservado(I(627, 622)) && !hdReservado(I(627, 620)), 'nenhuma ala pisa no riacho; a margem norte e o leste do deck ficam livres para as máquinas');
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; H.v241 = 1; hdApply();
   Object.assign(B.inv, { log: 200, ore: 100, palha: 20, enxada: 1 }); B.gold = 1000;
   /* chão reservado */

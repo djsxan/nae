@@ -20,8 +20,8 @@ J.run(`(function () {
   const mo = faz('mo', mb.x + 1, mb.y + 2), de = faz('debulha', mb.x + 3, mb.y + 3); ok(!!mo && !!de, 'mó e debulhadora montadas dentro, longe uma da outra e sem eixo' + (mo && de ? '' : ' (' + msgs.join(' | ') + ')'));
   hd4Redes(); ok(mo.rede && mo.rede === de.rede && mo.rede.mestre === 1 && mo.rede.forca === 0, 'as duas estão no eixo-mestre, ainda sem força');
   /* roda d'água no riacho, colada na parede leste */
-  const RY = HD4.riacho.y; let rx = -1; for (let x = HD4.riacho.x0; x < HD4.riacho.x0 + 4; x++) if (hd4NoRiacho(I(x, RY)) && WORLD.bld[I(x - 1, RY)] === hd9Bi('maq')) { rx = x; break; }
-  ok(rx >= 0, 'o riacho encosta na parede leste da Casa das Máquinas');
+  const RY = HD4.riacho.y; let rx = -1; for (let x = HD4.riacho.x0; x < HD4.riacho.x0 + 4; x++) if (hd4NoRiacho(I(x, RY)) && WORLD.bld[I(x, RY + 1)] === hd9Bi('maq')) { rx = x; break; }
+  ok(rx >= 0, 'o riacho encosta na parede norte da Casa das Máquinas');
   const roda = faz('roda', rx, RY); hd4Redes(); ok(!!roda && mo.rede.forca === 10 && roda.rede === mo.rede, "roda d'água encostada na parede: 10 de força para tudo lá dentro, sem eixo nenhum");
   mo.ativa = true; de.ativa = true; hd4Redes(); ok(mo.rede.gasto === 7 && mo.rede.k === 1, 'mó (4) + debulhadora (3) gastam 7 de 10: velocidade cheia');
   const se = faz('serra', mb.x + 1, mb.y + 4), fo = faz('forno', mb.x + 3, mb.y + 1); se.ativa = true; hd4Redes(); ok(se.rede === mo.rede && Math.abs(mo.rede.k - 10 / 12) < 0.001, 'com a serra (5) passa de 10: todas andam mais devagar (' + mo.rede.k.toFixed(2) + ')');

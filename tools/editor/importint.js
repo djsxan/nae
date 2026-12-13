@@ -10,8 +10,8 @@ const IF = require('path').resolve(__dirname, '..', '..', 'js', 'interiores.js')
 const cur = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(IF, 'utf8'), c); return c.INT_EDITS || {}; })();
 /* prédios do jogo atual (sem as edições, para conferir nome e tamanho) */
 process.chdir(require('path').resolve(__dirname, '..', '..'));
-const ctx = { window: { TEST3D: false }, localStorage: { getItem: () => null, setItem() { } }, console, Math, performance: { now: () => 1e12 }, setTimeout() {}, Net: { toOne() {}, toAll() {}, toOthers() { } }, dayInfo: () => ({ night: false }), Date: { now: () => 1e12 } };
-vm.createContext(ctx); vm.runInContext(['config', 'world'].map(f => fs.readFileSync('js/' + f + '.js', 'utf8')).join('\n') + '\n;__B = BUILDINGS.map(b => ({ name: b.name, d: bDims(b), fl0: minFl(b), nF: floorsOf(b) }));', ctx);
+const J = require('../carregar-jogo').carregarJogo();   /* v1.327: o jogo inteiro, com as alas da Herdade de pé (antes só config + world, e os lotes eram recusados) */
+const ctx = { __B: JSON.parse(J.run(`(() => { for (const k in HD9.alas) { const bi = hd9Bi(k); if (bi >= 0 && BUILDINGS[bi].lot) lotBuild(bi, 'pedra'); } hd9Andares({ andar: 1 }); return JSON.stringify(BUILDINGS.map(b => ({ name: b.name, d: bDims(b), fl0: minFl(b), nF: floorsOf(b) }))); })()`)) };
 const out = JSON.parse(JSON.stringify(cur)), rep = [];
 for (const [bi, E] of Object.entries(edits)) { if (E.notes) for (const [fl, N] of Object.entries(E.notes)) { console.log('NOTAS ' + E.name + ' andar ' + fl + (N.memo ? ': ' + N.memo : '')); for (const q of N.pins || []) console.log('  ' + q.n + ') casa ' + (q.i + 1) + ',' + (q.j + 1) + ': ' + q.t); } const g = ctx.__B[bi];
   if (!g || g.name !== E.name) { rep.push('RECUSADO ' + bi + ' ' + E.name + ': no jogo o prédio ' + bi + ' é ' + (g && g.name)); continue; }

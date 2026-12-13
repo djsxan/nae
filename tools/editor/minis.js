@@ -6,7 +6,8 @@
 const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
 const D = __dirname, PORT = 9974, P = JSON.parse(fs.readFileSync(path.join(D, 'interiors.json'), 'utf8')), MI = JSON.parse(fs.readFileSync(path.join(D, 'minis.json'), 'utf8'));
 const SKIP = new Set(['iwall', 'stairup', 'stairdown']);
-const tipos = (process.env.TIPOS ? process.env.TIPOS.split(',') : Object.keys(P.types).filter(t => !MI[t])).filter(t => !SKIP.has(t) && P.types[t]);
+const tipos = (process.env.TIPOS ? process.env.TIPOS.split(',') : Object.keys(P.types).concat(Object.keys(P.hdx || {}).map(k => 'x.' + k)).filter(t => !MI[t])).filter(t => !SKIP.has(t) && (P.types[t] || /^x\./.test(t)));   /* x.<nome> = móvel próprio da Herdade (f.hdx) */
+for (const [k, q] of Object.entries(P.hdx || {})) P.types['x.' + k] = q;
 if (!tipos.length) { console.log('nenhuma miniatura faltando'); process.exit(0); }
 (async () => {
   const ed = cp.spawn(process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-minis-' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' });
@@ -22,7 +23,7 @@ if (!tipos.length) { console.log('nenhuma miniatura faltando'); process.exit(0);
     const orig = interiorLayout;
     for (const t of tipos) { try {
       const w = TY[t].w || 1, h = TY[t].h || 1, I = 3, J = 3;
-      globalThis.interiorLayout = (bb, fl) => bb === B && !fl ? { F: [{ t, i: I, j: J, w, h, v: 0, block: true }], npc: null } : orig(bb, fl);
+      globalThis.interiorLayout = (bb, fl) => bb === B && !fl ? { F: [{ t: TY[t].t || t, hdx: TY[t].t ? t.slice(2) : undefined, i: I, j: J, w, h, v: 0, block: true }], npc: null } : orig(bb, fl);
       let o; try { o = mInterior(B, 0); } finally { globalThis.interiorLayout = orig; }
       o.updateMatrixWorld(true); const box = new THREE.Box3(), all = new THREE.Box3(); let n = 0;
       o.traverse(m => { if (!m.isMesh && !m.isLine && !m.isPoints) return; box.setFromObject(m); const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());

@@ -47,7 +47,7 @@ function mqiMsg(p, m, H) { if (!hdMembro(p, H)) return true; const Q = hd4Rec(),
   else if (op === 'puttudo') { for (const k1 of (D.rec || D.rc ? hd4Usa(D) : []).concat(D.lenha ? ['firewood'] : [])) poe(k1, BAUS.max); if (D.lenha && !(q.lenha > 0)) poe('log', 2); if (!mexeu) tell(p, 'Você não tem na mochila nada que ela use, ou ela já está cheia.'); }
   if (fora) tell(p, 'Sua mochila está cheia.'); if (n || mexeu) { sendStat(p); hdSalva(); } mqiManda(p, q); return true; }
 if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hdLavMsg === 'function') Nae.gancho('hdLavMsg', 'baus.maquina', function (next, p, m, H) { if (m && m.a === 'mqinv') return mqiMsg(p, m, H); return next(p, m, H); }, 470);
-if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hdMsg === 'function') Nae.gancho('hdMsg', 'baus.bau', function (next, p, m) { const H = m && (m.a === 'bau' || m.a === 'bauver') && hdOk() ? hdRec() : null; if (H && hdMembro(p, H)) { if (m.a === 'bauver') p._bauVe = now_(); else return bauMsg(p, m, H); } return next(p, m); }, 100);
+if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hdMsg === 'function') Nae.gancho('hdMsg', 'baus.bau', function (next, p, m) { const H = m && (m.a === 'bau' || m.a === 'bauver') && hdOk() ? hdRec() : null; if (H && hdMembro(p, H)) { if (m.a === 'bauver') p._bauVe = now_(); else return bauMsg(p, m, H); } return next(p, m); }, 110);
 
 /* ================= CLIENTE ================= */
 if (typeof document !== 'undefined' && typeof G !== 'undefined' && typeof Nae !== 'undefined') {
