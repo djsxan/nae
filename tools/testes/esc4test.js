@@ -21,7 +21,7 @@ J.run(`(function () {
     dia = 302; const m0 = escManaMul(M); t = fala(M, 'bib', 'escconclui'); ok(escTem(M, 'resp') && Math.abs(escManaMul(M) / m0 - 1.05) < 1e-9 && /Estudo concluído/.test(t), 'no dia seguinte o Estudo conclui e a mana passa a voltar 5% mais rápido'); }
   /* vantagens dos níveis */
   { const m0 = escManaMul(M); escDe(M).n.enc = 6; ok(Math.abs(escManaMul(M) / m0 - 1.06) < 1e-9, 'Encantamentos nível 2: mana 6% mais rápida'); }
-  { const tira = () => { M.hp = M.maxHp; const h0 = M.hp; damagePlayer(M, 30, null); const d2 = h0 - M.hp; M.hp = M.maxHp; return d2; }, a = tira(); escDe(M).n.def = 15; escDe(M).est.ok.pedra = 1; const c = tira(); ok(c < a && Math.abs(escDanoMul(M) - 0.95 * 0.97) < 1e-9, 'Defesa nível 5 com Pele de Pedra: menos dano (' + a + ' → ' + c + ')'); }
+  { const tira = () => { M.hp = M.maxHp; const h0 = M.hp; damagePlayer(M, 30, null, 0, null, 'torso'); /* sempre a mesma parte: na cabeça o golpe dói 25% mais */ const d2 = h0 - M.hp; M.hp = M.maxHp; return d2; }, a = tira(); escDe(M).n.def = 15; escDe(M).est.ok.pedra = 1; const c = tira(); ok(c < a && Math.abs(escDanoMul(M) - 0.95 * 0.97) < 1e-9, 'Defesa nível 5 com Pele de Pedra: menos dano (' + a + ' → ' + c + ')'); }
   { const g = () => { M.xp = 0; const l0 = M.lvl; gainXp(M, 50); return M.lvl === l0 ? M.xp : -1; }; M.buffs = {}; const a = g(); escDe(M).n.ast = 9; const c = g(); ok(a === 50 && c === 53, 'Astronomia nível 3: 6% mais experiência (' + a + ' → ' + c + ')'); }
   /* seção proibida */
   const dentro = p => Object.assign(p, { x: b.x + 13, y: b.y + 8, fl: 2, fb: bi });

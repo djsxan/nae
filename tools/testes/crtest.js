@@ -12,7 +12,7 @@ J.run(`(function () {
   hNews('Os Valcarne treinaram os seus vassalos no pátio do casarão.'); hNews('A Casa Solmire emprestou ouro à Casa Thornvale. Agora eles lhe devem.');
   ok(R.l.length === 0, 'notícias do dia a dia das casas não entram na crônica');
   hNews('Lorde Rodric Valcarne morreu de doença. Sor Kael Valcarne é o novo herdeiro da Casa Valcarne.');
-  const e = R.l[0]; ok(e && e.k === 'morte_nobre' && /^No \\d+º dia (da|do) \\S+ do 1º ano, /.test(e.t), 'a morte de um lorde entra com a data do reino: ' + (e && e.t));
+  const e = R.l[0]; ok(e && e.k === 'morte_nobre' && /^(Com pesar se escreve que, n|N)o \\d+º dia (da|do) \\S+ do 1º ano, /.test(e.t), 'a morte de um lorde entra com a data do reino: ' + (e && e.t));
   ok(e && e.h.includes('valcarne'), 'a entrada sabe que é da Casa Valcarne');
   hNews('O castelo caiu: Lorde Vaelor Draemor tomou o trono. O Rei Edric foi capturado e está preso no calabouço do castelo.'); const c = R.l.find(x => x.k === 'coroacao' || x.k === 'cerco');
   ok(c && c.imp >= 2, 'a queda do castelo entra (' + (c && c.k) + ')');
