@@ -22,7 +22,7 @@ const TRAV = {
     { n: 'O portão', d: 'Atravesse o Bairro do Porto, suba a rua e entre em Nae pelo portão leste.' }] };
 const TV_NPCS = [
   { id: 'tv_oren', name: 'Oren Salgado, o Contramestre', kind: 'tv_oren', at: [620.5, 682.5] },
-  { id: 'tv_benta', name: 'Ti Benta, a Cozinheira', kind: 'tv_benta', vk: 'caldeirao', at: [612.5, 665.5] },
+  { id: 'tv_benta', name: 'Ti Benta, a Cozinheira', kind: 'tv_benta', vk: 'caldeirao', at: [614.5, 665.5] },
   { id: 'tv_ze', name: 'Zé Gaivota, o Marujo', kind: 'tv_ze', at: [618.6, 676.5] },
   { id: 'tv_simao', name: 'Velho Simão, o Vigia', kind: 'tv_simao', at: [636.5, 653.5] },
   { id: 'tv_tessa', name: 'Viúva Tessa', kind: 'tv_tessa', at: [602.5, 556.5] },

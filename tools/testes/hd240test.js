@@ -16,7 +16,7 @@ J.run(`(function () {
   const distT = (x, y) => { let d = 1e9; for (const [ty, a, b] of T0) { const dx = x < a ? a - x : x > b ? x - b : 0; d = Math.min(d, Math.hypot(dx, Math.abs(y - ty))); } return d; };
   let perto = []; BUILDINGS.forEach((b, i) => { if (i === hdBi() || b.hdAla || b.hdSub) return; let d = 1e9; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) d = Math.min(d, distT(x, y)); if (d < 13) perto.push((b.name || b.kind) + '@' + b.x + ',' + b.y + ' d' + d.toFixed(0)); });
   ok(!perto.length, 'nenhuma construção a menos de 13 casas do terreno (a mais próxima fica a 13)' + (perto.length ? ': ' + perto.join(' | ') : ''));
-  for (const [nome, x, y] of [['Casa da Capitã Rubra', 579, 642], ['Casa da Ti Benta', 591, 651], ['Defumadouro', 598, 655]]) { const b = BUILDINGS.find(q => q.name === nome), [dx, dy] = doorTile(b), w = DOOR_V[b.door || 'S']; ok(b && b.x === x && b.y === y && canStand(dx + 0.5 + w[0], dy + 0.5 + w[1], 0), nome + ' no lugar novo, com a frente da porta livre'); }
+  for (const [nome, x, y] of [['Casa da Capitã Rubra', 579, 642], ['Casa da Ti Benta', 591, 651], ['Defumadouro', 599, 655]]) { const b = BUILDINGS.find(q => q.name === nome), [dx, dy] = doorTile(b), w = DOOR_V[b.door || 'S']; ok(b && b.x === x && b.y === y && canStand(dx + 0.5 + w[0], dy + 0.5 + w[1], 0), nome + ' no lugar novo, com a frente da porta livre'); }
   ok(TV_BOSQUE.length >= 5 && tvPedras().length >= 3, 'o bosque do Zé e as pedras da picareta acompanham o Defumadouro');
   /* cerca e portões */
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.passo = 5; hdApply();
@@ -28,7 +28,7 @@ J.run(`(function () {
   ok(WORLD.rdir[(HD.porta[1] + 1) * MAP_W + HD.porta[0]] && WORLD.rdir[622 * MAP_W + 609] && WORLD.rdir[641 * MAP_W + 627], 'trilhas de terra da porta aos portões');
   let velho = 0; for (const [y, a, b] of T0) for (let x = a; x <= b; x++) { const i = y * MAP_W + x; if (WORLD.bld[i] < 0 && WORLD.rdir[i] && WORLD.ground[i] !== T.DIRT && WORLD.ground[i] !== T.BRIDGE) velho++; } ok(velho === 0, 'os caminhos antigos que cruzavam o terreno sumiram');
   /* migração */
-  const Hm = { cant: [{ i: 630 * MAP_W + 617, cult: 'trigo' }, { i: 640 * MAP_W + 620, cult: 'trigo' }], obras: [{ o: 'poco', i: 631 * MAP_W + 616 }], mq: { p: [{ id: 1, t: 'moinho', i: 629 * MAP_W + 618, out: { farinha: 3 } }, { id: 2, t: 'moinho', i: 638 * MAP_W + 630 }] }, bau: {} };
+  const Hm = { cant: [{ i: 630 * MAP_W + 622, cult: 'trigo' }, { i: 640 * MAP_W + 620, cult: 'trigo' }], obras: [{ o: 'poco', i: 631 * MAP_W + 621 }], mq: { p: [{ id: 1, t: 'moinho', i: 629 * MAP_W + 623, out: { farinha: 3 } }, { id: 2, t: 'moinho', i: 638 * MAP_W + 630 }] }, bau: {} };
   hdMigra240(Hm); ok(Hm.cant.length === 1 && Hm.obras.length === 0 && Hm.mq.p.length === 1 && Hm.bau.farinha === 3 && Object.keys(Hm.bau).length >= 2, 'migração: o que estava onde a casa nova entra voltou para o baú (' + Object.keys(Hm.bau).join(', ') + ')');
   sys = _sys; console.log(out.join(String.fromCharCode(10)));
 })();`);

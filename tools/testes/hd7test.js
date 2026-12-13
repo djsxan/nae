@@ -25,7 +25,7 @@ J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;
   if (typeof hd7Itens === 'function') { const L = hd7Itens(); ok(L.some(q => q.id === 'cant') && L.some(q => q.id === 'estufa' && q.aba === 'lav') && L.some(q => q.id === 'roda' && q.aba === 'maq' && q.gira) && L.some(q => q.id === 'carroca' && q.aba === 'esc') && L.some(q => q.id === 'galinheiro' && q.aba === 'ani'), 'menu de construção: ' + L.length + ' peças em 4 abas');
     for (const k in HD_FOTO) delete HD_FOTO[k]; const est = L.find(q => q.id === 'estufa'), roda = L.find(q => q.id === 'roda'), ry = HD4.riacho.y;
     ok(hd7Cabe(est, I(621, 639)) && !hd7Cabe(est, I(617, 630)) && !hd7Cabe(est, I(600, 639)), 'a planta cabe em chão limpo, não em cima da casa nem fora da cerca');
-    ok(hd7Cabe(roda, I(622, ry)) && !hd7Cabe(roda, I(622, ry + 3)) && !hd7Cabe(est, I(622, ry)), "a roda d'água só encaixa no riacho; o resto, fora dele");
+    ok(hd7Cabe(roda, I(627, ry)) && !hd7Cabe(roda, I(627, ry + 3)) && !hd7Cabe(est, I(627, ry)), "a roda d'água só encaixa no riacho; o resto, fora dele");
     const m = hd7Msg(roda, 5, 2); ok(m.a === 'mqfaz' && m.pc === 'roda' && m.d === 2 && hd7Msg(est, 7, 0).a === 'obra' && hd7Msg(L.find(q => q.id === 'cant'), 9, 0).a === 'arar', 'cada peça manda o pedido certo ao servidor'); }
   sys = _sys; console.log(out.join(String.fromCharCode(10)));
 })();`);

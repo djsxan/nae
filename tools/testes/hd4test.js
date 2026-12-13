@@ -7,7 +7,7 @@ J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn(
 J.run(`(function () { if (typeof HD9 !== 'undefined') HD9.semTeto = 1;   /* v1.250: estes testes são da mecânica das máquinas, montadas ao ar livre */
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), msgs = [], belt = [];
   Net.toOne = (id, m) => { if (m && m.t === 'err') msgs.push(m.text); if (m && m.t === 'hdbelt') belt.push(m); }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } const _sys = sys; sys = t => msgs.push(t);
-  hdObra = (p, ms, anim, fim) => fim();
+  hdReservado = () => false; HD4.riacho.x0 = 620; hd4Riacho();   /* v1.325: a Casa das Máquinas (não construída aqui) reserva esse chão; o teste é só da mecânica, ao ar livre */ hdObra = (p, ms, anim, fim) => fim();
   initNpcs(); estateLoad(); const H = hdRec(), Q = hd4Rec();
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {};
   H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; hdApply();
