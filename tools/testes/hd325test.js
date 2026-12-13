@@ -10,8 +10,11 @@ J.run(`(function () {
   /* 1. o desenho da Prancheta, casa por casa */
   const P = { 'Casa de Dados do Olho de Vidro': [629, 659], 'Armazém do Rum': [621, 657], 'Caldeirão da Benta': [612, 664], 'Ferramentaria do Zé Bigorna': [612, 657], 'Armazém da Pólvora': [599, 664], 'Taberna do Barril Furado': [584, 659], 'Armazém do Butim': [585, 667], 'Defumadouro': [599, 655] };
   for (const n in P) { const b = B(n); ok(b && b.x === P[n][0] && b.y === P[n][1], n + ' onde a Prancheta pôs'); }
-  const H0 = { maq: [615, 623, 10, 6], deck: [625, 629, 5, 4], oeste: [615, 629, 5, 4], sul: [615, 633, 5, 4], estab: [615, 619, 5, 4] }, c = BUILDINGS[hdBi()], po = BUILDINGS.find(b => b.hdSub === 'porao');
+  const H0 = { maq: [615, 623, 10, 6], deck: [630, 629, 5, 4], oeste: [615, 629, 5, 4], sul: [625, 629, 5, 4], estab: [615, 619, 5, 4] }, c = BUILDINGS[hdBi()], po = BUILDINGS.find(b => b.hdSub === 'porao');
   for (const k in H0) { const b = A(k); ok([b.x, b.y, b.w, b.h].join() === H0[k].join(), HD9.alas[k].n + ' onde a Prancheta pôs'); } ok(c.x === 620 && c.y === 629 && po.x === 615 && po.y === 629, 'a casa e o porão também');
+  /* portas do desenho: cozinha para a Casa das Máquinas, biblioteca para o pórtico, estábulo com o corredor reto até a Casa das Máquinas */
+  ok(doorTile(A('oeste')).join() === '617,629' && A('oeste').door === 'N' && doorTile(A('sul')).join() === '629,631' && A('sul').door === 'E' && doorTile(A('maq')).join() === '620,623', 'portas onde a Prancheta pôs, e a Casa das Máquinas mantém a do campo');
+  ok(HD4.maxMaq === 20, 'até 20 máquinas');
   /* 2. nada em cima de nada, porta livre, e de cada porta se chega à praça andando */
   const V = BUILDINGS.filter(b => b.cult === 'cav' && !b.hdSub); let cruza = ''; for (const p of V) for (const q of V) if (p !== q && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) cruza += p.name + ' x ' + q.name + '; '; ok(!cruza, 'nenhum prédio da Baía pisa em outro ' + cruza);
   const seen = new Uint8Array(MAP_W * MAP_H), fila = [I(607, 645)]; seen[fila[0]] = 1; while (fila.length) { const i = fila.pop(), x = i % MAP_W, y = (i / MAP_W) | 0; if (x < 556 || x > 664 || y < 590 || y > 704) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = i + dy * MAP_W + dx; if (!seen[j] && WORLD.ground[j] !== T.WATER && canStand(x + dx, y + dy, 0)) { seen[j] = 1; fila.push(j); } } }
@@ -34,6 +37,8 @@ J.run(`(function () {
   hd4Redes(); ok(q(1).rede && q(1).rede.forca >= 10, 'a força continua chegando na debulhadora (' + (q(1).rede ? q(1).rede.forca : 0) + ')');
   ok(hdBaiaBi(WORLD.bld[tileAt(L.h.v1.x, L.h.v1.y)]), 'o cavalo que estava no estábulo velho acorda no novo');
   msgs.length = 0; hd9Devolve(p); ok(msgs.some(t => /mudou de lugar/.test(t)) && !H.aviso325, 'o dono é avisado: ' + (msgs.find(t => /mudou de lugar/.test(t)) || '')); const foto = JSON.stringify([H.cant, H.obras, H.mq.p.map(z => [z.id, z.i])]); hdApply(); ok(JSON.stringify([H.cant, H.obras, H.mq.p.map(z => [z.id, z.i])]) === foto, 'a mudança roda uma vez só');
+  { const vao = (a, b2, c2, d2) => edgeOk(a, b2, c2, d2) && edgeOk(c2, d2, a, b2) && canStand((a + c2) / 2, (b2 + d2) / 2, 0); ok(vao(619, 632, 620, 632) && vao(624, 632, 625, 632) && vao(629, 631, 630, 631) && vao(617, 629, 617, 628) && vao(622, 629, 622, 628) && vao(617, 623, 617, 622), 'todas as salas se ligam: cozinha-sala, sala-biblioteca, biblioteca-pórtico, cozinha-máquinas, sala-máquinas e máquinas-estábulo, nos dois sentidos'); }
+  { const F = interiorLayout(A('sul'), 0).F.find(f => f.hdx === 'aquario'), q = []; for (let i = F.i; i < F.i + F.w; i++) for (let j = F.j; j < F.j + F.h; j++) q.push(bLocal(A('sul'), i, j)); ok(q.length === 10 && q.every(([x, y]) => y === 629 || y === 630) && new Set(q.map(z => z[0])).size === 5, 'aquário na parede norte, de ponta a ponta, com 2 casas de fundo'); }
   /* 4. máquinas no lado novo do salão */
   Object.assign(p.inv, { log: 99, ore: 99 }); const obraV = hdObra; hdObra = (a, b2, c2, fim) => fim(); Object.assign(p, { x: 623.5, y: 626.4, fl: 0 }); hdMsg(p, { a: 'mqfaz', pc: 'mo', i: I(623, 625), d: 0 }); ok(H.mq.p.some(z => z.t === 'mo' && z.i === I(623, 625)), 'no lado novo da Casa das Máquinas também se monta máquina');
   sys = _sys; console.log(out.join(String.fromCharCode(10)));

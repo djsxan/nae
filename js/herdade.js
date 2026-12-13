@@ -47,7 +47,7 @@ const hdX0 = y => y >= HD.degrau[0] ? HD.degrau[1] : HD.box[0];
 function hdDentro(x, y) { const B = HD.box; x = Math.round(x); y = Math.round(y); return y >= B[1] && y <= B[2] && x >= hdX0(y) && x <= hdX1(y); }
 
 /* v1.249 DEQUE DO MAR (pedido de 04/12): com o Deck de pé, sai do pórtico uma passarela de tábuas (2 casas de largura) até a praia e, no fim dela, uma plataforma sobre a água com o ofurô oval e o lounge circular rebaixado com fogo */
-const HD_DQ = { y0: 630, y1: 631, x0: 630, plat: [639, 626, 646, 634], ofuro: [643, 628], lounge: [643, 632], poste: [640, 629] };
+const HD_DQ = { y0: 630, y1: 631, x0: 635, plat: [639, 626, 646, 634], ofuro: [643, 628], lounge: [643, 632], poste: [640, 629] };
 function hdDequeDePe() { if (typeof BUILDINGS === 'undefined') return false; const b = BUILDINGS.find(q => q.hdAla === 'deck'); return !!b && !b.lot; }
 function hdDequeTiles() { const L = [], P = HD_DQ.plat; for (let y = HD_DQ.y0; y <= HD_DQ.y1; y++) for (let x = HD_DQ.x0; x < P[0]; x++) L.push(y * MAP_W + x); for (let y = P[1]; y <= P[3]; y++) for (let x = P[0]; x <= P[2]; x++) L.push(y * MAP_W + x); return L; }
 function hdDeque() { if (!hdDequeDePe()) return; for (const i of hdDequeTiles()) { if (WORLD.bld[i] >= 0) continue; WORLD.ground[i] = T.BRIDGE; if (WORLD.rdir) WORLD.rdir[i] = 0; if (WORLD.obj[i] !== O.HDPROTO && WORLD.obj[i] !== O.NONE) WORLD.obj[i] = O.NONE; } }

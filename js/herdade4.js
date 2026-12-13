@@ -8,7 +8,7 @@
 //  entrada (põe na esteira) e baú de saída (recolhe). Teto de 12 máquinas (fontes contam), 60 esteiras, 40 eixos.
 //  Os itens andam na esteira à vista de quem está perto; longe, a conta continua igual. Tudo salvo em S.estate.hd.mq.
 // ============================================================
-const HD4 = { itemAlt: 11, riacho: { y: 627, x0: 625 }, tick: 500, passo: 1000, maxMaq: 12, maxEst: 60, maxEixo: 40, maxBau: 6, maxDiv: 6, buf: 10, lenhaPor: 4,
+const HD4 = { itemAlt: 11, riacho: { y: 627, x0: 625 }, tick: 500, passo: 1000, maxMaq: 20, maxEst: 100, maxEixo: 40, maxBau: 10, maxDiv: 10, buf: 10, lenhaPor: 4,
   pecas: {
     roda: { n: "Roda d'água", fonte: 10, need: { log: 8, ore: 4 }, maq: 1, mod: 'hdm_roda', agua: 1 },
     moinho: { n: 'Moinho de vento', fonte: 'vento', need: { log: 10, flaxraw: 2 }, maq: 1, mod: 'hdm_moinho' },
