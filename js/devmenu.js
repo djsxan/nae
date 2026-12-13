@@ -1,13 +1,13 @@
 // ============================================================
 //  MENU DEV — nas Configurações (tela inicial e menu Esc) há um campo de código;
 //  com o código certo aparece o botão "Dev" com as ferramentas de criação
-//  (Prancheta, Editor de Interiores e as próximas que entrarem em DEV_LINKS).
+//  (Prancheta, com o editor de interiores dentro dela, o Compêndio e as próximas que entrarem em DEV_LINKS).
 //  Fica liberado neste navegador; "Esconder" tira o botão.
 // ============================================================
 const DEV_CODE = '1515NAE';
 const DEV_LINKS = [
   { n: 'Prancheta de Nae', d: 'Planta da cidade: mover, criar e redimensionar prédios, portas, ruas e muralha. "Enviar para o Claude" entrega as mudanças.', u: 'https://claude.ai/artifact/Xk6PnVkX74hxaeSyzQt778', ic: '🗺' },
-  { n: 'Editor de Interiores', d: 'As plantas por dentro de cada prédio: móveis, paredes grossas e finas, moradores, piso e escadas. "Exportar" ou "Enviar ao Claude".', u: 'https://claude.ai/artifact/83TZ3hLVedKUgA1MyWMWG1', ic: '📐' },
+  { n: 'Compêndio de Nae', d: 'A Enciclopédia inteira, só para você: marcar defeitos e ideias, anotar, editar valores e textos e gerar coisas novas. "Enviar para o Claude" entrega tudo.', u: 'https://claude.ai/artifact/RmPQCu1CGRcT5nSz3P7VrC', ic: '📖' },
 ];
 if (typeof document !== 'undefined') {
   const devOn = () => { try { return localStorage.getItem('nae-devmenu') === '1'; } catch (e) { return false; } };

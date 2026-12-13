@@ -1861,6 +1861,7 @@ function generateWorld() {
     if (b.lot) { const [dx, dy] = doorTile(b); for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; used[i] = 1; rdir[i] = 0; } return; }
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { bld[idx(x, y)] = bi; obj[idx(x, y)] = O.NONE; ground[idx(x, y)] = b.vk === 'encalhado' ? T.SAND : T.COBBLE; }
   });
+  BUILDINGS.forEach(b => { if (b.cult !== 'cav' || b.lot || b.hdSub) return; const [dx, dy] = doorTile(b), w = DOOR_V[b.door || 'S']; for (let d = 1; d <= 2; d++) for (let l = -2; l <= 2; l++) { const i = idx(dx + w[0] * d + (w[0] ? 0 : l), dy + w[1] * d + (w[1] ? 0 : l)); if (bld[i] < 0 && (obj[i] === O.BOULDER || obj[i] === O.ROCK)) obj[i] = O.NONE; } });   /* v1.325: nenhuma pedra grande na frente das portas da Baía */
   // escadas externas: o pé e a frente ficam livres; debaixo do patamar de cima não se passa
   BUILDINGS.forEach(b => { for (let f = 0; f < floorsOf(b) - 1; f++) { if (stairKind(b, f) !== 'ext') continue; const s = stairSpec(b, f);
     for (const p of [s.entry, s.L]) { const [x, y] = bLocal(b, p[0], p[1]), i = idx(x, y); if (bld[i] < 0) { obj[i] = O.NONE; ground[i] = T.COBBLE; } }

@@ -10,7 +10,7 @@ J.run(`(function () {
   hdObra = (p, ms, anim, fim) => fim(); initNpcs(); estateLoad(); const H = hdRec(), I = (x, y) => y * MAP_W + x; HD9.semTeto = 1;
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; H.v241 = 1; hdApply();
   Object.assign(B.inv, { log: 300, ore: 100, palha: 40, enxada: 1 }); B.gold = 9000;
-  for (let y = 633; y <= 642; y++) for (let x = 624; x <= 638; x++) if (WORLD.bld[I(x, y)] < 0 && WORLD.obj[I(x, y)] !== O.NONE && !hdReservado(I(x, y))) WORLD.obj[I(x, y)] = O.NONE;
+  for (let y = 633; y <= 642; y++) for (let x = 625; x <= 638; x++) if (WORLD.bld[I(x, y)] < 0 && WORLD.obj[I(x, y)] !== O.NONE && !hdReservado(I(x, y))) WORLD.obj[I(x, y)] = O.NONE;
   const d0 = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d0 + ESTATE_DAY_MS, 1, true); empHour = () => 12;
   const perto = (x, y) => Object.assign(B, { x: x + 0.5, y: y + 1.4, fl: 0 }); const key = estOwner(B);
   let T = now_(); const roda = (ms, f) => { for (let t = 0; t < ms; t += 200) { T += 200; for (const n of Object.values(S.npcs)) if (f(n)) { if (n.seg) segNpcTick(n, T + 1e7, 0.2); else empNpcTick(n, T + 1e7, 200); } } };

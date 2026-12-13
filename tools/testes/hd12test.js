@@ -11,7 +11,7 @@ J.run(`(function () {
   hostOnClient('B', { t: 'hello', name: 'Bartolina', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.feats = B.feats || {}; H.dono = estOwner(B); H.nomeDono = B.name; H.passo = 5; H.v241 = 1; hdApply();
   hostOnClient('Z', { t: 'hello', name: 'Zeca', cls: 'knight', lvl: 5, skin: '', ver: VERSION }); const Z = S.players.Z;
   Object.assign(B.inv, { log: 300, ore: 100, palha: 40, enxada: 1 }); B.gold = 1000;
-  for (let y = 633; y <= 642; y++) for (let x = 624; x <= 638; x++) if (WORLD.bld[I(x, y)] < 0 && WORLD.obj[I(x, y)] !== O.NONE && !hdReservado(I(x, y))) WORLD.obj[I(x, y)] = O.NONE;
+  for (let y = 633; y <= 642; y++) for (let x = 625; x <= 638; x++) if (WORLD.bld[I(x, y)] < 0 && WORLD.obj[I(x, y)] !== O.NONE && !hdReservado(I(x, y))) WORLD.obj[I(x, y)] = O.NONE;
   const d0 = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d0 + ESTATE_DAY_MS, 1, true); let hora = 12; empHour = () => hora;
   const perto = (x, y) => Object.assign(B, { x: x + 0.5, y: y + 1.4, fl: 0 });
   /* roda o doméstico por ms de tempo simulado */
