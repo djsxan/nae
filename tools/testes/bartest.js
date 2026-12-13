@@ -30,13 +30,13 @@ J.run(`(function () {
   /* soco com a arma na mão */
   K.atk = null; K.cst = cstMaxOf(K); K.stunUntil = K.knockUntil = 0; K.sheT = 0; hostOnClient('K', { t: 'atk', k: 'under', a: 0, c: 0, p: 1 }); ok(K.atk && K.atk.wpn === 'fist', 'barra Corpo a corpo: soca mesmo de espada na mão'); K.atk = null; K.cst = cstMaxOf(K); hostOnClient('K', { t: 'atk', k: 'under', a: 0, c: 0 }); ok(K.atk && K.atk.wpn !== 'fist', 'barra Arma: volta a usar a espada'); K.atk = null;
   /* flecha e magia no escudo */
-  { let n = 0; for (let i = 0; i < 400; i++) { K._dfE = null; K.shieldHp = 100; K.cst = cstMaxOf(K); if (mShield(K, m, 1) < 1) n++; } ok(n > 210 && n < 310, 'escudo segura parte das magias sozinho (' + n + ' de 400)'); }
+  { let n = 0; for (let i = 0; i < 400; i++) { K._dfE = null; K.shieldHp = 100; K.cst = cstMaxOf(K); if (mShield(K, m, 1) < 1) n++; } ok(n > 170 && n < 270, 'escudo segura parte das magias sozinho (' + n + ' de 400)'); }
 
   /* ---- cliente ---- */
   const man = [], dicas = []; Net.send = x => man.push(x); showToast = t => dicas.push(t); G.started = true; G.myId = 'E'; G.monsters = {}; G.players = {}; G.npcs = {}; G.keys = new Set(); G.target = null;
   const me = G.me = { id: 'E', cls: 'knight', voc: 1, x: 100, y: 100, rx: 100, ry: 100, z: 0, fl: 0, fa: 0, wpn: 'sword', shea: false, inv: {}, use: {}, feats: {}, mp: 10, dir: 0 }; G.players.E = me;
-  const nomes = b => barAcoes(b).map(a => a.n).join(', '); ok(barAcoes(1).length === 8 && /Lateral, De cima, Estocada, De baixo, Escudo, Esquiva, Trocar arma, Automático/.test(nomes(1)), 'barra Arma do cavaleiro: ' + nomes(1));
-  ok(/Soco, Gancho, Empurrar, Chute, Banda, Voadora, Puxar, Corda no pé/.test(nomes(2)), 'barra Corpo a corpo: ' + nomes(2)); me.cls = 'archer'; ok(/^Atirar, Lateral/.test(nomes(1)) && barAcoes(1).length === 8, 'arco: a primeira é Atirar (' + nomes(1) + ')'); me.cls = 'knight';
+  const nomes = b => barAcoes(b).map(a => a.n).join(', '); ok(barAcoes(1).length === 8 && /Lateral, De cima, Estocada, De baixo, Escudo, Esquiva, Trocar, Auto/.test(nomes(1)), 'barra Arma do cavaleiro: ' + nomes(1));
+  ok(/Soco, Gancho, Empurrar, Chute, Banda, Voadora, Puxar, Corda/.test(nomes(2)), 'barra Corpo a corpo: ' + nomes(2)); me.cls = 'archer'; ok(/^Atirar, Lateral/.test(nomes(1)) && barAcoes(1).length === 8, 'arco: a primeira é Atirar (' + nomes(1) + ')'); me.cls = 'knight';
   G.monsters[5] = { id: 5, type: 'goblin', rx: 101, ry: 101, visible: true, hp: 50 }; G.target = 5; G.alvoMeu = 1; ok(Math.abs(barMira() - Math.PI / 4) < 0.01, 'a mira vai no alvo escolhido'); G.alvoMeu = 0; me.fa = 2; ok(barMira() === 2, 'sem alvo escolhido, vai para onde o herói olha (o mouse)');
   G.alvoMeu = 1; man.length = 0; strike('slashL'); ok(man.some(x => x.t === 'atk' && Math.abs(x.a - Math.PI / 4) < 0.01), 'golpe sai na direção do alvo'); G.predAtk = null; G.monsters[5].rx = 106; man.length = 0; dicas.length = 0; strike('slashL'); ok(!man.length && /longe/i.test(dicas.join()), 'alvo longe: não bate, só avisa');
   G.monsters[5].rx = 130; ok(barAlvo() === null, 'alvo a mais de 12 casas deixa de mandar na mira'); G.monsters[5].rx = 106;

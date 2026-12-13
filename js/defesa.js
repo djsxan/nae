@@ -10,8 +10,8 @@
 // ============================================================
 const DEFA = { on: 1, menos: 0.25, costas: -0.2, atacando: 0.5, pesado: 0.3,
   esq: [0.04, 0.16], contra: [0.03, 0.14], apara: { escudo: [0.16, 0.42], arma: [0.08, 0.26], punho: [0.04, 0.14] },   /* [perícia 0, perícia 100] */
-  longe: [0.3, 0.65],   /* escudo contra flecha e magia: mais fácil que contra lâmina (equilíbrio medido em tools/retrato-pvp.js) */
-  voc: { knight: 1, archer: 0.25, mage: 0.2 },   /* defender-se com arma é ofício do Cavaleiro; de mãos nuas, todos iguais */
+  longe: [0.2, 0.55],   /* escudo contra flecha e magia: mais fácil que contra lâmina (equilíbrio medido em tools/retrato-pvp.js) */
+  voc: { knight: 1, archer: 0.1, mage: 0.2 },   /* defender-se com arma é ofício do Cavaleiro; de mãos nuas, todos iguais */
   kamae: 0.06, talento: 0.02, custo: { esq: 10, contra: 8, escudo: 6, arma: 12, punho: 12 }, tonto: 450, dano: 0.7, pose: 420 };
 const dfNivel = q => useLvl(q, 'parry') / 100, dfEntre = (f, L) => f[0] + (f[1] - f[0]) * L;
 /* de frente para (x, y)? usa a direção em que o herói olha na tela */
