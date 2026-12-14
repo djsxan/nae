@@ -58,6 +58,7 @@ function cvTick(now) { const L = cvRec(); if (!L) return; const dt = S.cvT ? Mat
     else if (r.alvo) { const a = S.players[r.alvo]; if (!a || (a.fl || 0)) r.alvo = null; else { const dd = dist(r.x, r.y, a.x, a.y); if (dd < 1.6) { r.alvo = null; r.n = 0; } else { const sp = Math.min(dd, CAVJ.vel[dd > 8 ? 3 : 2] * dt); r.x += (a.x - r.x) / dd * sp; r.y += (a.y - r.y) / dd * sp; r.dir = dirFromVecS(a.x - r.x, a.y - r.y); r.n = dd > 8 ? 3 : 2; } } }
     else if (h.pasta && !r.foge) cvPasta(h, r, dt, now);
     else if (r.foge) { const dd = dist(r.x, r.y, r.foge.x, r.foge.y); if (dd < 0.3) { r.foge = null; r.n = 0; } else { const sp = Math.min(dd, CAVJ.vel[2] * dt); r.x += (r.foge.x - r.x) / dd * sp; r.y += (r.foge.y - r.y) / dd * sp; r.dir = dirFromVecS(r.foge.x - r.x, r.foge.y - r.y); r.n = 2; } }
+    else if (h.selv != null && typeof svPasso === 'function') svPasso(h, r, dt);   /* js/selvagens.js */
     else r.n = 0;
     if (r.susto && now_() > r.susto) r.susto = 0; cvViuMonstro(h, r, now);
     const dF = CAVJ.fol.d[r.n | 0]; h.fol = Math.max(0, Math.min(cvFolMax(h), h.fol + (dF < 0 && cvPuxa(q) ? dF * (typeof c26Fol === 'function' ? c26Fol() : CVC.fol) : dF) * dt)); if (q && (r.n | 0) > 0) { h._mt = (h._mt || 0) + dt; if (h._mt >= CVV.monta) { h._mt -= CVV.monta; cvVinc(h, 1, q); } }
@@ -262,7 +263,7 @@ const CVV = { xp: [0, 100, 300, 700], nomes: ['Desconfiado', 'Acostumado', 'Comp
 if (typeof LOOT !== 'undefined') LOOT.escova = { name: 'Escova de Cavalo', price: CVV.escova.preco, icon: '🧹', color: '#a8794a', kg: 0.2, desc: 'Do Estábulo. Perto do seu cavalo, escove uma vez por dia: o vínculo sobe. Não gasta.' };
 const cvNivXp = v => { let n = 1; for (let i = 1; i < 4; i++) if ((v | 0) >= CVV.xp[i]) n = i + 1; return n; };
 const cvNiv = h => cvNivXp(h.vinc);
-const cvFolMax = h => CVV.fol[cvNiv(h) - 1] + (typeof c26SelaFol === 'function' ? c26SelaFol(h) : 0);
+const cvFolMax = h => CVV.fol[cvNiv(h) - 1] + (h.livre === 2 ? 30 : h.livre ? 15 : 0) + (typeof c26SelaFol === 'function' ? c26SelaFol(h) : 0);
 function cvDono(h) { return Object.values(S.players).find(q => estOwner(q) === h.dono); }
 function cvVinc(h, xp, p) { const a = cvNiv(h); h.vinc = (h.vinc | 0) + xp; const b = cvNiv(h); p = p || cvDono(h); if (b > a && p) { const txt = '💛 ' + h.nome + ' agora é ' + CVV.nomes[b - 1] + ' (vínculo ' + b + '): ' + CVV.sobe[b] + '.'; tell(p, txt); Net.toOne(p.id, { t: 'cvvinc', txt }); estateSave(); } }
 /* susto: monstro chegando perto ou ferida. Montado empina (e às vezes derruba); solto foge uns passos e não deixa montar até acalmar */

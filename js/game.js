@@ -386,6 +386,7 @@ function updateLocal(now, dt) {
   }
   if (me.cast && me.cast.end > now) v = null;
   if (G.coc && typeof cocMove === 'function') v = cocMove(v, me, now);   /* v1.330: dentro da carroça militar ou do coche */
+  if (G.ju && typeof juMove === 'function') v = juMove(v, me);   /* na justa quem move é o servidor */
   if (typeof cavMove === 'function' && G.cav && (G.cav.id || G.carona || G.cav.vAt)) v = cavMove(v, me, now, dt);   /* v1.237: cavalo com inércia, automático; passageiro vai junto */
   if (G.pendingBed != null && !G.path) { const b = BEDS[G.pendingBed]; if (dist(me.x, me.y, b.x, b.y) <= 2) lieDown(G.pendingBed); G.pendingBed = null; }
   if (G.pendingSeat != null && !G.path) { const st = WORLD.seats[G.pendingSeat]; if (dist(me.x, me.y, st.x, st.y) <= 1.7) sitDown(G.pendingSeat); G.pendingSeat = null; }

@@ -90,7 +90,7 @@ function barSolta(k, punho) { const g = barGolpe(k, punho); g.on(); g.off(); }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof G !== 'undefined') {
   const livre = e => { const t = document.activeElement; return G.started && G.me && !G.paused && !G.dialog && !G.riding && !(G.hdB && G.hdB.on) && !e.altKey && !e.ctrlKey && !e.metaKey && !(t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)); };
-  window.addEventListener('keydown', e => { try { if (!livre(e)) return;
+  window.addEventListener('keydown', e => { try { if (G.ju && G.ju.st && G.ju.l.some(q => q[0] === G.myId)) return;   /* na justa as teclas são da lança (js/justa.js) */ if (!livre(e)) return;
     if (e.code === 'Backquote' || e.key === "'") { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) barTroca(G.barra + (e.shiftKey ? 2 : 1)); return; }
     if (e.key === 'Escape' && G.bow && G.bow.st === 'drawing') { G.barTiro = 0; bowCancel(); e.stopImmediatePropagation(); return; }
     const dig = /^Digit([1-8])$/.test(e.code || '') ? +e.code.slice(5) : /^[1-8]$/.test(e.key) ? +e.key : 0; if (!dig || !G.barra) return; if (document.querySelector('.gpanel.lift-panel, .vel-panel')) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) barAperta(dig - 1, 1, 'tecla'); } catch (er) { console.warn('barra', er); } }, true);
