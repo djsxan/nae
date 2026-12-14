@@ -208,6 +208,7 @@ function hostOnClient(from, m) {
     const ghost = /^[a-z0-9]{4,12}$/.test(m.uid || '') ? Object.values(S.players).find(q => q.uid === m.uid && q.id !== from && q.id !== Net.myId) : null;
     if (ghost && !ghost.downed && !ghost.jailUntil) { m.px = ghost.x; m.py = ghost.y; m.pz = ghost.z || 0; m.pfl = ghost.fl || 0; m.pfb = ghost.fb ?? -1; }
     if (ghost) { m._recon = (ghost.recon || 0) + 1; hostOnLeave(ghost.id, true); try { if (Net.rel[ghost.id]) Net.rel[ghost.id].close(); } catch (e) { } delete Net.rel[ghost.id]; delete Net.fast[ghost.id]; }
+    if (!isFinite(m.px) && !(+m.jailLeft > 0)) ondeVolta(m, cls);   /* lista 37: saiu do jogo e voltou, no mesmo mundo: o lugar exato de antes */
     if (isFinite(m.px) && isFinite(m.py) && !(+m.jailLeft > 0)) { const z0 = isFinite(m.pz) ? +m.pz : 0, f0 = m.pfl | 0, b0 = isFinite(m.pfb) ? m.pfb | 0 : -1; try { if (canStandZ(+m.px, +m.py, z0, 0.18, f0, b0)) { s = { x: +m.px, y: +m.py }; sz = z0; sfl = f0; sfb = b0; } } catch (e) { } }
     const np = {
       wandInfo: m.wandInfo && typeof m.wandInfo === 'object' && WANDS[m.wandInfo.k] ? { k: m.wandInfo.k, w: String(m.wandInfo.w || '').slice(0, 20), c: String(m.wandInfo.c || '').slice(0, 30), len: clamp(m.wandInfo.len | 0, 15, 40), feel: String(m.wandInfo.feel || '').slice(0, 24), dmg: clamp(+m.wandInfo.dmg || 0, -0.05, 0.08), mp: clamp(m.wandInfo.mp | 0, -5, 12) } : null,
@@ -568,9 +569,22 @@ function dropCarried(p) {
   Net.toOne(t.id, { t: 'tp', x: t.x, y: t.y, z: t.z, fl: t.fl, fb: t.fb });
 }
 
+/* lista 37 (v1.329.0): o mundo salvo guarda onde cada herói estava; quem sai e volta reaparece ali (antes ia para a cama, a
+   cabine ou o portal). Caído, preso ou carregado não conta: quem sai caído chega pelo caminho de sempre. */
+const ONDE = { max: 300, perto: 2.2 };
+const ondeK = p => String(p.name || '').trim().slice(0, 16).toLowerCase() + '|' + p.cls + (/^[a-z0-9]{4,12}$/.test(p.uid || '') ? '#' + p.uid : '');
+function ondeGuarda(p) { if (!S.estate || !p || !(isFinite(p.x) && isFinite(p.y))) return; const M = S.estate.onde = S.estate.onde || {}, k = ondeK(p); if (p.carriedBy || p.tied) return;
+  if (p.downed || p.jailUntil > now_() || p.cell != null) { delete M[k]; return; }
+  M[k] = [+p.x.toFixed(3), +p.y.toFixed(3), +(p.z || 0).toFixed(2), p.fl || 0, p.fb ?? -1, Date.now()]; }
+function ondeTodos() { if (!S.estate) return; for (const id in S.players) ondeGuarda(S.players[id]); const M = S.estate.onde, K = M ? Object.keys(M) : []; if (K.length > ONDE.max) { K.sort((a, b) => M[a][5] - M[b][5]); for (const k of K.slice(0, K.length - ONDE.max)) delete M[k]; } }
+function ondeVolta(m, cls) { try { const E = estateLoad(), P = E.onde && E.onde[ondeK({ name: m.name || 'Aventureiro', cls, uid: m.uid })]; if (!P || !m.lvl) return false; const [x, y, z, fl, fb] = P, ok = (a, b) => canStandZ(a, b, z, 0.18, fl, fb); let s = ok(x, y) ? [x, y] : null;
+    /* sentado, deitado ou com móvel novo no lugar: a casa livre mais perto, sem trocar de prédio nem de andar */
+    for (let r = 0.3; !s && r <= ONDE.perto; r += 0.3) for (let k = 0; k < 16 && !s; k++) { const a = k / 16 * Math.PI * 2, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (WORLD.bld[tileAt(u, v)] === WORLD.bld[tileAt(x, y)] && ok(u, v)) s = [u, v]; }
+    if (!s) return false; m.px = s[0]; m.py = s[1]; m.pz = z; m.pfl = fl; m.pfb = fb; return true; } catch (e) { console.warn('lugar salvo', e); return false; } }
 function hostOnLeave(id, quiet) {
   const p = S.players[id];
   if (!p) return;
+  ondeGuarda(p);
   if (typeof packLeave === 'function') packLeave(p);   /* a mochila largada vai com quem sai */
   if (p.carrying) dropCarried(p);
   if (p.carriedBy && S.players[p.carriedBy]) S.players[p.carriedBy].carrying = null;
@@ -775,7 +789,7 @@ function cookOrDrink(p, what) {
   }
 }
 // morte permanente: o personagem acaba
-function permaDeath(p, reason) {
+function permaDeath(p, reason) { if (S.estate && S.estate.onde) delete S.estate.onde[ondeK(p)];
   { const B = bankLoad(), k = estOwner(p), A = B.acc[k]; if (A) { const O = bankOwnerRec(); if (A.g > 0) { if (O && O.biz) { O.biz.cofre += A.g; bizLog(O.biz, 'Herança: ' + Math.floor(A.g) + ' de ouro de ' + p.name + ', que morreu, ficou com o banco.'); } } delete B.acc[k]; bankSave(); } }
   Net.toOne(p.id, { t: 'dead', reason, lvl: p.lvl, name: p.name });
   sys(`${p.name} morreu ${reason}. Que a Aurora o receba.`);
@@ -3431,7 +3445,7 @@ function estateLoad() {
   S.estateL = estateLocks(); return S.estate;
 }
 function estChestSlots(pid) { const P = PROPS_BY[pid]; return P && P.suite ? ESTATE_CHEST_SLOTS * 2 : ESTATE_CHEST_SLOTS; }   /* o armário-baú da suíte guarda o dobro */
-function estateSave() { try { hsSet(ESTATE_KEY, S.estate); } catch (e) { HOSTSTORE.fail = Date.now(); } if (typeof simSalvoCheck === 'function') simSalvoCheck();
+function estateSave() { try { ondeTodos(); hsSet(ESTATE_KEY, S.estate); } catch (e) { HOSTSTORE.fail = Date.now(); } if (typeof simSalvoCheck === 'function') simSalvoCheck();
   if (HOSTSTORE.fail && Date.now() - (S.saveWarn || 0) > 300000) { S.saveWarn = Date.now(); try { sys('⚠ O mundo não pôde ser salvo no navegador do anfitrião (espaço cheio). Libere espaço ou o progresso deste reino pode se perder ao fechar.'); } catch (e) { } } }
 /* autosave do mundo: a cada 30 s e ao fechar a aba (o que muda sem gravar na hora também fica guardado) */
 if (typeof setInterval === 'function' && typeof addEventListener === 'function') { setInterval(() => { try { if (S.estate && typeof Net !== 'undefined' && Net.isHost) estateSave(); } catch (e) { } }, 30000); addEventListener('pagehide', () => { try { if (S.estate && typeof Net !== 'undefined' && Net.isHost) estateSave(); } catch (e) { } }); }
@@ -3487,7 +3501,7 @@ function estateJoin(np) {
   const E = estateLoad(), k = estOwner(np);
   if (E.lost[k]) { const L = E.lost[k], g = L._gold || 0; delete L._gold; np.gold += g; const left = estGive(np, L); if (Object.keys(left).length) E.lost[k] = left; else delete E.lost[k]; estateSave(); setTimeout(() => { if (S.players[np.id]) tell(np, 'O corretor devolveu o que era seu' + (g ? ' (' + g + ' de ouro)' : '') + '.'); }, 2500); }
   const pid = rentalOf(np); if (pid && !PROPS_BY[pid].apt) { const s = estHomeSpot(PROPS_BY[pid]); np.x = s.x; np.y = s.y; }
-  else { const k = hotelRoomOf(np); if (k >= 0) { const R = hotelRooms()[k]; const sp = HOTEL_CABS[k] && HOTEL_CABS[k].spot; if (sp) { np.x = sp[0]; np.y = sp[1]; } else { np.x = R.bed.x + 0.6; np.y = R.bed.y + 1.0; } setTimeout(() => { if (S.players[np.id]) tell(np, 'Você acorda na sua cabine da Pousada do Javali Magro.'); }, 1300); } }
+  else { const k = hotelRoomOf(np); if (k >= 0) { const R = hotelRooms()[k]; const sp = HOTEL_CABS[k] && HOTEL_CABS[k].spot; if (sp) { np.x = sp[0]; np.y = sp[1]; } else { np.x = R.bed.x + 0.6; np.y = R.bed.y + 1.0; } if (!np.hadPos) setTimeout(() => { if (S.players[np.id]) tell(np, 'Você acorda na sua cabine da Pousada do Javali Magro.'); }, 1300); } }
   for (const b of bizOf(np)) E.r[b].seen = Date.now();
   setTimeout(() => { if (!S.players[np.id] || !E.offers) return; const k2 = estOwner(np); for (const pid in E.offers) { const O = E.offers[pid], r = E.r[pid]; if (!r) { offerClose(PROPS_BY[pid], false); continue; } if ((r.owner === k2 && !O.counter) || (O.from === k2 && O.counter)) offerNotify(np, pid); } }, 2500);
   setTimeout(() => { if (S.players[np.id]) { estateSend(np); if (pid) tell(np, 'Você acorda em casa: ' + PROPS_BY[pid].name + ' (' + PROPS_BY[pid].district + ').'); } }, 1200);
