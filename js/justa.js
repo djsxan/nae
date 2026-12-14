@@ -7,7 +7,7 @@
 //    corrida, Espaço na hora certa: quanto mais perto do centro, mais firme a lança. Derrubar o outro vence na hora.
 //  S.ju = partida em andamento: { l: [lado a, lado b], st, n, pts, x, t0 }. Só uma por vez; o servidor move os dois.
 // ============================================================
-const JU = { x: 448, y: 433, w: 26, h: 12, pista: 22, vel: 7.4, acc: 4.2, aposta: 20, premio: 2, carreiras: 3, escolhe: 9000, entre: 3600, h0: 8, h1: 20,
+const JU = { x: 448, y: 433, w: 26, h: 12, pista: 22, vel: 7.4, acc: 2.5, aposta: 20, premio: 2, carreiras: 3, escolhe: 9000, entre: 3600, h0: 8, h1: 20,
   alvo: { escudo: { n: 'Escudo', p: 1, ch: 0.95, der: 0.06 }, peito: { n: 'Peito', p: 2, ch: 0.78, der: 0.2 }, elmo: { n: 'Elmo', p: 3, ch: 0.55, der: 0.4 } } };
 const juMeio = () => JU.y + 6, juLado = k => ({ x0: k ? JU.x + 24 : JU.x + 2, y: juMeio() + (k ? -1 : 1), s: k ? -1 : 1 });
 /* o lugar: limpa as árvores, areia nas duas pistas, barreira no meio, cerca em volta com duas entradas, bancos */
