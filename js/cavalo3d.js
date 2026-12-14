@@ -54,9 +54,13 @@ function buildHorse(pel) {
   /* crina: mechas ao longo do pescoço, do lado de trás */
   for (const [seg, len, r] of [[pesc1, 0.28, 0.1], [pesc2, 0.24, 0.075]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.04, len, 0.07), crina); t.position.set(0.012, len / 2, -r * 0.95); seg.add(t); for (let k = 0; k < 4; k++) { const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.05), crina); m2.position.set(0.035, 0.03 + k * len / 4, -r * 0.8); m2.rotation.z = -0.4; seg.add(m2); } }
   const top = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.07), crina); top.position.set(0, 0.075, 0.03); cab.add(top);
-  /* crina longa (a égua da bruma): mechas caídas dos dois lados do pescoço, franja e penugem nos boletos */
+  /* crina longa (o unicórnio da bruma): mechas caídas dos dois lados do pescoço, franja e penugem nos boletos */
   if (C.longa) { for (const [seg, len, r, ang] of [[pesc1, 0.26, 0.1, 0.8], [pesc2, 0.22, 0.075, 0.95]]) for (const sx of [-1, 1]) for (let k = 0; k < 6; k++) { const cm = 0.15 + ((k * 5 + (sx > 0 ? 2 : 0)) % 4) * 0.022, a = ang + ((k % 3) - 1) * 0.1, q = cavCap(seg, 0.02, cm, crina, sx * (r * 0.62 + 0.014), 0.05 + k * len / 5.2 - Math.cos(a) * cm * 0.5, -r * 1.02 + Math.sin(a) * cm * 0.5, 0.75, 1, 1.9); q.rotation.set(-a, 0, sx * 0.1); }   /* cada mecha nasce na crista e cai pelo lado do pescoço */
     for (const sx of [-1, 0, 1]) { const q = cavCap(cab, 0.012, 0.09, crina, sx * 0.02, 0.055, 0.07, 1, 1, 1.2); q.rotation.x = 1.15; } }
+  /* chifre do unicórnio: cone fino com um friso em espiral, da testa para cima e para a frente */
+  if (C.chifre) { const ch = new THREE.Group(), alt = 0.36, rb = 0.028, mc = cavMat(C.chifre, 'gem'), mf = cavMat(C.friso, 'metal'); ch.position.set(0, 0.055, 0.04); ch.rotation.x = -0.85; cab.add(ch);
+    const co = new THREE.Mesh(new THREE.ConeGeometry(rb, alt, 12), mc); co.position.y = alt / 2; co.castShadow = true; ch.add(co);
+    for (let k = 0; k < 44; k++) { const u = k / 44, t = u * Math.PI * 2 * 6, r = rb * (1 - u) + 0.0015, b = new THREE.Mesh(new THREE.SphereGeometry(0.0085 * (1 - u * 0.65), 6, 5), mf); b.position.set(Math.cos(t) * r, u * alt, Math.sin(t) * r); ch.add(b); } }
   /* cauda: corrente de mechas que engrossa para baixo */
   let pai = cavJunta(pelve, 0, 0.1, -0.24); pai.rotation.x = 0.6; for (let k = 0; k < 4; k++) { R.tail.push(pai); const ms = cavCap(pai, (0.03 + k * 0.01) * (C.longa ? 1.35 : 1), C.longa ? 0.1 : 0.06, crina, 0, C.longa ? -0.08 : -0.06, 0, 0.8, 1, 0.9); pai = cavJunta(pai, 0, -0.11, 0); pai.rotation.x = 0.1; }
   /* pernas */
