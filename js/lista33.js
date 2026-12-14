@@ -31,8 +31,8 @@ function l33Vigia() { let n = 0; for (const p of Object.values(S.players || {}))
   return n; }
 
 /* 3. itens no chão: um saquinho (a mesma figura da mochila largada) que não é de ninguém */
-const l33Guarda = () => { if (!S.estate) return; S.estate.solto = Object.values(packsS()).filter(P => P.solta); estateSave(); };
-function l33Volta() { if (!S.estate || S.l33E === S.estate) return; S.l33E = S.estate; for (const P of S.estate.solto || []) { if (!P || !P.inv || !Object.keys(P.inv).length) continue; S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN; packsS()[id] = Object.assign({}, P, { id, t: now_() }); } }
+const l33Guarda = () => { if (!S.estate) return; S.estate.solto = Object.values(packsS()); estateSave(); };   /* lista 38: também as mochilas largadas, não só os saquinhos */
+function l33Volta() { if (!S.estate || S.l33E === S.estate) return; S.l33E = S.estate; for (const P of S.estate.solto || []) { if (!P || !P.inv || !PACK_INFO[P.sz] || (P.solta && !Object.keys(P.inv).length)) continue; S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN; packsS()[id] = Object.assign({}, P, { id, t: now_() }); } }
 function l33Solta(p, k, q) { k = String(k || ''); q = Math.max(1, Math.min(9999, q | 0)); if (!LOOT[k] || !(p.inv[k] > 0) || p.downed || p.bound) return; if (k === 'hd_carta' || (typeof CV_KEEP !== 'undefined' && CV_KEEP.includes(k))) { tell(p, 'Isso é importante demais para largar no chão.'); return; }
   const t = Math.min(q, p.inv[k]), max = PACK_INFO.saco.slots; let P = Object.values(packsS()).find(o => o.solta && (o.fl || 0) === (p.fl || 0) && Math.abs((o.z || 0) - (p.z || 0)) < 0.6 && dist(o.x, o.y, p.x, p.y) <= L33.soltoR && (o.inv[k] || Object.keys(o.inv).length < max));
   if (!P) { const a = isFinite(p.fa) ? p.fa : 0; let x = p.x + Math.cos(a) * 0.5, y = p.y + Math.sin(a) * 0.5; if (!canStandZ(x, y, p.z || 0, 0.15, p.fl || 0, p.fb ?? -1)) { x = p.x; y = p.y; } S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN;
@@ -84,7 +84,6 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hostOnClien
   if (typeof packMine === 'function') { const _pm33 = packMine; packMine = function (p, P) { return !!(P && P.solta) || _pm33(p, P); }; }
   if (typeof packWear === 'function') { const _pw33 = packWear; packWear = function (p, P) { if (P && P.solta) { l33Pega(p, P); return; } if (P && P.seg) { const n = S.npcs[P.seg]; P.seg = null; if (n) n.pk = null; } return _pw33.apply(this, arguments); }; }
   if (typeof packXfer === 'function') { const _px33 = packXfer; packXfer = function (p, m) { const P = packsS()[m && m.id], r = _px33.apply(this, arguments); if (P && P.solta) { if (!Object.keys(P.inv).length) delete packsS()[P.id]; l33Guarda(); } return r; }; }
-  if (typeof packLeave === 'function') { const _pl33 = packLeave; packLeave = function (p) { const own = p && estOwner(p); for (const P of Object.values(packsS())) if (P.seg && P.own === own && S.npcs[P.seg]) S.npcs[P.seg].pk = null; return _pl33.apply(this, arguments); }; }
   if (typeof packRows === 'function') { const _pr33 = packRows; packRows = function (r) { return _pr33.apply(this, arguments).map(c => { const P = packsS()[c[0]]; if (P && (P.solta || P.seg)) c[9] = P.seg ? P.seg : 1; return c; }); }; }
   if (typeof npcPackOf === 'function') { const _np33 = npcPackOf; npcPackOf = function (n) { if (n && n.seg && n.pk === undefined) n.pk = null; return _np33.apply(this, arguments); }; }   /* segurança não usa mochila própria */
   if (typeof l24BauManda === 'function') { l24BauManda = function (p, H) { Net.toOne(p.id, { t: 'hdbau', bau: H.bau || {}, max: typeof hdBauMax === 'function' ? hdBauMax(H) : HD.bau, log: (H.bauLog || []).slice(-L33.baulog), dia: estDay() }); }; }

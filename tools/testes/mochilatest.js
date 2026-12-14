@@ -46,8 +46,8 @@ J.run(`(function () {
   W.pk = { sz: 'saco', sk: 'rustico' }; W.inv = { log: 12 }; W.dodgeCd = 0; const c0 = W.cst = cstMaxOf(W); hostOnClient('W', { t: 'dodge', a: 0 }); ok(W.cst === c0, 'sobrecarregado não esquiva');
   /* 8: código da aparência */
   const d = packDecode(packCodeOf(C)); ok(d && d.sz === C.pk.sz && d.sk === C.pk.sk, 'código da mochila para quem vê vai e volta (' + JSON.stringify(d) + ')');
-  /* 9: sair do jogo leva a mochila largada */
-  ok(Object.keys(S.packs).length === 1, 'há uma mochila largada'); const own = Object.values(S.packs)[0].own; const quem = Object.values(S.players).find(q => estOwner(q) === own); hostOnLeave(quem.id, true); ok(!Object.keys(S.packs).length, 'quem sai leva a mochila largada');
+  /* 9: sair do jogo deixa a mochila largada onde está (lista 38) */
+  ok(Object.keys(S.packs).length === 1, 'há uma mochila largada'); const own = Object.values(S.packs)[0].own; const quem = Object.values(S.players).find(q => estOwner(q) === own); hostOnLeave(quem.id, true); ok(Object.keys(S.packs).length === 1, 'lista 38: quem sai deixa a mochila largada no mundo'); for (const k in S.packs) delete S.packs[k];
   /* 10: NPC acha mochila largada há muito tempo; caído, larga */
   const D = novo('D'); D.inv = { gem: 2 }; D.pkBusy = 0; packMsg(D); passo(16); const P4 = Object.values(S.packs)[0]; P4.t = getT() - 999999; for (const q of Object.values(S.players)) q.x += 30; const n = Object.values(S.npcs).find(q => !q.dead && !q.role && q.kind !== 'guard' && !q.fl); Object.assign(n, { x: P4.x + 0.5, y: P4.y, fl: 0 }); n.pk = null;
   const _r = Math.random; Math.random = () => 0; S._pkT = 0; packTick(getT() + 5000); Math.random = _r; ok(n.pkInv && n.pkInv.gem === 2 && !Object.keys(S.packs).length, 'NPC que passa por uma mochila largada há muito tempo leva');

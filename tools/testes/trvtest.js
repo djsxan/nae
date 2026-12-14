@@ -29,7 +29,7 @@ code += `
   talk(p, 'tv_benta'); ok(T.benta && p.inv.caldeirada === 1 && p.hasSkin && p.pots.water >= 3, '2: a Ti Benta dá a caldeirada e o odre');
   useItem(p, 'caldeirada'); tick(); ok(T.ate && T.s === 2, 'comer conta');
   passo(3000); p.water = 40; useItem(p, 'water'); tick(); ok(T.drank && T.s === 3 && p.inv.sickle === 1, '2 comida e água: beber completa e a Benta empresta a foice');
-  const colhe = (i, q) => { const x = i % MAP_W, y = Math.floor(i / MAP_W); Object.assign(p, { x: x + 0.5, y: y + 1.2 }); const _r = Math.random; Math.random = () => 0.2; for (let k = 0; k < q; k++) { p.cst = 400; p.food = 90; p.gatherT = 0; gather(p, { i }); } Math.random = _r; };
+  const colhe = (i, q) => { const x = i % MAP_W, y = Math.floor(i / MAP_W); const L = [[0.5, 1.2], [0.5, -1], [1.2, 0], [-1.2, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]].find(([u, v]) => WORLD.bld[tileAt(x + u, y + v)] < 0) || [0.5, 1.2]; Object.assign(p, { x: x + L[0], y: y + L[1] });   /* lista 38: de fora, a coleta não atravessa parede */ const _r = Math.random; Math.random = () => 0.2; for (let k = 0; k < q; k++) { p.cst = 400; p.food = 90; p.gatherT = 0; gather(p, { i }); } Math.random = _r; };
   { const c = BUILDINGS.find(b => b.name === 'Caldeirão da Benta'), g = []; for (let y = c.y - 8; y < c.y + 14; y++) for (let x = c.x - 8; x < c.x + 14; x++) if (WORLD.obj[y * MAP_W + x] === O.TALLGRASS) g.push(y * MAP_W + x);
     ok(g.length >= 5, 'mato alto perto do Caldeirão: ' + g.length); for (const i of g.slice(0, 6)) colhe(i, 1); tick(); ok(T.s === 4 && (p.inv.flaxraw || 0) >= 5, '3 foice: ' + (p.inv.flaxraw || 0) + ' molhos de linho, a foice fica'); }
   goTo(p, 'tv_ze'); npcAction(p, { n: 'tv_ze', a: 'tvtalk' }); ok(p.inv.axe === 1 && T.axe, '4: o Zé dá o machado');

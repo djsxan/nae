@@ -228,6 +228,7 @@ function hostOnClient(from, m) {
     if (m.inv) for (const k in LOOT) if (m.inv[k] > 0) np.inv[k] = clamp(m.inv[k] | 0, 0, 999);
     if (m.wdur && typeof m.wdur === 'object') { np.wdur = {}; for (const k in m.wdur) if (WEAPONS[k] && isFinite(m.wdur[k])) np.wdur[k] = clamp(+m.wdur[k], 0, 100); }   /* desgaste das armas */
     np.pk = typeof packFromHello === 'function' ? packFromHello(m) : null; np.poc = Array.isArray(m.poc) ? m.poc.filter(k => LOOT[k]).slice(0, 4) : [];   /* mochila (02/12) */
+    if (typeof packVolta === 'function') try { estateLoad(); packVolta(np, m.pkds); } catch (e) { console.warn('mochila', e); }
     if (+m.jailLeft > 0) setTimeout(() => { if (S.players[np.id]) jailPlayer(np, Math.min(900000, +m.jailLeft)); }, 1500);
     np.sheathed = true;   // nasce com a arma guardada (sentinelas não implicam)
     np.freeLimb = !!m.freeLimb; np.shieldHp = isFinite(m.shieldHp) ? clamp(+m.shieldHp, 0, 100) : 100;
@@ -434,7 +435,7 @@ function hostOnClient(from, m) {
     case 'aim': if (['head', 'torso', 'legs'].includes(m.z)) p.aim = m.z; break;
     case 'band': bandage(p); break;
     case 'use': useItem(p, String(m.k)); break;
-    case 'pack': packMsg(p); break; case 'pkopen': packOpen(p); break; case 'pkx': packXfer(p, m); break; case 'poc': packPoc(p, m); break;   /* mochila (02/12) */
+    case 'pack': packMsg(p); break; case 'pkt': packTroca(p, m); break; case 'pkopen': packOpen(p); break; case 'pkx': packXfer(p, m); break; case 'poc': packPoc(p, m); break;   /* mochila (02/12) */
     case 'harvest': {
       const i = m.i | 0, o = WORLD.obj[i], x = i % MAP_W, y = Math.floor(i / MAP_W); if (p.downed || dist(p.x, p.y, x, y) > 1.8 || (o !== O.BERRY && o !== O.HERB)) break;
       const k = o === O.BERRY ? 'berries' : 'herb', n = o === O.BERRY ? 2 + (Math.random() < 0.5 ? 1 : 0) : 1;
@@ -4218,6 +4219,7 @@ function gather(p, m) {
   const i = m.i | 0, o = WORLD.obj[i], x = i % MAP_W, y = Math.floor(i / MAP_W), G0 = gatherOf(o), now = now_();
   const stop = t => { if (t) tell(p, t); Net.toOne(p.id, { t: 'gstop' }); };
   if (!G0 || p.downed || p.bound || dist(p.x, p.y, x, y) > 1.9) return stop();
+  if ((p.fl || 0) || (WORLD.bld[tileAt(p.x, p.y)] >= 0 && WORLD.bld[i] !== WORLD.bld[tileAt(p.x, p.y)])) return stop('De dentro não dá: há uma parede no caminho. Vá até lá fora.');   /* lista 38: minerava de dentro da Herdade, através da parede */
   if (now < (p.gatherT || 0)) return; p.taskT = now;
   if (!p.inv[G0.tool]) return stop('Você precisa de ' + LOOT[G0.tool].name.toLowerCase() + ' (Empório do Borin).');
   const lv = profLv((p.prof || {})[G0.prof]); if (lv < G0.min) return stop('Precisa de ' + PROFS[G0.prof] + ' nível ' + G0.min + ' para isso.');
