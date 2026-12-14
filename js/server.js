@@ -340,11 +340,8 @@ function hostOnClient(from, m) {
     case 'bank': bankMsg(p, m); break;
     case 'shift': shiftMsg(p, m); break;
     case 'op': { const n = S.npcs && S.npcs[m.id]; if (n) Net.toOne(p.id, { t: 'op', id: n.id, ...opInfo(n, p) }); break; }
-    case 'gift': { const n = S.npcs && S.npcs[m.id], k = String(m.k || ''); if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 3.5 || !(p.inv[k] > 0) || !LOOT[k] || !(FOOD[k] || Object.values(REP_LIKES).some(l => l.includes(k)) || (k === 'tea' && n.doente))) break;   /* etapa D: chá para um doente */
-      S.giftT = S.giftT || {}; const key = n.id + '|' + memKey(p); if (now_() - (S.giftT[key] || 0) < 600000) { tell(p, n.name.split(',')[0] + ' agradece, mas já ganhou presente seu há pouco.'); break; }
-      S.giftT[key] = now_(); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; memAdd(n, p, 'gift'); if (FOOD[k] && n.fome > 0 && typeof celMatarFome === 'function') celMatarFome(n, p); if (k === 'tea' && n.doente && typeof popRemedio === 'function') popRemedio(n, p);   /* etapa B: comida para um faminto */
-      { const g = npcGroup(n.id, n.kind), liked = (REP_LIKES[n.id] || REP_LIKES[n.kind] || REP_LIKES[g] || []).includes(k); S.giftN = S.giftN || {}; const rk = n.id + '|' + memKey(p) + '|' + k, c = S.giftN[rk] = (S.giftN[rk] || 0) + 1;
-        const v = Math.max(0.5, (liked ? 5 : 2) * (1 + Math.min(1, (LOOT[k].price || 5) / 40)) / c); repAdd(p, g, v, (liked ? n.name.split(',')[0] + ' adorou o presente' : 'presente para ' + n.name.split(',')[0]) + (c > 1 ? ', mas já ganhou isso antes' : '')); }
+    case 'gift': { const n = S.npcs && S.npcs[m.id], k = String(m.k || ''); if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 3.5 || !(p.inv[k] > 0) || !npcGosta(n, k)) break;   /* etapa D: chá para um doente */
+      if (npcPresente(p, n, k, 1) !== 'ok') { tell(p, n.name.split(',')[0] + ' agradece, mas já ganhou presente seu há pouco.'); break; }
       sendStat(p); near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt: ['Para mim? Obrigado!', 'Que gentileza!', 'Não precisava!'][Math.floor(Math.random() * 3)], ms: 1 }); Net.toOne(p.id, { t: 'op', id: n.id, ...opInfo(n, p) }); break; }
     case 'revive': {
       const t = S.players[m.id];
@@ -4166,6 +4163,14 @@ function memAdd(n, p, kind, heard, from) {
   if (Math.abs(d) >= o.mag * 0.6 || !o.why) { const me1 = n.name.split(',')[0], pers = { assault_me: 'atacou ', evict: 'despejou ' };
     o.why = heard ? 'ouviu de ' + from + ' que você ' + (pers[kind] ? pers[kind] + from : MEM_TXT[kind]) : pers[kind] ? 'você ' + pers[kind] + me1 : 'viu você: ' + MEM_TXT[kind]; o.mag = Math.abs(d); o.kind = kind; o.heard = !!heard; }
 }
+/* presente a um morador, em mãos (daBolsa) ou por carta: 'ok', 'cedo' (já ganhou há pouco) ou 'nao' (não é coisa de presente) */
+function npcGosta(n, k) { return !!LOOT[k] && !!(FOOD[k] || Object.values(REP_LIKES).some(l => l.includes(k)) || (k === 'tea' && n.doente)); }
+function npcPresente(p, n, k, daBolsa) { if (!npcGosta(n, k)) return 'nao';
+  S.giftT = S.giftT || {}; const key = n.id + '|' + memKey(p); if (now_() - (S.giftT[key] || 0) < 600000) return 'cedo';
+  S.giftT[key] = now_(); if (daBolsa) { p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; } memAdd(n, p, 'gift'); if (FOOD[k] && n.fome > 0 && typeof celMatarFome === 'function') celMatarFome(n, p); if (k === 'tea' && n.doente && typeof popRemedio === 'function') popRemedio(n, p);   /* etapa B: comida para um faminto */
+  { const g = npcGroup(n.id, n.kind), liked = (REP_LIKES[n.id] || REP_LIKES[n.kind] || REP_LIKES[g] || []).includes(k); S.giftN = S.giftN || {}; const rk = n.id + '|' + memKey(p) + '|' + k, c = S.giftN[rk] = (S.giftN[rk] || 0) + 1;
+    const v = Math.max(0.5, (liked ? 5 : 2) * (1 + Math.min(1, (LOOT[k].price || 5) / 40)) / c); repAdd(p, g, v, (liked ? n.name.split(',')[0] + ' adorou o presente' : 'presente para ' + n.name.split(',')[0]) + (c > 1 ? ', mas já ganhou isso antes' : '')); }
+  return 'ok'; }
 // todo mundo com nome que viu (perto e com linha de visão, ou dentro do mesmo prédio)
 function memEvent(p, x, y, kind, victim) {
   if (!p || p.dev || !S.npcs) return; const bi = WORLD.bld[tileAt(x, y)];
