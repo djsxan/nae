@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.335.1';
-const VERSION_TIT = 'A Cachoeira';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.336.0';
+const VERSION_TIT = 'Mochila à Vista';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -32,7 +32,7 @@ const PLAYER_SPEED = 2.7;          // tiles por segundo (1 tile ≈ 2 m)
 // configurações do jogador (menu de pausa)
 // migração do nome antigo (World of Sxan) para Nae: copia os saves para as chaves novas
 try { for (const [a, b] of [['wos-settings', 'nae-settings'], ['wos-chars-v4', 'nae-chars-v4'], ['sxan_apple', 'nae_apple']]) { const v = localStorage.getItem(a); if (v != null && localStorage.getItem(b) == null) localStorage.setItem(b, v); } for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('wos-fog-')) { const n = 'nae-fog-' + k.slice(8); if (localStorage.getItem(n) == null) localStorage.setItem(n, localStorage.getItem(k)); } } } catch (e) { }
-const SET = (() => { const d = { quality: 'auto', vol: 1, volMus: 0.3, volAmb: 0.1, bright: 1, zoom: 1, chat: 'fade', phys: 'ragdoll', blood: '1', tele: 'soft', duel: false, pad: (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 0.75 : 0.5 }; try { const S0 = Object.assign(d, JSON.parse(localStorage.getItem('nae-settings') || '{}')); if (!S0.qv) { S0.qv = 1; S0.quality = 'auto'; } if (!S0.qv2) { S0.qv2 = 1; if (S0.quality === 'high') S0.quality = 'ultra'; } return S0; } catch (e) { return d; } })();   /* v1.57: todos passam para a qualidade automática uma vez */
+const SET = (() => { const d = { quality: 'auto', vol: 1, volMus: 0.3, volAmb: 0.1, bright: 1, zoom: 1, chat: 'fade', phys: 'ragdoll', blood: '1', fps: '0', tele: 'soft', duel: false, pad: (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 0.75 : 0.5 }; try { const S0 = Object.assign(d, JSON.parse(localStorage.getItem('nae-settings') || '{}')); if (!S0.qv) { S0.qv = 1; S0.quality = 'auto'; } if (!S0.qv2) { S0.qv2 = 1; if (S0.quality === 'high') S0.quality = 'ultra'; } return S0; } catch (e) { return d; } })();   /* v1.57: todos passam para a qualidade automática uma vez */
 // níveis de qualidade: resolução e efeitos (o 'auto' escolhe sozinho conforme o FPS)
 const QLEVELS = [{ n: 'Mínima', dpr: 0.7 }, { n: 'Muito baixa', dpr: 0.85 }, { n: 'Baixa', dpr: 1 }, { n: 'Média', dpr: 1.25 }, { n: 'Alta', dpr: 1.5 }, { n: 'Ultra', dpr: 2 }];
 const QFIXED = { min: 0, vlow: 1, low: 2, med: 3, high: 4, ultra: 5 };   /* v1.264: os seis níveis no menu; quem tinha 'Alta' (que era a Ultra) passou para 'ultra' */

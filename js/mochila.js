@@ -39,6 +39,8 @@ if (typeof CRIME_MS !== 'undefined') { CRIME_MS.theft = 120000; CRIME_TXT.theft 
 function packFromHello(m) { const v = m && m.pk; if (v && PACK_INFO[v.sz]) return { sz: v.sz, sk: PACK_STYLES[v.sk] ? v.sk : 'rustico' }; if (v === undefined) return m && m.lvl > 1 ? { sz: 'viajante', sk: 'rustico' } : { sz: 'saco', sk: 'rustico' }; return null; }
 function packMine(p, P) { return !!(p && P && P.own === estOwner(p)); }
 function packNear(p, r) { let best = null, bd = r; for (const P of Object.values(packsS())) { if ((P.fl || 0) !== (p.fl || 0) || Math.abs((P.z || 0) - (p.z || 0)) > 0.6) continue; const d = dist(P.x, P.y, p.x, p.y); if (d <= bd) { bd = d; best = P; } } return best; }
+/* v1.336: com duas mochilas no chão, a sua vem primeiro; antes valia a mais perto, e dava para levar a do amigo sem querer */
+function packNearMinha(p, r) { let best = null, bd = r; for (const P of Object.values(packsS())) { if (P.solta || !packMine(p, P) || (P.fl || 0) !== (p.fl || 0) || Math.abs((P.z || 0) - (p.z || 0)) > 0.6) continue; const d = dist(P.x, P.y, p.x, p.y); if (d <= bd) { bd = d; best = P; } } return best || packNear(p, r); }
 function packPrivate(p, x, y) { const bi = WORLD.bld[tileAt(x, y)]; if (!(bi >= 0) || !S.estate) return false;
   try { const pids = (typeof recsOf === 'function' ? recsOf(p) : []).concat(typeof rentalOf === 'function' && rentalOf(p) ? [rentalOf(p)] : []); if (pids.some(pid => PROPS_BY[pid] && PROPS_BY[pid].bi === bi)) return true;
     if (BUILDINGS[bi] && BUILDINGS[bi].kind === 'hotel' && typeof hotelRoomOf === 'function' && hotelRoomOf(p) >= 0) return true; } catch (e) { } return false; }
@@ -47,9 +49,10 @@ function packStat(p) { const own = estOwner(p), T = Object.values(packsS()).filt
   return { pk: p.pk || null, poc: pocKeys(p), cap: invCap(p), kg: Math.round(loadOf(p) * 10) / 10, kgx: Math.round(carryMax(p) * 10) / 10, lb: loadBand(p), pkd: D ? { sz: D.sz, sk: D.sk, inv: D.inv } : null, pkds: T.map(P => ({ u: P.u || P.id, sz: P.sz, sk: P.sk, inv: P.inv })) }; }
 function packMsg(p) { const now = now_(); if (!p || p.downed || p.bound || p.lifted || p.carrying || p.sleep != null || p.dev && false || now < (p.pkBusy || 0)) return;
   if (p.pk) { p.pkBusy = now + PACK.animMs; p.pkGrab = null; anim('p', p, 'packoff', p.x, p.y, { ms: PACK.animMs }); setTimeout(() => packDrop(p), PACK.dropAt); return; }
-  const P = packNear(p, PACK.near); if (!P) { tell(p, 'Você está sem mochila: só os bolsos (' + PACK.poc + '). Chegue perto de uma mochila e aperte B.'); return; }
+  const P = packNearMinha(p, PACK.near); if (!P) { tell(p, 'Você está sem mochila: só os bolsos (' + PACK.poc + '). Chegue perto de uma mochila e aperte B.'); return; }
   if (packMine(p, P)) { packWear(p, P); return; }
   if (P.priv) { tell(p, 'Essa mochila está na casa de ' + P.ownName + ': só o dono mexe nela.'); return; }
+  { const o = Object.values(S.players).find(q => estOwner(q) === P.own); if (o && typeof tvOn === 'function' && tvOn(o)) { tell(p, 'Essa mochila é de ' + P.ownName + ', que acabou de chegar. Na Baía, recém-chegado é sagrado.'); return; } }
   p.pkGrab = { id: P.id, t0: now }; tell(p, 'Pegando a mochila de ' + P.ownName + '… (fique perto)'); }
 function packDrop(p) { if (!p || !S.players[p.id] || !p.pk) return; const now = now_(), a = isFinite(p.fa) ? p.fa : 0; let x = p.x + Math.cos(a) * 0.55, y = p.y + Math.sin(a) * 0.55;
   const tb = packTable(p, x, y); if (tb) [x, y] = tb; else if (typeof canStand === 'function' && !canStand(x, y, p.z || 0, 0.15)) { x = p.x; y = p.y + 0.2; }
@@ -62,7 +65,7 @@ function packWear(p, P) { const now = now_(); if (p.pk) { packOpen(p, P); return
   if (stolen) { if (typeof witnessCrime === 'function') witnessCrime(p, p.x, p.y, 'theft'); tell(p, 'Você pôs nas costas a mochila de ' + P.ownName + '.'); const o = Object.values(S.players).find(q => estOwner(q) === P.own); if (o) { tell(o, '⚠ ' + p.name + ' levou a sua mochila!'); sendStat(o); } }
   else if (typeof tvPackEvt === 'function') tvPackEvt(p, 'on');
   if (stolen && P.u) packFoi(P.u); sendStat(p); packGrava(); }
-function packOpen(p, P) { if (!P) P = packNear(p, PACK.near); if (!P) return; if (P.priv && !packMine(p, P)) { tell(p, 'Essa mochila está na casa de ' + P.ownName + ': só o dono mexe nela.'); return; }
+function packOpen(p, P) { if (!P) P = packNearMinha(p, PACK.near); if (!P) return; if (P.priv && !packMine(p, P)) { tell(p, 'Essa mochila está na casa de ' + P.ownName + ': só o dono mexe nela.'); return; }
   Net.toOne(p.id, { t: 'pkinv', id: P.id, sz: P.sz, sk: P.sk, inv: P.inv, own: P.ownName, mine: packMine(p, P) }); }
 function packXfer(p, m) { const P = packsS()[m.id], k = String(m.k || ''); if (!P || !LOOT[k] || dist(P.x, P.y, p.x, p.y) > PACK.near + 0.4 || (P.fl || 0) !== (p.fl || 0)) return; if (P.priv && !packMine(p, P)) return;
   if (m.dir === 'take') { const n = Math.min(P.inv[k] || 0, Math.max(1, m.n | 0)); if (!n) return; if (!p.inv[k] && Object.keys(p.inv).length >= invCap(p)) { tell(p, 'Sem espaço: ' + invCap(p) + ' de ' + invCap(p) + '.'); return; }

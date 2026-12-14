@@ -3,6 +3,7 @@
 //    1515OURO <valor>        ouro na bolsa            1515TORA <quantidade>      toras
 //    1515MINERIO <quantidade> minério                 1515VIDA                   vida cheia, feridas e membros de volta
 //    1515TEMPLO              vai para a frente do templo
+//    1515<nome do item> <quantidade>   qualquer item do jogo (v1.336), com ou sem acento: 1515 machado de guerra 1, 1515vinho da herdade 10
 //  O texto não aparece no chat de ninguém. Quem executa é o anfitrião. Para retirar: apagar este arquivo, a linha dele no
 //  index.html e o teste tools/testes/codtest.js. O código do Tecelão (1515NAE) fica em server.js e não depende daqui.
 // ============================================================
@@ -21,9 +22,21 @@ function codTemplo(p) {
   if (p.kjail && typeof kjailFree === 'function') kjailFree(p, 'Você saiu da masmorra.'); if (p.jailUntil > now_()) releasePlayer(p, 'Você saiu da cela.');
   p.sit = null; p.sleep = null; p.atk = null; p.nado = 0; p.lastMv = now_(); const s = townSpot(); Object.assign(p, { x: s.x, y: s.y, z: 0, fl: 0, fb: -1 });
   Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: 0, fb: -1 }); sendStat(p); info(p, 'Você está na frente do templo.'); }
+/* v1.336: qualquer item pelo nome */
+const codNorma = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const codSing = s => s.split(' ').map(w => w.length > 3 ? w.replace(/s$/, '') : w).join(' ');
+const COD_POTE = { hp: 'Poção de Vida', mp: 'Poção de Mana', band: 'Bandagem' };
+function codLista() { const L = Object.keys(COD_POTE).map(k => ({ k, pot: 1, n: COD_POTE[k] })); for (const k in LOOT) L.push({ k, n: LOOT[k].name }); for (const o of L) { o.a = codNorma(o.n); o.s = codSing(o.a); o.c = codNorma(o.k); } return L; }
+/* devolve os itens que servem: um só quando o nome bate inteiro */
+function codAcha(txt) { const L = codLista(), q = codNorma(txt), s = codSing(q); if (!q) return []; { const c = String(txt).trim().toLowerCase(), r = L.find(o => o.n.toLowerCase() === c); if (r) return [r]; const I = L.filter(o => o.a === q); if (new Set(I.map(o => o.n)).size > 1) return I; }   /* Maça e Maçã: sem o acento, pergunta qual */ for (const f of [o => o.a === q, o => o.c === q, o => o.s === s]) { const r = L.find(f); if (r) return [r]; } for (const f of [o => o.s.startsWith(s + ' '), o => o.s.startsWith(s), o => (' ' + o.s).includes(' ' + s), o => s.split(' ').every(w => o.s.includes(w))]) { const r = L.filter(f); if (r.length) return r; } return []; }
+function codItem(p, resto) { const m = /^(.*?)(?:\s+x?\s*(-?[\d.]+))?\s*$/.exec(String(resto || '').trim()), nome = m ? m[1] : '', q = m && m[2] != null ? Math.floor(+m[2].replace(/\./g, '')) : 1; if (!codNorma(nome)) { tell(p, 'Escreva o nome do item e a quantidade. Por exemplo: 1515 corda 2'); return; }
+  if (!(q > 0)) { tell(p, 'Diga quanto, por exemplo: 1515 ' + nome + ' 5'); return; } const A = codAcha(nome); if (!A.length) { tell(p, 'Não há item chamado "' + nome + '". Use o nome que aparece no inventário.'); return; }
+  if (A.length > 1) { tell(p, 'Qual deles? ' + A.slice(0, 8).map(o => o.n).join(' · ') + (A.length > 8 ? ' · e mais ' + (A.length - 8) : '')); return; }
+  const o = A[0], B = o.pot ? (p.pots = p.pots || {}) : p.inv, a = B[o.k] || 0, b = Math.max(a, Math.min(9999, a + q)); B[o.k] = b; if (!o.pot && typeof WANDS !== 'undefined' && WANDS[o.k] && !a && typeof wandOf === 'function' && wandOf(p) === o.k) p.wandInfo = wandRoll(o.k);
+  info(p, '+' + (b - a).toLocaleString('pt-BR') + ' × ' + o.n + '.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); }
 /* devolve true se o texto era um código */
 function codChat(p, texto) {
-  const m = COD_RE.exec(String(texto || '').trim()); if (!m) return false; const c = m[1].toUpperCase().replace('É', 'E');
+  const t = String(texto || '').trim(), m = COD_RE.exec(t); if (!m) { if (!/^1515/.test(t) || /^1515\s*NAE$/i.test(t)) return false; codItem(p, t.slice(4)); return true; } const c = m[1].toUpperCase().replace('É', 'E');
   if (c === 'VIDA') { codVida(p); return true; } if (c === 'TEMPLO') { codTemplo(p); return true; }
   const n = /^[\d.]+$/.test(m[2] || '') ? +m[2].replace(/\./g, '') : 0, nome = c === 'OURO' ? '1515OURO' : /^TORA/.test(c) ? '1515TORA' : '1515MINERIO';
   if (!(n > 0)) { tell(p, 'Diga quanto, por exemplo: ' + nome + ' ' + (c === 'OURO' ? 500 : 20)); return true; }

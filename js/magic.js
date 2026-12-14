@@ -725,7 +725,7 @@ function glideLift(e, now) { const A = e.anim; if (!A || A.a !== 'glide') return
 // ---------- ataque automático em pessoas: botão na tela, escolha do alvo e marca ----------
 function pplBtnSync() {
   if (typeof document === 'undefined' || !G.me) return; let b = document.getElementById('pplbtn');
-  const show = G.me.cls === 'archer' || G.me.cls === 'mage'; if (!b && show) { b = document.createElement('button'); b.id = 'pplbtn'; b.type = 'button'; b.title = 'Ataque automático em pessoas: bate no jogador ou morador que você clicar e revida em quem te atacar';
+  const show = G.me.cls === 'archer' || G.me.cls === 'mage' || !!G.autoAtk || !!G.pplAuto; if (!b && show) { b = document.createElement('button'); b.id = 'pplbtn'; b.type = 'button'; b.title = 'Ataque automático em pessoas: bate no jogador ou morador que você clicar e revida em quem te atacar';
     b.onclick = ev => { ev.stopPropagation(); Net.send({ t: 'auto', ppl: G.pplAuto ? 0 : 1 }); }; document.body.appendChild(b); }
   if (!b) return; b.hidden = !show; b.classList.toggle('on', !!G.pplAuto); b.textContent = G.pplAuto ? '⚔ Pessoas: ligado' : '⚔ Pessoas: desligado'; }
 function personUnderMouse(cx, cy, raio) {
