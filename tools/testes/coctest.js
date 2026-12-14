@@ -39,5 +39,7 @@ J.run(`(function () {
   poe(V, C1); junto(A, S.npcs.coc_bras); { const g = A.gold; manda('A', { a: 'trazer', tp: 'mil' }); ok(A.gold === g - 25 && dist(V.x, V.y, A.x, A.y) < 16, 'trazer de longe custa 25'); }
   ok(JSON.parse(JSON.stringify(S.estate.coc)).v[V.id].carga.log === 30, 'o veículo e a carga ficam salvos no mundo'); lado(A); manda('A', { a: 'sobe', id: V.id }); hostOnLeave('A'); const A2 = entra('A2', 'Alda'); ok(!A2.coc && cocDist(V, A2) < 2.5 && cocLivre(A2.x, A2.y), 'saiu do jogo dentro dela: volta ao lado'); ok(env.some(e => e[0] === 'A2' && e[1].t === 'coc' && e[1].l.length === 2), 'quem entra recebe os veículos do mundo');
   lado(A2); manda('A2', { a: 'sobe', id: V.id }); ok(A2.coc && A2.coc.l === 0, 'e continua dono');
+  /* entre dois postes do Estábulo, insistindo no mesmo rumo: contorna e sai */
+  { const K2 = cocDe(A2).find(v => v.tp === 'coche'), R = cocRt(K2); Object.assign(K2, { x: 471.2, y: 415.1, a: 1.2 }); Object.assign(R, { v: 0, preso: 0, esc: null, ritmo: 2 }); for (let t = 0; t < 40; t++) { R.alvo = Math.atan2(417 - K2.y, 472 - K2.x); if (K2.y > 416.5) break; cocAnda(K2, R, 0.1); } ok(K2.y > 416.5 && cocLivre(K2.x, K2.y), 'preso entre postes, contorna e segue (' + K2.x.toFixed(1) + ', ' + K2.y.toFixed(1) + ')'); R.alvo = null; R.esc = null; }
   console.log(out.join('\\n')); console.log(out.filter(x => x.startsWith('ok')).length + ' ok, ' + out.filter(x => x.startsWith('FAIL')).length + ' FAIL');
 })()`);
