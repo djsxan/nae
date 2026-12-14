@@ -24,6 +24,7 @@ const WDATA = JSON.parse(run(`(() => { const R = ARR.regions.map(r => { let cx, 
   ARR.farms.forEach((f, k) => places.push({ n: FN[k] || 'Fazenda', x: f[0], y: f[1], k: 'farm' }));
   if (typeof HARBOR !== 'undefined') places.push({ n: 'Bairro do Porto', x: (HARBOR.x0 + HARBOR.x1) / 2, y: HARBOR.y0 + 18, k: 'vila' });
   if (typeof GAIVOTAS !== 'undefined') { places.push({ n: 'Baía da Caveira', x: 607, y: 650, k: 'vila' }, { n: 'Farol da Falésia', x: GAIVOTAS.farol[0], y: GAIVOTAS.farol[1] - 3, k: 'poi' }, { n: 'Ponte da Guarda', x: GAIVOTAS.bridge[0], y: GAIVOTAS.bridge[1] - 3, k: 'poi' }); }
+  if (typeof JU !== 'undefined') places.push({ n: 'Liça', x: JU.x + 13, y: JU.y + 3, k: 'poi' });
   /* 12/12: lugares altos, subsolos e a Herdade */
   places.push({ n: 'Mirante da Serra', x: 356, y: 38, k: 'poi' }, { n: 'Ravina do Rio Claro', x: 395, y: 124, k: 'poi' }, { n: 'Torre do Pinhal', x: 244, y: 146, k: 'poi' }, { n: 'Torre da Ponte', x: 536, y: 436, k: 'poi' }, { n: 'Caverna das Colinas', x: 70, y: 236, k: 'poi' }, { n: 'Herdade da Baía', x: 628, y: 632, k: 'farm' });
   places.push({ n: 'Lago do Espelho', x: ARR.lake.x, y: ARR.lake.y, k: 'river' });
