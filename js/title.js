@@ -38,9 +38,14 @@ function titleScene() {
     else if (pedido) { pedido = false; cena = 'sangue'; comeco = 0; }
     else { v.loop = true; v.currentTime = 0; toca(v); } }));
   const capa = n => { const k = n > .5 ? 'capa-noite' : 'capa'; if (!CAPA[k]) { CAPA[k] = new Image(); CAPA[k].src = TT_DIR + k + '.jpg'; } return CAPA[k]; };
-  const ajuste = (W, H) => { const sc = Math.max(vw / W, vh / H); return { sc, ox: (vw - W * sc) / 2, oy: (vh - H * sc) / 2 }; };
+  /* preenche a tela, mas numa tela mais larga que a imagem corta no máximo 4% em cima e 4% embaixo (castelo e crânio sempre à vista); o que sobra dos lados é sombra (o dono não quer a paisagem repetida e vai fazer uma versão ultralarga) */
+  const ajuste = (W, H) => { const sc = Math.min(Math.max(vw / W, vh / H), vh / (H * .92)); return { sc, ox: (vw - W * sc) / 2, oy: (vh - H * sc) / 2 }; };
+  const pinta = (im, W, H, a, alfa) => { ctx.globalAlpha = alfa; const s = dpr * a.sc, y = dpr * a.oy; ctx.setTransform(s, 0, 0, s, dpr * a.ox, y); ctx.drawImage(im, 0, 0, W, H); ctx.globalAlpha = 1; };
+  /* tela mais larga que a imagem: as beiradas da cena se desfazem em sombra */
+  const lados = a => { if (a.ox <= .5) return; const f = (vw - 2 * a.ox) * .13; for (const e of [0, 1]) { const x0 = e ? vw - a.ox : a.ox, x1 = x0 + (e ? -f : f), g = ctx.createLinearGradient(x0, 0, x1, 0);
+    for (let k = 0; k <= 8; k++) { const u = k / 8; g.addColorStop(u, 'rgba(4,3,2,' + (1 - u * u * (3 - 2 * u)).toFixed(3) + ')'); } ctx.fillStyle = g; ctx.fillRect(e ? x1 : 0, 0, a.ox + f, vh); } };
   const sombra = (y, r, cores) => { const g = ctx.createRadialGradient(vw / 2, vh * y, 0, vw / 2, vh * y, Math.min(vw, vh) * r); cores.forEach(([k, a]) => g.addColorStop(k, 'rgba(4,3,2,' + a + ')')); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh); };
-  const escurece = () => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); sombra(.3, .5, [[0, .5], [1, 0]]); sombra(.57, .42, [[0, .62], [.6, .3], [1, 0]]);
+  const escurece = a => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); lados(a); sombra(.3, .5, [[0, .5], [1, 0]]); sombra(.57, .42, [[0, .62], [.6, .3], [1, 0]]);
     const vg = ctx.createRadialGradient(vw * .58, vh * .5, Math.min(vw, vh) * .35, vw * .58, vh * .5, Math.max(vw, vh) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, vh); };
   const sai = () => { removeEventListener('resize', fit); document.removeEventListener('click', cranio); for (const v of TODOS) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } cv.remove(); if (TITLE.som) TITLE.som.fim(); TITLE.sangue = null; };   /* entrou no jogo: para e descarrega vídeos, som e desenho */
   function frame(ms) {
@@ -52,15 +57,15 @@ function titleScene() {
     if (alvo !== atual) { carrega(alvo);
       if (alvo.readyState >= 1 && !alvo._alinha) { alvo._alinha = 1; const t = comeco != null ? comeco : atual ? atual.currentTime : 0; if (Math.abs(alvo.currentTime - t) > .04) alvo.currentTime = t; toca(alvo); }
       if (alvo._alinha && pronto(alvo)) { const velho = atual; atual = alvo; alvo._alinha = 0; comeco = null; if (velho) velho.pause(); } }
-    if (!atual || atual.readyState < 2) { const im = capa(n); if (im.complete && im.naturalWidth) { const a = ajuste(im.naturalWidth, im.naturalHeight); ctx.setTransform(dpr * a.sc, 0, 0, dpr * a.sc, dpr * a.ox, dpr * a.oy); ctx.drawImage(im, 0, 0); escurece(); } if (atual) toca(atual); return; }   /* nunca tela preta */
+    if (!atual || atual.readyState < 2) { const im = capa(n); if (im.complete && im.naturalWidth) { const a = ajuste(im.naturalWidth, im.naturalHeight); pinta(im, im.naturalWidth, im.naturalHeight, a, 1); escurece(a); } if (atual) toca(atual); return; }   /* nunca tela preta */
     if (atual.paused && !atual.ended) toca(atual);
     const g = n > 0 && n < 1 && atual === V[cena][0] ? V[cena][1] : null;   /* entardecer e amanhecer: a noite por cima, no mesmo instante do vídeo do dia */
     if (g) { carrega(g); if (g.readyState >= 1) { if (!atual.ended) toca(g); const d = Math.abs(g.currentTime - atual.currentTime), dur = atual.duration || 1; if (!g.seeking && Math.min(d, Math.abs(dur - d)) > .25) g.currentTime = atual.currentTime; } }
     for (const v of TODOS) if (v !== atual && v !== g && !v._alinha && !v.paused) v.pause();
-    const W = atual.videoWidth, H = atual.videoHeight, a = ajuste(W, H); ctx.setTransform(dpr * a.sc, 0, 0, dpr * a.sc, dpr * a.ox, dpr * a.oy); ctx.globalAlpha = 1; ctx.drawImage(atual, 0, 0, W, H);
-    if (g && pronto(g)) { ctx.globalAlpha = n; ctx.drawImage(g, 0, 0, W, H); ctx.globalAlpha = 1; }
+    const W = atual.videoWidth, H = atual.videoHeight, a = ajuste(W, H); pinta(atual, W, H, a, 1);
+    if (g && pronto(g)) pinta(g, W, H, a, n);
     if (!ttCalmo()) { if (!vida) vida = ttVida(); const k = a.sc * W / IW; ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * a.ox, dpr * a.oy); vida.desenha(ctx, ms / 1000, n); }
-    escurece();
+    escurece(a);
   }
   /* segredo: clicar no crânio do primeiro plano (sem cursor nem dica) */
   const cranio = e => { if (!TITLE.on || !e.target.closest || e.target.closest('button,a,input,select,label,.scroll,#ent,.tt-folha')) return; const a = ajuste(1920, 1080), k = a.sc * 1920 / IW, dx = ((e.clientX - a.ox) / k - 1952) / 76, dy = ((e.clientY - a.oy) / k - 1336) / 50;
