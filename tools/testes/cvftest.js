@@ -36,7 +36,7 @@ ok(Object.values(h.fer).some(v => v > 0) && h.vida < 150, 'a flecha baixa acerto
   cvDesmonta(B); r.n = 0; Object.assign(C, { x: r.x - uy * 1.0, y: r.y + ux * 1.0 }); const A = { k: 'under', a: Math.atan2(r.y - C.y, r.x - C.x), reach: 1.5, arc: 0.55, c: 0.2, wpn: 'wp_sword', hit: new Set(), nh: 0 };
   resolvePlayerStrike0(C, A, now_()); ok(Object.values(h.fer).some(v => v > 0), 'golpe de baixo acertou a pata');
   /* 6. monstro acertando o cavaleiro: parte vai para o cavalo */
-  Object.assign(B, { x: r.x + 0.5, y: r.y }); h.fer = { FE: 0, FD: 0, TE: 0, TD: 0 }; cvMsg(B, { a: 'montar' }); const mt = Object.keys(MON)[0]; const vh = h.vida, bh = B.hp; Math.random = () => 0.3; damagePlayer(B, 12, { type: mt, x: B.x + 1, y: B.y }); Math.random = _r;
+  Object.assign(B, { x: r.x + 0.5, y: r.y }); h.fer = { FE: 0, FD: 0, TE: 0, TD: 0 }; r.susto = 0; r.foge = null;   /* o ferimento anterior pode assustar por sorteio, e assustado ele não deixa montar */ cvMsg(B, { a: 'montar' }); const mt = Object.keys(MON)[0]; const vh = h.vida, bh = B.hp; Math.random = () => 0.3; damagePlayer(B, 12, { type: mt, x: B.x + 1, y: B.y }); Math.random = _r;
   ok(h.vida < vh && B.hp === bh, 'o golpe do monstro acertou o cavalo, não o cavaleiro');
   /* 7. sem vida: agonia, tônico salva */
   r.n = 0; cvFere(h, 'corpo', 999, 'golpe', null); ok(r.st === 'cai' && r.q.morrendo && !B.cav, 'sem vida, o cavalo cai e o cavaleiro desce');
