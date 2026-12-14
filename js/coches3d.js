@@ -17,7 +17,7 @@ const COC = { escala: 1, dirs: 32, passoArt: Math.PI / 16, art: 4, piv: -0.82, p
   /* lugares: [x, altura do assento, z, giro, aparece]. O primeiro é o de quem dirige. */
   lug: { mil: [[-0.22, 0.98, -0.34, 0, 1], [0.22, 0.98, -0.34, 0, 1], [-0.33, 0.8, -1.1, Math.PI / 2, 1], [0.33, 0.8, -1.1, -Math.PI / 2, 1], [-0.33, 0.8, -1.72, Math.PI / 2, 1], [0.33, 0.8, -1.72, -Math.PI / 2, 1]],
     coche: [[0, 1.04, -0.3, 0, 1], [-0.2, 0.7, -1.0, 0, 0], [0.2, 0.7, -1.0, 0, 0], [0, 0.7, -1.5, 0, 0]] },
-  pel: { mil: ['baio', 'alazao'], coche: ['tordilho', 'tordilho'] } };
+  pel: { mil: ['baio', 'preto'], coche: ['tordilho', 'tordilho'] } };
 
 /* ================= DESENHO ================= */
 const cocMat = () => ({ roble: smat('wood', '#a5784a', { bump: 0.5 }), escuro: smat('wood', '#5e4128', { bump: 0.5 }), ferro: smat(null, '#4a4c50', { metal: 0.65, rough: 0.5 }), prego: smat(null, '#8a8c90', { metal: 0.7, rough: 0.4 }), azul: smat('cloth', '#27406e', { bump: 0.3, side: THREE.DoubleSide }), ouroT: smat('cloth', '#c89a3a', { bump: 0.3, side: THREE.DoubleSide }),

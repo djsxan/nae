@@ -1130,6 +1130,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   /* v1.267: copa vazada — furo suave na copa em volta de heróis e inimigos atrás dela; o tronco continua inteiro */
   const COPA = typeof NAT_NOVA !== 'undefined' && NAT_NOVA && !window.copaOff, MP = [];
   if (COPA && me) for (const id in G.monsters) { const e = G.monsters[id]; if (!e.visible || e.dieAt || (e.z || 0) >= 0.5 || Math.abs(e.rx - me.rx) + Math.abs(e.ry - me.ry) > 14) continue; const p = iso(e.rx, e.ry), big = MON[e.type] && MON[e.type].big; MP.push({ x: p.sx + ox, y: p.sy + oy - (big ? 34 : 20), d: e.rx + e.ry, r: big ? 1.45 : 0.85 }); }
+  if (COPA) for (const it of items) if (it.furo) for (const [x, y] of it.furo) MP.push({ x, y, d: it.d, r: 1.15 });   /* v1.330: a copa abre também em volta das carroças */
   const copaPts = (sp, x, y, d) => { let out = null; const ck = q => q.d < d && (covers(sp, x, y, q.x, q.y) || covers(sp, x, y, q.x, q.y - 16) || covers(sp, x, y, q.x - 9, q.y - 6) || covers(sp, x, y, q.x + 9, q.y - 6) || covers(sp, x, y, q.x, q.y + 12)); for (const q of PL) if (ck(q)) (out || (out = [])).push({ x: q.x, y: q.y, r: 1 }); for (const q of MP) if (ck(q)) (out || (out = [])).push(q); return out; };
   const drawHole = (s, x, y, sw, pts) => {
     const l = x - s.ax - 10, t = y - s.ay, kk = k, wd = s.w + 20;
