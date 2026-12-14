@@ -2718,7 +2718,7 @@ function weaverFollow(n, now, dt) {
 function npcTick(now, dt) {
   initNpcs(); tavernTick(now); collectorSync(now); try { tonelTick(now); } catch (e) { console.warn('tonel', e); }
   if (now - (S.dispT || 0) > 3000) { S.dispT = now; try { dispatchCouriers(); } catch (e) { console.warn('entregas', e); } }   // mensageiros saem assim que ficam livres
-  if (now - (S.visT || 0) > 1500) { S.visT = now; const night = typeof dayInfoS === 'function' ? dayInfoS().night : false, want = Math.round((night ? 5 : 15) * (typeof calVisMul === 'function' ? calVisMul() : 1)), have = Object.values(S.npcs).filter(n => n.transient && !n.bizWorker && !n.bard && !n.collector && !n.emp && !n.seg && !n.court && !n.entOf).length; if (have < want && Math.random() < 0.5 && Object.keys(S.players).length) visSpawn(now); for (const n of Object.values(S.npcs)) if (n.transient && (n.dead || now - n.born > 600000) && !n.dragBy) visGone(n); }
+  if (now - (S.visT || 0) > 1500) { S.visT = now; const night = typeof dayInfoS === 'function' ? dayInfoS().night : false, want = Math.round((night ? 5 : 15) * (typeof calVisMul === 'function' ? calVisMul() : 1)), have = Object.values(S.npcs).filter(n => n.transient && !n.bizWorker && !n.bard && !n.collector && !n.emp && !n.seg && n.cch == null && !n.court && !n.entOf).length; if (have < want && Math.random() < 0.5 && Object.keys(S.players).length) visSpawn(now); for (const n of Object.values(S.npcs)) if (n.transient && (n.dead || now - n.born > 600000) && !n.dragBy) visGone(n); }
   for (const n of Object.values(S.npcs)) {
     if (n.dead || n.entOf || n.court) continue;   /* a guardiã anda no entTick; a corte do castelo no courtTick */
     if (n.downed && n.seg && typeof segDownTick === 'function') { segDownTick(n, now, dt); continue; }
@@ -2732,6 +2732,7 @@ function npcTick(now, dt) {
     if (n.bizWorker) { workerTick(n, now, dt); continue; }
     if (n.bard || n.assist) continue;   // o bardo fica tocando no canto; o noviço da noite fica no posto (lista 20)
     if (n.emp && typeof empNpcTick === 'function') { empNpcTick(n, now, dt); continue; }
+    if (n.cch != null) continue;   /* v1.331: cocheiro contratado (js/cocheiro.js) */
     if (n.seg && typeof segNpcTick === 'function') { segNpcTick(n, now, dt); if (typeof segSeparate === 'function') segSeparate(n, dt); continue; }   /* segurança contratado */   /* empregado doméstico */
     if (n.transient) { visitorTick(n, now, dt); continue; }
     if (typeof dormTick === 'function' && dormTick(n, now, dt)) continue;   /* 3.5: à noite, na cama */
