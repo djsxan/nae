@@ -27,7 +27,7 @@ J.run(`(function () {
   { const h0 = M.inv.herb || 0; aula('herb'); ok((M.inv.herb || 0) === h0 + 2, 'Herbologia na Estufa: duas ervas'); }
   hora = 14; { const a = M.pots.hp || 0, c = M.pots.mp || 0; aula('poc'); ok(M.pots.hp === a + 1 && M.pots.mp === c + 1, 'Poções no porão: uma poção de vida e uma de mana'); }
   aula('def'); ok(buffOn(M, 'licDef'), 'Defesa: guarda erguida');
-  { const tira = g => { M.hp = M.maxHp; M.downed = null; M.buffs.licDef = g ? now_() + 60000 : 0; const h0 = M.hp; damagePlayer(M, 30, null); const d = h0 - M.hp; M.hp = M.maxHp; return d; }, semG = tira(0), comG = tira(1); ok(comG > 0 && comG < semG, 'com a lição de Defesa o mesmo golpe tira menos vida (' + semG + ' → ' + comG + ')'); }
+  { const tira = g => { M.hp = M.maxHp; M.downed = null; M.buffs.licDef = g ? now_() + 60000 : 0; const h0 = M.hp; damagePlayer(M, 30, null); const d = h0 - M.hp; M.hp = M.maxHp; return d; }; const _rnd = Math.random; Math.random = () => 0.5; const semG = tira(0), comG = tira(1); Math.random = _rnd; ok(comG > 0 && comG < semG, 'com a lição de Defesa o mesmo golpe tira menos vida (' + semG + ' → ' + comG + ', vida ' + M.maxHp + ', voc ' + M.voc + ')'); }
   hora = 22; M.mp = 1; aula('ast'); ok(M.mp === M.maxMp && buffOn(M, 'rested'), 'Astronomia à noite: mana cheia e descansado');
   aula('enc'); ok(/Volte no horário/.test(falas.join()), 'Encantamentos não tem aula à noite');
   /* níveis */

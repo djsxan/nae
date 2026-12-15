@@ -12,7 +12,7 @@ function palafTabua(g, p, x, y, i) {
   const poli = (pts, cor) => { g.fillStyle = cor; g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); };
   const estaca = (dx, dy, alt) => {
     const [sx, sy] = P(dx, dy), gr = g.createLinearGradient(sx - 3, 0, sx + 3, 0); gr.addColorStop(0, '#3a2818'); gr.addColorStop(0.45, '#6e4e30'); gr.addColorStop(1, '#2a1c10');
-    g.fillStyle = gr; g.fillRect(sx - 3, sy + 3, 6, alt); g.fillStyle = 'rgba(40,62,40,0.65)'; g.fillRect(sx - 3, sy + alt - 5, 6, 7);
+    g.fillStyle = gr; g.fillRect(sx - 3, sy + 3, 6, alt); { const lg = g.createLinearGradient(0, sy + alt - 13, 0, sy + alt + 3); lg.addColorStop(0, 'rgba(58,92,52,0)'); lg.addColorStop(0.45, 'rgba(52,84,46,0.75)'); lg.addColorStop(1, 'rgba(30,52,34,0.9)'); g.fillStyle = lg; g.fillRect(sx - 3.2, sy + alt - 13, 6.4, 16); }   /* lista 41 (3B): limo subindo pela estaca */ for (let k = 0; k < 7; k++) { const hx = hash2(sx * 7 + k, sy, 331), hy = hash2(sx + k, sy * 3, 332); g.fillStyle = hx > 0.5 ? 'rgba(226,220,204,0.9)' : 'rgba(184,176,158,0.85)'; g.beginPath(); g.arc(sx - 2.4 + hx * 4.8, sy + alt - 9 + hy * 9, 0.75 + hx * 0.55, 0, 7); g.fill(); }   /* cracas */ for (let k = 0; k < 3; k++) { const h = hash2(sx + k * 13, sy, 333); g.strokeStyle = 'rgba(70,110,60,0.8)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(sx - 2 + h * 4, sy + alt - 2); g.quadraticCurveTo(sx - 3 + h * 6, sy + alt + 3, sx - 1 + h * 3, sy + alt + 6); g.stroke(); }   /* algas */
     g.strokeStyle = 'rgba(214,232,232,0.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(sx, sy + 3 + alt, 6.5, 2.6, 0, 0, 7); g.stroke(); };
   const saia = (a, b, mar) => { const q = mar ? 9 : 4; poli([a, b, [b[0], b[1] + q], [a[0], a[1] + q]], '#4a3220'); poli([[a[0], a[1] + q * 0.45], [b[0], b[1] + q * 0.45], [b[0], b[1] + q], [a[0], a[1] + q]], 'rgba(16,9,4,0.45)'); };
   const sul = !tem(0, 1), leste = !tem(1, 0), L = P(-0.5, 0.5), B = P(0.5, 0.5), R = P(0.5, -0.5);
@@ -91,7 +91,7 @@ if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE 
 
   /* loja sobre estacas: 4 casas de frente por 2 de fundo, aberta para a passarela */
   function mLojaPalaf(v) {
-    const g = grp(), par = PL(['#8a6a48', '#6f7a6a', '#6a4a5a'][v]), pau = W1('#4a3220'), tet = smat('thatch', ['#a88a52', '#9a8456', '#8f7a4c'][v], { bump: 1.6 }), corda = LISO('#c8ac78', 1), esc = LISO('#1c1612', 0.9), CORES = ['#3aa89a', '#c84a5a', '#e0b040', '#7a5ac8', '#4a8ad0', '#e8e0d0'];
+    const g = grp(), par = PL(['#e8b84a', '#5ea79e', '#d88a96'][v]), pau = W1('#4a3220'), tet = smat('thatch', ['#a88a52', '#9a8456', '#8f7a4c'][v], { bump: 1.6 }), corda = LISO('#c8ac78', 1), esc = LISO('#1c1612', 0.9), CORES = ['#3aa89a', '#c84a5a', '#e0b040', '#7a5ac8', '#4a8ad0', '#e8e0d0'];
     cx(g, 3.9, 0.08, 1.95, 0, 0.04, 0, PL('#9a7850')); cx(g, 3.8, 2.3, 0.1, 0, 1.2, -0.88, par); cx(g, 0.1, 2.2, 1.25, -1.85, 1.15, -0.28, par); cx(g, 0.1, 0.85, 1.25, 1.85, 0.45, -0.28, par);
     for (const x of [-1.85, 1.85]) { cil(g, 0.07, 0.08, 2.45, x, 1.2, 0.75, pau, 6); cil(g, 0.07, 0.08, 2.9, x, 1.45, -0.85, pau, 6); liga(g, [x, 2.42, 0.78], [x, 2.95, -0.9], 0.05, pau); }
     const t = cx(g, 4.5, 0.16, 1.4, 0, 2.86, -0.62, tet); t.rotation.x = 0.34; cx(g, 4.0, 0.09, 0.09, 0, 2.42, 0.76, pau);
@@ -134,11 +134,25 @@ if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE 
 
   /* poste com lanterna, rede secando e placa de setas */
   function mLanternaPalaf() { const g = grp(), pau = W1('#4a3220'), fe = LISO('#2a2420', 0.6, 0.5); cil(g, 0.06, 0.08, 2.5, 0, 0.75, 0, pau, 7); liga(g, [0, 1.85, 0], [0.42, 1.95, 0], 0.035, pau); cx(g, 0.2, 0.28, 0.2, 0.42, 1.66, 0, LISO('#ffd98a', 0.2)); cil(g, 0.03, 0.16, 0.12, 0.42, 1.86, 0, fe, 4); cx(g, 0.24, 0.04, 0.24, 0.42, 1.51, 0, fe); return g; }
+  /* lista 41 (Baía repaginada, 13B): cabeço de amarração no lugar do poste — tronco grosso com capa de ferro, corda enrolada; v0 com lanterna num gancho, v2 com a amarra descendo até o bote */
+  function mCabeco(v) { const g = grp(), pau = W1('#4a3220'), fe = LISO('#2a2622', 0.55, 0.6), corda = LISO('#c2a676', 1), limo = smat(null, '#3a5a3a', { rough: 1 });
+    cil(g, 0.17, 0.2, 0.78, 0, 0.39, 0, pau, 10); cil(g, 0.21, 0.21, 0.07, 0, 0.8, 0, fe, 10); cil(g, 0.13, 0.17, 0.1, 0, 0.88, 0, fe, 10); cil(g, 0.205, 0.215, 0.12, 0, 0.06, 0, limo, 10);
+    for (let k = 0; k < 4; k++) { const q = mk(new THREE.TorusGeometry(0.21, 0.035, 6, 16), corda); q.rotation.x = Math.PI / 2; q.position.y = 0.45 + k * 0.06; g.add(q); }
+    for (const a of [0.4, 2.1, 4.0]) { const q = mk(new THREE.SphereGeometry(0.03, 5, 4), LISO('#d8d0c0', 0.9)); q.position.set(Math.cos(a) * 0.19, 0.16 + (a % 1) * 0.12, Math.sin(a) * 0.19); g.add(q); }   /* cracas */
+    /* v0: a lanterna no gancho é desenhada à parte, balançando (js/baia1.js) */
+    if (v === 2) { const P = []; for (let k = 0; k <= 8; k++) { const t = k / 8; P.push([0.05, 0.6 - t * 1.0 + Math.sin(t * Math.PI) * -0.25, t * 2.6]); } for (let k = 0; k < 8; k++) liga(g, P[k], P[k + 1], 0.028, corda); }
+    return g; }
+  /* lista 41 (12C): escada de madeira descendo da rua para o calçadão, e o corrimão de corda (um esteio com a corda até o próximo, 1,6 ao sul) */
+  function mEscadaPalaf() { const g = grp(), pau = W1('#4a3220'), deg = PL('#9a7850'), corda = LISO('#c2a676', 1);
+    for (let k = 0; k < 4; k++) { cx(g, 3.0, 0.1 + (3 - k) * 0.09, 0.42, 0, (0.1 + (3 - k) * 0.09) / 2, -0.6 + k * 0.42, deg); cx(g, 3.0, 0.03, 0.06, 0, 0.1 + (3 - k) * 0.09 + 0.01, -0.81 + k * 0.42, W1('#3a2616')); }
+    for (const x of [-1.5, 1.5]) { cil(g, 0.07, 0.08, 1.2, x, 0.6, -0.75, pau, 7); cil(g, 0.07, 0.08, 1.0, x, 0.5, 0.95, pau, 7); bola(g, 0.08, x, 1.22, -0.75, pau); const P = []; for (let k = 0; k <= 6; k++) { const t = k / 6; P.push([x, 1.05 - t * 0.2 - Math.sin(t * Math.PI) * 0.12, -0.75 + t * 1.7]); } for (let k = 0; k < 6; k++) liga(g, P[k], P[k + 1], 0.025, corda); }
+    return g; }
+  function mCorrPalaf() { const g = grp(), pau = W1('#4a3220'), corda = LISO('#c2a676', 1); cil(g, 0.055, 0.065, 1.0, 0, 0.5, 0, pau, 7); bola(g, 0.065, 0, 1.02, 0, pau); const P = []; for (let k = 0; k <= 6; k++) { const t = k / 6; P.push([0, 0.9 - Math.sin(t * Math.PI) * 0.16, t * 1.6]); } for (let k = 0; k < 6; k++) liga(g, P[k], P[k + 1], 0.022, corda); return g; }
   function mRedePalaf() { const g = grp(), pau = W1('#5a3e26'), c = LISO('#b8a888', 1); for (const x of [-0.95, 0.95]) cil(g, 0.05, 0.06, 1.7, x, 0.85, 0, pau, 6); liga(g, [-1, 1.6, 0], [1, 1.6, 0], 0.035, pau);
     for (let k = 0; k <= 12; k++) { const x = -0.9 + k * 0.15; liga(g, [x, 1.6, 0], [x + 0.05, 0.35 + Math.abs(Math.sin(k)) * 0.15, 0.08], 0.009, c); } for (let k = 0; k < 7; k++) liga(g, [-0.9, 1.45 - k * 0.16, 0.02], [0.92, 1.42 - k * 0.16, 0.04], 0.009, c); for (let k = 0; k < 5; k++) bola(g, 0.06, -0.8 + k * 0.4, 1.58, 0.06, LISO(k % 2 ? '#c8502a' : '#e8d8a0', 0.5)); return g; }
   function mSetasPalaf() { const g = grp(); cil(g, 0.06, 0.07, 2.2, 0, 1.1, 0, W1('#4a3220'), 7);
     for (const [y, a, c] of [[1.95, Math.PI / 2, '#a8302a'], [1.6, Math.PI, '#c8a040'], [1.25, 0, '#3a6a7a']]) { const f = new THREE.Shape(); f.moveTo(-0.1, -0.12); f.lineTo(0.62, -0.12); f.lineTo(0.82, 0); f.lineTo(0.62, 0.12); f.lineTo(-0.1, 0.12); f.lineTo(-0.1, -0.12); const q = mk(new THREE.ExtrudeGeometry(f, { depth: 0.05, bevelEnabled: false }), PL(c)); q.rotation.y = a; q.position.y = y; g.add(q); } return g; }
-  Object.assign(NATURE, { bomganho: [mBomGanho, 1], plprancha: [mPrancha, 1], plloja: [mLojaPalaf, 1], plvigia: [mVigiaPalaf, 1], plportal: [mPortalPalaf, 1], pllant: [mLanternaPalaf, 1], plrede: [mRedePalaf, 1], plsetas: [mSetasPalaf, 1], plbote: [mBotePalaf, 1] });
+  Object.assign(NATURE, { bomganho: [mBomGanho, 1], plprancha: [mPrancha, 1], plloja: [mLojaPalaf, 1], plvigia: [mVigiaPalaf, 1], plportal: [mPortalPalaf, 1], pllant: [mLanternaPalaf, 1], plrede: [mRedePalaf, 1], plsetas: [mSetasPalaf, 1], plbote: [mBotePalaf, 1], plcabeco: [mCabeco, 1], plescada: [mEscadaPalaf, 1], plcorr: [mCorrPalaf, 1] });
 }
 
 /* ---------- as peças no lugar: [modelo, variação, x, y, profundidade, luz?] ---------- */
@@ -149,7 +163,8 @@ const PALAF_PECAS = (() => {
   K.lojas.forEach(([, x, y], v) => L.push(['plloja', v, x, y, x - 1.5 + y + 0.9, 2])); L.push(['plvigia', 0, K.torre[0], K.torre[1], 629 + 682]);
   L.push(['plportal', 0, 620, 679.6, 618.3 + 679.6], ['plsetas', 0, 622.4, 683.6, 622.4 + 683.4], ['plrede', 0, 627.5, 683.1, 626.5 + 683.1 - 0.5]);
   /* lista 38: as cordas da beira saíram, a pedido do dono */
-  for (const [x, y] of [[603, 686.6], [607, 686.6], [611, 686.6], [625, 686.6], [629, 686.6], [634, 686.6], [618.4, 688], [621.6, 691], [621.6, 695.4], [618, 699.6], [624, 699.6], [632.4, 680], [604.6, 680]]) L.push(['pllant', 0, x, y, x + y + 0.3, 1]);
+  for (const [x, y, v] of [[603, 686.6, 0], [607, 686.6, 2], [611, 686.6, 1], [625, 686.6, 2], [629, 686.6, 2], [634, 686.6, 0], [618.4, 688, 1], [621.6, 691, 0], [621.6, 695.4, 1], [618, 699.6, 0], [624, 699.6, 0], [632.4, 680, 0], [604.6, 680, 0]]) L.push(['plcabeco', v, x, y, x + y + 0.3, v === 0 ? 3 : 0]);   /* lista 41: os postes viraram cabeços de amarração (13B) */
+  L.push(['plescada', 0, 620, 671.2, 620 + 671.2 + 0.4]); for (let y = 672.4; y < 679.5; y += 1.6) for (const x of [618.55, 621.45]) L.push(['plcorr', 0, x, y, x + y + 0.2]);   /* lista 41 (12C): escada e corrimão de corda do calçadão */
   for (const [v, x, y] of [[0, 625.4, 689.6], [1, 629.2, 688.9], [2, 606.8, 689.4]]) L.push(['plbote', v, x, y, x + y]); L.push(['bomganho', 1, K.vizinho[0], K.vizinho[1], K.vizinho[0] - 6 + K.vizinho[1] + 2]);
   return L; })();
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'palafitas.pecas', function (next, items, ox, oy) {
@@ -157,7 +172,7 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
   const day = typeof dayInfo === 'function' ? dayInfo() : {}, pn = performance.now();
   for (const [mod, v, x, y, d, luz] of PALAF_PECAS) { const s = natureSprite(mod, v); if (!s) continue; const p = iso(x, y), bob = mod === 'plbote' ? Math.sin(pn / 800 + x) * 1.3 : 0;
     items.push({ d, k: 0, o: O.HDPROTO, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy + bob, spr: s });
-    if (luz && (day.night || day.dusk > 0.3)) G.lights.push(luz === 2 ? { x: p.sx + ox - 8, y: p.sy + oy - 34, r: 88, c: '255,190,110', a: 0.9, flick: 1 } : { x: p.sx + ox + 13, y: p.sy + oy - 62, r: 58, c: '255,205,120', a: 1, flick: 1 }); } }, 35901);
+    if (luz && (day.night || day.dusk > 0.3)) G.lights.push(luz === 3 ? { x: p.sx + ox + 10, y: p.sy + oy - 44, r: 54, c: '255,205,120', a: 1, flick: 1 } : luz === 2 ? { x: p.sx + ox - 8, y: p.sy + oy - 34, r: 88, c: '255,190,110', a: 0.9, flick: 1 } : { x: p.sx + ox + 13, y: p.sy + oy - 62, r: 58, c: '255,205,120', a: 1, flick: 1 }); } }, 35901);
 
 /* a chegada: a câmera abre mostrando o navio e a vila e, em alguns segundos, chega perto do herói (mexer no zoom cancela) */
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'palafitas.chegada', function (next, items, ox, oy) {
