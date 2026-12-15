@@ -152,7 +152,7 @@ const BAIA2_RUA = {
   toldos: [[602.2, 667.6, 2.4, 1.8, 0], [629.6, 662.6, 2.4, 2.0, 1], [584.9, 662.6, 2.0, 1.6, 2], [616.4, 667.6, 2.2, 1.6, 3], [625.0, 660.6, 2.6, 1.8, 2]],
   pilhas: [[597.8, 667.2, 0], [604.0, 667.9, 1], [610.8, 667.6, 2], [619.2, 661.2, 3], [627.6, 662.1, 0], [583.2, 663.0, 1], [591.4, 666.2, 2], [606.6, 671.6, 3], [619.6, 671.4, 1]],
   papagaios: [[586.5, 663.5, 0, 82], [623.6, 661.3, 1, 82], [600.5, 672.4, 2, 104], [631.5, 667.4, 0, 104], [583.6, 648.6, 1, 92]],
-  fogueiras: [[593.5, 672.8], [610.0, 675.0], [627.5, 672.6]] };
+  fogueiras: [[593.5, 672.8], [601.5, 678.2], [627.5, 672.6]] };
 if (typeof THREE !== 'undefined' && typeof NATURE !== 'undefined') {
   const PAU = () => smat('wood', '#4a3220', { bump: 1 }), CORDA = () => smat(null, '#c2a676', { rough: 1 }), LISO = (c, e) => smat(null, c, { rough: 0.6, emissive: e || '#000000', ei: e ? 0.6 : 0, side: THREE.DoubleSide });
   const ligaG = (g, a, c, r, m) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...c).sub(A), q = mk(new THREE.CylinderGeometry(r, r, d.length(), 5), m); q.position.copy(A).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); g.add(q); return q; };
@@ -191,7 +191,7 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
     R.papagaios.forEach(([x, y, c, alt], k) => push('bpapagaio', c * 2 + (Math.floor(t / (900 + k * 170)) % 3 === 0 ? 1 : 0), x, y, x + y + 0.8, -alt));
     for (const [x, y] of R.fogueiras) { const p = push('bfogueira', 0, x, y, x + y + 0.1); if (!p) continue; if (noite) { G.lights.push({ x: p.sx + ox, y: p.sy + oy - 10, r: 110, c: '255,150,60', a: 1, flick: 1 }); if (G.view && Math.random() < 0.35) spawnPart('ember', p.sx + (Math.random() - 0.5) * 10, p.sy - 8, { vy: -0.05 - Math.random() * 0.05, life: 900 }); } }
     /* fumaça das chaminés */
-    if (G.view && Math.random() < 0.12) for (const b of BUILDINGS) { if (!b.baia || b.laje != null || Math.random() > 0.3) continue; const [lu, lv] = [b.w * 0.75, b.h * 0.3], [x, y] = typeof localToWorld === 'function' ? localToWorld(b, lu, lv) : [b.x, b.y], q = iso(x, y), H = bldDims(b).H * HV; spawnPart('smoke', q.sx + (Math.random() - 0.5) * 4, q.sy - H - 30, { color: '#d8d4cc' }); }
+    if (G.view && Math.random() < 0.12) for (const b of BUILDINGS) { if (!b.baia || b.baia.aburaya || b.laje != null || Math.random() > 0.3) continue; const [lu, lv] = [b.w * 0.75, b.h * 0.3], [x, y] = typeof localToWorld === 'function' ? localToWorld(b, lu, lv) : [b.x, b.y], q = iso(x, y), H = bldDims(b).H * HV; spawnPart('smoke', q.sx + (Math.random() - 0.5) * 4, q.sy - H - 30, { color: '#d8d4cc' }); }
   } catch (e) { } }, 35914);
 
 /* ---------- mais gente na rua (8C): seis piratas novos com o jeito de cada um, e a briga de bar que rola para a rua ---------- */
