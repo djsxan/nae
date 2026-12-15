@@ -825,7 +825,7 @@ function staffFrame(now) {
 
 // ---------- refeição na mesa baixa da suíte: por pedido, com o que tem no baú ----------
 const MEAL_TABLE = [3.0, 2.5], MEAL_KNEEL = [3.0, 3.55], MEAL_MAX = 6, MEAL_FOODS = ['bread', 'cookedmeat', 'stew', 'pie', 'tea', 'apple', 'berries', 'venison', 'pork'];
-function mealSuite(H) { return H && H.fl && H.b && H.b.deco === 'machiya' && H.fl === floorsOf(H.b) - 1; }
+function mealSuite(H) { return H && H.fl && H.b && H.b.deco === 'machiya' && H.b.torre == null && H.fl === floorsOf(H.b) - 1; }
 function mealOptions(rec) {   /* o que dá para servir: pronto no baú ou cozinhado com os ingredientes */
   const ch = (rec && rec.chest) || {}, out = [];
   for (const k of MEAL_FOODS) { const ready = ch[k] | 0; let cook = 0; const rc = Object.values(RECIPES).find(x => x.out === k); if (rc) { cook = 99; for (const i in rc.need) cook = Math.min(cook, Math.floor((ch[i] | 0) / rc.need[i])); }

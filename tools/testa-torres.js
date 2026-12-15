@@ -1,0 +1,21 @@
+/* Torres da Passarela no navegador: fachada (dia e noite), cada andar das duas torres, elevador e passarela. Uso: node tools/testa-torres.js */
+const R = require('path').resolve(__dirname, '..').split('\\').join('/'), puppeteer = require(R + '/tools/node_modules/puppeteer-core'), cp = require('child_process'), W = ms => new Promise(r => setTimeout(r, ms)), O = R + '/tools/.saida/';
+(async () => { let ruim = 0; const ok = (c, t) => { console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) ruim++; };
+  const ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9989', '--user-data-dir=' + process.env.TEMP + '/pt-tor' + Date.now(), '--use-angle=d3d11', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' }); await W(4000); let b;
+  try { b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9989', defaultViewport: null, protocolTimeout: 900000 }); const p = await b.newPage(); await p.setViewport({ width: 1400, height: 900 }); const errs = {}; p.on('pageerror', e => { errs[e.message.slice(0, 200)] = 1; }); p.on('console', m => { if (m.type() === 'error' && !/PeerJS|Tracking/.test(m.text())) errs[m.text().slice(0, 200)] = 1; }); const E = (f, ...a) => p.evaluate(f, ...a);
+    await p.goto('file:///' + R + '/index.html?mundo=TOR' + Date.now().toString(36), { waitUntil: 'domcontentloaded' }); await W(6000); await E(() => { document.getElementById('name').value = 'Kael'; bodyPick(0); devGate(() => enterWorld()); });
+    for (let k = 0; k < 1500; k++) { if (await E(() => typeof G !== 'undefined' && !!G.started && !!G.me && !document.getElementById('prebake')).catch(() => false)) break; await W(200); } await W(4000);
+    await E(() => { const me = S.players[G.myId]; if (tvOn(me)) tvFim(me, 1); const t = document.getElementById('trilha'); if (t) t.style.display = 'none'; G.devTime = 'day'; });
+    const vai = (x, y, fl, fb) => E(([x, y, fl, fb]) => { const me = S.players[G.myId]; Object.assign(me, { x, y, fl, fb, z: 0 }); Net.toOne(me.id, { t: 'tp', x, y, z: 0, fl, fb }); }, [x, y, fl, fb]);
+    const T = await E(() => torresBi()); ok(T.length === 2, 'torres ' + T);
+    const rua = await E(T => { const b = BUILDINGS[T[0]]; return [b.x + b.w + 2, b.y + b.h + 3]; }, T); await vai(rua[0], rua[1], 0, -1); await W(5000); await E(() => { SCALE = G.baseScale * 0.62; G.zoomUser = true; }); await W(4000); await p.screenshot({ path: O + 'tor-fachada.png' });
+    await E(() => { G.devTime = 'night'; }); await W(4000); await p.screenshot({ path: O + 'tor-noite.png' }); await E(() => { G.devTime = 'day'; SCALE = G.baseScale * 1.1; });
+    for (const k of [0, 1]) for (const fl of [0, 1, 2, 3, 4, 5]) { if (k === 0 && fl === 3) continue; const pos = await E(([bi, fl]) => { const b = BUILDINGS[bi], [x, y] = localToWorld(b, 5, fl === 0 ? 6.5 : 3.5); return [x, y]; }, [T[k], fl]); await vai(pos[0], pos[1], fl, fl ? T[k] : -1); await W(3500); await p.screenshot({ path: O + 'tor-' + k + '-' + fl + '.png' }); }
+    /* elevador: menu com os andares certos */
+    const sw = await E(bi => { const b = BUILDINGS[bi], s = stairWorld(b, 0); return [(s.L[0] + s.U[0]) / 2 + 0.4, (s.L[1] + s.U[1]) / 2 + 0.4]; }, T[1]); await vai(sw[0], sw[1], 0, -1); await W(2500); await E(() => liftMenu()); await W(800);
+    const fls = await E(() => [...document.querySelectorAll('#liftmenu [data-f]')].map(x => x.textContent)); ok(fls.length === 4, 'elevador da Leste: ' + fls.join(' | ')); await p.screenshot({ path: O + 'tor-elevador.png' }); await E(() => { const d = document.getElementById('liftmenu'); if (d) d.remove(); });
+    /* passarela andando */
+    const ini = await E(bi => localToWorld(BUILDINGS[bi], 7.5, 3.5), T[0]); await vai(ini[0], ini[1], 2, T[0]); await W(3000); const fim = await E(bi => localToWorld(BUILDINGS[bi], 9.4, 3.5), T[0]); await E(f => { G.path = [f]; G.pathGoal = f; }, fim); await W(3500);
+    ok(await E(bi => G.me.fb === bi && G.me.fl === 2, T[1]), 'andando pelo corredor do 2º andar, atravessa para a Torre Leste'); await p.screenshot({ path: O + 'tor-ponte.png' });
+    console.log('erros:', JSON.stringify(Object.keys(errs)));
+  } catch (e) { ok(false, e.stack); } finally { if (b) await b.close().catch(() => { }); ed.kill(); } console.log(ruim ? ruim + ' FAIL' : 'tudo ok'); process.exit(0); })();

@@ -1993,7 +1993,7 @@ function mGreenhouse(b, night) {
 function mBuildingRot(b, night) { return placeRot(b, mBuilding(localB(b), night)); }
 // Dojô do Punho de Ferro: machiya alta de Edo (madeira escura, treliças kōshi, noren, telhadinhos e varandas), 4 andares
 function mMachiya(b, night) {
-  const w = b.w, h = b.h, { H, RH } = bldDims(b), o = grp(), nF = 4, fh = H / nF;
+  const w = b.w, h = b.h, { H: H0, RH } = bldDims(b), o = grp(), T0 = b.torre != null, nF = T0 ? TORRES.laje : 4, fh = T0 ? H0 / floorsOf(b) : H0 / nF, H = T0 ? nF * fh : H0;   /* Torres da Passarela: 5 andares e a laje */
   const dark = smat('wood', '#9a6838', { bump: 1.1 }), dark2 = smat('oldplank', '#c8945a', { bump: 1.2 }), plaster = smat('plaster', '#f0e8d6', { bump: 0.5 }), stone = smat('stoneblock', '#6c6a64', { bump: 1.2 });   /* hinoki mel */
   const tile = smat('kawara', '#5a6a8a', { bump: 1.4 }), tileD = smat(null, '#1a2030', { rough: 0.55, metal: 0.15 }), slat = smat('wood', '#a8743e', { bump: 0.8 }), bamboo = smat(null, '#b8a868', { rough: 0.7 });   /* telha preta-azulada */
   const shoji = smat('shoji', '#ffffff', { emissive: night ? '#ffb040' : '#000000', ei: night ? 1.15 : 0, bump: 0.4 }), red = smat(null, '#b8261c', { emissive: night ? '#ff7a40' : '#000000', ei: night ? 1.4 : 0.05 });   /* âmbar como a taverna, só à noite */
@@ -2023,7 +2023,7 @@ function mMachiya(b, night) {
   for (const x of [-0.3, w + 0.3]) { for (let k = 0; k < 30; k++) { const y = 0.6 + k * (H - 0.6) / 30; o.add(mk(new THREE.TorusGeometry(0.035, 0.009, 4, 8).rotateY(k % 2 ? Math.PI / 2 : 0).translate(x, y, h + 0.85), ironM)); } o.add(mk(new THREE.CylinderGeometry(0.2, 0.16, 0.22, 12).translate(x, 0.11, h + 0.85), stone)); o.add(mk(new THREE.CircleGeometry(0.16, 12).rotateX(-Math.PI / 2).translate(x, 0.225, h + 0.85), smat(null, '#5a8a8a', { rough: 0.1 }))); }
   // janela do térreo com grade de ferro no lado que a câmera vê
   { const z = 2.6; o.add(mk(new THREE.PlaneGeometry(1.0, 0.6).rotateY(-Math.PI / 2).translate(-0.02, 1.55, z), shoji)); for (let k = 0; k < 6; k++) o.add(wbox(0.03, 0.66, 0.03, -0.06, 1.55, z - 0.45 + k * 0.18, ironM, 1)); for (const y of [1.25, 1.85]) o.add(wbox(0.04, 0.04, 1.08, -0.06, y, z, ironM, 1)); }
-  { const sg = grp(mk(new THREE.BoxGeometry(0.42, 1.5, 0.06), [dark, dark, dark, dark, smat('dojosign', '#ffffff', { bump: 0.4 }), dark])); sg.position.set(1.4, 1.15, h + 0.12); o.add(sg); }
+  if (!T0) { const sg = grp(mk(new THREE.BoxGeometry(0.42, 1.5, 0.06), [dark, dark, dark, dark, smat('dojosign', '#ffffff', { bump: 0.4 }), dark])); sg.position.set(1.4, 1.15, h + 0.12); o.add(sg); }
   // telhadinho (hisashi) sobre o térreo, na frente e no lado que a câmera vê
   const hisashi = (y, side) => { const g2 = grp(), L = side === 'F' ? w + 0.5 : h + 0.3, dp = side === 'F' ? 0.8 : 0.45; g2.add(mk(new THREE.BoxGeometry(L, 0.05, dp).translate(0, 0, dp / 2).rotateX(0.32), tile)); g2.add(mk(new THREE.BoxGeometry(L, 0.07, 0.07).translate(0, -0.15 * dp / 0.8, dp - 0.02), tileD));
     if (side === 'F') g2.position.set(w / 2, y, h); else { g2.rotation.y = -Math.PI / 2; g2.position.set(0, y, h / 2); } o.add(g2); };
@@ -2031,7 +2031,7 @@ function mMachiya(b, night) {
   // andares de cima: portas de correr shoji para a varanda (uma por apartamento), varandas com guarda-corpo, vasos e varal
   for (let f = 1; f < nF; f++) { const y0 = f * fh;
     for (let k = 0; k < Math.floor(w / 2); k++) { const cx = k * 2 + 1; o.add(mk(new THREE.PlaneGeometry(1.5, 1.65).translate(cx, y0 + 0.25 + 0.85, h + 0.02), shoji)); o.add(wbox(1.6, 0.07, 0.07, cx, y0 + 1.93, h + 0.04, dark, 1)); o.add(wbox(0.06, 1.7, 0.07, cx, y0 + 1.1, h + 0.04, dark, 1)); }
-    const bw = f < nF - 1 ? w : 6;   /* a varanda da suíte só vai até a porta do hall */
+    if (!T0) { const bw = f < nF - 1 ? w : 6;   /* a varanda da suíte só vai até a porta do hall */
     o.add(wbox(bw + 0.1, 0.08, 1.0, bw / 2, y0 + 0.04, h + 0.5, dark2, 1)); o.add(wbox(bw + 0.1, 0.14, 0.12, bw / 2, y0 - 0.05, h + 0.95, dark, 1));
     for (let x = 0; x <= bw + 0.001; x += 1) { o.add(wbox(0.08, 0.92, 0.08, x, y0 + 0.5, h + 0.96, dark, 1)); o.add(wbox(0.1, 0.05, 0.1, x, y0 + 0.97, h + 0.96, smat(null, '#1a1816', { metal: 0.7, rough: 0.45 }), 1)); }
     o.add(wbox(bw + 0.1, 0.06, 0.08, bw / 2, y0 + 0.93, h + 0.96, dark, 1)); o.add(wbox(bw, 0.04, 0.05, bw / 2, y0 + 0.3, h + 0.96, dark, 1));
@@ -2040,15 +2040,24 @@ function mMachiya(b, night) {
     for (let x = 1; x < bw; x += 2) o.add(limb(V3(x, y0 + 0.02, h + 0.1), V3(x, y0 - 0.55, h + 0.05), 0.03, 0.03, smat(null, '#1a1816', { metal: 0.7 }), 4));   /* mãos-francesas de ferro sob a varanda */
     for (let k = 0; k < Math.floor(w / 2); k++) { const px = k * 2 + 0.45 + ((f + k) % 2) * 1.1; o.add(mk(new THREE.CylinderGeometry(0.11, 0.08, 0.18, 10).translate(px, y0 + 0.17, h + 0.42), smat(null, '#8a5a3a'))); o.add(mk(new THREE.SphereGeometry(0.16, 10, 8).scale(1, 0.8, 1).translate(px, y0 + 0.36, h + 0.42), smat(null, ['#4a7a34', '#5a8a3a', '#3e6a2e'][k]))); }
     if (f !== 2) { o.add(limb(V3(0.25, y0 + 1.95, h + 0.48), V3(w - 0.25, y0 + 1.95, h + 0.48), 0.022, 0.022, bamboo, 6)); for (let k = 0; k < 3; k++) { const cx = 0.9 + k * 1.7 + f * 0.2; o.add(mk(new THREE.PlaneGeometry(0.5, 0.62).translate(cx, y0 + 1.62, h + 0.48), smat(null, ['#e8e0d0', '#6a8ab8', '#c8a060', '#b85a4a'][(k + f) % 4], { side: THREE.DoubleSide }))); } }
+    }
     // janelinhas shoji no lado que a câmera vê
     for (const z of [1.2, 3.6]) o.add(mk(new THREE.PlaneGeometry(0.8, 0.9).rotateY(-Math.PI / 2).translate(-0.02, y0 + 1.25, z), shoji));
   }
   for (const z of [1.2, 3.6]) o.add(mk(new THREE.PlaneGeometry(0.75, 0.5).rotateY(-Math.PI / 2).translate(-0.02, 1.55, z), shoji));
+  if (T0) {   /* laje: piso de pedra, parapeito com capa de telha, vasos e (na Oeste) a passarela do 2º andar sobre a rua */
+    const lajeM = smat('stoneblock', '#8a847a', { bump: 1 }), cap = smat('kawara', '#5a6a8a', { bump: 1.2 }), verde = [smat(null, '#4a7a34'), smat(null, '#5a8a3a')];
+    o.add(wbox(w + 0.3, 0.2, h + 0.3, w / 2, H + 0.1, h / 2, lajeM, 1));
+    for (const [x0, z0, x1, z1] of [[0, 0, w, 0], [0, h, w, h], [0, 0, 0, h], [w, 0, w, h]]) { const L = Math.hypot(x1 - x0, z1 - z0), hz = Math.abs(z1 - z0) > 0.01; o.add(wbox(hz ? 0.18 : L + 0.18, 0.75, hz ? L + 0.18 : 0.18, (x0 + x1) / 2, H + 0.55, (z0 + z1) / 2, plaster, 0.6)); o.add(wbox(hz ? 0.28 : L + 0.3, 0.08, hz ? L + 0.3 : 0.28, (x0 + x1) / 2, H + 0.96, (z0 + z1) / 2, cap, 1)); }
+    for (let k = 0; k < 5; k++) { const x = 0.7 + k * (w - 1.4) / 4; o.add(mk(new THREE.CylinderGeometry(0.18, 0.13, 0.28, 10).translate(x, H + 1.12, h - 0.35), smat(null, '#9a5a3a'))); o.add(mk(new THREE.SphereGeometry(0.26, 10, 8).scale(1, 0.85, 1).translate(x, H + 1.4, h - 0.35), verde[k % 2])); }
+    o.add(wbox(2.1, 1.6, 2.1, 5, H + 0.95, 1.05, dark2, 1)); o.add(wbox(2.4, 0.12, 2.4, 5, H + 1.8, 1.05, cap, 1));   /* casa de máquinas do elevador */
+  } else {
   // telhado principal de duas águas (cumeeira ao longo da fachada), beiral largo cobrindo a varanda de cima
   { const ov = 0.75, half = h / 2 + ov, sl = Math.atan2(RH, half), L = Math.hypot(half, RH);
     for (const sgn of [-1, 1]) { const pl = mk(new THREE.BoxGeometry(w + 0.9, 0.09, L).translate(0, 0, sgn * L / 2), tile); pl.rotation.x = sgn * sl; pl.position.set(w / 2, H + RH, h / 2); o.add(pl); o.add(wbox(w + 0.9, 0.1, 0.12, w / 2, H - 0.02, h / 2 + sgn * half, tileD, 1)); }
     o.add(wbox(w + 1.0, 0.18, 0.24, w / 2, H + RH + 0.05, h / 2, tileD, 1));
     for (const x of [-0.45, w + 0.45]) { o.add(wbox(0.26, 0.34, 0.3, x, H + RH + 0.14, h / 2, tileD, 1)); const tri = new THREE.Shape(); tri.moveTo(-h / 2, 0); tri.lineTo(h / 2, 0); tri.lineTo(0, RH); tri.closePath(); const tg = new THREE.ShapeGeometry(tri).rotateY(Math.PI / 2); tg.translate(x < 0 ? 0 : w, H, h / 2); o.add(mk(tg, plaster)); }
+  }
   }
   return o;
 }
@@ -2430,7 +2439,8 @@ function mInterior(b, fl = 0) {
   // quais paredes (no quadro local) ficam viradas para a câmera depende do lado da porta
   const knee = { S: ['front', 'right'], N: ['back', 'left'], E: ['front', 'left'], W: ['back', 'right'] }[b.realDoor || 'S'].slice();
   if (fl === 0 && (b.hd || b.hdAla) && typeof hdVizinhos === 'function') for (const k of hdVizinhos(b)) if (!knee.includes(k)) knee.push(k);
-  const PORT = !!b.portico && fl === 0; if (PORT) for (const k of ['front', 'back', 'left', 'right']) if (!knee.includes(k)) knee.push(k);   /* v1.249 pórtico da Herdade: nenhuma parede, só esteios */   /* v1.247 casa conectada da Herdade: a parede que encosta em outro cômodo de pé fica baixa (divisória, sem janelas), para a casa ser vista como uma só */
+  const PORT = !!b.portico && fl === 0; if (PORT) for (const k of ['front', 'back', 'left', 'right']) if (!knee.includes(k)) knee.push(k);
+  const LAJE = b.torre != null && typeof TORRES !== 'undefined' && fl === TORRES.laje; if (LAJE) for (const k of ['front', 'back', 'left', 'right']) if (!knee.includes(k)) knee.push(k);   /* laje das Torres: só o parapeito */   /* v1.249 pórtico da Herdade: nenhuma parede, só esteios */   /* v1.247 casa conectada da Herdade: a parede que encosta em outro cômodo de pé fica baixa (divisória, sem janelas), para a casa ser vista como uma só */
   const KH = 0.34, wallH = f => knee.includes(f) ? KH : hw, dx = doorCol(b) + 0.5;
   const lightWin = smat(null, '#ffe2a8', { emissive: '#ffcc80', ei: 0.7, rough: 0.3 }), capM = smat('stoneblock', '#b0a998', { bump: 1 });
   const hdVaos = fl === 0 && b.hdPortas && typeof hdPortasDe === 'function' ? hdPortasDe(hdReal(b)).filter(d => hdPortaAberta(d)) : [];   /* v1.248: as portas internas abertas da Herdade cortam a parede (antes o portal ficava com a parede atravessada) */
@@ -2438,10 +2448,11 @@ function mInterior(b, fl = 0) {
   const RND = !!b.round && typeof roundShell === 'function';
   if (!RND) {   /* paredes retas (a torre redonda desenha as dela em roundShell) */
   if (b.door2L && fl === 0 && b.door2L[1] === 0) { const d2 = b.door2L[0] + 0.5; if (d2 - 0.6 > 0) wallSeg('back', d2 - 0.6, t, (d2 - 0.6) / 2, t / 2); if (w - d2 - 0.6 > 0) wallSeg('back', w - d2 - 0.6, t, (d2 + 0.6 + w) / 2, t / 2); }   /* porta dos fundos */
-  else wallSeg('back', w, t, w / 2, t / 2); const sideW = (f, x) => { if (fl === 0 && b.seatSide && b.door2L && (f === 'right') === (b.seatSide === 'R')) { const z2 = b.door2L[1] + 0.5; wallSeg(f, t, z2 - 0.6, x, (z2 - 0.6) / 2); wallSeg(f, t, h - z2 - 0.6, x, (z2 + 0.6 + h) / 2); } else wallSeg(f, t, h, x, h / 2); };   /* porta dos fundos na parede lateral */
+  else wallSeg('back', w, t, w / 2, t / 2); const sideW = (f, x) => { if (b.torre != null && typeof TORRES !== 'undefined' && fl === TORRES.ponteFl && f === (b.torre === 0 ? 'right' : 'left')) { wallSeg(f, t, 3, x, 1.5); wallSeg(f, t, h - 4, x, (4 + h) / 2); return; }   /* a porta da passarela */ if (fl === 0 && b.seatSide && b.door2L && (f === 'right') === (b.seatSide === 'R')) { const z2 = b.door2L[1] + 0.5; wallSeg(f, t, z2 - 0.6, x, (z2 - 0.6) / 2); wallSeg(f, t, h - z2 - 0.6, x, (z2 + 0.6 + h) / 2); } else wallSeg(f, t, h, x, h / 2); };   /* porta dos fundos na parede lateral */
   sideW('left', t / 2);
   sideW('right', w - t / 2);
-  if (b.deco === 'machiya' && fl > 0) { for (const [u0, v0, u1, v1] of iwallsLocal(b, fl) || []) if (Math.abs(v0 - h) < 0.01 && Math.abs(v1 - h) < 0.01) wallSeg('front', u1 - u0, t, (u0 + u1) / 2, h - t / 2); }   /* fachada com os vãos das portas para a varanda */
+  if (b.deco === 'machiya' && fl > 0 && b.torre == null) { for (const [u0, v0, u1, v1] of iwallsLocal(b, fl) || []) if (Math.abs(v0 - h) < 0.01 && Math.abs(v1 - h) < 0.01) wallSeg('front', u1 - u0, t, (u0 + u1) / 2, h - t / 2); }   /* fachada com os vãos das portas para a varanda */
+  else if (b.torre != null && fl > 0) wallSeg('front', w, t, w / 2, h - t / 2);   /* Torres: em cima não há porta na frente */
   else if (b.door2L && fl === 0 && b.door2L[1] === h - 1) { const d2 = b.door2L[0] + 0.5, a0 = Math.min(dx, d2), a1 = Math.max(dx, d2);   /* duas portas na frente (dojô e corredor do elevador) */
     if (a0 - 0.6 > 0) wallSeg('front', a0 - 0.6, t, (a0 - 0.6) / 2, h - t / 2); if (a1 - a0 - 1.2 > 0) wallSeg('front', a1 - a0 - 1.2, t, (a0 + a1) / 2, h - t / 2); if (w - a1 - 0.6 > 0) wallSeg('front', w - a1 - 0.6, t, (a1 + 0.6 + w) / 2, h - t / 2); }
   else { const DW = fl === 0 && b.portao ? b.portao : 0.6;   /* v1.248: portão largo do estábulo da Herdade */ if (dx - DW > 0) wallSeg('front', dx - DW, t, (dx - DW) / 2, h - t / 2);
@@ -2452,7 +2463,7 @@ function mInterior(b, fl = 0) {
   if (b.hdAla === 'estab' && fl === 0 && typeof HD_BAIAS !== 'undefined' && !b.lot) { const pw = smat('wood', '#6a4a2c', { bump: 1 }), pd = smat('wood', '#3e2a18', { bump: 1 });   /* baias: divisórias de tábuas, esteio na ponta e cocho no fundo */
     for (const [u0, v0, u1, v1] of HD_BAIAS) { o.add(wbox(0.08, 0.95, v1 - v0, u0, 0.5, (v0 + v1) / 2, pw)); o.add(wbox(0.1, 0.06, v1 - v0 + 0.04, u0, 1.0, (v0 + v1) / 2, pd)); o.add(wbox(0.14, 1.5, 0.14, u0, 0.75, v1, pd)); }
     o.add(wbox(2, 0.1, 0.1, 4, 1.5, 2, pd)); o.add(wbox(1, 0.1, 0.1, 0.5, 1.5, 2, pd)); for (const u of HD_BAIA_U) { o.add(wbox(0.7, 0.3, 0.26, u, 0.45, 0.2 + t, pd)); o.add(wbox(0.6, 0.04, 0.5, u, 0.08, 1.0, smat('thatch', '#b89a5a', { bump: 1.4 }))); } }
-  if (b.deco === 'machiya') machiyaInterior(o, b, fl, { w, h, hw, t, nF, knee });
+  if (b.deco === 'machiya' && b.torre == null) machiyaInterior(o, b, fl, { w, h, hw, t, nF, knee });
   if (b.hdPortas && fl === 0 && typeof hdPortasDe === 'function') { const pw = smat('wood', '#4a3020', { bump: 1 }), esc = smat(null, '#1c1612', { rough: 1 });   /* v1.247: portal de madeira em cada porta interna aberta da Herdade (vão escuro nas paredes do fundo; só o portal nas da frente, que são cortadas) */
     for (const d of hdPortasDe(hdReal(b))) { if (!hdPortaAberta(d)) continue; const c0 = d.i + 0.5, c1 = d.j + 0.5, ax = d.lado === 'back' || d.lado === 'front', px = d.lado === 'left' ? 0.02 : d.lado === 'right' ? w - 0.02 : c0, pz = d.lado === 'back' ? 0.02 : d.lado === 'front' ? h - 0.02 : c1, H0 = 1.5, G0 = grp();
       for (const s of [-0.42, 0.42]) G0.add(wbox(ax ? 0.1 : 0.22, H0, ax ? 0.22 : 0.1, ax ? s : 0, H0 / 2, ax ? 0 : s, pw)); G0.add(wbox(ax ? 0.98 : 0.24, 0.12, ax ? 0.24 : 0.98, 0, H0 + 0.02, 0, pw)); G0.add(wbox(ax ? 0.74 : 0.2, 0.03, ax ? 0.2 : 0.74, 0, 0.015, 0, pw));

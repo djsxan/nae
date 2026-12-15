@@ -9,12 +9,12 @@ function liftNear() {
   const fl = me.fl || 0, bi = fl !== 0 ? me.fb : bldAt(me.x, me.y), b = BUILDINGS[bi]; if (!b || !isLiftK(stairKind(b, 0))) return null;
   const L0 = stairSpec(b, 0).L, [cx, cy] = localToWorld(b, L0[0] + 1, L0[1] + 1); return Math.hypot(me.x - cx, me.y - cy) < 1.05 ? { bi, b, fl } : null;   /* dentro da cabine 2×2 (Dojô no corredor; Torre do Inventor no meio) */
 }
-function liftFloorName(b, f) { const top = floorsOf(b) - 1; if (b.tower) return (f === 0 ? 'Térreo — ' : f === top ? 'Telhado — ' : f + 'º — ') + TOWER_FLOORS[f]; return f === 0 ? 'Térreo — Dojô e saída' : f === top ? f + 'º andar — Suíte de luxo' : f + 'º andar — apartamentos ' + (f * 100 + 1) + ' e ' + (f * 100 + 2); }
+function liftFloorName(b, f) { const top = floorsOf(b) - 1; if (b.torre != null) return f === 0 ? 'Térreo — ' + (b.torre ? 'taverninha e saída' : 'portaria e saída') : f === 5 ? 'Laje — terraço' : b.torre && f === 3 ? '3º andar — Suíte duplex' : f + 'º andar — apartamentos' + (f === 2 ? ' e passarela' : ''); if (b.tower) return (f === 0 ? 'Térreo — ' : f === top ? 'Telhado — ' : f + 'º — ') + TOWER_FLOORS[f]; return f === 0 ? 'Térreo — Dojô e saída' : f === top ? f + 'º andar — Suíte de luxo' : f + 'º andar — apartamentos ' + (f * 100 + 1) + ' e ' + (f * 100 + 2); }
 // menu do elevador: o ascensorista leva a cabine ao andar escolhido (por enquanto sem som)
 function liftMenu() {
   const L = liftNear(); if (!L) return; let d = document.getElementById('liftmenu'); if (d) d.remove();
   d = document.createElement('div'); d.id = 'liftmenu'; d.className = 'gpanel lift-panel';
-  const nF = floorsOf(L.b), rows = []; for (let f = nF - 1; f >= 0; f--) rows.push('<button class="lift-btn' + (f === L.fl ? ' here' : '') + '" data-f="' + f + '"' + (f === L.fl ? ' disabled' : '') + '><span class="lift-n">' + (f === 0 ? 'T' : f) + '</span><span>' + liftFloorName(L.b, f) + (f === L.fl ? ' <small>(você está aqui)</small>' : '') + '</span></button>');
+  const nF = L.b.liftMax != null ? Math.min(floorsOf(L.b), L.b.liftMax + 1) : floorsOf(L.b), rows = []; if (L.b.liftMax != null && L.fl > L.b.liftMax) return; for (let f = nF - 1; f >= 0; f--) rows.push('<button class="lift-btn' + (f === L.fl ? ' here' : '') + '" data-f="' + f + '"' + (f === L.fl ? ' disabled' : '') + '><span class="lift-n">' + (f === 0 ? 'T' : f) + '</span><span>' + liftFloorName(L.b, f) + (f === L.fl ? ' <small>(você está aqui)</small>' : '') + '</span></button>');
   const dial = '<svg viewBox="0 0 120 64" class="lift-dial"><path d="M8 60 A52 52 0 0 1 112 60" fill="none" stroke="#c9a24a" stroke-width="3"/>' + Array.from({ length: nF }, (_, f) => { const a = Math.PI - f / (nF - 1) * Math.PI, x = 60 + Math.cos(a) * 42, y = 60 - Math.sin(a) * 42; return '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#f1e2b8" font-family="serif">' + (f === 0 ? 'T' : f) + '</text>'; }).join('') +
     (() => { const a = Math.PI - L.fl / (nF - 1) * Math.PI; return '<line x1="60" y1="60" x2="' + (60 + Math.cos(a) * 30).toFixed(1) + '" y2="' + (60 - Math.sin(a) * 30).toFixed(1) + '" stroke="#e8c060" stroke-width="2.5" stroke-linecap="round"/><circle cx="60" cy="60" r="4" fill="#c9a24a"/>'; })() + '</svg>';
   d.innerHTML = '<div class="gp-head"><span>Elevador</span><button class="gp-x" data-x>✕</button></div>' + dial + '<div class="lift-note">O ascensorista puxa a grade de latão: — Para qual andar?</div><div class="lift-list">' + rows.join('') + '</div>';
@@ -361,7 +361,7 @@ function drawCascade(ctx, b, fl, P, now, raise, hitH = -0.02) {   /* cortina d'�
 // ---------- portas de correr dos apartamentos: abrem deslizando quando alguém chega perto e fecham sozinhas ----------
 const APT_DOOR_K = {};
 function drawAptDoors(ctx, P, now) {
-  const me = G.me; if (!me || !me.fl) return; const b = BUILDINGS[me.fb]; if (!b || b.deco !== 'machiya') return;
+  const me = G.me; if (!me || !me.fl) return; const b = BUILDINGS[me.fb]; if (!b || b.deco !== 'machiya' || b.torre != null) return;   /* as Torres não têm as portas de correr do Dojô */
   const nF = floorsOf(b), fl = me.fl, D = bDims(b)[1], raise = fl * (bldDims(b).H / nF) * HV;
   const doors = fl < nF - 1 ? [[1, 2, 'f'], [4, 5, 'f']] : [[2, 4, 'f'], [2, 3, 's']];   /* fachada: [u0, u1]; 's' = porta lateral da suíte para o hall (u = 6, v 3..4) */
   const at = (u, v, h) => { const [x, y] = localToWorld(b, u, v), q = P(x, y); return [q[0], q[1] - raise - h * HV]; };

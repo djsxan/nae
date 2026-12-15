@@ -3,6 +3,7 @@
 # Uso manual: bash tools/checar.sh   (o gancho tools/hooks/pre-commit roda sozinho; ative com
 #   git config core.hooksPath tools/hooks)
 cd "$(dirname "$0")/.." || exit 2
+node tools/limpa-perfis.js 2>/dev/null   # perfis de navegador que os testes deixam na pasta temporária
 falhou=0
 for f in js/*.js; do node --check "$f" || { echo "SINTAXE: $f"; falhou=1; }; done
 node --expose-internals tools/dupfn.js || falhou=1

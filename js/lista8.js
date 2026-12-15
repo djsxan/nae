@@ -61,7 +61,7 @@ const L8_TABLES = ['table', 'lowtable', 'chabudai', 'kotatsu', 'winetable', 'dta
 function l8MealKey(H) { return H.bi + '|' + (H.fl || 0) + '|' + (H.A ? H.A.key : ''); }
 function l8MealSpot(H) {
   if (!H || !H.b) return null;
-  if (typeof mealSuite === 'function' && H.fl && H.b.deco === 'machiya' && H.fl === floorsOf(H.b) - 1) { const [tx, ty] = localToWorld(H.b, MEAL_TABLE[0], MEAL_TABLE[1]), [kx, ky] = localToWorld(H.b, MEAL_KNEEL[0], MEAL_KNEEL[1]); return { tx, ty, kx, ky, low: 1 }; }
+  if (typeof mealSuite === 'function' && mealSuite(H)) { const [tx, ty] = localToWorld(H.b, MEAL_TABLE[0], MEAL_TABLE[1]), [kx, ky] = localToWorld(H.b, MEAL_KNEEL[0], MEAL_KNEEL[1]); return { tx, ty, kx, ky, low: 1 }; }
   let F = []; try { F = interiorLayout(H.b, H.fl || 0).F || []; } catch (e) { return null; }
   for (const f of F) { if (!L8_TABLES.includes(f.t)) continue; const cx = f.i + f.w / 2, cz = f.j + f.h / 2, [tx, ty] = localToWorld(H.b, cx, cz);
     if (H.fl && aptAt(H.bi, H.fl, tx, ty) !== H.A) continue;
