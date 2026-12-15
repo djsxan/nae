@@ -7,10 +7,10 @@
 // ============================================================
 function mGaleao(b, night) { const w = b.w, h = b.h, o = grp(), areia = smat('terra', '#d8c49a', { bump: 0.8 }), pau = smat('wood', '#3a2616', { bump: 1 }), tab = smat('oldplank', '#5a3e26', { bump: 1.2, side: THREE.DoubleSide }), corda = smat(null, '#b89a68', { rough: 1 }), vela = smat('cloth', '#d8ccb0', { bump: 0.5, side: THREE.DoubleSide });
   const liga = (a, c, r, m) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...c).sub(A), q = mk(new THREE.CylinderGeometry(r, r, d.length(), 6), m); q.position.copy(A).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); o.add(q); return q; };
-  /* o casco (refeito 15/12, pedido do dono com referências reais): navio jogado de PROA na praia, como os que a tripulação encalha de propósito
-     (o colier de Hartlepool, o Bamburgh Castle). Proa enterrada na areia apontando para a terra, popa na água rasa, quilha apoiada e um
-     adernamento pequeno para o lado mais fundo (o mar). Os mastros quebraram: só sobram tocos, a verga caída e a vela rasgada. */
-  const crac = smat(null, '#d8d0c0', { rough: 0.9 }), limo = smat(null, '#4a6a3a', { rough: 1 }), R = rng(b.x * 7 + b.y);
+  /* o casco (refeito 15/12, pedido do dono com referências reais): navio jogado DE LADO na praia pela tempestade,
+     como a escuna Tay (Acadia), paralelo à costa: quilha apoiada na areia, adernado uns 14° para o mar (o lado mais fundo), areia amontoada do lado da
+     terra. Os mastros quebraram: só sobram tocos, a verga caída e a vela rasgada. O dono escolheu esta (B) em vez de proa na praia (A). */
+  const crac = smat(null, '#a89f8c', { rough: 0.9 }), limo = smat(null, '#4a6a3a', { rough: 1 }), R = rng(b.x * 7 + b.y);
   const N = typeof NATURE !== 'undefined' && NATURE.bomganho; if (N) { const s0 = N[0](1), s = s0.children[0] || s0, piv = new THREE.Group(), tilt = new THREE.Group();
     for (const c of s.children.slice()) if (c.position && c.position.y > 2.9) c.visible = false;   /* o aparelho de cima caiu: some acima dos tocos */
     const bocaG = z => { const t = (z + 6) / 12; return 2.5 * (t < 0.42 ? Math.sqrt(Math.max(0, 1 - Math.pow(1 - t / 0.42, 2.3))) : 1 - 0.2 * Math.pow((t - 0.42) / 0.58, 2)); };
@@ -22,16 +22,16 @@ function mGaleao(b, night) { const w = b.w, h = b.h, o = grp(), areia = smat('te
     { const vg = new THREE.PlaneGeometry(2.2, 1.6, 8, 4), P = vg.attributes.position; for (let i = 0; i < P.count; i++) { P.setZ(i, Math.sin(P.getX(i) * 2.4) * 0.14); if (P.getY(i) < -0.4 && i % 3 === 0) P.setY(i, P.getY(i) + 0.35); } vg.computeVertexNormals(); const v = mk(vg, vela); v.position.set(0, yZ - 0.95, 3.85); s.add(v);
       const vga = mk(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), pau); vga.rotation.z = Math.PI / 2 - 0.35; vga.position.set(0, yZ - 0.2, 3.85); s.add(vga); }
     /* cracas e limo na faixa de baixo do casco, dos dois lados */
-    for (let k = 0; k < 90; k++) { const z = -5 + R() * 10.5, sd = R() < 0.5 ? -1 : 1, y = -0.3 + R() * 0.75, q = mk(new THREE.SphereGeometry(0.04 + R() * 0.05, 5, 4), R() < 0.65 ? crac : limo); q.position.set(sd * (bocaG(z) * (0.78 + (y + 0.35) * 0.3) + 0.02), y, z); q.scale.x = 0.5; s.add(q); }
+    for (let k = 0; k < 45; k++) { const z = -5 + R() * 10.5, sd = R() < 0.5 ? -1 : 1, y = -0.3 + R() * 0.75, q = mk(new THREE.SphereGeometry(0.04 + R() * 0.05, 5, 4), R() < 0.65 ? crac : limo); q.position.set(sd * (bocaG(z) * (0.78 + (y + 0.35) * 0.3) + 0.02), y, z); q.scale.x = 0.5; s.add(q); }
     /* o rombo no costado de terra, perto da proa (bateu nas pedras ao encalhar), com tábuas partidas para fora */
     { const z0 = -2.4, x0 = bocaG(z0) * 0.93, bur = mk(new THREE.CircleGeometry(0.55, 14), smat(null, '#0e0a06', { rough: 1, side: THREE.DoubleSide })); bur.scale.set(1.6, 0.85, 1); bur.rotation.y = Math.PI / 2; bur.position.set(x0 + 0.03, 0.35, z0); s.add(bur);
       for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, l = 0.3 + R() * 0.35, q = mk(new THREE.BoxGeometry(0.04, l, 0.12), tab); q.position.set(x0 + 0.12, 0.35 + Math.sin(a) * 0.5, z0 + Math.cos(a) * 0.85); q.rotation.x = a; q.rotation.z = -0.6; s.add(q); } }
-    s.rotation.y = 0; s0.scale.setScalar(0.86); tilt.add(s0); const lado = (typeof window !== 'undefined' && window.GAL_VAR || 'B') === 'B'; tilt.rotation.order = 'YXZ'; tilt.rotation.x = lado ? 0.02 : 0.07; tilt.rotation.z = lado ? -0.24 : 0.2; tilt.position.y = lado ? -0.32 : -0.42;   /* proa 4° para cima, 12° para o mar */
-    piv.add(tilt); piv.rotation.y = lado ? Math.PI / 2 : -2.27; piv.position.set(w * 0.5, 0, h * 0.5); o.add(piv); }
-  /* a areia: a proa entrou num banco de areia que se amontoou na frente e dos lados; atrás, na popa, areia molhada e escura */
-  { const molh = smat('terra', '#a8946c', { bump: 0.6 }); const banco = (x, z, sx, sz, sy, rot, m) => { const q = mk(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), m || areia); q.scale.set(sx, sy, sz); q.rotation.y = rot; q.position.set(x, -0.05, z); o.add(q); };
-    banco(w * 0.86, h * 0.95, 2.0, 1.3, 0.55, -0.7); banco(w * 0.72, h * 1.0, 1.4, 0.9, 0.35, -0.7); banco(w * 0.95, h * 0.62, 1.1, 0.9, 0.3, -0.7);
-    banco(w * 0.6, h * 0.78, 2.6, 0.7, 0.28, -0.7); banco(w * 0.72, h * 0.35, 2.4, 0.6, 0.22, -0.7); banco(w * 0.3, h * 0.12, 2.2, 1.1, 0.07, -0.7, molh); }
+    s.rotation.y = 0; s0.scale.setScalar(0.86); tilt.add(s0); tilt.rotation.order = 'YXZ'; tilt.rotation.x = 0.02; tilt.rotation.z = -0.24; tilt.position.y = -0.32;   /* proa 4° para cima, 12° para o mar */
+    piv.add(tilt); piv.rotation.y = Math.PI / 2; piv.position.set(w * 0.5, 0, h * 0.5); o.add(piv); }
+  /* a areia: amontoada do lado da terra, onde as ondas empurraram o casco */
+  { const banco = (x, z, sx, sz, sy, rot) => { const q = mk(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), areia); q.scale.set(sx, sy, sz); q.rotation.y = rot; q.position.set(x, -0.05, z); o.add(q); };
+    banco(w * 0.5, h * 0.06, 4.6, 0.9, 0.22, 0); banco(w * 0.2, h * 0.18, 1.6, 0.8, 0.18, 0.3); banco(w * 0.82, h * 0.16, 1.5, 0.7, 0.16, -0.3); banco(w * 0.02, h * 0.45, 0.9, 1.3, 0.2, 0);   /* do lado da terra (z pequeno) */
+  }
   /* mastro partido caído na areia, com a vela rasgada presa e cordas soltas */
   { const m = mk(new THREE.CylinderGeometry(0.12, 0.16, 5.5, 10), pau); m.rotation.z = Math.PI / 2 - 0.12; m.rotation.y = 0.35; m.position.set(w + 1.1, 0.25, h * 0.15); o.add(m); const vg = new THREE.PlaneGeometry(2.4, 1.6, 8, 4), P = vg.attributes.position; for (let i = 0; i < P.count; i++) { P.setZ(i, Math.sin(P.getX(i) * 2.2) * 0.12 + Math.cos(P.getY(i) * 3) * 0.08); if (P.getY(i) < -0.5 && (i % 3 === 0)) P.setY(i, P.getY(i) + 0.3); } vg.computeVertexNormals(); const v2 = mk(vg, vela); v2.rotation.x = -1.3; v2.position.set(w + 0.6, 0.12, h * 0.15 + 0.9); o.add(v2);
     for (let k = 0; k < 4; k++) liga([w * 0.62 + k * 0.4, 1.7 - k * 0.1, h * 0.6], [w + 0.4 + k * 0.4, 0.05, h * 0.15 + k * 0.5], 0.012, corda); }
