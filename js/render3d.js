@@ -682,7 +682,7 @@ function pose3Key(P) { return (P.dir | 0) + '|' + (P.pk ? 'k' + P.pk : '') + (P.
 function heroSprite3D(cls, skin, color, P) {
   const lk = cls + ':' + skin + ':' + color + (P.wpn && !P.uni ? ':w' + P.wpn : '') + (P.uni ? ':u' + P.uni : '') + (P.cloak && !P.uni ? ':k' + P.cloak : '');
   return cache3('h3|' + lk + '|' + pose3Key(P) , () => {
-    const L = lookFor(lk, () => { const L0 = skin === 'weaver' ? WEAVER_LOOK() : heroLook(cls, skin, color); if (P.uni) return uniformLook(L0, P.uni); if (P.wpn && WEAPONS[P.wpn]) { L0.weapon = WEAPONS[P.wpn].model || P.wpn; if (WEAPONS[P.wpn].two || cls !== 'knight') L0.shield = null; }   /* etapa 4: qualquer arma em qualquer vocação */ if (P.cloak) cloakLook(L0, P.cloak); return L0; });
+    const L = lookFor(lk, () => { const L0 = skin === 'weaver' ? WEAVER_LOOK() : heroLook(cls, skin, color); if (P.uni) return uniformLook(L0, P.uni); if (P.wpn && WEAPONS[P.wpn]) { L0.weapon = WEAPONS[P.wpn].model || P.wpn; if (WEAPONS[P.wpn].two || (cls !== 'knight' && !P.esc)) L0.shield = null; }   /* etapa 4: qualquer arma em qualquer vocação */ if (P.cloak) cloakLook(L0, P.cloak); return L0; });
     let R = _rigs.get(lk); if (!R) { R = buildHumanoid(L, skin === 'weaver' ? { scale: 1.12 } : undefined); if (skin === 'weaver') weaverExtras(R); else epicHero(R, L, 1, String(skin).split('~')[0]); _rigs.set(lk, R); }
     const Q = buildPose(cls, P); if (P.pkA && typeof packPoseQ === 'function') packPoseQ(Q, P.pkA);
     applyLost(R, P.lost || 0, P.pro || 0);

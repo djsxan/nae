@@ -1,0 +1,49 @@
+// ============================================================
+//  BAÍA DA CAVEIRA REPAGINADA — etapa 3, O Encalhado (lista 41, 15/12; respostas 10A e 11C)
+//  Por fora: um galeão tombado de lado na areia (o casco do Bom Ganho, deitado), com areia amontoada, cracas, o mastro
+//  partido, velas rasgadas, o rombo no casco virado para a praia e a rampa de tábuas na entrada (norte).
+//  Por dentro (planta em js/baia2_int.js): o salão no convés coberto, a cabine da Capitã na popa e o porão de carga embaixo;
+//  aqui ficam as cavernas (costelas) do casco, as vigias, as vigas do teto com lanternas e as janelas da popa.
+// ============================================================
+function mGaleao(b, night) { const w = b.w, h = b.h, o = grp(), areia = smat('terra', '#d8c49a', { bump: 0.8 }), pau = smat('wood', '#3a2616', { bump: 1 }), tab = smat('oldplank', '#5a3e26', { bump: 1.2, side: THREE.DoubleSide }), corda = smat(null, '#b89a68', { rough: 1 }), vela = smat('cloth', '#d8ccb0', { bump: 0.5, side: THREE.DoubleSide });
+  const liga = (a, c, r, m) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...c).sub(A), q = mk(new THREE.CylinderGeometry(r, r, d.length(), 6), m); q.position.copy(A).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); o.add(q); return q; };
+  /* o casco: o Bom Ganho (escuro) deitado ao longo da fachada, adernado para o fundo, meio enterrado */
+  const N = typeof NATURE !== 'undefined' && NATURE.bomganho; if (N) { const s = N[0](1), piv = new THREE.Group(); s.rotation.y = Math.PI / 2; s.scale.setScalar(0.86); const tilt = new THREE.Group(); tilt.add(s); tilt.rotation.x = 0.62; tilt.position.y = -0.6; piv.add(tilt); piv.position.set(w / 2, 0, h / 2 + 0.2); o.add(piv); }
+  /* areia amontoada contra o casco e nas pontas */
+  for (const [x, z, sx, sz, sy] of [[w * 0.3, h * 0.12, 1.6, 0.7, 0.32], [w * 0.62, h * 0.1, 1.8, 0.7, 0.36], [w * 0.9, h * 0.3, 0.9, 1.0, 0.3], [w * 0.08, h * 0.45, 0.8, 1.0, 0.28]]) { const q = mk(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), areia); q.scale.set(sx, sy, sz); q.position.set(x, -0.06, z); o.add(q); }   /* montinhos de areia colados ao casco, baixos (não flutuam) */
+  /* cracas e limo na parte do casco que ficou de fora */
+  const crac = smat(null, '#d8d0c0', { rough: 0.9 }), limo = smat(null, '#4a6a3a', { rough: 1 }), R = rng(b.x * 7 + b.y);
+  for (let k = 0; k < 70; k++) { const x = 0.8 + R() * (w - 1.6), z = 0.2 + R() * 1.0, y = 0.15 + R() * 0.9, q = mk(new THREE.SphereGeometry(0.035 + R() * 0.04, 5, 4), R() < 0.7 ? crac : limo); q.position.set(x, y, z); q.scale.y = 0.6; o.add(q); }
+  /* o rombo do casco virado para a praia: buraco escuro com as tábuas partidas para fora */
+  { const rx = w * 0.42, ry = 0.7, rz = 0.35; const bur = mk(new THREE.CircleGeometry(0.75, 14), smat(null, '#0e0a06', { rough: 1, side: THREE.DoubleSide })); bur.scale.set(1.5, 0.9, 1); bur.position.set(rx, ry, rz); bur.rotation.x = -0.5; o.add(bur);
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, L = 0.35 + R() * 0.4, q = mk(new THREE.BoxGeometry(0.12, L, 0.04), tab); q.position.set(rx + Math.cos(a) * 1.05, ry + Math.sin(a) * 0.62, rz + 0.08); q.rotation.z = a + Math.PI / 2 + (R() - 0.5) * 0.5; q.rotation.x = -0.8; o.add(q); } }
+  /* mastro partido caído na areia, com a vela rasgada presa e cordas soltas */
+  { const m = mk(new THREE.CylinderGeometry(0.12, 0.16, 5.5, 10), pau); m.rotation.z = Math.PI / 2 - 0.12; m.rotation.y = 0.35; m.position.set(w + 1.1, 0.25, h * 0.15); o.add(m); const vg = new THREE.PlaneGeometry(2.4, 1.6, 8, 4), P = vg.attributes.position; for (let i = 0; i < P.count; i++) { P.setZ(i, Math.sin(P.getX(i) * 2.2) * 0.12 + Math.cos(P.getY(i) * 3) * 0.08); if (P.getY(i) < -0.5 && (i % 3 === 0)) P.setY(i, P.getY(i) + 0.3); } vg.computeVertexNormals(); const v2 = mk(vg, vela); v2.rotation.x = -1.3; v2.position.set(w + 0.6, 0.12, h * 0.15 + 0.9); o.add(v2);
+    for (let k = 0; k < 4; k++) liga([w * 0.6 + k * 0.6, 2.6 - k * 0.2, h * 0.5], [w + 0.4 + k * 0.4, 0.05, h * 0.15 + k * 0.5], 0.012, corda); }
+  /* a vela rasgada pendurada no mastro de pé, como um toldo sobre a entrada */
+  { const vg = new THREE.PlaneGeometry(3.2, 1.4, 10, 3), P = vg.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 1.6) * 0.18); vg.computeVertexNormals(); const v2 = mk(vg, vela); v2.position.set(w * 0.45, 2.4, h + 0.6); v2.rotation.x = -0.9; o.add(v2); for (const s of [-1, 1]) liga([w * 0.45 + s * 1.55, 2.1, h + 1.15], [w * 0.45 + s * 1.7, 0, h + 1.6], 0.04, pau); }
+  /* rampa de tábuas até a abertura do casco (a porta, ao norte) e lanternas */
+  { const dX = doorCol(b) + 0.5; for (let k = 0; k < 6; k++) { const q = mk(new THREE.BoxGeometry(1.2, 0.07, 0.3), tab); q.position.set(dX, 0.08 + k * 0.1, h + 1.4 - k * 0.28); q.rotation.x = 0.32; o.add(q); } for (const s of [-1, 1]) { liga([dX + s * 0.65, 0, h + 1.4], [dX + s * 0.65, 1.2, h + 1.4], 0.05, pau); liga([dX + s * 0.65, 1.1, h + 1.4], [dX + s * 0.65, 1.35, h - 0.1], 0.02, corda); }
+    for (const s of [-1, 1]) { const l = mk(new THREE.BoxGeometry(0.18, 0.24, 0.18), smat(null, '#ffd98a', { emissive: night ? '#ffb040' : '#000000', ei: night ? 1.6 : 0.15, rough: 0.3 })); l.position.set(dX + s * 0.65, 1.32, h + 1.4); o.add(l); } }
+  /* a bandeira da Capitã no alto */
+  { liga([w * 0.62, 2.0, h * 0.55], [w * 0.7, 6.2, h * 0.7], 0.06, pau); const f = mk(new THREE.PlaneGeometry(1.2, 0.75), smat('cloth', '#141210', { side: THREE.DoubleSide })); f.position.set(w * 0.7 + 0.62, 5.8, h * 0.7); o.add(f); const c = mk(new THREE.CircleGeometry(0.15, 12), smat(null, '#c8302a', { side: THREE.DoubleSide })); c.position.set(w * 0.7 + 0.62, 5.82, h * 0.7 + 0.01); o.add(c); }
+  return o; }
+
+/* o casco por dentro: cavernas curvas nas paredes altas, vigias, vigas no teto com lanternas; janelas da popa na cabine */
+function baia3Casco(o, b, fl) { const [w, h] = bDims(b), hw = 2.3, pau = smat('wood', '#3a2616', { bump: 1 }), tab = smat('oldplank', '#5a3e26', { bump: 1.1 }), ouro = smat(null, '#c8a050', { metal: 0.8, rough: 0.35 }), vidro = smat(null, '#9ab8c0', { rough: 0.2, emissive: '#405860', ei: 0.4 }), fe = smat(null, '#2a2420', { metal: 0.6 });
+  const altas = { S: ['back', 'left'], N: ['front', 'right'], E: ['back', 'right'], W: ['front', 'left'] }[b.realDoor || 'S'] || ['front', 'right'];   /* as paredes que a câmera vê por dentro (as outras ficam baixas) */
+  const costela = (x, z, nx, nz) => { const g = new THREE.Group(); for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, c = t => [Math.sin(t * Math.PI * 0.5) * 0.45, t * hw], [a0, y0] = c(t0), [a1, y1] = c(t1), A = new THREE.Vector3(nx * (0.45 - a0), y0, nz * (0.45 - a0)), B = new THREE.Vector3(nx * (0.45 - a1), y1, nz * (0.45 - a1)), d = B.clone().sub(A), q = mk(new THREE.BoxGeometry(0.14, d.length(), 0.14), pau); q.position.copy(A).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(q); } g.position.set(x, 0, z); o.add(g); };
+  for (const lado of altas) { const alongX = lado === 'front' || lado === 'back', z0 = lado === 'front' ? h - 0.1 : lado === 'back' ? 0.1 : 0, x0 = lado === 'right' ? w - 0.1 : lado === 'left' ? 0.1 : 0, nx = lado === 'right' ? -1 : lado === 'left' ? 1 : 0, nz = lado === 'front' ? -1 : lado === 'back' ? 1 : 0, L = alongX ? w : h;
+    for (let k = 0.6; k < L - 0.3; k += 1.1) costela(alongX ? k : x0 + nx * 0.45, alongX ? z0 + nz * 0.45 : k, -nx, -nz);
+    if (fl >= 0) for (let k = 1.4; k < L - 0.8; k += 2.2) { const r = mk(new THREE.TorusGeometry(0.2, 0.05, 8, 18), ouro), v = mk(new THREE.CircleGeometry(0.18, 16), vidro), px = alongX ? k : x0 + nx * 0.02, pz = alongX ? z0 + nz * 0.02 : k; for (const q of [r, v]) { q.position.set(px, 1.45, pz); q.rotation.y = alongX ? 0 : Math.PI / 2; o.add(q); } } }
+  /* vigas do teto atravessando, com lanternas penduradas */
+  for (let x = 1.2; x < w - 0.5; x += 2.0) { const q = mk(new THREE.BoxGeometry(0.16, 0.18, h), pau); q.position.set(x, hw + 0.05, h / 2); o.add(q); const l = mk(new THREE.BoxGeometry(0.16, 0.22, 0.16), smat(null, '#ffd98a', { emissive: '#ffb040', ei: 1.1, rough: 0.3 })); l.position.set(x, hw - 0.5, h / 2); o.add(l); const c = mk(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), fe); c.position.set(x, hw - 0.2, h / 2); o.add(c); const p = new THREE.PointLight(0xffb060, 0.5, 3.2); p.position.set(x, hw - 0.6, h / 2); o.add(p); }
+  /* janelas da popa na parede alta da cabine (salão: só no térreo) */
+  if (fl === 0) { const lado = altas.includes('right') ? 'right' : 'left', x = lado === 'right' ? w - 0.06 : 0.06; for (const z of [h * 0.25, h * 0.5, h * 0.75]) { const fr = mk(new THREE.BoxGeometry(0.08, 1.1, 0.7), ouro), v = mk(new THREE.BoxGeometry(0.04, 0.95, 0.56), vidro); fr.position.set(x, 1.35, z); v.position.set(x, 1.35, z); o.add(fr); o.add(v); for (const y of [1.1, 1.35, 1.6]) { const r = mk(new THREE.BoxGeometry(0.06, 0.03, 0.58), ouro); r.position.set(x, y, z); o.add(r); } } }
+  /* porão: o fundo do casco sobe pelas beiradas */
+  if (fl < 0) for (const z of [0.25, h - 0.25]) { const q = mk(new THREE.BoxGeometry(w, 0.08, 0.7), tab); q.position.set(w / 2, 0.22, z); q.rotation.x = z < h / 2 ? 0.5 : -0.5; o.add(q); } }
+
+if (typeof Nae !== 'undefined' && typeof THREE !== 'undefined') {
+  if (typeof mBuilding === 'function') Nae.gancho('mBuilding', 'baia3.galeao', function (next, b, night) { if (b && b.baia && b.baia.encalhado) { try { return mGaleao(b, night); } catch (e) { console.warn('baia3', e); } } return next(b, night); }, 41175);
+  if (typeof mInterior === 'function') Nae.gancho('mInterior', 'baia3.casco', function (next, b, fl, ...r) { const o = next(b, fl, ...r); try { if (b && b.baia && b.baia.encalhado) baia3Casco(o, b, fl || 0); } catch (e) { console.warn('baia3 casco', e); } return o; }, 41176);
+}
