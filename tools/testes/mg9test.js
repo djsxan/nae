@@ -36,7 +36,7 @@ J.run(`(function () {
     lanca('sondar', { tx: n.x, ty: n.y }); n.x += 6; M.vidSonda.ate = t() - 1; msgs.length = 0; const s1 = secList(M).length; vidTick(t()); ok(msgs.some(s => /se afastou/.test(s)) && secList(M).length === s1, 'se o alvo se afasta, a sondagem se perde'); n.x += 80;
     lanca('sondar', { tx: 320, ty: 320 }); ok(M.mp === M.maxMp && msgs.some(s => /aponte para um morador ou jogador/.test(s)), 'sem alvo, Sondar não gasta mana'); }
   /* Sondar: jogador */
-  { Object.assign(K, { x: 302, y: 300.5, gold: 123 }); K.murderer = true; secList(K).unshift({ h: HOUSES[0].id, k: 'gold', d: estDay(), t: 'SEGREDO-DO-KAEL' }); para.K = []; lanca('sondar', { tx: K.x, ty: K.y }); ok((para.K || []).some(s => /Morgana está sondando você/.test(s)), 'o jogador sondado é avisado na hora');
+  { Object.assign(K, { x: 302, y: 300.5, gold: 123 }); K.murderer = true; secList(K).unshift({ h: HOUSES[0].id, k: 'sondateste', d: estDay(), t: 'SEGREDO-DO-KAEL' }); para.K = []; lanca('sondar', { tx: K.x, ty: K.y }); ok((para.K || []).some(s => /Morgana está sondando você/.test(s)), 'o jogador sondado é avisado na hora');
     M.vidSonda.ate = t() - 1; msgs.length = 0; vidTick(t()); ok(msgs.some(s => /ouro na bolsa: 123/.test(s) && /assassino/.test(s) && /SEGREDO-DO-KAEL/.test(s)) && secList(M).some(s => s.t === 'SEGREDO-DO-KAEL'), 'jogador sondado: ouro, crimes e um segredo que ele guardava');
     K.buffs.ocuFechado = t() + 60000; lanca('sondar', { tx: K.x, ty: K.y }); M.vidSonda.ate = t() - 1; msgs.length = 0; vidTick(t()); ok(msgs.some(s => /corpo fechado/.test(s)), 'quem está de corpo fechado não é sondado'); K.buffs.ocuFechado = 0; K.x = 330.5; K.murderer = false; }
   /* heresia: as três são ocultas */
