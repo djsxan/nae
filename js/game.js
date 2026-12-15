@@ -390,7 +390,7 @@ function updateLocal(now, dt) {
   if (typeof cavMove === 'function' && G.cav && (G.cav.id || G.carona || G.cav.vAt)) v = cavMove(v, me, now, dt);   /* v1.237: cavalo com inércia, automático; passageiro vai junto */
   if (G.pendingBed != null && !G.path) { const b = BEDS[G.pendingBed]; if (dist(me.x, me.y, b.x, b.y) <= 2) lieDown(G.pendingBed); G.pendingBed = null; }
   if (G.pendingSeat != null && !G.path) { const st = WORLD.seats[G.pendingSeat]; if (dist(me.x, me.y, st.x, st.y) <= 1.7) sitDown(G.pendingSeat); G.pendingSeat = null; }
-  if (G.pendingNpc && !G.path) { const n = G.npcs[G.pendingNpc]; if (dist(me.x, me.y, n.x, n.y) <= 3) openDialog(n.id); G.pendingNpc = null; }
+  if (G.pendingNpc && !G.path) { const n = G.npcs[G.pendingNpc]; if (n && dist(me.x, me.y, n.rx ?? n.x, n.ry ?? n.y) <= 3.2) openDialog(n.id); G.pendingNpc = null; }
   // correr com SHIFT gasta estamina; ao esgotar, precisa recuperar um pouco antes de correr de novo
   if (G.stam == null) { G.stam = stamMax(); G.stamT = 0; G.tired = false; }
   const kneel = healthState(me) === 3;
@@ -1056,7 +1056,7 @@ canvas.addEventListener('mousedown', e => {
     const ja = G.alvoMeu && G.target === mon.id; if (G.pTarget) barPessoa(null); setTarget(ja ? null : mon.id); G.alvoMeu = ja ? 0 : 1;   /* clicar de novo tira a seleção */
     return;
   }
-  { const t = typeof personUnderMouse === 'function' && personUnderMouse(e.clientX, e.clientY, 0.5); if (t && !me.sit) { const T = G.pTarget; if (T && T.k === t.k && T.id === t.id) barPessoa(null); else { barPessoa(t); return; } } }   /* pessoa: seleciona; clicar de novo solta e anda */
+  { const t = typeof personUnderMouse === 'function' && personUnderMouse(e.clientX, e.clientY, 0.5); if (t && !me.sit && t.k === 'n' && !G.pplAuto && typeof l40Conversa === 'function' && l40Conversa(t.id)) return; if (t && !me.sit) { const T = G.pTarget; if (T && T.k === t.k && T.id === t.id) barPessoa(null); else { barPessoa(t); return; } } }   /* pessoa: seleciona; clicar de novo solta e anda */
   const seat = seatUnderMouse(e.clientX, e.clientY);
   if (seat >= 0 && !npcUnderMouse(e.clientX, e.clientY)) {
     const st = WORLD.seats[seat];

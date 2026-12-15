@@ -163,7 +163,7 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'palafitas.chegada', function (next, items, ox, oy) {
   next(items, ox, oy); if (G._plZ === 2 || !G.started || !G.me) return; const pn = performance.now(), V = G.trav;
   if (!G._plZ) { if (V && (V.s !== 1 || V.off || (V.sub && V.sub[0]))) { G._plZ = 2; return; } if (G.zoomUser || document.getElementById('prebake') || Math.hypot(G.me.rx - PALAF.inicio[0], G.me.ry - PALAF.inicio[1]) > 1.5) return; G._plZ = 1; G._plZt = pn; }
-  if (G.zoomUser) { G._plZ = 2; return; } const t = (pn - G._plZt) / 1000, k = t < 4 ? 0 : Math.min(1, (t - 4) / 5), e = k * k * (3 - 2 * k), longe = Math.max(1.4, G.baseScale * 0.5); SCALE = longe + (G.baseScale - longe) * e; if (k >= 1) G._plZ = 2; }, 35902);
+  if (G.zoomUser) { G._plZ = 2; return; } if ((G.fps || 60) < 35 && pn - G._plZt > 1500) { SCALE = G.baseScale; G._plZ = 2; return; }   /* v1.338: computador sofrendo na chegada: pula a abertura */ const t = (pn - G._plZt) / 1000, k = t < 2.5 ? 0 : Math.min(1, (t - 2.5) / 3), e = k * k * (3 - 2 * k), longe = Math.max(1.4, G.baseScale * 0.72); SCALE = longe + (G.baseScale - longe) * e; if (k >= 1) G._plZ = 2; }, 35902);
 
 /* ---------- os vendedores e o vigia ---------- */
 const PALAF_NPCS = [

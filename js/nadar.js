@@ -14,7 +14,7 @@ const NADO = { on: 0, r: 0.16, gasto: 9, rapido: 1.7, banda: [1, 1.3, 1.8, 2.6],
 function nadoTile(x, y) { x = Math.round(x); y = Math.round(y); if (!inBounds(x, y)) return false; const i = y * MAP_W + x; return WORLD.ground[i] === T.WATER && WORLD.bld[i] < 0 && !(BLOCKING.has(WORLD.obj[i]) && !OBJ_R[WORLD.obj[i]]); }
 /* 0 = fora da água; 1 = beira (vadeia); 2 = fundo (nada) */
 function nadoEm(p) { if (!p || (p.fl || 0) !== 0 || (p.z || 0) >= 0.5) return 0; const x = Math.round(p.x), y = Math.round(p.y); return nadoTile(x, y) ? (DEPTH[y * MAP_W + x] > 0 ? 2 : 1) : 0; }
-function nadoLivre(x, y) { const r = NADO.r; let agua = 0; for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const tx = Math.round(x + a), ty = Math.round(y + b); if (nadoTile(tx, ty)) agua = 1; else if (solidTile(tx, ty, 0)) return false; } return !!agua && !wallHit(x, y, r) && !roundHit(x, y, r); }
+function nadoLivre(x, y, r0) { const r = Math.max(NADO.r, r0 || 0);   /* v1.338: o mesmo raio do passo; com raios diferentes sobrava uma faixa morta na beira */ let agua = 0; for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const tx = Math.round(x + a), ty = Math.round(y + b); if (nadoTile(tx, ty)) agua = 1; else if (solidTile(tx, ty, 0)) return false; } return !!agua && !wallHit(x, y, r) && !roundHit(x, y, r); }
 /* quem pode entrar na água agora */
 function nadoPodeS(p) { return !!p && !p.downed && !p.carrying && !p.lifted && !p.riding && !p.cav && !p.drag && !p.bound && !p.kjail && !(p.jailUntil > now_()); }
 function nadoPodeC() { const me = G.me; return !!me && !me.downed && !me.carrying && !me.lifted && !me.bound && !me.dragged && !G.riding && !(G.cav && G.cav.id) && !(typeof cavPuxaEu === 'function' && cavPuxaEu()) && !G.kjail; }
@@ -38,7 +38,7 @@ function nadoTick(now) {
     if (now - (p.nadoS || 0) > 480) { p.nadoS = now; sendStat(p); } } }
 /* ---------- ligações (servidor e passo) ---------- */
 if (typeof Nae !== 'undefined') Nae.depois(() => {
-  Nae.gancho('canStandZ', 'nadar.passo', function (next, x, y, z, r, fl, fb) { const q = next(x, y, z, r, fl, fb); if (q || !NADO.on || (fl || 0) !== 0 || z >= 0.5) return q; return nadoLivre(x, y); }, 41000);
+  Nae.gancho('canStandZ', 'nadar.passo', function (next, x, y, z, r, fl, fb) { const q = next(x, y, z, r, fl, fb); if (q || !NADO.on || (fl || 0) !== 0 || z >= 0.5) return q; return nadoLivre(x, y, r); }, 41000);
   Nae.gancho('handleMove', 'nadar.servidor', function (next, p, m) { const a = NADO.on; NADO.on = nadoPodeS(p) ? 1 : 0; try { return next(p, m); } finally { NADO.on = a; } }, 41000);
   Nae.gancho('estateTick', 'nadar.tick', function (next, now) { const r = next(now); try { nadoTick(now_()); } catch (e) { if (!NADO.erro) { NADO.erro = 1; console.warn('nadar', e); } } return r; }, 41000);
   Nae.gancho('hostOnClient', 'nadar.trava', function (next, from, m) { const p = m && NADO.trava.has(m.t) && S.players && S.players[from]; if (p && !p.dev && nadoEm(p) === 2 && !(m.t === 'parry' && !m.on)) { const now = now_(); if (now - (p.nadoTr || 0) > 2500) { p.nadoTr = now; tell(p, 'Nadando não dá: volte para a beira.'); } return; } return next(from, m); }, 41000);
