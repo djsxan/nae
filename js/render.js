@@ -1279,6 +1279,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     hdViz.sort((p, q) => (p.b.x + p.b.y) - (q.b.x + q.b.y)); const hdD = inside.b.x + inside.b.y, hdDes = v => { const s = interiorSprite(v.b, 0); if (s) pblit(ctx, s, v.sx, v.sy, 1); }; for (const v of hdViz) if (v.b.x + v.b.y < hdD) hdDes(v);   /* cômodos de trás primeiro */
     for (let f = minFl(inside.b); f < floorsOf(inside.b); f++) {
       const a = ff ? A(ff.from, f) * (1 - fk) + A(ff.to, f) * fk : A(myFl, f); if (a < 0.02) continue;
+      if (f === myFl && typeof S3 !== 'undefined') { S3.budget = Math.max(S3.budget || 0, 1); S3.frameMs = 0; }   /* 15/12: o andar onde você está monta primeiro (o porão pesado da Casa de Banhos nunca ganhava a vez) */
       const s = interiorSprite(inside.b, f) || (f === 0 ? buildingSprite(inside.b, false) : null);
       if (s) pblit(ctx, s, inside.sx, inside.sy - flRaise(inside.b, f), a);
     }

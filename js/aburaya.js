@@ -59,8 +59,8 @@ function mAburaya(b, night) { const w = b.w, h = b.h, { H } = bldDims(b), nF = f
       const cano = mk(new THREE.CylinderGeometry(0.07, 0.07, 0.55, 10), cobre); cano.rotation.x = Math.PI / 2; cano.position.set(u, y0, z0 + 0.27); o.add(cano);
       const fl = mk(new THREE.TorusGeometry(0.1, 0.03, 6, 14), cobre); fl.position.set(u, y0, z0 + 0.02); o.add(fl);
       const cab = mk(new THREE.SphereGeometry(0.13, 10, 8), ouro); cab.scale.set(0.9, 0.85, 1.3); cab.position.set(u, y0 + 0.02, z0 + 0.6); o.add(cab); for (const sx of [-1, 1]) { const bar = mk(new THREE.ConeGeometry(0.03, 0.16, 5), ouro); bar.position.set(u + sx * 0.08, y0 - 0.06, z0 + 0.7); bar.rotation.x = 1.2; o.add(bar); } const cr = mk(new THREE.ConeGeometry(0.05, 0.18, 5), ouro); cr.position.set(u, y0 + 0.15, z0 + 0.5); cr.rotation.x = -0.6; o.add(cr);
-      const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector3(u, y0 - 0.02 - t * t * (y0 + 0.3), z0 + 0.72 + t * 0.75)); } const jato = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.055, 7, false), agua); o.add(jato);
-      const sp = mk(new THREE.TorusGeometry(0.2, 0.05, 6, 16), espuma); sp.rotation.x = Math.PI / 2; sp.position.set(u, -0.27, z0 + 1.47); o.add(sp); for (let k = 0; k < 6; k++) { const g2 = mk(new THREE.SphereGeometry(0.035, 5, 4), espuma); const a = k / 6 * 6.28; g2.position.set(u + Math.cos(a) * 0.16, -0.18 + (k % 2) * 0.06, z0 + 1.47 + Math.sin(a) * 0.16); o.add(g2); } } }
+      const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector3(u, y0 - 0.02 - t * t * (y0 + 0.3), z0 + 0.72 + t * 0.06)); }   /* cai quase reto: a faixa de mar entre a casa e o deque tem uma casa */ const jato = mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.055, 7, false), agua); o.add(jato);
+      const sp = mk(new THREE.TorusGeometry(0.2, 0.05, 6, 16), espuma); sp.rotation.x = Math.PI / 2; sp.position.set(u, -0.27, z0 + 0.78); o.add(sp); for (let k = 0; k < 6; k++) { const g2 = mk(new THREE.SphereGeometry(0.035, 5, 4), espuma); const a = k / 6 * 6.28; g2.position.set(u + Math.cos(a) * 0.16, -0.18 + (k % 2) * 0.06, z0 + 0.78 + Math.sin(a) * 0.16); o.add(g2); } } }
   /* a chaminé da caldeira, alta, atrás no canto leste, com cintas de ferro */
   { const x = w - 1.0, z = 0.9, ch = H + 3.2; const c = mk(new THREE.CylinderGeometry(0.42, 0.55, ch, 14), tijolo); c.position.set(x, ch / 2, z); o.add(c); for (let k = 1; k < 6; k++) { const r = mk(new THREE.TorusGeometry(0.5 - k * 0.012, 0.04, 6, 18), ferro); r.rotation.x = Math.PI / 2; r.position.set(x, ch * k / 6, z); o.add(r); } const t = mk(new THREE.CylinderGeometry(0.55, 0.45, 0.25, 14), ferro); t.position.set(x, ch + 0.05, z); o.add(t); }
   return o; }
@@ -69,7 +69,7 @@ if (typeof THREE !== 'undefined' && typeof Nae !== 'undefined' && typeof mBuildi
 /* o vapor da chaminé (só do lado de fora, perto) */
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'aburaya.vapor', function (next, items, ox, oy) { next(items, ox, oy); try { const me = G.me; if (!me || !G.view || (me.fl || 0) !== 0 || Math.random() > 0.3) return; const C = ABU.chamine(); if (!C || Math.abs(me.rx - C.b.x) > 40 || Math.abs(me.ry - C.b.y) > 40) return;
     const [x, y] = localToWorld(C.b, C.u, C.v), q = iso(x, y); spawnPart('smoke', q.sx + (Math.random() - 0.5) * 6, q.sy - C.alt * HV, { color: Math.random() < 0.5 ? '#f2efe8' : '#dcd6cc' });
-    if (Math.random() < 0.6) { const dX0 = doorCol(C.b) + 0.5, us = [dX0 - 4.6, dX0 - 2.4, dX0 + 2.4, dX0 + 4.6], u = us[Math.floor(Math.random() * 4)], [sx2, sy2] = localToWorld(C.b, u, C.b.h + 1.47), q2 = iso(sx2, sy2); spawnPart('smoke', q2.sx + (Math.random() - 0.5) * 8, q2.sy - 4, { color: '#f4fbfc' }); } } catch (e) { } }, 35918);
+    if (Math.random() < 0.6) { const dX0 = doorCol(C.b) + 0.5, us = [dX0 - 4.6, dX0 - 2.4, dX0 + 2.4, dX0 + 4.6], u = us[Math.floor(Math.random() * 4)], [sx2, sy2] = localToWorld(C.b, u, C.b.h + 0.8), q2 = iso(sx2, sy2); spawnPart('smoke', q2.sx + (Math.random() - 0.5) * 8, q2.sy - 4, { color: '#f4fbfc' }); } } catch (e) { } }, 35918);
 
 /* ---- o restaurante de sushi (2º andar; pedido do dono): paredes de vidro no fundo e no lado oeste, a esteira que sai da cozinha
    e dá a volta na mesa do meio com os pratinhos, e o aquário grande no lado leste ---- */
@@ -97,7 +97,7 @@ function abuSushi(o, b) { const w = b.w, h = b.h, fh = bldDims(b).H / floorsOf(b
   /* detalhes: vigas no teto, lanternas vermelhas sobre a esteira, a cortina noren da cozinha com as plaquinhas do cardápio,
      a vitrine de peixe e o atum inteiro na tábua do sushiman, molho de soja e chá na mesa */
   { const viga = smat('wood', '#3a2418', { bump: 1 }), papel = smat(null, '#c8302a', { emissive: '#ff5a30', ei: 0.6, rough: 0.7 }), fio = smat(null, '#2a2420', { rough: 1 }), indigo = smat('cloth', '#2a4470', { bump: 0.3, side: THREE.DoubleSide }), placa = smat('wood', '#c8a878', { bump: 0.4 }), tinta = smat(null, '#2a1a12', { rough: 1 });
-    for (let x = 1.5; x < w; x += 2.5) bx(viga, 0.16, 0.18, h, x, hh - 0.09, h / 2);
+    /* sem vigas (cortavam a vista) */
     for (const u of [6, 7.5, 9]) { const l = mk(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 12), papel); l.position.set(u, hh - 0.75, (v0 + v1) / 2); o.add(l); for (const yy of [-0.19, 0.19]) bx(viga, 0.3, 0.03, 0.3, u, hh - 0.75 + yy, (v0 + v1) / 2); bx(fio, 0.015, 0.5, 0.015, u, hh - 0.32, (v0 + v1) / 2); }
     for (let k = 0; k < 4; k++) { const n = mk(new THREE.PlaneGeometry(0.68, 0.7), indigo); n.position.set(2.4 + k * 0.72, hh - 0.5, 1.02); o.add(n); }
     bx(viga, 3.2, 0.12, 0.12, 3.5, hh - 0.12, 1.0); for (let k = 0; k < 7; k++) { const pl = bx(placa, 0.3, 0.42, 0.03, 2.1 + k * 0.45, hh - 0.95 - (k % 2) * 0.05, 0.98); for (let q = 0; q < 3; q++) bx(tinta, 0.04, 0.22, 0.005, 2.06 + k * 0.45 + q * 0.06, hh - 0.95 - (k % 2) * 0.05, 0.998); }
@@ -116,3 +116,37 @@ function abuSushi(o, b) { const w = b.w, h = b.h, fh = bldDims(b).H / floorsOf(b
     for (let k = 0; k < 12; k++) { const q = mk(new THREE.SphereGeometry(0.02 + R() * 0.02, 5, 4), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); q.position.set(a0 + 0.4 + (k % 3) * 0.6, yb + 0.3 + R() * (Y - 0.5), z0 + 0.5 + R() * (Z - 1)); o.add(q); }
     bx(smat(null, '#e8f4ff', { emissive: '#9ad0ff', ei: 1.2 }), A - 0.3, 0.04, 0.12, ax, ya - 0.02, az); } }
 if (typeof THREE !== 'undefined' && typeof Nae !== 'undefined' && typeof mInterior === 'function') Nae.gancho('mInterior', 'aburaya.sushi', function (next, b, fl, ...r) { const o = next(b, fl, ...r); try { if (b && b.baia && b.baia.aburaya && fl === 2) abuSushi(o, b); } catch (e) { console.warn('aburaya sushi', e); } return o; }, 41177);
+
+/* ---- o banho grande (1º andar; pedido do dono: desenvolver a estética): como nos banhos públicos japoneses, um mural do monte nevado
+   com ondas no fundo, lambri de madeira escura, a bacia de pedra com a bica de bambu, lanternas de pedra (tōrō), caminho de pedras,
+   lanternas de papel penduradas e vigas no teto ---- */
+function abuMural() { if (ABU.mural) return ABU.mural; const c = document.createElement('canvas'); c.width = 1024; c.height = 384; const g = c.getContext('2d');
+  const ceu = g.createLinearGradient(0, 0, 0, 384); ceu.addColorStop(0, '#9cc8e0'); ceu.addColorStop(0.65, '#f2e6c8'); ceu.addColorStop(1, '#f2e6c8'); g.fillStyle = ceu; g.fillRect(0, 0, 1024, 384);
+  g.fillStyle = '#d8502a'; g.beginPath(); g.arc(820, 90, 38, 0, 7); g.fill();
+  for (const [x, y, r] of [[160, 70, 40], [210, 60, 52], [260, 74, 36], [600, 50, 30], [640, 44, 40]]) { g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.ellipse(x, y, r * 1.6, r * 0.55, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#3a5a8a'; g.beginPath(); g.moveTo(250, 330); g.lineTo(470, 100); g.lineTo(540, 100); g.lineTo(780, 330); g.closePath(); g.fill();
+  g.fillStyle = '#f6f4ee'; g.beginPath(); g.moveTo(420, 152); g.lineTo(470, 100); g.lineTo(540, 100); g.lineTo(592, 152); for (let k = 0; k <= 6; k++) g.lineTo(592 - k * 28.6, 152 + (k % 2 ? 22 : 0)); g.closePath(); g.fill();
+  g.fillStyle = '#2a4a7a'; g.fillRect(0, 300, 1024, 84);
+  for (let k = 0; k < 9; k++) { const x = k * 125 - 20; g.fillStyle = '#2a5a9a'; g.beginPath(); g.moveTo(x, 384); g.quadraticCurveTo(x + 30, 250, x + 110, 268); g.quadraticCurveTo(x + 70, 280, x + 80, 320); g.quadraticCurveTo(x + 95, 300, x + 125, 384); g.fill();
+    g.strokeStyle = '#f2f4f0'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 18, 330); g.quadraticCurveTo(x + 40, 262, x + 108, 268); g.stroke(); for (let q = 0; q < 5; q++) { g.fillStyle = '#f2f4f0'; g.beginPath(); g.arc(x + 70 + q * 9, 262 + (q % 2) * 4, 4, 0, 7); g.fill(); } }
+  g.strokeStyle = '#3a2418'; g.lineWidth = 14; g.strokeRect(7, 7, 1010, 370);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return ABU.mural = t; }
+function abuBanho(o, b) { const w = b.w, h = b.h, fh = bldDims(b).H / floorsOf(b), hh = Math.max(2.4, fh - 0.25), R = rng(b.x * 13 + 5);
+  const bx = (m, a, c, d, x, y, z) => { const q = mk(new THREE.BoxGeometry(a, c, d), m); q.position.set(x, y, z); o.add(q); return q; };
+  const madeira = smat('wood', '#3a2418', { bump: 0.9 }), pedra = smat('stoneblock', '#8a867c', { bump: 1 }), bambu = smat(null, '#7a9a4a', { rough: 0.6 }), agua = new THREE.MeshStandardMaterial({ color: 0xbfe6f2, transparent: true, opacity: 0.6, roughness: 0.05, depthWrite: false });
+  /* lambri de madeira escura no fundo e no lado oeste, e o mural sobre ele */
+  bx(madeira, w - 0.4, 1.0, 0.06, w / 2 + 0.2, 0.5, 0.25); bx(madeira, 0.06, 1.0, h - 0.4, 0.25, 0.5, h / 2 + 0.2); for (let x = 0.5; x < w; x += 0.6) bx(madeira, 0.04, 1.0, 0.03, x, 0.5, 0.29);
+  bx(madeira, w - 0.4, 0.08, 0.1, w / 2 + 0.2, 1.04, 0.28);
+  { const m = mk(new THREE.PlaneGeometry(10.5, Math.min(2.2, hh - 1.4)), new THREE.MeshStandardMaterial({ map: abuMural(), roughness: 0.85 })); m.position.set(7.6, 1.15 + Math.min(2.2, hh - 1.4) / 2, 0.24); o.add(m); }
+  /* a bica de bambu caindo na bacia de pedra do meio */
+  { const p = mk(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8), bambu); p.rotation.x = 1.15; p.position.set(7.5, 1.25, 0.55); o.add(p); for (const z of [0.4, 0.62]) { const n = mk(new THREE.TorusGeometry(0.052, 0.012, 4, 10), smat(null, '#5a7a3a', { rough: 0.7 })); n.position.set(7.5, 1.25 + (0.55 - z) * 0.5, z); n.rotation.x = 1.15 + Math.PI / 2; o.add(n); }
+    const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(new THREE.Vector3(7.5, 1.08 - t * t * 0.42, 0.88 + t * 0.12)); } o.add(mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.025, 6, false), agua)); }
+  /* lanternas de pedra dos dois lados da bacia */
+  for (const x of [5.6, 9.4]) { bx(pedra, 0.36, 0.1, 0.36, x, 0.05, 0.6); const c = mk(new THREE.CylinderGeometry(0.06, 0.08, 0.5, 8), pedra); c.position.set(x, 0.35, 0.6); o.add(c); bx(pedra, 0.32, 0.06, 0.32, x, 0.62, 0.6); bx(smat(null, '#ffe2a8', { emissive: '#ffb060', ei: 1.2 }), 0.2, 0.18, 0.2, x, 0.74, 0.6); const tp = mk(new THREE.ConeGeometry(0.28, 0.2, 4), pedra); tp.rotation.y = Math.PI / 4; tp.position.set(x, 0.93, 0.6); o.add(tp); const bt = mk(new THREE.SphereGeometry(0.05, 6, 5), pedra); bt.position.set(x, 1.06, 0.6); o.add(bt); }
+  /* caminho de pedras da entrada até a bacia, e seixos */
+  for (let z = 1.6; z < h - 0.3; z += 0.55) { const s = mk(new THREE.CylinderGeometry(0.2 + R() * 0.06, 0.22, 0.04, 9), pedra); s.position.set(7.5 + (R() - 0.5) * 0.25, 0.02, z); s.rotation.y = R() * 3; o.add(s); }
+  for (let k = 0; k < 40; k++) { const s = mk(new THREE.SphereGeometry(0.03 + R() * 0.03, 5, 4), smat(null, ['#e8e2d6', '#a8a49a', '#6a6660'][k % 3], { rough: 0.8 })); s.scale.y = 0.5; s.position.set(6.6 + R() * 1.8, 0.02, 1.3 + R() * (h - 1.6)); o.add(s); }
+  /* vigas no teto e lanternas de papel claras penduradas */
+  /* sem vigas: a sala aparece aberta por cima e elas cortavam a vista */
+  for (const [x, z] of [[4, 2.5], [7.5, 3], [11, 2.5], [5.5, 5], [9.5, 5]]) { const l = mk(new THREE.CylinderGeometry(0.17, 0.17, 0.38, 12), smat(null, '#f2e6c8', { emissive: '#ffd08a', ei: 0.7, rough: 0.7 })); l.position.set(x, hh - 0.8, z); o.add(l); for (const yy of [-0.2, 0.2]) bx(madeira, 0.3, 0.03, 0.3, x, hh - 0.8 + yy, z); bx(madeira, 0.015, 0.55, 0.015, x, hh - 0.33, z); } }
+if (typeof THREE !== 'undefined' && typeof Nae !== 'undefined' && typeof mInterior === 'function') Nae.gancho('mInterior', 'aburaya.banho', function (next, b, fl, ...r) { const o = next(b, fl, ...r); try { if (b && b.baia && b.baia.aburaya && fl === 1) abuBanho(o, b); } catch (e) { console.warn('aburaya banho', e); } return o; }, 41178);
