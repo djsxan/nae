@@ -31,9 +31,9 @@ function pcaTem(p) { const E = p && p.eq; return !!(E && PCA.esp.some(e => E[e])
 function pcaVis(p) { if (!p || !p.eq || !p.eq.v) return ''; if (p.outfit === 'cas' && (p.voc !== 0 || !pcaTem(p))) return ''; return pcaCode(p.eq); }
 
 /* ---------- aparência: a ficha da skin perde a armadura e ganha as peças ---------- */
-function pcaLook(L, code) { const T = typeof tone === 'function' ? tone : (h => h), P = pcaDeCode(code), C = PCA.cor, m = k => PCA.p[k][1], cor = k => C[m(k)];
-  Object.assign(L, { pcaOn: 1, head: 'none', pauldron: null, pattern: null, extra: null, mglove: false, quiver: L.quiver, armor: 'tunic', body: T(C.linho), body2: T(C.linho2), legs: T(C.linho2), boots: L.skin, gloveC: null, nasal: 0, greave: null, helmHand: null, openFace: false, kimonoC: null, gi: null, obi: null, furisode: false });
-  if (!L.hair || L.hairStyle === 'bald') { /* quem escondia a cabeça no elmo ganha cabelo curto */ if (!L.hair) L.hair = T('#4a3424'); if (!L.hairStyle || L.hairStyle === 'bald') L.hairStyle = L.hairStyle || 'short'; }
+function pcaLook(L, code, sobre) { const T = typeof tone === 'function' ? tone : (h => h), P = pcaDeCode(code), C = PCA.cor, m = k => PCA.p[k][1], cor = k => C[m(k)];
+  if (sobre) L.pcaOn = 1; else Object.assign(L, { pcaOn: 1, head: 'none', pauldron: null, pattern: null, extra: null, mglove: false, quiver: L.quiver, armor: 'tunic', body: T(C.linho), body2: T(C.linho2), legs: T(C.linho2), boots: L.skin, gloveC: null, nasal: 0, greave: null, helmHand: null, openFace: false, kimonoC: null, gi: null, obi: null, furisode: false });
+  if (!sobre && (!L.hair || L.hairStyle === 'bald')) { /* quem escondia a cabeça no elmo ganha cabelo curto */ if (!L.hair) L.hair = T('#4a3424'); if (!L.hairStyle || L.hairStyle === 'bald') L.hairStyle = L.hairStyle || 'short'; }
   const t = P.tronco;
   if (t === 'pc_gibao') Object.assign(L, { armor: 'vest', body: T('#a8946c'), body2: T('#8a7650') });
   else if (t === 'pc_manto') Object.assign(L, { armor: 'robe', body: L.accent || T('#3a3a5a'), body2: T('#2a2620'), legs: L.accent || T('#3a3a5a') });
@@ -76,9 +76,9 @@ if (typeof Nae !== 'undefined') {
       poe('st_tailor', ['pano', 'couro'], 2); poe('smith', ['malha', 'ferro'], 1); for (const tk of Object.keys(TRADE)) if (/arm/.test(tk) && tk !== 'smith') poe(tk, ['malha', 'ferro'], 2); } }
   /* cliente */
   if (typeof G !== 'undefined') {
-    if (typeof heroLook === 'function') Nae.gancho('heroLook', 'pecas.look', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); try { const pt = String(skinId || '').split('~').find(x => /^p[0-9a-z]{5}$/.test(x)); if (pt) pcaLook(L, pt.slice(1)); } catch (e) { } return L; }, 510);
-    if (typeof heroPoseFor === 'function') Nae.gancho('heroPoseFor', 'pecas.pose', function (next, e, now) { const P = next(e, now); try { if (e && !e.isNpc && e.pcs) { P.pc = e.pcs; delete P.cas; delete P.nh; } } catch (er) { } return P; }, 8210);
-    if (typeof heroSprite3D === 'function') Nae.gancho('heroSprite3D', 'pecas.sprite', function (next, cls, skin, color, P) { if (P && P.pc && !P.uni) skin = String(skin) + '~p' + P.pc; return next(cls, skin, color, P); }, 510);
+    if (typeof heroLook === 'function') Nae.gancho('heroLook', 'pecas.look', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); try { const pt = String(skinId || '').split('~').find(x => /^p[0-9a-z]{5}$/.test(x)); if (pt) pcaLook(L, pt.slice(1), String(skinId).split('~').includes('o')); } catch (e) { } return L; }, 510);
+    if (typeof heroPoseFor === 'function') Nae.gancho('heroPoseFor', 'pecas.pose', function (next, e, now) { const P = next(e, now); try { if (e && !e.isNpc && e.pcs) { P.pc = e.pcs; if (e.voc === 0 && P.cas) P.pcO = 1; else delete P.cas; delete P.nh; }   /* lista 41: o plebeu fica com a roupa dele e só ganha as peças por cima */ } catch (er) { } return P; }, 8210);
+    if (typeof heroSprite3D === 'function') Nae.gancho('heroSprite3D', 'pecas.sprite', function (next, cls, skin, color, P) { if (P && P.pc && !P.uni) skin = String(skin) + '~p' + P.pc + (P.pcO ? '~o' : ''); return next(cls, skin, color, P); }, 510);
     if (typeof buildHumanoid === 'function') Nae.gancho('buildHumanoid', 'pecas.acaba', function (next, L, opts) { const R = next(L, opts); try { if (L && L.pcaOn) pcaAcaba(R, L); } catch (e) { } return R; }, 510);
     if (typeof epicHero === 'function') Nae.gancho('epicHero', 'pecas.semEnfeite', function (next, R, L, S0, skin) { if (L && L.pcaOn) return; return next(R, L, S0, skin); }, 510);   /* os enfeites da armadura da skin saem com ela */
     /* a tela: cabeça, tronco, pernas, pés e mãos viram espaços de verdade */
