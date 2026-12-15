@@ -3,8 +3,8 @@
 //   · Deque da Baía: quem está no deque e anda para a água PULA (mergulha); quem nada até a borda do deque SE AGARRA na
 //     madeira e sobe. Antes havia uma faixa morta na beira (a terra via água, a água via terra) e em vários pontos não
 //     dava para entrar nem sair (conserto em js/nadar.js: a conferência da água usa o mesmo raio do passo).
-//   · Água pela roda de emojis: beber do cantil e, perto de rio, poço ou fonte, beber e encher o odre. O cantil sai da
-//     mochila (a tecla 0 continua bebendo).
+//   · Água pela roda de emojis: beber do cantil e, perto de rio, poço ou fonte, beber e encher o odre. O cantil continua na
+//     mochila e na tecla 0.
 //   · Clicar num morador anda até ele e abre a conversa, como o F. Com o botão ⚔ Pessoas ligado, o clique escolhe o alvo.
 // ============================================================
 const L40 = { pulaMs: 900, sobeMs: 1100 };
@@ -30,8 +30,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof G
     Nae.gancho('emoteList', 'lista40.agua', function (next) { const L = next().slice(); try { const me = G.me; if (me && !me.downed && !me.bathing) { const perto = typeof nearWaterC === 'function' && nearWaterC(); L.push({ k: 'l40beber', n: perto ? (me.hasSkin ? 'Beber e encher o odre' : 'Beber da água') : 'Beber do cantil', i: '💧' }); if (perto && me.hasSkin && (me.pots || {}).water > 0) L.push({ k: 'l40cantil', n: 'Beber do odre', i: '🫗' }); } } catch (e) { } return L; }, 3810);
     Nae.gancho('closeEmoteWheel', 'lista40.agua', function (next, fire) { const wl = G.wheel, it = fire && wl && wl.sel >= 0 ? emoteList()[wl.sel] : null; if (!it || !/^l40/.test(it.k)) return next(fire); G.wheel = null; const el = document.getElementById('emote-wheel'); if (el) el.classList.add('hidden'); document.querySelectorAll('#emote-wheel .ew-opt').forEach(o => o.classList.remove('on'));
       if (it.k === 'l40beber' && typeof nearWaterC === 'function' && nearWaterC() && typeof drinkGo === 'function' && drinkGo()) return; Net.send({ t: 'use', k: 'water' }); }, 3810); }
-  /* o cantil sai da mochila: agora está na roda */
-  if (typeof updateInv === 'function') Nae.gancho('updateInv', 'lista40.cantil', function (next) { const r = next(); try { const g = document.getElementById('inv-grid'); if (g) for (const s of g.querySelectorAll('.inv-slot.full')) { const n = s.querySelector('.n'); if (n && n.textContent === '∞') { s.remove(); const v = document.createElement('div'); v.className = 'inv-slot'; g.appendChild(v); break; } } } catch (e) { } return r; }, 400);
+  /* v1.338.1: o cantil continua também na mochila (o dono não pediu para tirar) */
   /* clicar no morador: anda até ele e conversa (o mesmo que o F); com ⚔ Pessoas ligado, escolhe o alvo como antes */
   window.l40Conversa = function (id) { const me = G.me, n = G.npcs[id]; if (!me || !n) return false; if (Math.hypot(n.rx - me.x, n.ry - me.y) <= 2.6) { openDialog(id); return true; }
     const p = typeof findPath === 'function' ? findPath(me.x, me.y, n.rx, n.ry, me.z || 0, 1) : null; if (!p || !p.length) { showToast('Não dá para chegar até ' + String(n.name || 'essa pessoa').split(',')[0] + '.'); return true; } G.path = p; G.pathGoal = null; G.pendingNpc = id; return true; };
