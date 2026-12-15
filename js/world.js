@@ -1129,7 +1129,7 @@ function arrCaveira(W) { const { ground, obj, rdir, zone, river, idx, inb } = W,
 /* A vila de palafitas (v1.328, 13/12, opção C escolhida pelo dono): o desembarque da Baía. Uma passarela comprida sobre a água liga o Encalhado,
    o Bom Ganho atracado e a carenagem; as lojas ficam em cima de estacas, entre a praia e a passarela, de frente para quem chega.
    `deck` são retângulos de tábuas [x0, y0, x1, y1]; `tab` guarda as casas do deque (o chão delas é desenhado em js/palafitas.js). */
-const PALAF = { deck: [[603, 684, 634, 686], [619, 680, 621, 699], [605, 683, 616, 685], [617, 683, 618, 685], [622, 681, 631, 683], [603, 679, 604, 683], [633, 676, 634, 683], [618, 697, 624, 699]],
+const PALAF = { deck: [[603, 684, 634, 686], [619, 680, 621, 699], [605, 683, 616, 685], [617, 683, 618, 685], [622, 681, 631, 683], [633, 676, 634, 683], [618, 697, 624, 699]],
   lojas: [['corda', 604.6, 683.5], ['isca', 615.0, 683.5],   /* 15/12: afastadas para abrir a entrada da Casa de Banhos */ ['amuleto', 624.5, 681.5]], torre: [629.5, 681.5], navio: [615.4, 693.6], vizinho: [643, 692.4], inicio: [620.6, 693.4], costa: 680, tab: new Set() };
 function arrPalafitas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, K = PALAF;
   for (let y = 677; y <= 692; y++) for (let x = 584; x <= 650; x++) { const i = idx(x, y), lim = K.costa + Math.round((vnoise(x / 4.5, 3.3, 611) - 0.5) * 2.6); if (y >= lim && ground[i] !== T.WATER && !(x >= 634 && y < 680)) { ground[i] = T.WATER; obj[i] = O.NONE; rdir[i] = 0; river[i] = 0; } }   /* a areia termina antes da passarela */
