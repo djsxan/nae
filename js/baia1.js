@@ -6,10 +6,10 @@
 // ============================================================
 const BAIA1 = {
   bandeiras: [[603.6, 684.4], [633.6, 684.4], [624.2, 698.6], [620, 679.3]],
-  lanternas: [[603, 686.6], [634, 686.6], [621.6, 691], [618, 699.6], [624, 699.6], [632.4, 680], [604.6, 680]],   /* os cabeços v0 de js/palafitas.js */
+  lanternas: [],   /* 15/12: as lanternas dos cabeços saíram de vez (pedido do dono) */
   guindaste: [622.9, 697.4],
   voo: [[615, 688, 7.5, 0], [626, 690, 5.5, 2.1], [610, 683, 6.5, 4.0], [620, 694, 9, 1.2]],   /* centro, raio, fase */
-  pousadas: [[611, 686.6], [618.4, 688], [621.6, 695.4]],
+  pousadas: [[611, 686.38], [618.62, 688], [621.38, 695.4]],
   espuma: [] };
 
 if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE !== 'undefined') {
@@ -50,7 +50,7 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
   for (const [x, y] of BAIA1.bandeiras) push('bbandeira', Math.floor(t / 170 + x) % 4, x, y, x + y + 0.2);
   for (const [x, y] of BAIA1.lanternas) { const f = Math.sin(t / 900 + x * 1.3) + vento * 0.8; push('blant', Math.max(0, Math.min(4, Math.round(2 + f * 1.6))), x, y, x + y + 0.32); }
   { const [x, y] = BAIA1.guindaste, ida = (t / 2600) % 10; push('bguindaste', Math.round(ida < 5 ? ida : 10 - ida), x, y, x + y + 0.5); }
-  for (const [x, y] of BAIA1.pousadas) if (Math.floor(t / 45000 + x) % 3) push('bgaivota', 4, x, y, x + y + 0.35, -15);   /* pousam e levantam de tempos em tempos */
+  for (const [x, y] of BAIA1.pousadas) if (Math.floor(t / 45000 + x) % 3) push('bgaivota', 4, x, y, x + y + 0.35, -10);   /* pousam e levantam de tempos em tempos */
   for (const [cx0, cy0, r, f] of BAIA1.voo) { const a = t / 5200 + f, x = cx0 + Math.cos(a) * r, y = cy0 + Math.sin(a) * r * 0.6, v = Math.floor(t / 110 + f * 7) % 4, alto = 96 + Math.sin(t / 1300 + f) * 14; push('bgaivota', v, x, y, 99990 + f, -alto); }
 }, 35909);
 

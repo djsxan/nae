@@ -94,8 +94,8 @@ if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE 
     const g = grp(), par = PL(['#e8b84a', '#5ea79e', '#d88a96'][v]), pau = W1('#4a3220'), tet = smat('thatch', ['#a88a52', '#9a8456', '#8f7a4c'][v], { bump: 1.6 }), corda = LISO('#c8ac78', 1), esc = LISO('#1c1612', 0.9), CORES = ['#3aa89a', '#c84a5a', '#e0b040', '#7a5ac8', '#4a8ad0', '#e8e0d0'];
     cx(g, 3.9, 0.08, 1.95, 0, 0.04, 0, PL('#9a7850')); cx(g, 3.8, 2.3, 0.1, 0, 1.2, -0.88, par); cx(g, 0.1, 2.2, 1.25, -1.85, 1.15, -0.28, par); cx(g, 0.1, 0.85, 1.25, 1.85, 0.45, -0.28, par);
     for (const x of [-1.85, 1.85]) { cil(g, 0.07, 0.08, 2.45, x, 1.2, 0.75, pau, 6); cil(g, 0.07, 0.08, 2.9, x, 1.45, -0.85, pau, 6); liga(g, [x, 2.42, 0.78], [x, 2.95, -0.9], 0.05, pau); }
-    const t = cx(g, 4.5, 0.16, 1.4, 0, 2.86, -0.62, tet); t.rotation.x = 0.34; cx(g, 4.0, 0.09, 0.09, 0, 2.42, 0.76, pau);
-    for (let k = 0; k < 18; k++) cil(g, 0.02, 0.12, 0.34, -2.12 + k * 0.25, 2.52 + (k % 3) * 0.03, 0.04, tet, 4);
+    const t = cx(g, 4.5, 0.16, 2.4, 0, 2.7, -0.05, tet); t.rotation.x = 0.28;   /* 15/12: o telhado cobre a barraca toda (antes sobrava atrás e a frente ficava descoberta) */ cx(g, 4.0, 0.09, 0.09, 0, 2.42, 0.76, pau);
+    for (let k = 0; k < 18; k++) cil(g, 0.02, 0.12, 0.34, -2.12 + k * 0.25, 2.27 + (k % 3) * 0.03, 1.1, tet, 4);
     cx(g, 3.0, 0.08, 0.5, 0.2, 0.88, 0.62, PL('#a8845a')); cx(g, 2.9, 0.8, 0.08, 0.2, 0.45, 0.78, par); for (const y of [1.25, 1.8]) cx(g, 3.4, 0.06, 0.32, 0, y, -0.68, pau);   /* balcão e prateleiras */
     const rolo = (x, y, z, r, d) => { for (let k = 0; k < 3; k++) { const q = mk(new THREE.TorusGeometry(r - k * 0.012, 0.045, 6, 14), corda); if (d) q.rotation.x = Math.PI / 2; q.position.set(x, y + (d ? k * 0.075 : 0), z + (d ? 0 : k * 0.06)); g.add(q); } };
     if (v === 0) {
@@ -141,6 +141,7 @@ if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE 
     for (const a of [0.4, 2.1, 4.0]) { const q = mk(new THREE.SphereGeometry(0.03, 5, 4), LISO('#d8d0c0', 0.9)); q.position.set(Math.cos(a) * 0.19, 0.16 + (a % 1) * 0.12, Math.sin(a) * 0.19); g.add(q); }   /* cracas */
     /* v0: a lanterna no gancho é desenhada à parte, balançando (js/baia1.js) */
     if (v === 2) { const P = []; for (let k = 0; k <= 8; k++) { const t = k / 8; P.push([0.05, 0.6 - t * 1.0 + Math.sin(t * Math.PI) * -0.25, t * 2.6]); } for (let k = 0; k < 8; k++) liga(g, P[k], P[k + 1], 0.028, corda); }
+    g.scale.y = 0.62;   /* 15/12: mais baixos (pedido do dono) */
     return g; }
   /* lista 41 (12C): escada de madeira descendo da rua para o calçadão, e o corrimão de corda (um esteio com a corda até o próximo, 1,6 ao sul) */
   function mEscadaPalaf() { const g = grp(), pau = W1('#4a3220'), deg = PL('#9a7850'), corda = LISO('#c2a676', 1);
@@ -163,7 +164,7 @@ const PALAF_PECAS = (() => {
   K.lojas.forEach(([, x, y], v) => L.push(['plloja', v, x, y, x - 1.5 + y + 0.9, 2])); L.push(['plvigia', 0, K.torre[0], K.torre[1], 629 + 682]);
   L.push(['plportal', 0, 620, 679.6, 618.3 + 679.6], ['plsetas', 0, 622.4, 683.6, 622.4 + 683.4], ['plrede', 0, 627.5, 683.1, 626.5 + 683.1 - 0.5]);
   /* lista 38: as cordas da beira saíram, a pedido do dono */
-  for (const [x, y, v] of [[603, 686.6, 0], [607, 686.6, 2], [611, 686.6, 1], [625, 686.6, 2], [629, 686.6, 2], [634, 686.6, 0], [618.4, 688, 1], [621.6, 691, 0], [621.6, 695.4, 1], [618, 699.6, 0], [624, 699.6, 0], [632.4, 680, 0], [604.6, 680, 0]]) L.push(['plcabeco', v, x, y, x + y + 0.3, v === 0 ? 3 : 0]);   /* lista 41: os postes viraram cabeços de amarração (13B) */
+  for (const [x, y, v] of [[602.62, 686.38, 0], [607, 686.38, 2], [611, 686.38, 1], [625, 686.38, 2], [629, 686.38, 2], [634.38, 686.38, 0], [618.62, 688, 1], [621.38, 691, 0], [621.38, 695.4, 1], [617.62, 699.38, 0], [624.38, 699.38, 0], [632.62, 680, 0]]   /* 15/12: na beira exata do deque (o tile vai de -0,5 a +0,5) */) L.push(['plcabeco', v, x, y, x + y + 0.3, v === 0 ? 3 : 0]);   /* lista 41: os postes viraram cabeços de amarração (13B) */
   L.push(['plescada', 0, 620, 673.2, 620 + 673.2 + 0.4]); for (let y = 674.4; y < 679.5; y += 1.6) for (const x of [618.55, 621.45]) L.push(['plcorr', 0, x, y, x + y + 0.2]);   /* lista 41 (12C): escada e corrimão de corda do calçadão */
   for (const [v, x, y] of [[0, 625.4, 689.6], [1, 629.2, 688.9], [2, 606.8, 689.4]]) L.push(['plbote', v, x, y, x + y]); L.push(['bomganho', 1, K.vizinho[0], K.vizinho[1], K.vizinho[0] - 6 + K.vizinho[1] + 2]);
   return L; })();

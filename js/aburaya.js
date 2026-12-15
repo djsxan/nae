@@ -169,3 +169,29 @@ function abuPorao(o, b) { const w = b.w, h = b.h, R = rng(b.x * 7 + 11), carv = 
   for (const x of [3.5, 10.5]) { const v = mk(new THREE.TorusGeometry(0.12, 0.025, 5, 12), smat(null, '#c8302a', { metal: 0.5 })); v.position.set(x, 2.6, 0.5); o.add(v); }
   for (const x of [2, 5, 9, 12]) { const g = mk(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 12), smat(null, '#e8dcc0', { rough: 0.4 })); g.rotation.x = Math.PI / 2; g.position.set(x, 2.35, 0.48); o.add(g); } }
 if (typeof THREE !== 'undefined' && typeof Nae !== 'undefined' && typeof mInterior === 'function') Nae.gancho('mInterior', 'aburaya.porao', function (next, b, fl, ...r) { const o = next(b, fl, ...r); try { if (b && b.baia && b.baia.aburaya && fl === -1) abuPorao(o, b); } catch (e) { console.warn('aburaya porao', e); } return o; }, 41174);
+
+/* ---- o andar da dona (pedido do dono): saguão de madeira nobre com sofás, mesinhas e abajures; a porta maciça; e o aposento dela
+   com carpete vermelho detalhado (barra dourada, medalhão no centro, arabescos) ---- */
+function abuCarpete() { if (ABU.carpete) return ABU.carpete; const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d');
+  g.fillStyle = '#7a1418'; g.fillRect(0, 0, 1024, 640); for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '40,0,4' : '170,40,40'},0.12)`; g.fillRect(Math.random() * 1024, Math.random() * 640, 2, 2); }
+  const borda = (m, cor, lw) => { g.strokeStyle = cor; g.lineWidth = lw; g.strokeRect(m, m, 1024 - 2 * m, 640 - 2 * m); };
+  borda(14, '#c8a24a', 10); borda(34, '#2a0a0c', 8); borda(58, '#c8a24a', 4);
+  for (let x = 70; x < 960; x += 34) { g.fillStyle = '#c8a24a'; g.beginPath(); g.moveTo(x, 46); g.lineTo(x + 10, 40); g.lineTo(x + 20, 46); g.lineTo(x + 10, 52); g.fill(); g.beginPath(); g.moveTo(x, 594); g.lineTo(x + 10, 588); g.lineTo(x + 20, 594); g.lineTo(x + 10, 600); g.fill(); }
+  g.save(); g.translate(512, 320); for (const [r, cor] of [[190, '#c8a24a'], [178, '#4a0a10'], [150, '#a8282a'], [118, '#c8a24a'], [104, '#2a0a0c'], [70, '#d8b860'], [40, '#7a1418']]) { g.fillStyle = cor; g.beginPath(); g.ellipse(0, 0, r * 1.5, r, 0, 0, 7); g.fill(); }
+  for (let k = 0; k < 16; k++) { g.save(); g.rotate(k / 16 * 6.283); g.fillStyle = '#c8a24a'; g.beginPath(); g.ellipse(130, 0, 26, 9, 0, 0, 7); g.fill(); g.restore(); } g.restore();
+  for (const [x, y] of [[150, 130], [874, 130], [150, 510], [874, 510]]) { g.strokeStyle = '#c8a24a'; g.lineWidth = 4; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x, y, 18 + k * 16, 0, 7); g.stroke(); } g.fillStyle = '#d8b860'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(200,162,74,0.55)'; g.lineWidth = 3; for (let k = 0; k < 8; k++) { const y = 120 + k * 58; g.beginPath(); g.moveTo(240, y); for (let x = 240; x <= 784; x += 24) g.quadraticCurveTo(x + 12, y + (((x / 24) | 0) % 2 ? 10 : -10), x + 24, y); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return ABU.carpete = t; }
+function abuDona(o, b) { const w = b.w, h = b.h, madeira = smat('wood', '#2a1610', { bump: 1.1 }), ouro = smat(null, '#c8a24a', { metal: 0.75, rough: 0.3 }), ferro = smat('iron', '#2a2624', { bump: 0.6 });
+  const bx = (m, a, c, d, x, y, z) => { const q = mk(new THREE.BoxGeometry(a, c, d), m); q.position.set(x, y, z); o.add(q); return q; };
+  /* o carpete vermelho no aposento (u 5,6–15) */
+  { const cp = mk(new THREE.PlaneGeometry(w - 5.9, h - 0.4), new THREE.MeshStandardMaterial({ map: abuCarpete(), roughness: 0.95 })); cp.rotation.x = -Math.PI / 2; cp.position.set((5.7 + w - 0.2) / 2, 0.09, h / 2); o.add(cp); }
+  /* a porta maciça no vão da parede (u 5,5 · v 2,6–3,4): batente pesado, folha grossa entalhada, aberta para dentro, cravos dourados e argola */
+  { const u = 5.5, z0 = 2.55, z1 = 3.45, H = 2.25; bx(madeira, 0.34, H + 0.3, 0.16, u, (H + 0.3) / 2, z0 - 0.06); bx(madeira, 0.34, H + 0.3, 0.16, u, (H + 0.3) / 2, z1 + 0.06); bx(madeira, 0.4, 0.3, z1 - z0 + 0.44, u, H + 0.15, (z0 + z1) / 2); bx(ouro, 0.42, 0.05, z1 - z0 + 0.46, u, H + 0.02, (z0 + z1) / 2);
+    const fo = new THREE.Group(); fo.position.set(u + 0.06, 0, z0); fo.rotation.y = -1.25; o.add(fo); const q = mk(new THREE.BoxGeometry(0.12, H - 0.05, z1 - z0), madeira); q.position.set(0, H / 2, (z1 - z0) / 2); fo.add(q);
+    for (const [yy, zz] of [[0.5, 0.25], [0.5, 0.65], [1.2, 0.25], [1.2, 0.65], [1.9, 0.25], [1.9, 0.65]]) { const p = mk(new THREE.BoxGeometry(0.03, 0.42, 0.28), smat('wood', '#3a2016', { bump: 1.3 })); p.position.set(0.075, yy, zz); fo.add(p); }
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 3; j++) { const c = mk(new THREE.SphereGeometry(0.022, 6, 5), ouro); c.position.set(0.08, 0.3 + k * 0.55, 0.12 + j * 0.33); fo.add(c); }
+    const ar = mk(new THREE.TorusGeometry(0.07, 0.015, 6, 14), ferro); ar.rotation.y = Math.PI / 2; ar.position.set(0.09, 1.05, z1 - z0 - 0.12); fo.add(ar); }
+  /* abajures nas mesinhas do saguão (cúpula de tecido, base de latão, luz quente) */
+  for (const [x, z] of [[4.5, 0.5], [4.5, 5.5], [2.5, 3.5]]) { const base = mk(new THREE.CylinderGeometry(0.03, 0.07, 0.36, 8), ouro); base.position.set(x, 0.78, z); o.add(base); const cup = mk(new THREE.CylinderGeometry(0.11, 0.19, 0.22, 12, 1, true), smat('cloth', '#e8d2a8', { emissive: '#ffcf80', ei: 0.8, side: THREE.DoubleSide })); cup.position.set(x, 1.04, z); o.add(cup); } }
+if (typeof THREE !== 'undefined' && typeof Nae !== 'undefined' && typeof mInterior === 'function') Nae.gancho('mInterior', 'aburaya.dona', function (next, b, fl, ...r) { const o = next(b, fl, ...r); try { if (b && b.baia && b.baia.aburaya && fl === 3) abuDona(o, b); } catch (e) { console.warn('aburaya dona', e); } return o; }, 41173);
