@@ -1096,7 +1096,7 @@ const GAIVOTAS = { cape: [[564,624],[596,596],[620,608],[638,628],[644,652],[632
 const CAVEIRA = { beach: [[584,671],[600,677],[616,679],[630,673],[640,664],[642,668],[632,678],[612,684],[594,680],[582,674]],
   islet: [[582,699],[587,696],[594,695],[600,697],[603,700],[598,704],[590,705],[584,703]], rua: [[580,664],[590,664],[594,669],[608,672],[622,669],[636,662]],
   fort: [578, 657, 4.6], rocks: [[561,639],[568,635],[573,643],[569,652],[561,650]], cave: [566, 645], careen: [637, 670], ships: [],
-  tents: [[587,673],[589,675],[591,677],[594,672],[597,673],[605,677],[607,679],[610,678],[613,677],[616,677],[626,677],[629,676],[628,674],[631,673],[632,669]],
+  tents: [[587,673],[589,675],[591,677],[594,672],[597,673]],   /* 15/12 (Prancheta): sairam as tendas a leste do deque e as do terreno da casa de banhos */
   stalls: [[601,640],[603,640],[601,643],[603,645],[601,647],[603,647],[611,647],[613,647]], skulls: [[600,604],[606,604]], cannons: [[575,661],[579,661],[574,656],[576,653]],
   box: [556, 590, 664, 704] };
 function cvIn(x, y) { if (typeof GAIVOTAS === 'undefined' || MAP_W < 768) return false; const B = CAVEIRA.box; if (x < B[0] || x > B[2] || y < B[1] || y > B[3]) return false; return (x >= 602 && x <= 635 && y >= 678 && y <= 700) || arrPoly(GAIVOTAS.cape, x, y) || arrPoly(CAVEIRA.beach, x, y) || arrPoly(CAVEIRA.rocks, x, y); }   /* dentro da terra sem Coroa */
@@ -1133,7 +1133,7 @@ const PALAF = { deck: [[603, 684, 634, 686], [619, 680, 621, 699], [605, 681, 61
   lojas: [['corda', 607.5, 681.5], ['isca', 613.5, 681.5], ['amuleto', 624.5, 681.5]], torre: [629.5, 681.5], navio: [615.4, 693.6], vizinho: [643, 692.4], inicio: [620.6, 693.4], costa: 680, tab: new Set() };
 function arrPalafitas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, K = PALAF;
   for (let y = 677; y <= 692; y++) for (let x = 584; x <= 650; x++) { const i = idx(x, y), lim = K.costa + Math.round((vnoise(x / 4.5, 3.3, 611) - 0.5) * 2.6); if (y >= lim && ground[i] !== T.WATER && !(x >= 634 && y < 680)) { ground[i] = T.WATER; obj[i] = O.NONE; rdir[i] = 0; river[i] = 0; } }   /* a areia termina antes da passarela */
-  for (let y = 671; y < K.costa; y++) for (let x = 619; x <= 621; x++) { const i = idx(x, y); if (ground[i] === T.WATER) continue; ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = 2; river[i] = 0; zone[i] = Z.VILLAGE; K.tab.add(i); }   /* lista 41 (12C): a descida da rua virou calçadão de tábuas até o deque */
+  for (let y = 673; y < K.costa; y++) for (let x = 619; x <= 621; x++)   /* 15/12 (Prancheta): começa 2 casas ao sul, fora da rua */ { const i = idx(x, y); if (ground[i] === T.WATER) continue; ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = 2; river[i] = 0; zone[i] = Z.VILLAGE; K.tab.add(i); }   /* lista 41 (12C): a descida da rua virou calçadão de tábuas até o deque */
   for (const [x0, y0, x1, y1] of K.deck) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = idx(x, y); if (ground[i] !== T.WATER && ground[i] !== T.SHALLOW && ground[i] !== T.BRIDGE && y < K.costa) { if (!rdir[i]) { obj[i] = O.NONE; } continue; }
     ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = y1 - y0 > x1 - x0 ? 2 : 1; river[i] = 0; zone[i] = Z.VILLAGE; K.tab.add(i); }
   for (const [x, y] of [[605, 675], [611, 676], [616, 675], [624, 678], [632, 675]]) { const i = idx(x, y); if (ground[i] !== T.WATER && !rdir[i] && W.bld?.[i] == null) obj[i] = O.PALM; }   /* coqueiros na beira da praia, atrás das lojas */

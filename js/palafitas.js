@@ -164,7 +164,7 @@ const PALAF_PECAS = (() => {
   L.push(['plportal', 0, 620, 679.6, 618.3 + 679.6], ['plsetas', 0, 622.4, 683.6, 622.4 + 683.4], ['plrede', 0, 627.5, 683.1, 626.5 + 683.1 - 0.5]);
   /* lista 38: as cordas da beira saíram, a pedido do dono */
   for (const [x, y, v] of [[603, 686.6, 0], [607, 686.6, 2], [611, 686.6, 1], [625, 686.6, 2], [629, 686.6, 2], [634, 686.6, 0], [618.4, 688, 1], [621.6, 691, 0], [621.6, 695.4, 1], [618, 699.6, 0], [624, 699.6, 0], [632.4, 680, 0], [604.6, 680, 0]]) L.push(['plcabeco', v, x, y, x + y + 0.3, v === 0 ? 3 : 0]);   /* lista 41: os postes viraram cabeços de amarração (13B) */
-  L.push(['plescada', 0, 620, 671.2, 620 + 671.2 + 0.4]); for (let y = 672.4; y < 679.5; y += 1.6) for (const x of [618.55, 621.45]) L.push(['plcorr', 0, x, y, x + y + 0.2]);   /* lista 41 (12C): escada e corrimão de corda do calçadão */
+  L.push(['plescada', 0, 620, 673.2, 620 + 673.2 + 0.4]); for (let y = 674.4; y < 679.5; y += 1.6) for (const x of [618.55, 621.45]) L.push(['plcorr', 0, x, y, x + y + 0.2]);   /* lista 41 (12C): escada e corrimão de corda do calçadão */
   for (const [v, x, y] of [[0, 625.4, 689.6], [1, 629.2, 688.9], [2, 606.8, 689.4]]) L.push(['plbote', v, x, y, x + y]); L.push(['bomganho', 1, K.vizinho[0], K.vizinho[1], K.vizinho[0] - 6 + K.vizinho[1] + 2]);
   return L; })();
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'palafitas.pecas', function (next, items, ox, oy) {

@@ -28,10 +28,7 @@ function mGaleao(b, night) { const w = b.w, h = b.h, o = grp(), areia = smat('te
       for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, l = 0.3 + R() * 0.35, q = mk(new THREE.BoxGeometry(0.04, l, 0.12), tab); q.position.set(x0 + 0.12, 0.35 + Math.sin(a) * 0.5, z0 + Math.cos(a) * 0.85); q.rotation.x = a; q.rotation.z = -0.6; s.add(q); } }
     s.rotation.y = 0; s0.scale.setScalar(0.86); tilt.add(s0); tilt.rotation.order = 'YXZ'; tilt.rotation.x = 0.02; tilt.rotation.z = -0.24; tilt.position.y = -0.32;   /* proa 4° para cima, 12° para o mar */
     piv.add(tilt); piv.rotation.y = Math.PI / 2; piv.position.set(w * 0.5, 0, h * 0.5); o.add(piv); }
-  /* a areia: amontoada do lado da terra, onde as ondas empurraram o casco */
-  { const banco = (x, z, sx, sz, sy, rot) => { const q = mk(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), areia); q.scale.set(sx, sy, sz); q.rotation.y = rot; q.position.set(x, -0.05, z); o.add(q); };
-    banco(w * 0.5, h * 0.06, 4.6, 0.9, 0.22, 0); banco(w * 0.2, h * 0.18, 1.6, 0.8, 0.18, 0.3); banco(w * 0.82, h * 0.16, 1.5, 0.7, 0.16, -0.3); banco(w * 0.02, h * 0.45, 0.9, 1.3, 0.2, 0);   /* do lado da terra (z pequeno) */
-  }
+  /* 15/12 (Prancheta): os montes de areia ao longo do casco saíram; pareciam uma faixa de areia no casco */
   /* mastro partido caído na areia, com a vela rasgada presa e cordas soltas */
   { const m = mk(new THREE.CylinderGeometry(0.12, 0.16, 5.5, 10), pau); m.rotation.z = Math.PI / 2 - 0.12; m.rotation.y = 0.35; m.position.set(w + 1.1, 0.25, h * 0.15); o.add(m); const vg = new THREE.PlaneGeometry(2.4, 1.6, 8, 4), P = vg.attributes.position; for (let i = 0; i < P.count; i++) { P.setZ(i, Math.sin(P.getX(i) * 2.2) * 0.12 + Math.cos(P.getY(i) * 3) * 0.08); if (P.getY(i) < -0.5 && (i % 3 === 0)) P.setY(i, P.getY(i) + 0.3); } vg.computeVertexNormals(); const v2 = mk(vg, vela); v2.rotation.x = -1.3; v2.position.set(w + 0.6, 0.12, h * 0.15 + 0.9); o.add(v2);
     for (let k = 0; k < 4; k++) liga([w * 0.62 + k * 0.4, 1.7 - k * 0.1, h * 0.6], [w + 0.4 + k * 0.4, 0.05, h * 0.15 + k * 0.5], 0.012, corda); }

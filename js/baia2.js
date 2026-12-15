@@ -4,15 +4,30 @@
 //  laje com canhão, torre de vigia da Rubra, puxadinho), os móveis novos (rede de dormir e canhão) e as pontes de corda.
 // ============================================================
 /* textura de tábuas pintadas com a tinta descascando: a cor vem pronta (não é tingida depois), a madeira aparece nas falhas */
-function baiaTinta(hex) { const kind = 'tinta' + hex; if (typeof CTX3 === 'undefined' || CTX3[kind]) return kind; const S = 512, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = b.width = c.height = b.height = S; const x = c.getContext('2d'), y = b.getContext('2d'), R = rng(hashStr(kind));
-  const rows = 8, rh = S / rows; for (let r = 0; r < rows; r++) { x.fillStyle = hex; x.fillRect(0, r * rh, S, rh); x.fillStyle = `rgba(${R() < 0.5 ? '255,250,240' : '30,20,10'},${(0.04 + R() * 0.08).toFixed(3)})`; x.fillRect(0, r * rh, S, rh); y.fillStyle = '#9a9a9a'; y.fillRect(0, r * rh, S, rh);
-    /* falhas: manchas de madeira crua com borda de tinta levantada */
-    for (let k = 0; k < 5 + R() * 6; k++) { const px = R() * S, py = r * rh + 4 + R() * (rh - 10), w = 10 + R() * 46, h = 4 + R() * (rh * 0.45); x.fillStyle = ['#6a4a2e', '#7a5636', '#5a3e26'][Math.floor(R() * 3)]; x.beginPath(); x.ellipse(px, py, w / 2, h / 2, (R() - 0.5) * 0.3, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,248,232,0.35)'; x.lineWidth = 1; x.stroke(); y.fillStyle = '#6a6a6a'; y.beginPath(); y.ellipse(px, py, w / 2, h / 2, 0, 0, 7); y.fill();
-      for (let q = 0; q < 6; q++) { x.strokeStyle = 'rgba(30,18,8,0.35)'; x.lineWidth = 0.6; x.beginPath(); const gy = py - h / 2 + R() * h; x.moveTo(px - w / 2, gy); x.lineTo(px + w / 2, gy + (R() - 0.5) * 2); x.stroke(); } }
-    x.fillStyle = 'rgba(20,10,4,0.6)'; x.fillRect(0, r * rh, S, 2); y.fillStyle = '#000'; y.fillRect(0, r * rh, S, 3);   /* fresta entre tábuas */
-    const cut = R() * S; x.fillStyle = 'rgba(20,10,4,0.45)'; x.fillRect(cut, r * rh, 2, rh); for (const nx of [cut - 6, cut + 8]) { x.fillStyle = 'rgba(70,40,20,0.9)'; x.beginPath(); x.arc((nx + S) % S, r * rh + rh / 2, 1.8, 0, 7); x.fill(); x.fillStyle = 'rgba(120,60,30,0.35)'; x.fillRect((nx + S) % S - 1, r * rh + rh / 2, 2, 7); } }   /* pregos com ferrugem escorrendo */
-  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${(R() * 0.07).toFixed(3)})`; x.fillRect(R() * S, R() * S, 1 + R() * 2, 1 + R() * 2); }
-  { const g = x.createLinearGradient(0, S * 0.7, 0, S); g.addColorStop(0, 'rgba(60,70,40,0)'); g.addColorStop(1, 'rgba(60,64,36,0.28)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }   /* sujeira e umidade embaixo */
+function baiaTinta(hex) { const kind = 'tinta' + hex; if (typeof CTX3 === 'undefined' || CTX3[kind]) return kind;
+  /* 15/12 (Prancheta: "texturas de muita baixa qualidade"): refeita. Madeira com veio por baixo; a tinta, com pinceladas, descasca em lascas
+     irregulares, compridas no sentido do veio e mais nas bordas das tábuas, com a borda levantada; escorridos de sujeira, sombra entre as
+     tábuas, emendas com pregos enferrujados. Tudo com ruído periódico: a textura emenda sem costura ao repetir. */
+  const S = 512, rows = 8, rh = S / rows, c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = b.width = c.height = b.height = S; const x = c.getContext('2d'), y = b.getContext('2d'), R = rng(hashStr(kind));
+  const h2 = (i, j, s) => { let n = (i * 374761393 + j * 668265263 + s * 982451653) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const pn = (u, v, P, Q, s) => { const i = Math.floor(u), j = Math.floor(v), su = (u - i) * (u - i) * (3 - 2 * (u - i)), sv = (v - j) * (v - j) * (3 - 2 * (v - j)), w = (a, e) => h2(((a % P) + P) % P, ((e % Q) + Q) % Q, s); return (w(i, j) * (1 - su) + w(i + 1, j) * su) * (1 - sv) + (w(i, j + 1) * (1 - su) + w(i + 1, j + 1) * su) * sv; };
+  const pc = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16)), rb = Array.from({ length: rows }, () => (R() - 0.5) * 0.2), sd = Math.floor(R() * 1000);
+  const im = x.createImageData(S, S), bm = y.createImageData(S, S), D = im.data, B = bm.data;
+  for (let py = 0; py < S; py++) { const r = (py / rh) | 0, ly = py - r * rh, v = py / S;
+    for (let px = 0; px < S; px++) { const u = px / S, o = (py * S + px) * 4;
+      const gr = pn(u * 4, v * 160 + r * 0.37, 4, 160, 11 + sd) * 0.7 + pn(u * 16, v * 320, 16, 320, 13 + sd) * 0.3;
+      const br = pn(u * 12, v * 64, 12, 64, 23 + sd), m = pn(u * 9, v * 40, 9, 40, 31 + sd) * 0.62 + pn(u * 22, v * 88, 22, 88, 37 + sd) * 0.38 + rb[r] + (ly < 6 || ly > rh - 8 ? 0.11 : 0);
+      const peel = m > 0.66, edge = !peel && m > 0.625; let cr, cg, cb, bu;
+      if (peel) { cr = 84 + 52 * gr; cg = 58 + 34 * gr; cb = 36 + 20 * gr; bu = 80 + gr * 50; }
+      else { const f = (0.9 + 0.17 * br) * (edge ? 1.13 : 1); cr = pc[0] * f; cg = pc[1] * f; cb = pc[2] * f; const gv = (gr - 0.5) * 14; cr += gv; cg += gv; cb += gv; bu = edge ? 215 : 150 + br * 25; }
+      const gm = pn(u * 40, v * 3, 40, 3, 53 + sd), sj = 1 - 0.24 * gm * gm * gm; cr *= sj; cg *= sj; cb *= sj * 0.97;
+      if (ly > rh - 5) { const k = 0.62 + (rh - ly) * 0.07; cr *= k; cg *= k; cb *= k; bu *= 0.7; }
+      if (ly < 2) { cr = 26; cg = 17; cb = 10; bu = 0; }
+      D[o] = cr < 0 ? 0 : cr > 255 ? 255 : cr; D[o + 1] = cg < 0 ? 0 : cg > 255 ? 255 : cg; D[o + 2] = cb < 0 ? 0 : cb > 255 ? 255 : cb; D[o + 3] = 255; B[o] = B[o + 1] = B[o + 2] = bu; B[o + 3] = 255; } }
+  x.putImageData(im, 0, 0); y.putImageData(bm, 0, 0);
+  for (let r = 0; r < rows; r++) { const cut = R() * S;   /* emenda das tábuas com dois pregos e a ferrugem escorrendo */
+    x.fillStyle = 'rgba(18,10,4,0.55)'; x.fillRect(cut, r * rh + 2, 1.6, rh - 2); y.fillStyle = '#000'; y.fillRect(cut, r * rh, 2, rh);
+    for (const nx of [cut - 6, cut + 7]) for (const ny of [r * rh + 14, r * rh + rh - 16]) { const X = (nx + S) % S; const g = x.createLinearGradient(0, ny, 0, ny + 14); g.addColorStop(0, 'rgba(120,52,22,0.45)'); g.addColorStop(1, 'rgba(120,52,22,0)'); x.fillStyle = g; x.fillRect(X - 1.2, ny, 2.4, 14); x.fillStyle = '#3a2a1e'; x.beginPath(); x.arc(X, ny, 2.1, 0, 7); x.fill(); x.fillStyle = 'rgba(200,170,140,0.35)'; x.beginPath(); x.arc(X - 0.6, ny - 0.6, 0.8, 0, 7); x.fill(); y.fillStyle = '#fff'; y.beginPath(); y.arc(X, ny, 2, 0, 7); y.fill(); } }
   const map = new THREE.CanvasTexture(c), bump = new THREE.CanvasTexture(b); for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } map.encoding = THREE.sRGBEncoding; CTX3[kind] = { map, bump }; return kind; }
 
 function mBaia(b, night) { const C = b.baia || {}, w = b.w, h = b.h, { H } = bldDims(b), o = grp(), nF = floorsOf(b), fh = H / nF, LJ = C.laje != null, F1 = LJ ? 1 : nF, HW = fh * F1, R = rng(b.x * 13 + b.y * 7);
