@@ -1,0 +1,13 @@
+/* Folha única das miniaturas para o jogo: img/itens.webp (células de 128 px) e a ordem em js/itens_mini.js. Uso: node tools/miniaturas/atlas.js */
+const path = require('path'), fs = require('fs'), R = path.resolve(__dirname, '../..').split('\\').join('/'), puppeteer = require(R + '/tools/node_modules/puppeteer-core'), cp = require('child_process'), W = ms => new Promise(r => setTimeout(r, ms));
+(async () => { const ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9986', '--user-data-dir=' + process.env.TEMP + '/pt-atl' + Date.now(), '--use-angle=d3d11', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' }); await W(3500); let b;
+  try { b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9986', defaultViewport: null, protocolTimeout: 1200000 }); const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message.slice(0, 200)));
+    await p.goto('file:///' + R + '/index.html', { waitUntil: 'domcontentloaded' }); await W(5000);
+    for (const f of ['base.js'].concat(fs.readdirSync(__dirname).filter(f => /^mod\d+\.js$/.test(f)).sort())) await p.evaluate(fs.readFileSync(__dirname + '/' + f, 'utf8'));
+    const r = await p.evaluate(async () => { const ks = Object.keys(LOOT).concat(['hp', 'mp', 'band']).filter(k => MIN.itens[k]), C = 128, N = Math.ceil(Math.sqrt(ks.length)), c = document.createElement('canvas'); c.width = c.height = N * C; const x = c.getContext('2d'), erros = [];
+      for (let i = 0; i < ks.length; i++) { try { const [o, giro, op] = MIN.itens[ks[i]](); x.drawImage(MIN.foto(o, Object.assign({ giro, lado: C }, op || {})), (i % N) * C, Math.floor(i / N) * C); } catch (e) { erros.push(ks[i] + ': ' + e.message); } if (i % 20 === 0) await new Promise(r => setTimeout(r, 0)); }
+      return { ks, N, C, url: c.toDataURL('image/webp', 0.9), erros }; });
+    fs.writeFileSync(R + '/img/itens.webp', Buffer.from(r.url.split(',')[1], 'base64'));
+    fs.writeFileSync(R + '/js/itens_mini.js', '/* gerado por tools/miniaturas/atlas.js: a ordem das miniaturas em img/itens.webp (' + r.N + ' por linha, ' + r.C + ' px). Não editar à mão. */\nconst MINI_ORD = ' + JSON.stringify(r.ks) + ', MINI_N = ' + r.N + ', MINI_V = \'' + Date.now().toString(36).slice(-5) + '\';\n');
+    console.log(r.ks.length + ' miniaturas, ' + r.N + ' por linha, ' + Math.round(fs.statSync(R + '/img/itens.webp').size / 1024) + ' KB; erros: ' + (r.erros.join(' | ') || 'nenhum'));
+  } finally { if (b) await b.close().catch(() => { }); ed.kill(); } process.exit(0); })();
