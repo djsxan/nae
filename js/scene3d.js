@@ -2483,7 +2483,7 @@ function mInterior(b, fl = 0) {
   /* janelas de dentro no estilo de cada prédio (antes era a mesma janela de casa em todo lugar) */
   const WSTY = (b.kind === 'temple' || (b.kind === 'school' && fl >= 0)) ? 'stained' : (b.kind === 'castle' || b.kind === 'bank' || b.deco === 'seat' || b.kind === 'manor' || b.deco === 'club') ? 'arch' : (b.kind === 'jail' || b.kind === 'barracks' || fl < 0) ? 'slit' : (b.kind === 'tavern' || b.kind === 'stable' || b.kind === 'workshop' || b.kind === 'hotel' || b.kind === 'fruithouse') ? 'shutter' : (b.deco === 'velvet') ? 'drape' : (b.kind === 'shop' || b.kind === 'boutique' || b.office) ? 'leaded' : 'shutter';
   const stoneSill = smat('stoneblock', '#b8ae9a', { bump: 0.8 }), ironW = smat(null, '#2a2622', { metal: 0.8, rough: 0.5 }), leadW = smat(null, '#2a2a2e', { metal: 0.6, rough: 0.5 });
-  const win = (x, z, ry) => { if (b.deco === 'greenhouse' || b.deco === 'machiya' || b.deco === 'thermae' || b.deco === 'velvet' || subRocha(b)) return;   /* termas: a luz vem de cima; estufa: paredes de vidro */
+  const win = (x, z, ry) => { if (b.deco === 'greenhouse' || b.deco === 'machiya' || b.deco === 'thermae' || b.deco === 'velvet' || subRocha(b) || (b.baia && b.baia.aburaya)) return;   /* 15/12: na Casa de Banhos, sem janelinhas por dentro (o dono pediu) */   /* termas: a luz vem de cima; estufa: paredes de vidro */
     const G2 = grp(), Bx = (ww, hh, dd, xx, yy, zz, m) => G2.add(mk(new THREE.BoxGeometry(ww, hh, dd).translate(xx, yy, zz), m)), y = Math.min(hw * 0.58, 1.5);
     if (WSTY === 'stained') {   /* vitral alto em arco pontudo, com caixilho de chumbo e cores */
       const yy = Math.min(hw * 0.6, 1.7), cols = ['#a83a2a', '#2a5a9a', '#d4a94a', '#3a7a4a', '#7a3a8a'];

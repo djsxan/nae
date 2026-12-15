@@ -182,8 +182,8 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
 
 /* ---------- os vendedores e o vigia ---------- */
 const PALAF_NPCS = [
-  { id: 'pl_corda', name: 'Anastácio Nó-Cego, o Cordoeiro', kind: 'pl_corda', at: [606.4, 683.1], stock: ['rope', 'vara'] },
-  { id: 'pl_isca', name: 'Filó das Iscas', kind: 'pl_isca', at: [612.4, 683.1], stock: ['isca', 'vara', 'sardinha'] },
+  { id: 'pl_corda', name: 'Anastácio Nó-Cego, o Cordoeiro', kind: 'pl_corda', at: [603.5, 683.1], stock: ['rope', 'vara'] },
+  { id: 'pl_isca', name: 'Filó das Iscas', kind: 'pl_isca', at: [613.9, 683.1], stock: ['isca', 'vara', 'sardinha'] },
   { id: 'pl_amul', name: 'Vó Concha, a dos Amuletos', kind: 'pl_amul', at: [623.4, 683.1], stock: ['am_vida', 'am_folego', 'am_mana'] },
   { id: 'pl_vigia', name: 'Cosme Luneta, o Vigia do Píer', kind: 'pl_vigia', at: [630.6, 683.3] }];
 if (typeof CV_TALK !== 'undefined') Object.assign(CV_TALK, {

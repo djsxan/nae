@@ -38,29 +38,27 @@ const BAIA2 = (() => {
       fls: { 0: { mat: { floor: 'wood', wall: 'wood' }, npc: { i: 8, j: 2 }, thin: [[7, 0, 7, 2.1], [7, 2.9, 7, 5]], F: [F('counter', 1, 0, { w: 3 }), F('barrel', 0, 0), F('barrel', 4, 0), F('bottles', 5, 0), F('table', 2, 2), F('chair', 1, 2), F('chair', 3, 2), F('table', 5, 2), F('chair', 6, 2), F('bcanhao', 2, 4), F('bcanhao', 6, 4), F('brede', 6, 0),
           F('desk', 8, 1), F('suitechest', 9, 0), F('mapframe', 8, 0), F('bottles', 9, 3), F('rug', 8, 3), F('telescope', 9, 4)] },
         '-1': { mat: { floor: 'wood', wall: 'wood' }, npc: null, thin: [], F: [F('crate', 1, 0), F('crate', 2, 0), F('crate', 1, 1), F('barrel', 4, 0), F('barrel', 5, 0), F('barrel', 6, 0), F('barrel', 4, 1), F('goldsacks', 8, 0), F('chest', 9, 0), F('chest', 9, 1), F('brede', 3, 3), F('brede', 6, 3), F('brede', 8, 3), F('baskets', 2, 3), F('candles', 9, 4)] } } } },
-    /* Casa de Banhos do Vapor Rubro (Prancheta 15/12; respostas: Aburaya fiel, 4 andares + porão; banho que cura, dona e clientes estranhos,
-       faxina, caldeira com fornalheiro). 12x6, porta ao sul, para a ponte vermelha sobre a água até o deque. A escada sobe no canto leste. */
-    'Casa de Banhos do Vapor Rubro': { aburaya: 1, andares: 4, cellar: [0, 0], intE: { A: 12, D: 6,
-      st: { 0: esc(11, 0, 10, 0), 1: esc(11, 0, 10, 0), 2: esc(11, 0, 10, 0) },
+    /* Casa de Banhos do Vapor Rubro (Prancheta 15/12, refeita a pedido do dono): 15x6, porta ao sul para a ponte vermelha; andares
+       abertos e altos (sem paredes no meio nem janelinhas), o elevador de cabine do Dojô no canto noroeste (pedido do dono), restaurante de sushi no 2º andar. */
+    'Casa de Banhos do Vapor Rubro': { aburaya: 1, andares: 4, cellar: [14, 0], intE: { A: 15, D: 6,
+      st: { 0: { kind: 'lift', L: [0, 0], U: [0, 0], entry: [1, 2], arrive: [1, 2] }, 1: { kind: 'lift', L: [0, 0], U: [0, 0], entry: [1, 2], arrive: [1, 2] }, 2: { kind: 'lift', L: [0, 0], U: [0, 0], entry: [1, 2], arrive: [1, 2] } },
       fls: {
-        /* térreo: o balcão da recepção no meio, o banho comum a oeste, a sala de espera a leste */
-        0: { mat: { floor: 'dwood', wall: 'shoji' }, npc: { i: 5, j: 0 }, thin: [[3.5, 0, 3.5, 2.6], [3.5, 3.4, 3.5, 6], [8.5, 0, 8.5, 2.6], [8.5, 3.4, 8.5, 6]],
-          F: [F('counter', 4, 1, { w: 3 }), F('andon', 4, 0), F('andon', 7, 0), F('kakejiku', 6, 0), F('ikebana', 4, 4), F('andon', 4, 5), F('andon', 7, 5),
-            F('vtub', 1, 2), F('bucket', 0, 5), F('bucket', 3, 0), F('rack', 3, 5), F('vplant', 0, 0),
-            F('zaisu', 9, 3), F('zaisu', 11, 3), F('chabudai', 10, 3), F('byobu', 9, 5), F('vtea', 10, 4), F('kakejiku', 9, 0)] },
-        /* 1º: o banho grande — a cascata quente no fundo, banheiras de ervas em fila, a mesa de massagem e as toalhas */
-        1: { mat: { floor: 'dstone', wall: 'plaster' }, npc: { i: 6, j: 3 }, thin: [],
-          F: [F('tcascade', 5, 0), F('vtub', 1, 1), F('vtub', 1, 4), F('vtub', 5, 3), F('labrum', 9, 4), F('tmassage', 9, 1), F('rack', 0, 0), F('bucket', 3, 5), F('bucket', 8, 5), F('andon', 0, 3), F('andon', 11, 3), F('vplant', 11, 5)] },
-        /* 2º: três quartos a oeste (futon, rolo de parede, lanterna) e o salão do banquete a leste, com a lareira irori */
-        2: { mat: { floor: 'tatami', wall: 'shoji' }, npc: null, thin: [[0, 2, 1.6, 2], [2.4, 2, 5.5, 2], [0, 4, 1.6, 4], [2.4, 4, 5.5, 4], [5.5, 0, 5.5, 6]],
-          F: [F('futon', 0, 0), F('kakejiku', 3, 0), F('andon', 4, 0), F('futon', 0, 2), F('tansu', 4, 2), F('andon', 3, 3), F('futon', 0, 4), F('byobu', 4, 5), F('andon', 3, 5),
-            F('irori', 8, 2), F('zaisu', 7, 2), F('zaisu', 9, 2), F('zaisu', 8, 1), F('zaisu', 8, 3), F('chabudai', 7, 4), F('chabudai', 9, 4), F('ikebana', 6, 0), F('kakejiku', 8, 0), F('andon', 6, 5)] },
-        /* 3º: os aposentos da dona — escrivaninha grande, ouro, cofre, biombo, relógio a vapor e a vista da baía */
-        3: { mat: { floor: 'tatami', wall: 'paper' }, npc: { i: 6, j: 2 }, thin: [],
-          F: [F('desk', 5, 1), F('kamiza', 6, 0), F('goldbars', 2, 0), F('goldsacks', 3, 0), F('strongbox', 1, 0), F('tansu', 0, 2), F('byobu', 0, 4), F('vrug', 5, 3), F('steamclock', 9, 0), F('chandelier', 6, 3), F('ikebana', 8, 4), F('kakejiku', 4, 0), F('bigscope', 9, 4)] },
-        /* porão: a sala da caldeira — a caldeira de cobre, a parede de gavetas de ervas do fornalheiro e o carvão */
-        '-1': { mat: { floor: 'stone', wall: 'dbrick' }, npc: { i: 6, j: 3 }, thin: [],
-          F: [F('boiler', 5, 0), F('drawers', 1, 0), F('drawers', 2, 0), F('drawers', 3, 0), F('drawers', 8, 0), F('drawers', 9, 0), F('drawers', 10, 0), F('herbrack', 11, 2), F('brazier', 6, 4), F('crate', 1, 4), F('crate', 2, 4), F('baskets', 1, 5), F('baskets', 3, 5), F('hay', 10, 5), F('cushion', 6, 2)] } } } },
+        /* térreo: o balcão comprido da recepção no fundo, a banheira comum a oeste, a sala de espera a leste */
+        0: { mat: { floor: 'dwood', wall: 'shoji' }, npc: { i: 7, j: 0 }, thin: [],
+          F: [F('counter', 5, 0, { w: 5 }), F('andon', 4, 0), F('andon', 10, 0), F('kakejiku', 12, 0), F('vtub', 2, 3), F('bucket', 0, 5), F('bucket', 4, 5),
+            F('zaisu', 11, 3), F('zaisu', 13, 3), F('chabudai', 12, 3), F('byobu', 14, 5), F('ikebana', 5, 5), F('andon', 9, 5), F('vplant', 13, 5)] },
+        /* 1º: o banho grande — quatro banheiras grandes, a bacia de pedra, a massagem e as toalhas */
+        1: { mat: { floor: 'dstone', wall: 'plaster' }, npc: { i: 9, j: 4 }, thin: [],
+          F: [F('vtub', 3, 1), F('vtub', 2, 4), F('vtub', 11, 1), F('vtub', 12, 4), F('labrum', 6, 0), F('tmassage', 9, 0), F('rack', 14, 0), F('bucket', 0, 5), F('bucket', 14, 5), F('andon', 5, 5), F('andon', 9, 5)] },
+        /* 2º: o restaurante de sushi — cozinha aberta com o sushiman, a esteira, o aquário e as paredes de vidro (js/aburaya.js) */
+        2: { mat: { floor: 'dwood', wall: 'shoji' }, npc: { i: 3, j: 0 }, thin: [],
+          F: [F('jkitchen', 2, 0), F('counter', 2, 1, { w: 3 }), F('vstool', 6, 1), F('vstool', 7, 1), F('vstool', 8, 1), F('vstool', 9, 1), F('vstool', 6, 4), F('vstool', 7, 4), F('vstool', 8, 4), F('vstool', 9, 4), F('vstool', 4, 2), F('vstool', 4, 3), F('vstool', 11, 2), F('vstool', 11, 3), F('andon', 0, 5), F('ikebana', 4, 5)] },
+        /* 3º: os aposentos da dona */
+        3: { mat: { floor: 'tatami', wall: 'paper' }, npc: { i: 10, j: 2 }, thin: [],
+          F: [F('desk', 10, 1), F('kamiza', 11, 0), F('goldbars', 3, 0), F('goldsacks', 4, 0), F('strongbox', 2, 0), F('tansu', 0, 2), F('byobu', 0, 4), F('vrug', 10, 3), F('steamclock', 13, 0), F('chandelier', 4, 3), F('ikebana', 13, 4), F('kakejiku', 6, 0)] },
+        /* porão: a sala da caldeira */
+        '-1': { mat: { floor: 'stone', wall: 'dbrick' }, npc: { i: 7, j: 3 }, thin: [],
+          F: [F('boiler', 6, 0), F('drawers', 1, 0), F('drawers', 2, 0), F('drawers', 3, 0), F('drawers', 10, 0), F('drawers', 11, 0), F('drawers', 12, 0), F('herbrack', 14, 2), F('brazier', 7, 4), F('crate', 1, 4), F('crate', 2, 4), F('baskets', 1, 5), F('baskets', 3, 5), F('hay', 13, 5), F('cushion', 9, 3)] } } } },
     /* só fachada nova (sem andar novo) */
     'Casa de Dados do Olho de Vidro': { cor: 2 }, 'Casa da Ti Benta': { cor: 1 }, 'Defumadouro': { cor: 3 },
   };
