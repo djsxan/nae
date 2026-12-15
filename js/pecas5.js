@@ -11,7 +11,7 @@
 const PC5 = { revMs: 4000, revPerto: 1.9, revVale: 30000, acoBau: 0.12, luz: { rt: 6.2, c: '255,186,104', a: 1 }, apreende: ['lockpick', 'wp_dagger', 'tv_adaga'] };
 if (typeof LOOT !== 'undefined') LOOT.tocha = { name: 'Tocha', price: 15, icon: '🔥', color: '#f0a040', kg: 0.8, desc: 'Vai na mão secundária (TAB → Inventário), no lugar do escudo. Ilumina de verdade à noite e nos porões; não acaba. Não combina com arma de duas mãos.' };
 if (typeof IVE !== 'undefined' && !IVE.unicos.includes('secundaria')) IVE.unicos.push('secundaria');
-function pc5Tocha(p) { if (!p || !p.eq || p.eq.secundaria !== 'tocha' || !((p.inv || {}).tocha > 0) || p.downed) return 0; try { const W = WEAPONS[wpnKey(p)]; if (W && W.two && !(p.voc === 0 && !((p.inv || {}).tv_adaga > 0))) return 0; } catch (e) { } return 1; }
+function pc5Tocha(p) { if (!p || !p.eq || p.eq.secundaria !== 'tocha' || !((p.inv || {}).tocha > 0) || p.downed) return 0; try { const W = WEAPONS[wpnKey(p)]; if (W && W.two && plArm(p)) return 0; } catch (e) { } return 1; }
 function pc5Aco() { if (Math.random() >= PC5.acoBau) return null; const L = Object.keys(PCA.p).filter(k => PCA.p[k][1] === 'aco'); return L[Math.floor(Math.random() * L.length)] || null; }
 function pc5Rendido(q) { return !!(q && (q.downed || q.bound || q.surrendered || (q.jailUntil || 0) > now_())); }
 function pc5Mostra(p, q) { const E = ivRec(q), L = []; for (const s of ['amuleto', 'anel1', 'anel2', 'escondido']) if (E[s] && (q.inv || {})[E[s]] > 0) L.push({ s, k: E[s] }); Net.toOne(p.id, { t: 'revista', id: q.id, nome: q.name, l: L }); }

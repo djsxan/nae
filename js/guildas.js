@@ -29,7 +29,7 @@ function gdMakePleb(p) { p.voc = 0; p.cls = 'knight'; p.outfit = 'cas'; p.sheath
 if (typeof hostOnClient === 'function' && typeof S !== 'undefined') { const _hoGd = hostOnClient; hostOnClient = function (from, m) {
   const p0 = S.players[from];
   if (m && p0 && gdPleb(p0)) {   /* o plebeu não tem arma, roupa de vocação nem árvore */
-    if (m.t === 'sheathe') { tell(p0, 'Você ainda não tem arma de vocação: por enquanto, só os punhos. Entre numa guilda (Quartel da Guarda, Pavilhão dos Arqueiros ou Escola de Magia).'); return; }
+    if (m.t === 'sheathe' && !(typeof plArm === 'function' && plArm(p0))) { tell(p0, 'Você ainda não tem arma de vocação: por enquanto, só os punhos. Entre numa guilda (Quartel da Guarda, Pavilhão dos Arqueiros ou Escola de Magia).'); return; }
     if (m.t === 'roupa' && m.a === 'wear') { tell(p0, 'Plebeu só tem a roupa do corpo. A roupa de vocação vem com a guilda.'); return; }
     if (m.t === 'tlearn') { tell(p0, 'A árvore de habilidades abre quando você entrar numa guilda.'); return; } }
   const r = _hoGd.apply(this, arguments);

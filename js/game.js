@@ -1091,7 +1091,7 @@ canvas.addEventListener('wheel', e => {
 // ---------- combate direcional (estilo Chivalry) ----------
 // os golpes saem das barras de ação (js/barras.js); aparar é automático (js/defesa.js) · C = esquiva · trocar de golpe na preparação = finta
 /* lista 21: modo briga (punhos erguidos). Com a arma guardada e os punhos baixos, vale a barra de antes; com os punhos erguidos, abre a barra Corpo a corpo (js/barras.js). */
-function brigaSet(on, auto) { if (!!G.briga === !!on) return; G.briga = !!on; if (typeof showToast === 'function') showToast(on ? '✊ Punhos erguidos' + (auto ? '' : ': 1 a 8 na barra Corpo a corpo. G de novo ' + (G.me && (G.me.voc !== 0 || (G.me.inv && G.me.inv.tv_adaga)) ? 'saca a arma.' : 'baixa os punhos.')) : 'Punhos baixos.'); }
+function brigaSet(on, auto) { if (!!G.briga === !!on) return; G.briga = !!on; if (typeof showToast === 'function') showToast(on ? '✊ Punhos erguidos' + (auto ? '' : ': 1 a 8 na barra Corpo a corpo. G de novo ' + (G.me && (G.me.voc !== 0 || plArm(G.me)) ? 'saca a arma.' : 'baixa os punhos.')) : 'Punhos baixos.'); }
 function inCombatZone() { const me = G.me; return me && !G.paused && !G.dialog && !G.mapOpen; }   // combate em todo lugar
 // clique em NPC, assento ou cama por perto: conversa/senta/deita em vez de golpear
 function interactHere(e) {
@@ -1198,7 +1198,7 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat && (G.me.arw || []).length && !nearestDowned() && !nearCorpse()) { Net.send({ t: 'pullarrow' }); return; }   // arrancar flecha cravada
   if (k === 'f' && !e.repeat) { const d = nearestDowned(); if (d) { G.reviving = d.id; Net.send({ t: 'revive', id: d.id, on: true }); } return; }
   if (k === 'u' && !e.repeat && G.dev && !e.shiftKey) { wvAct('coins', '0', 'w', GM.lastCoins || 50); return; }
-  if (k === 'g' && !e.repeat) { const me = G.me; if (me && !me.downed && !G.dev) { if (!me.shea) { brigaSet(false); Net.send({ t: 'sheathe' }); } else if (!G.briga) brigaSet(true); else { brigaSet(false); if (me.voc !== 0 || (me.inv && me.inv.tv_adaga)) Net.send({ t: 'sheathe' }); } } return; }   /* lista 21: guardada (clique anda) → punhos (modo briga) → arma */
+  if (k === 'g' && !e.repeat) { const me = G.me; if (me && !me.downed && !G.dev) { if (!me.shea) { brigaSet(false); Net.send({ t: 'sheathe' }); } else if (!G.briga) brigaSet(true); else { brigaSet(false); if (me.voc !== 0 || plArm(me)) Net.send({ t: 'sheathe' }); } } return; }   /* lista 21: guardada (clique anda) → punhos (modo briga) → arma */
   if (k === 'x') { if (typeof execPerto === 'function' && execPerto()) { Net.send({ t: 'exec' }); return; } attackNearest(); return; }   /* etapa 5: X executa quem está caído ou de joelhos */
   if (k === 'o' && !e.repeat && G.me) { Net.send({ t: 'wpn' }); return; }   /* etapa 4: qualquer vocação troca de arma */
   if (k === '0' && !e.repeat) { Net.send({ t: 'use', k: 'water' }); return; }

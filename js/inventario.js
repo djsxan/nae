@@ -16,7 +16,7 @@ function invqEstilo() { if (typeof document === 'undefined' || document.getEleme
     '#inv-eq .iq-baixo{grid-column:1 / 4;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px}.iq-mini{font-size:11px;opacity:.8}.iq-btn{font:600 11px Alegreya Sans,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid #8a6a2a;background:#2a2016;color:#f0d890;cursor:pointer}';
   document.head.appendChild(s); }
 function invqArmas(me) { try { return Object.keys(WEAPONS).filter(w => wpnHas(me, w)); } catch (e) { return []; } }
-function invqArmaAtual(me) { try { const own = invqArmas(me); if (me.voc === 0 && !(me.inv && me.inv.tv_adaga)) return null; return me.wpn && own.includes(me.wpn) ? me.wpn : (own.includes(WPN_DEF[me.cls]) ? WPN_DEF[me.cls] : own[0]) || null; } catch (e) { return null; } }
+function invqArmaAtual(me) { try { const own = invqArmas(me); if (!plArm(me)) return null; return me.wpn && own.includes(me.wpn) ? me.wpn : (own.includes(WPN_DEF[me.cls]) ? WPN_DEF[me.cls] : own[0]) || null; } catch (e) { return null; } }
 /* o que cada espaço mostra hoje: { t: texto, on: clicável, faz: ação, dica } ou null (vazio) */
 function invqEstado(me) { const inv = me.inv || {}, E = {}, cas = !!((me.stb | 0) & INVQ.cas) || me.voc === 0, arma = invqArmaAtual(me), W = arma && WEAPONS[arma], own = invqArmas(me);
   const elmo = typeof helmSkin === 'function' && me.voc !== 0 && !cas && helmSkin(me.cls, me.skin);
@@ -64,7 +64,7 @@ if (typeof Nae !== 'undefined' && typeof G !== 'undefined' && typeof updateInv =
 const IVE = { pots: { hp: ['🧪', 'Poção de Vida'], mp: ['🧪', 'Poção de Mana'], band: ['🩹', 'Bandagem'] }, armas: 3, ferr: 4, cinto: 4, listas: ['armas', 'ferr', 'cinto'], unicos: ['amuleto', 'anel1', 'anel2', 'escondido'], escondeKg: 0.6, joias: { amuleto: ['amulet_luck'], anel: ['goldring'] } };
 function ivCinto(k) { return !!(LOOT[k] && ((typeof FOOD !== 'undefined' && FOOD[k]) || k === 'band' || /^elixir_|^potion|^tonico$|^tea$|^ale$|^wine$/.test(k))); }
 function ivPode(p, s, k) { if (!p || !k) return false; const inv = p.inv || {};
-  if (s === 'armas') return !!WEAPONS[k] && wpnHas(p, k) && !(p.voc === 0 && !(inv.tv_adaga > 0));
+  if (s === 'armas') return !!WEAPONS[k] && wpnHas(p, k) && plArm(p);
   if (s === 'cinto' && IVE.pots[k]) return !!(p.pots && p.pots[k] > 0);   /* poções e bandagens ficam no estojo, não na mochila */
   if (!(inv[k] > 0) || !LOOT[k]) return false;
   if (s === 'ferr') return !!LOOT[k].tool; if (s === 'cinto') return ivCinto(k); if (s === 'amuleto') return IVE.joias.amuleto.includes(k) || !!LOOT[k].amuleto; if (s === 'anel1' || s === 'anel2') return IVE.joias.anel.includes(k) || !!LOOT[k].anel;
@@ -75,7 +75,7 @@ function ivNovo() { return { armas: [], ferr: [], cinto: [], amuleto: null, anel
 function ivRec(p) { let E = p.eq; const novo = !E || typeof E !== 'object' || !E.v; if (novo) E = p.eq = ivNovo();
   for (const s of IVE.listas) { const L = Array.isArray(E[s]) ? E[s] : [], vis = new Set(); E[s] = L.filter(k => typeof k === 'string' && ivPode(p, s, k) && !vis.has(k) && vis.add(k)).slice(0, IVE[s]); }
   for (const s of IVE.unicos) if (E[s] && !ivPode(p, s, E[s])) E[s] = null; if (E.anel1 && E.anel1 === E.anel2 && !((p.inv || {})[E.anel1] > 1)) E.anel2 = null;
-  const cur = wpnKey(p), temArma = !(p.voc === 0 && !((p.inv || {}).tv_adaga > 0)); E.armas = E.armas.filter(k => !temArma || k !== cur);
+  const cur = wpnKey(p), temArma = plArm(p); E.armas = E.armas.filter(k => !temArma || k !== cur);
   if (novo) { if (temArma) E.armas = Object.keys(WEAPONS).filter(w => w !== cur && wpnHas(p, w)).slice(0, IVE.armas); E.ferr = Object.keys(p.inv || {}).filter(k => LOOT[k] && LOOT[k].tool && p.inv[k] > 0).slice(0, IVE.ferr); if ((p.inv || {}).amulet_luck > 0) E.amuleto = 'amulet_luck'; }
   return E; }
 function ivOcupa(p) { const E = p.eq; if (!E || !E.v) return 0; const s = new Set(); for (const k of E.ferr) s.add(k); for (const k of E.cinto) if (!IVE.pots[k]) s.add(k); for (const u of IVE.unicos) if (E[u]) s.add(E[u]); let n = 0; for (const k of s) if ((p.inv || {})[k] > 0) n++; return n; }

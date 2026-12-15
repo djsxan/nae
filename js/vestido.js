@@ -13,7 +13,7 @@ function vsReserva(p, semMao) { const R = {}, inv = (p && p.inv) || {}, E = vsEq
     for (const u of IVE.unicos) if (E[u]) poe(E[u], 1);
     if (typeof PCA !== 'undefined') for (const u of PCA.esp) if (!IVE.unicos.includes(u) && E[u]) poe(E[u], 1);
     for (const w of E.armas || []) poe(vsArmaItem(p, w), 1);
-    if (!semMao && !(p.voc === 0 && !(inv.tv_adaga > 0))) poe(vsArmaItem(p, wpnKey(p)), 1); }
+    if (!semMao && plArm(p)) poe(vsArmaItem(p, wpnKey(p)), 1); }
   if (p.ck && typeof CLOAKS !== 'undefined' && CLOAKS[p.ck]) poe(CLOAKS[p.ck].k, 1);
   return R; }
 /* só o que está na mochila e nos bolsos */

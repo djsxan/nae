@@ -12,7 +12,7 @@ function visEvent(m) {
 function applyNpcRows(rows, now) {
   const seen = new Set();
   for (const [id, x100, y100, fl, onBack, carrying, nfl, nfb, npk] of rows || []) {
-    const e = G.npcs[id]; if (!e) continue; seen.add(id); e.pkc = npk || 0; e.fl = nfl || 0; e.fb = nfl ? nfb : undefined;   /* andar (o doméstico sobe de elevador) */
+    const e = G.npcs[id]; if (!e) continue; if (x100 === -1) { if (!e.isMe) { e.visible = false; e._fora = 1; e._snap = null; } continue; } if (e._fora) { e._fora = 0; e.visible = true; } seen.add(id); e.pkc = npk || 0; e.fl = nfl || 0; e.fb = nfl ? nfb : undefined;   /* andar (o doméstico sobe de elevador) */
     e.srv = true; e.dragMode = fl & 64 ? 'lead' : (e.dragMode === 'lead' ? null : e.dragMode); e.npDown = !!(fl & 1); e.npDead = !!(fl & 2); e.dragged = !!(fl & 4); e.prone = !!(fl & 8); e.npWalk = !!(fl & 32); e.crawl = !!(fl & 128); e.npSleep = !!(fl & 256); e.pkg = !!(fl & 512); e.drunk = !!(fl & 1024); e.npDrawn = !!(fl & 2048);
     if (fl & 4096) e.custP = { sit: 'c', doze: fl & 8192 ? 1 : 0, npc: 1 }; else if (e.custP && e.custP.npc) e.custP = null;   // sentado na taverna (e cochilando)
     e.onBackBy = onBack || null; e.carrying = carrying || null;

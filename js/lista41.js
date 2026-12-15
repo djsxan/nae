@@ -14,7 +14,7 @@ if (typeof tvAdaga === 'function') { const _tva = tvAdaga; tvAdaga = function (p
 
 /* servidor: tirar a arma da mão */
 function l41Guarda(p) { if (!p || !p.inv || p.downed || p.bound || p.atk) return;
-  if (p.voc === 0) { if (!(p.inv.tv_adaga > 0)) { tell(p, 'Você está de punhos: não há arma na mão.'); return; }
+  if (p.voc === 0) { if (!(p.inv.tv_adaga > 0)) { const W0 = p.wpn && wpnHas(p, p.wpn) && WEAPONS[p.wpn]; tell(p, W0 ? W0.icon + ' Para guardar ' + W0.n.toLowerCase() + ', empunhe outra arma antes (tecla O ou clique nela na mochila).' : 'Você está de punhos: não há arma na mão.'); return; }
     if (p.wpn && p.wpn !== 'dagger' && wpnHas(p, p.wpn)) { p.wpn = 'dagger'; p.sheathed = true; tell(p, 'A arma voltou para a mochila; na mão ficou a adaga do Oren.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); return; }
     p.inv.tv_adaga_m = (p.inv.tv_adaga_m || 0) + p.inv.tv_adaga; delete p.inv.tv_adaga; p.sheathed = true; p.autoShea = false;
     tell(p, '🔪 A adaga do Oren foi para a mochila. Clique nela para empunhar de novo.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); return; }
