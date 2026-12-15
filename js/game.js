@@ -1154,8 +1154,8 @@ window.addEventListener('keydown', e => {
   if (k >= '1' && k <= '5' && !G.riding && typeof flameKey === 'function' && flameKey(e, +k - 1)) return;   /* mago: segurar a tecla 1 = Chamas */
   if (k >= '1' && k <= '4') { castSkill(+k - 1); return; }
   if (k === '5' && G.me && SKILLS[G.me.cls].length > 4) { if (!e.repeat) castSkill(4); return; }
-  if (k === 'q') { drinkPot('hp'); return; }
-  if (k === 'e') { drinkPot('mp'); return; }
+  /* v1.343: Q e E não bebem mais poção (vão ganhar outras funções; poções pelo cinto, Alt + 1 a 4) */
+  
   if (k === 'r' && !G.me.downed && !e.repeat) { barAutoTroca(); return; }   /* R liga e desliga o ataque automático (todas as vocações) */
   if (k === 'r' && G.me.downed) { if (!PERMADEATH) { Net.send({ t: 'giveup' }); return; } gameAsk('Desistir é MORTE PERMANENTE: seu personagem será apagado. Tem certeza?', { yes: 'Desistir', no: 'Continuar lutando' }).then(ok => { if (ok) Net.send({ t: 'giveup' }); }); return; }
   if (k === 'f' && !e.repeat && typeof empNear === 'function' && empNear()) { empMenu(); return; }
@@ -1205,7 +1205,7 @@ window.addEventListener('keydown', e => {
   if (k === 'v' && !e.repeat) { if (G.me.sleep) { getUp(); return; } if (G.me.sit) standUp(); else if (!G.me.walking) sitDown(null); return; }
   if (k === 'i' && !e.repeat) { togglePanel('inv'); if (typeof packNearClient === 'function' && packNearClient(PACK.near)) Net.send({ t: 'pkopen' }); return; }
   if (k === 'b' && !e.repeat) { Net.send({ t: 'pack' }); return; }   /* mochila (02/12): B tira e põe; a bandagem foi para o 9 */
-  if (k === '9' && !e.repeat) { Net.send({ t: 'band' }); return; }
+  /* v1.343: o 9 não faz mais bandagem (vai ganhar outra função; bandagem pelo cinto) */
   if (k === 'f2' && (G.dev || G.devTools)) { e.preventDefault(); $('devpanel').classList.toggle('hidden'); return; }
   if (k === 'escape' && G.devPlace) { G.devPlace = null; showToast('Colocação cancelada.'); return; }
   if (k === 'j' && !e.repeat) { togglePanel('journal'); return; }

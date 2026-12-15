@@ -70,7 +70,7 @@ function ivPode(p, s, k) { if (!p || !k) return false; const inv = p.inv || {};
   if (s === 'ferr') return !!LOOT[k].tool; if (s === 'cinto') return ivCinto(k); if (s === 'amuleto') return IVE.joias.amuleto.includes(k) || !!LOOT[k].amuleto; if (s === 'anel1' || s === 'anel2') return IVE.joias.anel.includes(k) || !!LOOT[k].anel;
   if (s === 'escondido') return !LOOT[k].tool && !WEAPONS_ITEM(k) && (typeof itemKg === 'function' ? itemKg(k) : 0.5) <= IVE.escondeKg; return false; }
 function WEAPONS_ITEM(k) { return /^wp_/.test(k) && k !== 'wp_dagger'; }
-function ivNovo() { return { armas: [], ferr: [], cinto: [], amuleto: null, anel1: null, anel2: null, escondido: null, v: 1 }; }
+function ivNovo() { return { armas: [], ferr: [], cinto: ['hp', 'band'],   /* v1.343: quem começa já tem vida e bandagem no cinto */ amuleto: null, anel1: null, anel2: null, escondido: null, v: 1 }; }
 /* confere o registro: tira o que o herói não tem mais, corta repetidos; na primeira vez arruma sozinho armas e ferramentas */
 function ivRec(p) { let E = p.eq; const novo = !E || typeof E !== 'object' || !E.v; if (novo) E = p.eq = ivNovo();
   for (const s of IVE.listas) { const L = Array.isArray(E[s]) ? E[s] : [], vis = new Set(); E[s] = L.filter(k => typeof k === 'string' && ivPode(p, s, k) && !vis.has(k) && vis.add(k)).slice(0, IVE[s]); }

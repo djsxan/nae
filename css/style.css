@@ -981,3 +981,4 @@ body.unarmed:not(.barra-maos) #barra { opacity: .45; } body.unarmed:not(.barra-m
 .bar-c.vazio i { color: #8a7458; font-size: 18px; } .bar-c.vazio { opacity: .6; } .bar-c.acabou i { filter: grayscale(1) brightness(.6); } .bar-c.acabou em { background: #8a3a2a; color: #fff; }
 .bar-c.bate { animation: press .18s; }
 body.barra-acoes #combat-pad { right: 296px; }   /* v1.343: a barra nova é mais larga (4 medalhões de 62 px) */
+#pot-hp, #pot-mp, #pot-band { display: none !important; }   /* v1.343: poções fixas antigas saíram; o cinto da barra faz o papel */

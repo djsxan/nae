@@ -23,6 +23,7 @@ J.run(`(function () {
   ok(invCap(p) === cap0 + 6, 'o que está equipado não ocupa a mochila (3 ferramentas, o amuleto e as 2 armas guardadas liberam 6 lugares)');
   ok(ivVis(p) === 'w.' + Q.armas.join('.') + '_t.' + Q.ferr.join('.'), 'os outros recebem as armas guardadas e as ferramentas para desenhar');
   const eq = o => hostOnClient('k', Object.assign({ t: 'eq' }, o));
+  ok((p.eq.cinto || []).join() === 'hp,band', 'quem começa já tem vida e bandagem no cinto'); p.eq.cinto = [];
   eq({ a: 'poe', s: 'cinto', i: 0, k: 'bread' }); eq({ a: 'poe', s: 'cinto', i: 1, k: 'band' }); ok(p.eq.cinto.join() === 'bread,band', 'comida e bandagem vão para o cinto'); eq({ a: 'poe', s: 'cinto', i: 2, k: 'mp' }); ok(!p.eq.cinto.includes('mp'), 'poção que você não tem não entra'); falas.length = 0; eq({ a: 'poe', s: 'cinto', i: 2, k: 'log' }); ok(p.eq.cinto.length === 2 && falas.length, 'tora não vai no cinto');
   eq({ a: 'poe', s: 'ferr', i: 3, k: 'bread' }); ok(!p.eq.ferr.includes('bread'), 'pão não é ferramenta'); eq({ a: 'poe', s: 'anel1', k: 'goldring' }); eq({ a: 'poe', s: 'anel2', k: 'goldring' }); ok(p.eq.anel2 === 'goldring' && !p.eq.anel1, 'um anel só ocupa um dedo');
   eq({ a: 'poe', s: 'escondido', k: 'goldring' }); ok(p.eq.escondido === 'goldring', 'item pequeno vai no espaço escondido'); eq({ a: 'poe', s: 'escondido', k: 'axe' }); ok(p.eq.escondido === 'goldring', 'machado não se esconde');
