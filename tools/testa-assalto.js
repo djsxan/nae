@@ -12,6 +12,7 @@ const R = require('path').resolve(__dirname, '..').split('\\').join('/'), puppet
     const r = await E(() => { const g = vjRec().g[G._g], n = vjGente(g)[0], me = S.players[G.myId]; Object.assign(me, { x: n.x + 6, y: n.y + 2, z: 0, fl: 0, fb: -1 }); Net.toOne(me.id, { t: 'tp', x: me.x, y: me.y, z: 0, fl: 0, fb: -1 }); const E0 = vjEmbosca(now_(), 1); SCALE = 1.0; G.zoomUser = true; return { ok: !!E0, n: [n.x, n.y] }; });
     ok(r.ok, 'emboscada'); await W(2500); await p.screenshot({ path: O + 'ass-1.png' }); await W(5000); await p.screenshot({ path: O + 'ass-2.png' });
     ok(await E(() => !!ASSC.arv), 'a árvore chegou ao cliente');
+    { const d = await E(() => { const A = ASSC.arv, V = vjV(vjRec().g[G._g]); return A && V ? Math.hypot(A.x - V.x, A.y - V.y) : -1; }); ok(d > 1.6, 'o coche parou antes do tronco (' + d.toFixed(2) + ' casas dos cavalos)'); }
     /* deixa roubar, sem ajuda, e vai ao esconderijo */
     await E(() => { const me = S.players[G.myId], g = vjRec().g[G._g], n = vjGente(g)[0]; Object.assign(me, { x: n.x + 40, y: n.y, z: 0 }); Net.toOne(me.id, { t: 'tp', x: me.x, y: me.y, z: 0, fl: 0, fb: -1 }); const E0 = vjRec().emb; if (E0) { E0.quem = {}; E0.t0 = now_() - VJ.embDura + 2000; } });
     for (let k = 0; k < 60; k++) { if (await E(() => !!assRec().esc)) break; await W(1000); }

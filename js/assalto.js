@@ -17,8 +17,9 @@ function assLonge(x, y, d0, d1, mata) { if (mata) for (let k = 0; k < 160; k++) 
 function assManda(m, x, y, r) { for (const q of Object.values(S.players)) if (!q.dev && Math.hypot(q.x - x, q.y - y) < (r || 60)) Net.toOne(q.id, m); }
 if (typeof vjEmbosca === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('vjEmbosca', 'assalto.cena', function (next, now, forca) { const E = next(now, forca); try { if (!E) return E; const R = vjRec(), G0 = R.g[E.g], n = G0 && vjGente(G0)[0], V = G0 && vjV(G0); if (!n) return E; const A = assRec(); A.avisados = {};
     /* a árvore cai na frente do veículo (ou de quem anda a pé) */
-    const ang = V ? V.a : Math.atan2((G0.R && G0.R.ty || n.y + 1) - n.y, (G0.R && G0.R.tx || n.x + 1) - n.x), ax = n.x + Math.cos(ang) * 2.6, ay = n.y + Math.sin(ang) * 2.6; A.arv = { x: ax, y: ay, a: ang + Math.PI / 2, ate: now + 240000 };
-    assManda({ t: 'assarv', x: ax, y: ay, a: A.arv.a, ate: 240000 }, n.x, n.y); if (V) assManda({ t: 'assempina', id: V.id, x: V.x, y: V.y }, n.x, n.y);
+    const ang = V ? V.a : Math.atan2((G0.R && G0.R.ty || n.y + 1) - n.y, (G0.R && G0.R.tx || n.x + 1) - n.x), o0 = V || n, dd = V ? 2.5 : 2.6, ax = o0.x + Math.cos(ang) * dd, ay = o0.y + Math.sin(ang) * dd;   /* com veículo, medido da parelha (V.x é o peito dos cavalos), com um passo de folga: o tronco nunca cai embaixo deles */ A.arv = { x: ax, y: ay, a: ang + Math.PI / 2, ate: now + 240000 };
+    assManda({ t: 'assarv', x: ax, y: ay, a: A.arv.a, ate: 240000 }, n.x, n.y); if (V) { const W = cocRt(V); W.v = 0; W.rota = null; W.alvo = null; V.via = null; }   /* freia de vez: sem isso o coche seguia no embalo e passava por cima do tronco */
+    if (V) assManda({ t: 'assempina', id: V.id, x: V.x, y: V.y }, n.x, n.y);
     vjGrita(n, V ? 'Ôa! Ôa! Uma árvore na estrada!' : 'Quem está aí?!');
     /* os bandidos saem do mato, longe, e correm para cercar; o primeiro é o chefe */
     E.ms.forEach((id, k) => { const m = S.monsters[id]; if (!m) return; const p = assLonge(n.x, n.y, 8, 11); if (p) { m.x = m.homeX = p[0]; m.y = m.homeY = p[1]; } m.waitUntil = 0; if (!k) { m.chefe = 1; m.hp = Math.round(m.hp * 1.4); } });
