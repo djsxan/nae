@@ -208,7 +208,8 @@ function matCols(g, z) {
 function tileInfo(x, y) {
   if (!inBounds(x, y)) return [T.WATER, Z.WILD];
   const i = y * MAP_W + x; if (typeof PALAF !== 'undefined' && PALAF.tab.has(i)) return [T.WATER, WORLD.zone[i]];   /* v1.328: as palafitas têm borda reta; as tábuas são desenhadas por cima da água em js/palafitas.js */
-  return [WORLD.ground[i], WORLD.zone[i]];
+  const g0 = WORLD.ground[i]; if (typeof tropZ === 'function' && tropZ(i, g0)) return [g0, 99];   /* 15/12: a Baía tropical (js/tropico.js) */
+  return [g0, WORLD.zone[i]];
 }
 
 const chunks = new Map();
@@ -216,7 +217,7 @@ function chunkKey(cx, cy) { return cx * 1000 + cy; }
 
 /* v1.269: etapa 3 da natureza — grama densa (segue "Densidade da grama") e campos de flor por região, pintados no chão */
 let NATG = false;
-function natGrassTile(g2, p, i, x, y, gt, z, cols) {
+function natGrassTile(g2, p, i, x, y, gt, z, cols) { if (z === 99 && typeof tropCapim === 'function') { tropCapim(g2, p, i, x, y, gt); return; }
   const R = rng(i * 13 + 7), lv = typeof gfx === 'function' ? gfx('grama') : 1, nT = gt === T.FOREST ? 2 + lv : [3, 7, 12][lv] || 7, est = typeof natEst === 'function' ? natEst() : 'summer';   /* v1.272: o chão muda com a estação */
   const EM = { autumn: [[178, 150, 82], 0.45], winter: [[196, 200, 186], 0.55], spring: [[118, 160, 70], 0.18] }[est], sc = c0 => EM ? c0.map((v, j) => Math.round(v + (EM[0][j] - v) * EM[1])) : c0;
   const snw = typeof NAT_EST !== 'undefined' && NAT_EST.snow > 0 ? natSnowCover(x, y, NAT_EST.snow) : 0;   /* v1.272: debaixo da neve só aparecem pontas secas de capim */
@@ -286,7 +287,7 @@ function buildChunk(cx, cy) {
       const M = matTex(MAT_OF[gt] || 'grass');
       // mistura pela altura: pedras aparecem por cima da grama nas bordas
       const score = wgt + M.H[tk] * 0.45;
-      tw[n] = wgt; tm[n] = M; tz[n] = gt === T.GRASS ? zt : -1; sc[n] = score; sfq[n] = snowA > 0 ? (NAT_SNOWF[gt] || 0) : 0; if (score > best) best = score; n++;
+      tw[n] = wgt; tm[n] = M; tz[n] = gt === T.GRASS ? zt : zt === 99 && gt === T.DIRT ? 98 : -1; sc[n] = score; sfq[n] = snowA > 0 ? (NAT_SNOWF[gt] || 0) : 0; if (score > best) best = score; n++;
     }
     const k = (j * N + i) * 4;
     if (!n) { D[k + 3] = 0; continue; }
@@ -320,8 +321,8 @@ function buildChunk(cx, cy) {
     const R = rng(i * 7 + 3);
     if (NATG && typeof chaoDet === 'function') chaoDet(g2, p, i, x, y, gt, z);   /* v1.314: folhas, gravetos, raízes, pedrinhas e cogumelos (js/chao.js) */
     if (gt === T.GRASS || gt === T.FOREST) {
-      const cols = matCols(gt, z);
-      if (NATG) natGrassTile(g2, p, i, x, y, gt, z, cols);
+      const zv = typeof tropZ === 'function' && tropZ(i, gt) ? 99 : z, cols = matCols(gt, zv);
+      if (NATG) natGrassTile(g2, p, i, x, y, gt, zv, cols);
       else for (let k = 0; k < 5; k++) {
         const ox = (R() - 0.5) * 56, oy = (R() - 0.5) * 26; if (Math.abs(ox) / 32 + Math.abs(oy) / 16 > 1) continue;
         const c = cols[R() < 0.5 ? 2 : 0], h = 3 + R() * 4;

@@ -832,9 +832,9 @@ function updateAtmosphere(px_, py, dt) {
   const k = Math.min(1, dt * 0.0012);
   for (const key of ['ta', 'fog', 'rays', 'crows', 'embers', 'dust']) ATM[key] += (tgt[key] + (key === 'fog' && typeof ceuFogAdd === 'function' ? ceuFogAdd(z) : 0) - ATM[key]) * k;   /* v1.271: névoa da manhã */
   for (let i = 0; i < 3; i++) { ATM.tint[i] += (tgt.tint[i] - ATM.tint[i]) * k; ATM.fogC[i] += (tgt.fogC[i] - ATM.fogC[i]) * k; }
-  const sk = typeof seasonNow === 'function' ? seasonNow().k : 'spring', wint = sk === 'winter';
+  const trop = typeof tropico === 'function' && tropico(Math.round(px_), Math.round(py)), sk0 = typeof seasonNow === 'function' ? seasonNow().k : 'spring', sk = trop && (sk0 === 'winter' || sk0 === 'autumn') ? 'summer' : sk0, wint = sk === 'winter', chuvaTrop = trop && sk0 === 'winter' ? 0.35 : 0;   /* 15/12: na Baía não neva nem caem folhas; no inverno chove mais */
   ATM.snow += ((nearMountain ? 1 : wint ? 0.35 + 0.65 * w.rain : 0) - ATM.snow) * k;
-  ATM.rain += (clamp(w.rain + tgt.rainBias * (w.rain > 0 ? 1 : 0.35), 0, 1) * (nearMountain ? 0.3 : wint ? 0 : 1) - ATM.rain) * k;
+  ATM.rain += (clamp(w.rain + chuvaTrop + tgt.rainBias * (w.rain > 0 ? 1 : 0.35), 0, 1) * (nearMountain ? 0.3 : wint ? 0 : 1) - ATM.rain) * k;
   ATM.leaves = (ATM.leaves || 0) + ((sk === 'autumn' ? 0.6 + 0.4 * w.wind : 0) - (ATM.leaves || 0)) * k;
   ATM.frost = (ATM.frost || 0) + ((wint ? (typeof NAT_EST !== 'undefined' && NAT_NOVA && !window.estOff ? 0.25 : 1) : 0) - (ATM.frost || 0)) * k;   /* v1.272: com o chão nevado, a geada da tela fica fraca */
   ventoUpdate(w.rain); ATM.wind = VENTO.on ? VENTO.s * 1.2 : w.wind;   /* v1.270: força do vento pelo clima */
