@@ -1096,7 +1096,7 @@ const GAIVOTAS = { cape: [[564,624],[596,596],[620,608],[638,628],[644,652],[632
 const CAVEIRA = { beach: [[584,671],[600,677],[616,679],[630,673],[640,664],[642,668],[632,678],[612,684],[594,680],[582,674]],
   islet: [[582,699],[587,696],[594,695],[600,697],[603,700],[598,704],[590,705],[584,703]], rua: [[580,664],[590,664],[594,669],[608,672],[622,669],[636,662]],
   fort: [578, 657, 4.6], rocks: [[561,639],[568,635],[573,643],[569,652],[561,650]], cave: [566, 645], careen: [637, 670], ships: [],
-  tents: [[587,673],[589,675],[591,677],[594,672],[597,673]],   /* 15/12 (Prancheta): sairam as tendas a leste do deque e as do terreno da casa de banhos */
+  tents: [[587,673],[594,672],[597,673]],   /* 15/12 (Prancheta): sairam as tendas a leste do deque e as do terreno da casa de banhos */
   stalls: [[601,640],[603,640],[601,643],[603,645],[601,647],[603,647],[611,647],[613,647]], skulls: [[600,604],[606,604]], cannons: [[575,661],[579,661],[574,656],[576,653]],
   box: [556, 590, 664, 704] };
 function cvIn(x, y) { if (typeof GAIVOTAS === 'undefined' || MAP_W < 768) return false; const B = CAVEIRA.box; if (x < B[0] || x > B[2] || y < B[1] || y > B[3]) return false; return (x >= 602 && x <= 635 && y >= 678 && y <= 700) || arrPoly(GAIVOTAS.cape, x, y) || arrPoly(CAVEIRA.beach, x, y) || arrPoly(CAVEIRA.rocks, x, y); }   /* dentro da terra sem Coroa */
@@ -1854,7 +1854,7 @@ function generateWorld() {
     { x: 621, y: 657, ...BH('vila', 5, 4, 2.8, 1.2, 'Armazém do Rum', { door: 'S', cult: 'cav', vk: 'armazem', floors: 1, gaiv: 1, v: 2 }) },
     { x: 629, y: 659, ...BH('vila', 6, 4, 2.6, 1.2, 'Casa de Dados do Olho de Vidro', { door: 'S', cult: 'cav', vk: 'dados', floors: 1, gaiv: 1 }) },
     { x: 579, y: 642, ...BH('vila', 8, 6, 3.4, 1.6, 'Casa da Capitã Rubra', { door: 'S', cult: 'cav', vk: 'capita', floors: 1, gaiv: 1 }) },
-    { x: 593, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
+    { x: 589, y: 675, ...BH('vila', 10, 5, 2.6, 1.0, 'O Encalhado', { door: 'N', cult: 'cav', vk: 'encalhado', floors: 1, gaiv: 1 }) });
   if (!TEST3D && MAP_W >= 768) BUILDINGS.push({ x: 620, y: 629, ...BH('house', 5, 4, 2.4, 1.2, 'Herdade da Baía', { v: 1, door: 'S', cult: 'cav', floors: 1, gaiv: 1, hd: 1, hdPortas: [[0, 3, 'left'], [4, 3, 'right'], [2, 0, 'back']] }) });   /* Herdade da Baía (03/12), no fim da lista: a casa herdada (js/herdade.js) */
   if (!TEST3D && MAP_W >= 768) { BUILDINGS.push(   /* v1.244: alas da Herdade (a casa cresce em estágios): lotes invisíveis até a obra, no fim da lista */
     { x: 625, y: 625, ...BH('vila', 5, 8, 2.4, 1.2, 'Biblioteca da Herdade', { door: 'E', cult: 'cav', vk: 'hd_sul', floors: 1, gaiv: 1, hdAla: 'sul', hdPortas: [[0, 0, 'back'], [4, 0, 'back']] }) },   /* v1.327 (Prancheta 13/12, 15h19): o dobro da profundidade, para o norte; ganhou porta para a Casa das Máquinas */   /* v1.247: os quartos subiram; aqui ficam a biblioteca e o aquário. v1.325 (Prancheta 13/12, 06h39): entre a sala e o pórtico; a porta dela dá no pórtico */
