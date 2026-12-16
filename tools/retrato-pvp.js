@@ -4,7 +4,7 @@
    Bots: arqueiro recuando quando alguém chega a 3 casas (1,8 casa/s, mais devagar que quem persegue) e mago andando até o alcance do jato, os dois com o ataque automático em pessoas (alvo fixo); cavaleiro avança (com escudo: escudo
    erguido na direção do adversário enquanto se aproxima) e golpeia de lado sempre que alcança e tem fôlego.
    Começam a 6 casas um do outro, fora da cidade. Sem poções. Só mede. Determinístico (tools/carregar-jogo.js).
-   Uso: node tools/retrato-pvp.js     (NIVEL=10 N=10) */
+   Uso: node tools/retrato-pvp.js     (NIVEL=10 N=10)   SO=knight-mage,knightNS-mage só esses pares */
 const { carregarJogo } = require('./carregar-jogo');
 const J = carregarJogo({ defesa: 1 });   /* 13/12: aparar é automático; MANUAL=1 mede o jeito antigo (escudo erguido na chegada), PERICIA=n dá a perícia Defesa a todos */
 if (J.loadErr.length) console.log('falhas ao carregar: ' + J.loadErr.join(' | '));
@@ -22,7 +22,7 @@ J.run(`(function () {
   let n = 0;
   out.push('nível ' + __NIVEL + ', ' + __N + ' duelos por par (metade com cada um começando à esquerda e agindo primeiro)');
   out.push('par                                   | vitórias            | duração média | vida que sobra ao vencedor');
-  for (const [ca, cb] of PARES) { const W = { [ca]: 0, [cb]: 0, emp: 0 }, D = [], V = [];
+  for (const [ca, cb] of PARES.filter(z => !${JSON.stringify(process.env.SO || '')} || ${JSON.stringify(process.env.SO || '')}.split(',').includes(z.join('-')))) { const W = { [ca]: 0, [cb]: 0, emp: 0 }, D = [], V = [];
     for (let t = 0; t < __N; t++) {
       const ordem = t % 2 ? [cb, ca] : [ca, cb], P = {};
       for (const c of ordem) { const id = 'P' + (++n); hostOnClient(id, { t: 'hello', name: NOME[c], cls: c.startsWith('knight') ? 'knight' : c, lvl: __NIVEL, skin: '', ver: VERSION }); P[c] = S.players[id]; }

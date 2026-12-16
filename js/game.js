@@ -459,7 +459,7 @@ function updateLocal(now, dt) {
     const fl = me.fl || 0, bi = fl !== 0 ? me.fb : bldAt(me.x, me.y), b = BUILDINGS[bi];
     if (b && b.hd && fl === 0 && typeof hd9PoraoBi === 'function' && G.hdAlas && G.hdAlas.porao) { const pb = hd9PoraoBi(), s = pb >= 0 ? stairWorld(BUILDINGS[pb], -1) : null; if (s && Math.hypot(me.x - s.trig[0], me.y - s.trig[1]) < 0.42) { const [pts, md] = climbPts(s, false, me); startClimb(now, pb, 0, -1, pts, s.entry, true, md); } }   /* v1.247: alçapão da sala da Herdade */
     if (!G.climbing && fl === 0 && !b && typeof subBocas === 'function') for (const gb of subBocas()) { const s = stairWorld(BUILDINGS[gb], -1); if (s && Math.hypot(me.x - s.trig[0], me.y - s.trig[1]) < (typeof GRUTA !== 'undefined' ? GRUTA.boca : 0.95)) { const [pts, md] = climbPts(s, false, me); startClimb(now, gb, 0, -1, pts, s.entry, true, md); break; } }   /* v1.303: andar até a boca de pedra da Baía desce para a gruta da Mãe Candeia */
-    if (!G.climbing && b && b.kind !== 'stairtower') {
+    if (!G.climbing && b && b.kind !== 'stairtower' && !escadaDupla(b, bi, fl, me, now)) {
       const nF = floorsOf(b);
       if (fl < nF - 1) { const s = stairWorld(b, fl); if (s.kind !== 'ext' && !s.lift && Math.hypot(me.x - s.L[0], me.y - s.L[1]) < 0.42) { const [pts, md] = climbPts(s, true, me); startClimb(now, bi, fl, fl + 1, pts, s.arrive, false, md); } }
       if (!G.climbing && fl > minFl(b)) { const s = stairWorld(b, fl - 1); if (!s.lift && Math.hypot(me.x - s.trig[0], me.y - s.trig[1]) < 0.42) { const [pts, md] = climbPts(s, false, me); startClimb(now, bi, fl, fl - 1, pts, s.entry, true, md); } }
@@ -2046,6 +2046,20 @@ function me_sync() { const me = G.me; me.sendT = 0; Net.send({ t: 'mv', x: Math.
 let EXT_ST = null;
 function extStairs() { if (EXT_ST) return EXT_ST; EXT_ST = []; BUILDINGS.forEach((b, bi) => { for (let f = 0; f < floorsOf(b) - 1; f++) if (stairKind(b, f) === 'ext') EXT_ST.push([bi, stairWorld(b, f)]); }); return EXT_ST; }
 // pontos (x, y, altura em andares) do caminho de cada tipo de escada; devolve [pontos, duração mínima]
+/* 16/12 (lista 42): escada que sobe e desce na mesma casa (o caracol da Escola de Magia). O jogo testava "subir" primeiro e
+   nunca deixava descer dos andares do meio: agora pergunta a direção. Sair de cima fecha a pergunta. */
+function escadaDupla(b, bi, fl, me, now) { const fecha = () => { const d = $('escmenu'); if (d) d.remove(); };
+  if (!(fl < floorsOf(b) - 1 && fl > minFl(b))) { fecha(); return false; }
+  const s = stairWorld(b, fl), t = stairWorld(b, fl - 1); if (isLiftK(s.kind) || isLiftK(t.kind) || s.kind === 'ext' || Math.hypot(s.L[0] - t.trig[0], s.L[1] - t.trig[1]) > 0.42) { fecha(); return false; }
+  if (Math.hypot(me.x - s.L[0], me.y - s.L[1]) >= 0.42) { G.escNao = 0; fecha(); return true; }
+  if (G.escNao || $('escmenu')) return true;
+  const n = f => f === 0 ? 'térreo' : f === -1 ? 'porão' : f < 0 ? -f + 'º subsolo' : f + 'º andar', d = document.createElement('div'); d.id = 'escmenu'; d.className = 'gpanel lift-panel';
+  const bt = (to, ic, tx) => '<button class="lift-btn" data-f="' + to + '"><span class="lift-n">' + ic + '</span><span>' + tx + ' para o ' + n(to) + '</span></button>';
+  d.innerHTML = '<div class="gp-head"><span>Escada · ' + n(fl) + '</span><button class="gp-x" data-x title="Fechar (Esc)">✕</button></div><div class="lift-list" style="padding-top:10px">' + bt(fl + 1, '▲', 'Subir') + bt(fl - 1, '▼', 'Descer') + '</div>';
+  document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => { G.escNao = 1; d.remove(); };
+  d.querySelectorAll('[data-f]').forEach(q => q.onclick = () => { const to = +q.dataset.f, up = to > fl; d.remove(); if (G.climbing || (G.me.fl || 0) !== fl) return; const [pts, md] = climbPts(up ? s : t, up, G.me); startClimb(performance.now(), bi, fl, to, pts, up ? s.arrive : t.entry, !up, md); });
+  return true; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = $('escmenu'); if (d) { G.escNao = 1; d.remove(); e.stopImmediatePropagation(); } } }, true);
 function climbPts(s, up, me) {
   const L = s.L, U = s.U, E = s.entry, A = s.arrive;
   let pts, md = 600;
