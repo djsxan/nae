@@ -16,7 +16,7 @@ J.run(`(function () {
   const R = S.npcs.cv_rubra; Object.assign(p, { x: R.x + 1, y: R.y + 0.6 }); env.length = 0; hostOnClient('C', { t: 'npc', n: 'cv_rubra', a: 'cvtalk' }); ok(env.some(m => m.t === 'npc' && m.n === 'cv_rubra') && !/mais perto/.test(txt()), 'a Capitã Rubra responde');
   /* 2. cama da Herdade */
   const H = hdRec(); Object.assign(H, { dono: estOwner(p), nomeDono: 'Cora', passo: 5, bau: { wheat: 5 } }); H.alas = { sul: 1, oeste: 1, estab: 1, deck: 1, maq: 1, porao: 1 }; hd9Apply();
-  const camas = BEDS.map((b, k) => hdCasaBi(b.bi) ? k : -1).filter(k => k >= 0); ok(camas.length === 4, 'quatro camas na Herdade');
+  const camas = BEDS.map((b, k) => hdCasaBi(b.bi) && !BUILDINGS[b.bi].hdI ? k : -1).filter(k => k >= 0); ok(camas.length === 4, 'quatro camas na Herdade');
   for (const k of camas) { const b = BEDS[k]; Object.assign(p, { x: b.x + 1, y: b.y + 1, fl: b.fl || 0, fb: b.fl ? b.bi : -1, sleep: null }); hostOnClient('C', { t: 'sleep', on: 1, b: k, bx: b.x, by: b.y, bf: b.fl || 0 }); l27Solta(); ok(p.sleep === k && p.x === b.x && p.y === b.y, 'cama ' + k + ': dorme e continua nela'); }
   { const b = BEDS[camas[1]]; Object.assign(p, { x: b.x + 1, y: b.y + 1, fl: 1, fb: b.bi, sleep: null }); hostOnClient('C', { t: 'sleep', on: 1, b: 0, bx: b.x, by: b.y, bf: 1 }); ok(p.sleep === camas[1], 'cama com número trocado: vale o lugar'); }
   p.sleep = null; Object.assign(p, { x: 621.2, y: 630.4, fl: 0, fb: -1 });

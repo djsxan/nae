@@ -11,6 +11,20 @@
 const HD = { box: [608, 604, 643], degrau: [999999, 608],   /* 04/12: o usuário pediu o canto sudoeste reto (sem degrau): o terreno toma a ponta leste da praça */ casa: [620, 629, 5, 4], porta: [622, 633], gate: [615, 617],   /* v1.248: portão oeste mais ao norte (era 621–623): entra-se a cavalo em campo aberto, não de cara com a parede */ gateSul: [626, 628],   /* v1.240: box = x mínimo, y do norte, y do sul; do y do degrau para baixo o terreno começa mais a leste (a praça da Baía fica de fora); gate = linhas do portão oeste; gateSul = colunas do portão sul */ mato: 20, telhado: { log: 6, rope: 2 }, cerca: { log: 8 }, plantar: { wheat: 2 },
   cresce: 2, colhe: 4, maxCant: 24, pescaMs: [10000, 30000], venda: 5000, cartaDias: 3, nivel: 4, bau: 16,
   heranca: { wheat: 4, rope: 2, sickle: 1, vara: 1, regador: 1, hd_diario: 1, martelo: 1 } };
+/* 16/12 — DUAS HERDADES (Prancheta: a 2ª, na mata a oeste, mesmos moldes; herança do 2º jogador que completar a Travessia). O código é de uma
+   só: o contexto HDM.i troca a configuração (HD, HD_DQ), o registro (S.estate.hd / hd2), os relógios do servidor e o estado do cliente.
+   Prédios da 2ª: cópia das alas com hdI:1 no fim da lista (js/world.js). Sem mar: x1 fixo, sem praia, píer nem barco; o deque fica no rio. */
+const HDM = { i: 0, n: 2, cfg: [], sv: [{ costa: {} }, { costa: {} }], srv: ['hdAnimPos', 'hdT', 'hdAT', 'hd4T', 'hd6T', 'hd9DeckT', 'hd9BaiaT', 'hd12T'], cli: ['hd', 'hdAlas', 'hdAn', 'hdAnT', 'hdBelt', 'hdBeltT', 'hdCarts', 'hdMortos', 'hdMortosT', 'hdPend', 'hd7Pend', 'hdDeco'], dx: -52, dy: -9 };
+HDM.cfg[0] = { hd: { box: HD.box.slice(), degrau: HD.degrau.slice(), casa: HD.casa.slice(), porta: HD.porta.slice(), gate: HD.gate.slice(), gateSul: HD.gateSul.slice(), x1fixo: 0, mar: true, nome: 'Herdade da Baía', casaDe: 'a casa da costa' } };
+{ const dx = HDM.dx, dy = HDM.dy, t = ([x, y]) => [x + dx, y + dy]; HDM.cfg[1] = { hd: { box: [HD.box[0] + dx, HD.box[1] + dy, HD.box[2] + dy], degrau: [999999, 0], casa: [HD.casa[0] + dx, HD.casa[1] + dy, HD.casa[2], HD.casa[3]], porta: t(HD.porta), gate: [HD.gate[0] + dy, HD.gate[1] + dy], gateSul: [HD.gateSul[0] + dx, HD.gateSul[1] + dx], x1fixo: 594, mar: false, nome: 'Herdade do Rio', casaDe: 'a casa da mata, perto do rio' } }; }
+Object.assign(HD, { x1fixo: 0, mar: true, nome: HDM.cfg[0].hd.nome, casaDe: HDM.cfg[0].hd.casaDe });
+function hdUsa(i) { i = i | 0; if (i === HDM.i || !HDM.cfg[i]) return; const A = HDM.sv[HDM.i], B = HDM.sv[i];
+  if (typeof S !== 'undefined' && S) for (const k of HDM.srv) { A['S.' + k] = S[k]; S[k] = B['S.' + k]; }
+  if (typeof G !== 'undefined' && G) for (const k of HDM.cli) { A['G.' + k] = G[k]; G[k] = B['G.' + k]; }
+  if (typeof HD_COSTA_M !== 'undefined') { A.costa = Object.assign({}, HD_COSTA_M); for (const k in HD_COSTA_M) delete HD_COSTA_M[k]; Object.assign(HD_COSTA_M, B.costa || {}); }
+  Object.assign(HD, HDM.cfg[i].hd); if (typeof HD_DQ !== 'undefined' && HDM.cfg[i].dq) Object.assign(HD_DQ, HDM.cfg[i].dq); HDM.i = i; }
+/* roda f no contexto da herdade i e volta ao de antes (mesmo com erro) */
+function hdEm(i, f) { const a = HDM.i; hdUsa(i); try { return f(); } finally { hdUsa(a); } }
 const HD_MATO = () => [O.TALLGRASS, O.FERN, O.BUSH, O.BERRY, O.ROOTS, O.SHROOMS, O.HERB, O.FLOWER, O.MUSHROOM].filter(o => o != null);
 const HD_PASSOS = ['Receber a herança', 'Limpar o mato', 'Consertar o telhado', 'Erguer a cerca com portão', 'Plantar o primeiro trigo'];
 /* ---- etapa 2: lavoura e estufa ---- */
@@ -37,28 +51,33 @@ const HD3A = { esp: {
   colmeia: { max: 4, preco: 25, mel: 2 }, comida: ['palha', 'cevada', 'wheat', 'batata', 'cenoura', 'repolho', 'berries', 'apple'], cria: 7, morre: 7, para: 3, esterco: 0.3, velo: 0.7 };
 Object.assign(HD2.obras, { galinheiro: { n: 'Galinheiro', need: { log: 6 }, max: 1 }, curral: { n: 'Curral', need: { log: 10 }, max: 1 }, colmeia: { n: 'Colmeia', need: { log: 1, palha: 4 }, max: 4 } });
 const HD_ESTN = { spring: 'primavera', summer: 'verão', autumn: 'outono', winter: 'inverno' };
-const hdBi = () => typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b.hd) : -1;
+const hdBi = () => typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b.hd && (b.hdI | 0) === HDM.i) : -1;
 const hdOk = () => typeof MAP_W !== 'undefined' && MAP_W >= 768 && hdBi() >= 0;
 const HD_COSTA_M = {};   /* v1.249: a costa de cada linha é medida uma vez (antes do deque: as tábuas da passarela são chão de ponte e não podem mudar a conta) */
 function hdCosta(y) { if (HD_COSTA_M[y] != null) return HD_COSTA_M[y]; return HD_COSTA_M[y] = hdCosta0(y); }
-function hdCosta0(y) { let x = HD.box[0]; while (x < HD.box[0] + 50 && WORLD.ground[y * MAP_W + x] !== T.WATER && WORLD.ground[y * MAP_W + x] !== T.BRIDGE) x++; return x; }
+function hdCosta0(y) { if (HD.x1fixo) return HD.x1fixo + 1; let x = HD.box[0]; while (x < HD.box[0] + 50 && WORLD.ground[y * MAP_W + x] !== T.WATER && WORLD.ground[y * MAP_W + x] !== T.BRIDGE) x++; return x; }
 const hdX1 = y => hdCosta(y) - 1;   /* a cerca vai até a água */
 const hdX0 = y => y >= HD.degrau[0] ? HD.degrau[1] : HD.box[0];
 function hdDentro(x, y) { const B = HD.box; x = Math.round(x); y = Math.round(y); return y >= B[1] && y <= B[2] && x >= hdX0(y) && x <= hdX1(y); }
 
 /* v1.249 DEQUE DO MAR (pedido de 04/12): com o Deck de pé, sai do pórtico uma passarela de tábuas (2 casas de largura) até a praia e, no fim dela, uma plataforma sobre a água com o ofurô oval e o lounge circular rebaixado com fogo */
 const HD_DQ = { y0: 630, y1: 631, x0: 635, plat: [639, 626, 646, 634], ofuro: [643, 628], lounge: [643, 632], poste: [640, 629] };
-function hdDequeDePe() { if (typeof BUILDINGS === 'undefined') return false; const b = BUILDINGS.find(q => q.hdAla === 'deck'); return !!b && !b.lot; }
-function hdDequeTiles() { const L = [], P = HD_DQ.plat; for (let y = HD_DQ.y0; y <= HD_DQ.y1; y++) for (let x = HD_DQ.x0; x < P[0]; x++) L.push(y * MAP_W + x); for (let y = P[1]; y <= P[3]; y++) for (let x = P[0]; x <= P[2]; x++) L.push(y * MAP_W + x); return L; }
-function hdDeque() { if (!hdDequeDePe()) return; for (const i of hdDequeTiles()) { if (WORLD.bld[i] >= 0) continue; WORLD.ground[i] = T.BRIDGE; if (WORLD.rdir) WORLD.rdir[i] = 0; if (WORLD.obj[i] !== O.HDPROTO && WORLD.obj[i] !== O.NONE) WORLD.obj[i] = O.NONE; } }
+HDM.cfg[0].dq = Object.assign(JSON.parse(JSON.stringify(HD_DQ)), { pass: null }); HDM.cfg[1].dq = { y0: 0, y1: 0, x0: 0, pass: [559, 632, 560, 633], plat: [552, 634, 560, 637], ofuro: [556, 635], lounge: [558, 636], poste: [553, 635] };   /* 16/12: o deque da Herdade do Rio sai pela porta sul do Deck e pousa sobre o rio */
+function hdDequeDePe() { if (typeof BUILDINGS === 'undefined') return false; const b = BUILDINGS.find(q => q.hdAla === 'deck' && (q.hdI | 0) === HDM.i); return !!b && !b.lot; }
+function hdDequeTiles() { const L = [], P = HD_DQ.plat; if (HD_DQ.pass) { const [a0, b0, a1, b1] = HD_DQ.pass; for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) L.push(y * MAP_W + x); for (let y = P[1]; y <= P[3]; y++) for (let x = P[0]; x <= P[2]; x++) L.push(y * MAP_W + x); return L; } for (let y = HD_DQ.y0; y <= HD_DQ.y1; y++) for (let x = HD_DQ.x0; x < P[0]; x++) L.push(y * MAP_W + x); for (let y = P[1]; y <= P[3]; y++) for (let x = P[0]; x <= P[2]; x++) L.push(y * MAP_W + x); return L; }
+function hdDeque() { if (!hdDequeDePe()) return; for (const i of hdDequeTiles()) { if (WORLD.bld[i] >= 0) continue; WORLD.ground[i] = T.BRIDGE; if (WORLD.rdir) WORLD.rdir[i] = 0; if (WORLD.river) WORLD.river[i] = 0;   /* no rio (2ª herdade) a correnteza não passa por cima das tábuas */ if (WORLD.obj[i] !== O.HDPROTO && WORLD.obj[i] !== O.NONE) WORLD.obj[i] = O.NONE; } }
 /* ---- terreno (os dois lados, igual para todos): praia de areia ao longo da costa e o píer velho ---- */
 function hdTerreno() { if (typeof WORLD === 'undefined' || !WORLD.ground || !hdOk()) return; const B = HD.box;
-  for (let y = B[1] + 1; y <= B[2] - 1; y++) { const c = hdCosta(y); for (let x = c - 3; x < c; x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0) continue; WORLD.ground[i] = T.SAND; WORLD.obj[i] = O.NONE; } }
-  const py = 630, c = hdCosta(py); for (let x = c; x <= c + 3; x++) WORLD.ground[py * MAP_W + x] = T.BRIDGE;
+  if (HD.mar) for (let y = B[1] + 1; y <= B[2] - 1; y++) { const c = hdCosta(y); for (let x = c - 3; x < c; x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0) continue; WORLD.ground[i] = T.SAND; WORLD.obj[i] = O.NONE; } }
+  if (!HD.mar) { const AR = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE, O.STUMP, O.LOG]), M = HD_MATO();   /* 16/12: a 2ª fica na mata: a clareira tomada pelo mato (as árvores viram capim, moita e samambaia) */
+    for (let y = B[1]; y <= B[2]; y++) for (let x = B[0]; x <= hdX1(y); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0 || [T.WATER, T.SHALLOW, T.BRIDGE].includes(WORLD.ground[i])) continue; if (WORLD.ground[i] === T.FOREST) WORLD.ground[i] = T.GRASS;
+      const perto = BUILDINGS.some(q => (q.hdI | 0) === HDM.i && (q.hd || q.hdAla) && x >= q.x - 2 && x < q.x + q.w + 2 && y >= q.y - 2 && y < q.y + q.h + 2);   /* em volta das alas e das portas, chão livre */
+      if (AR.has(WORLD.obj[i]) || (perto && M.includes(WORLD.obj[i]))) { const h = hash2(x, y, 4401); WORLD.obj[i] = h < 0.3 && !perto ? M[Math.floor(h * 100) % 3] : O.NONE; } } }
+  if (HD.mar) { const py = 630, c = hdCosta(py); for (let x = c; x <= c + 3; x++) WORLD.ground[py * MAP_W + x] = T.BRIDGE; }
   /* v1.240: os caminhos antigos que cruzavam o terreno (das casas que saíram) viram capim; a Herdade ganha as suas trilhas, da porta aos dois portões */
   for (let y = B[1]; y <= B[2]; y++) for (let x = hdX0(y); x <= hdX1(y); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0) continue; if (WORLD.ground[i] === T.DIRT || WORLD.ground[i] === T.COBBLE || WORLD.ground[i] === T.STONE) WORLD.ground[i] = T.GRASS; if (WORLD.rdir[i] && WORLD.ground[i] !== T.BRIDGE) WORLD.rdir[i] = 0; }
   const trilha = (ax, ay, bx, by) => { const dir = ay === by ? 1 : 2; for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) { const i = y * MAP_W + x; if (WORLD.bld[i] >= 0 || [T.WATER, T.SHALLOW, T.BRIDGE, T.SAND].includes(WORLD.ground[i])) continue; WORLD.ground[i] = T.DIRT; WORLD.rdir[i] = dir; if (WORLD.obj[i] !== O.NONE && WORLD.obj[i] !== O.FENCE) WORLD.obj[i] = O.NONE; } };
-  const [px, pY] = HD.porta, gy = HD.gate[0] + 1, gx = HD.gateSul[0] + 1; trilha(px, pY + 1, px, pY + 4); trilha(B[0] + 1, pY + 4, gx, pY + 4); trilha(B[0] + 1, gy, B[0] + 1, pY + 4); trilha(B[0], gy, B[0] + 1, gy); trilha(gx, pY + 4, gx, B[2]); trilha(B[0] + 1, gy, 620, gy); trilha(617, gy, 617, gy + 2); trilha(620, gy, 620, 622); hdDeque(); }   /* v1.325: do portão oeste segue para leste e desce até a porta do estábulo e, ao lado dele, até a da Casa das Máquinas */   /* v1.244: travessa na linha 637 e coluna 609, livres das alas */
+  const [px, pY] = HD.porta, gy = HD.gate[0] + 1, gx = HD.gateSul[0] + 1; trilha(px, pY + 1, px, pY + 4); trilha(B[0] + 1, pY + 4, gx, pY + 4); trilha(B[0] + 1, gy, B[0] + 1, pY + 4); trilha(B[0], gy, B[0] + 1, gy); trilha(gx, pY + 4, gx, B[2]); const cx = HD.casa[0], cy = HD.casa[1]; trilha(B[0] + 1, gy, cx, gy); trilha(cx - 3, gy, cx - 3, gy + 2); trilha(cx, gy, cx, cy - 7); hdDeque(); }   /* 16/12: relativo à casa (era 620/617/622) */   /* v1.325: do portão oeste segue para leste e desce até a porta do estábulo e, ao lado dele, até a da Casa das Máquinas */   /* v1.244: travessa na linha 637 e coluna 609, livres das alas */
 hdTerreno();
 
 /* ---- itens ---- */
@@ -118,7 +137,8 @@ const HD_PEIXES = ['px_sardinha', 'px_tainha', 'px_robalo', 'px_linguado', 'px_g
 if (typeof TRADE !== 'undefined') { for (const id of ['innkeeper']) if (TRADE[id] && Array.isArray(TRADE[id].buys)) TRADE[id].buys.push(...HD_PEIXES); if (TRADE.merchant && TRADE.merchant.sell) TRADE.merchant.sell.vara = 3; }
 
 /* ================= SERVIDOR ================= */
-function hdRec() { const E = S.estate; if (!E) return null; if (!E.hd) E.hd = { dono: null, nomeDono: '', carta: null, cartaDia: 0, passo: 0, mato: 0, lp: [], cant: [], socios: [], venda: 'vendedor', bau: {}, oferta: null }; if (!E.hd.obras) hdMigra(E.hd); return E.hd; }
+function hdRec() { const E = S.estate; if (!E) return null; if (HDM.i) { const sv = E.hd; E.hd = E.hd2; try { return hdRec0(E); } finally { E.hd2 = E.hd; E.hd = sv; } } return hdRec0(E); }
+function hdRec0(E) { if (!E.hd) E.hd = { dono: null, nomeDono: '', carta: null, cartaDia: 0, passo: 0, mato: 0, lp: [], cant: [], socios: [], venda: 'vendedor', bau: {}, oferta: null }; if (!E.hd.obras) hdMigra(E.hd); return E.hd; }
 const hdMembro = (p, H) => { H = H || hdRec(); const k = estOwner(p); return !!H && (H.dono === k || H.socios.some(s => s.k === k)); };
 const hdDono = (p, H) => { H = H || hdRec(); return !!H && H.dono === estOwner(p); };
 S.hdObj = S.hdObj || {};
@@ -142,8 +162,8 @@ function hdApply() { const H = hdRec(); if (!H || !hdOk()) return; const B = HD.
   if (H.passo <= 2) { if (WORLD.obj[pi] !== O.LOG) setObj(pi, O.LOG); } else if (WORLD.obj[pi] === O.LOG) setObj(pi, O.NONE);
   if (H.passo >= 4) { const cerca = hdCercaTiles();
     const quer = H.muro ? O.LOWWALL : O.FENCE; for (const [x, y] of cerca) { const i = y * MAP_W + x; if (WORLD.bld[i] < 0 && WORLD.ground[i] !== T.WATER && WORLD.obj[i] !== quer) setObj(i, quer); }   /* v1.242: a cerca melhorada vira muralha de pedra */
-    const c1 = hdCosta(633), c2 = hdCosta(636), c3 = hdCosta(638);
-    hdPut(633 * MAP_W + c1 - 2, 'hdespreg', 0); hdPut(635 * MAP_W + hdCosta(635) - 2, 'hdespreg', 1); hdPut(636 * MAP_W + c2 + 1, 'hdbarco', 0); if (WORLD.obj[638 * MAP_W + c3 - 3] !== O.CAMPFIRE) setObj(638 * MAP_W + c3 - 3, O.CAMPFIRE); }
+    if (HD.mar) { const c1 = hdCosta(633), c2 = hdCosta(636), c3 = hdCosta(638);
+    hdPut(633 * MAP_W + c1 - 2, 'hdespreg', 0); hdPut(635 * MAP_W + hdCosta(635) - 2, 'hdespreg', 1); hdPut(636 * MAP_W + c2 + 1, 'hdbarco', 0); if (WORLD.obj[638 * MAP_W + c3 - 3] !== O.CAMPFIRE) setObj(638 * MAP_W + c3 - 3, O.CAMPFIRE); } }
   hdMigra(H); for (const c of H.cant) hdPut(c.i, 'hdcant', hdCantV(c));
   for (const ob of H.obras) { if (ob.o === 'poco') { if (WORLD.obj[ob.i] !== O.WELL) setObj(ob.i, O.WELL); continue; } if (ob.o === 'cerquinha' || ob.o === 'porteira') { const q = ob.o === 'porteira' ? O.PORTEIRA : O.FENCE; if (WORLD.obj[ob.i] !== q) setObj(ob.i, q); continue; } hdPut(ob.i, { compost: 'hdcompost', espant: 'hdespant', estufa: 'hdestufa', galinheiro: 'hdgalinheiro', curral: 'hdcurral', colmeia: 'hdcolmeia', chiqueiro: 'hdchiqueiro' }[ob.o] || 'hdestufa', (ob.nv >= 2 ? 1 : 0) + ((ob.d | 0) & 3) * 10); if (ob.o === 'estufa' || ob.o === 'curral') for (const t of hdObraTiles(ob.o, ob.i, ob.d)) if (t !== ob.i && WORLD.obj[t] !== O.PART) setObj(t, O.PART); }
   BUILDINGS[bi].mstyle = H.passo <= 2 ? 'ruina' : undefined; }
@@ -158,13 +178,13 @@ function hdCartaCheck() { const H = hdRec(); if (!H || !hdOk() || H.dono) return
   if (H.carta) { const vivo = Object.values(S.players).some(q => estOwner(q) === H.carta); if (vivo) { H.cartaDia = estDay(); return; } else if (estDay() - (H.cartaDia || 0) >= HD.cartaDias) { H.carta = null; hdSalva(); } else return; }   /* lista 19: com o herdeiro online, parava aqui sem voltar e a carta (e a mensagem) chegavam de novo a cada 5 s */
   const p = Object.values(S.players).find(q => !q.downed && hdApto(q)); if (!p) return;
   H.carta = estOwner(p); H.cartaDia = estDay(); p.inv.hd_carta = 1; sendStat(p); hdSalva();
-  tell(p, '📜 Um mensageiro sujo de estrada entrega uma carta com lacre verde: um parente seu morreu na Baía da Caveira e deixou a casa da costa para você. Clique na carta (mochila) para ler.'); }
+  tell(p, '📜 Um mensageiro sujo de estrada entrega uma carta com lacre verde: um parente seu morreu na Baía da Caveira e deixou ' + HD.casaDe + ' para você. Clique na carta (mochila) para ler.'); }
 /* lista 19: a herança vem na Travessia, antes da cidade — a Capitã Rubra entrega a carta ao herói do passo 8, se a herdade
    estiver livre (continua uma só por reino: os outros seguem a Travessia sem esse passo) */
 function hdCartaPara(p) { const H = hdRec(); if (!H || !hdOk() || H.dono || p.dev) return false; if (H.carta && H.carta !== estOwner(p) && Object.values(S.players).some(q => estOwner(q) === H.carta)) return false;
   H.carta = estOwner(p); H.cartaDia = estDay(); p.inv.hd_carta = 1; sendStat(p); hdSalva(); return true; }
 function hdHerda(p) { const H = hdRec(); H.dono = estOwner(p); H.nomeDono = p.name; H.passo = 1; H.carta = null; delete p.inv.hd_carta; H.bau = Object.assign({}, HD.heranca);
-  sendStat(p); hdApply(); hdSync(); hdSalva(); hdNews(p.name + ' herdou a velha casa da costa, na Baía da Caveira.');
+  sendStat(p); hdApply(); hdSync(); hdSalva(); hdNews(p.name + ' herdou ' + HD.casaDe.replace(/^a /, 'a velha ') + ', na Baía da Caveira.');
   tell(p, '🏡 A herança é sua: a casa do Tio Bartolomeu, tomada pelo mato, com o telhado furado. No baú que sobrou ficaram uma foice, uma vara de pesca, cordas, trigo e o diário dele. Primeiro passo: limpar o mato (F perto do capim e dos arbustos do terreno).'); }
 
 /* ---- trilha da ruína ---- */
