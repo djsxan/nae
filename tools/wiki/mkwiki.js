@@ -58,6 +58,28 @@ for (const p of X.pericias) art('p.' + p.id, p.n + ' (perícia)', 'Perícias e o
 for (const p of X.oficios) art('p.' + p.id, p.n, 'Perícias e ofícios', { ic: '🛠', r: 'Ofício: sobe trabalhando e libera coletas e receitas.', x: [['Recursos deste ofício', li(Object.keys(I).filter(k => I[k].vem.some(v => v.t === 'coleta' && v.oficio === p.id)).map(it))]] });
 for (const q of X.missoes) art('s.' + q.id, q.n, 'Missões', { ic: '📜', r: esc(q.d), d: [['Quem dá', quem({ kind: 'captain', de: 'Capitã Varn' })], ['Alvo', mon(q.mon) + ' × ' + q.count], ['Experiência', q.xp], ['Ouro', q.ouro]] });
 art('r.receitas', 'Receitas da cozinha', 'Comida e bebida', { ic: '🍳', r: 'O que dá para fazer num fogão.', x: [['Receitas', li(D.receitas.map(r => '<b>' + it(r.out) + '</b>: ' + rec(r.need) + '. ' + esc(r.d)))]] });
+/* ---------- ofícios (parte 5): ferramenta e onde trabalha, animação do trabalho (wiki/img/a-<ofício>.webp, tools/wiki/anim-oficios.js), o que produz e os níveis ---------- */
+{ const OFD = {
+    lenhador: ['Corta árvores, coqueiros e tocos com o machado. A partir do nível 3, derruba carvalhos, que dão madeira nobre.', 'no mato, em qualquer árvore'],
+    minerador: ['Quebra pedras com a picareta e, a partir do nível 3, as rochas grandes, onde aparecem mais gemas.', 'nas pedras do mapa, nas rochas grandes e na Mina de Prata'],
+    herbalista: ['Colhe linho e plantas com a foice e ceifa o trigo. Às vezes vem uma folha-de-prata.', 'no mato alto, nas samambaias e nos trigais'],
+    artesao: ['Trabalho de bancada: entalha varinhas, fabrica pano e couro para as peças de roupa e faz turnos nas oficinas da cidade.', 'nas bancadas e nas oficinas (turnos)'],
+    ferreiro: ['Forja armas na bigorna e fabrica malha, ferro e aço para as armaduras. Quanto maior o nível, mais chance de a arma sair boa.', 'na bigorna de uma forja'],
+    comerciante: ['Turnos de balcão em lojas, tavernas, boutiques e na frutaria: atender, pegar mercadoria e cobrar. Paga por turno.', 'no balcão das lojas e tavernas (turnos)'],
+    mensageiro: ['Leva entregas e recados pela cidade. Quem anda rápido e conhece as ruas ganha mais.', 'nas ruas, com encomendas do quadro'],
+    biscateiro: ['Biscates do quadro de avisos: carregar água e caixas, varrer a praça, limpar baias, colher nos olivais.', 'pela cidade, com tarefas do quadro'] };
+  const fig = k => (fs.existsSync(path.join(RAIZ, 'wiki', 'img', 'i-' + k + '.webp')) ? '<img loading="lazy" src="wiki/img/i-' + k + '.webp" alt="">' : '<i>📦</i>');
+  const prod = L => L.length ? '<div class="prod">' + unico(L).filter(k => I[k]).map(k => '<a href="#i.' + k + '">' + fig(k) + '<span>' + esc(I[k].n) + '</span></a>').join('') + '</div>' : '';
+  const tab = (cab, L) => L.length ? '<div class="rola"><table><tr>' + cab.map(c => '<th>' + c + '</th>').join('') + '</tr>' + L.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</table></div>' : '';
+  const tools = { lenhador: 'axe', minerador: 'pickaxe', herbalista: 'sickle' };
+  for (const p of X.oficios) { const o = OFD[p.id] || ['', ''], col = p.coleta || [], unicoV = (L, f) => { const v = new Set(); return L.filter(x => { const k = f(x); if (v.has(k)) return 0; v.add(k); return 1; }); };
+    const sai = [].concat(col.map(c => c.item), col.map(c => c.rare).filter(Boolean), (p.entalhe || []).map(e => e.k), (p.forja || []).map(w => w.k), (p.fab || []).map(f => f.k));
+    const coleta = tab(['Onde', 'Nível mínimo', 'Dá', 'Às vezes'], unicoV(col, c => c.verb + c.item).map(c => [esc(cap(c.verb)), c.min, it(c.item), c.rare ? it(c.rare) + ' (' + pct(c.rp) + ')' : '']));
+    const forja = p.forja ? tab(['Arma', 'Precisa de'], p.forja.map(w => [it(w.k), rec(w.need)])) + '<p>Chance de cada qualidade ao forjar:</p>' + tab(['Nível'].concat(p.qn.map(n => cap(n || 'comum'))), p.q.map(([l, q]) => [l].concat(q.map(v => v + '%')))) : '';
+    const fab = tab(['Material', 'Nível', 'Precisa de'], (p.fab || []).map(f => [cap(esc(f.n)), f.nv, rec(f.need)])), ent = tab(['Varinha', 'Nível', 'Precisa de'], (p.entalhe || []).map(e => [it(e.k), e.nv, rec(e.need)]));
+    const old = A.findIndex(a => a.i === 'p.' + p.id); if (old >= 0) A.splice(old, 1);
+    art('p.' + p.id, p.n, 'Perícias e ofícios', { ic: '🛠', img: 'a-' + p.id, r: esc(o[0]), d: [['Tipo', 'Ofício'], ['Ferramenta', tools[p.id] ? it(tools[p.id]) : p.id === 'ferreiro' ? 'martelo da forja' : ''], ['Onde trabalha', esc(o[1])], ['Níveis', '1 a 10, sobem trabalhando']],
+      x: [['Ferramenta e estação', '<div class="prod est">' + (tools[p.id] ? '<a href="#i.' + tools[p.id] + '">' + fig(tools[p.id]) + '<span>' + esc(I[tools[p.id]] ? I[tools[p.id]].n : tools[p.id]) + '</span></a>' : '') + '<div><b>Onde</b><span>' + esc(cap(o[1])) + '</span></div></div>'], ['O que produz', prod(sai)], ['Onde e como coletar', coleta], ['Na forja', forja], ['Na bancada de entalhe', ent], ['Materiais para as peças', fab], ['Níveis', '<p>Cada trabalho dá experiência de ofício. Experiência que cada nível pede:</p><div class="rola"><table><tr><th>Nível</th>' + X.nivel.map(([l]) => '<th>' + l + '</th>').join('') + '</tr><tr><td>Experiência</td>' + X.nivel.map(([, xp]) => '<td>' + num(xp) + '</td>').join('') + '</tr></table></div>']] }); } }
 /* ---------- linhas de missão, uma linha do tempo por quem dá (parte 4) ---------- */
 { const temImg = id => fs.existsSync(path.join(RAIZ, 'wiki', 'img', 'n-' + id + '.webp'));
   for (const d of X.doadores || []) if (!A.some(a => a.i === 'n.' + d.id)) art('n.' + d.id, d.n, 'Moradores', { img: 'n-' + d.id, ic: '🧑', r: 'Dá missões ' + esc(d.onde) + '.', d: [['Onde fica', esc(d.onde)]] });
