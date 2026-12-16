@@ -15,7 +15,7 @@ const HD12 = { semLavrador: 1, max: 2, cands: 3, passo: 2600, lote: 4, racaoDias
 
 /* ================= SERVIDOR ================= */
 function hd12Rec() { const H = hdRec(); if (!H) return null; if (!H.dom) H.dom = { seq: 0, l: [] }; return H.dom; }
-const hd12Nid = w => 'hddom' + w.id;
+const hd12Nid = w => 'hddom' + (typeof HDM !== 'undefined' && HDM.i ? 'r' : '') + w.id;   /* 16/12: os da Herdade do Rio têm outro nome (não se trocam com os da 1ª) */
 function hd12Cands() { const day = estDay(), R = empRng(day * 11 + 5), D = hd12Rec(), out = [], usados = new Set((D ? D.l : []).map(w => w.n));
   for (let k = 0; k < HD12.cands; k++) { const g = R() < 0.5 ? 'f' : 'm'; let n = ''; for (let t = 0; t < 30 && (!n || usados.has(n)); t++) n = EMP_NAMES[g][Math.floor(R() * EMP_NAMES[g].length)]; usados.add(n);
     const jeito = ['bichos', 'lavoura', 'maq', 'adubo'][Math.floor(R() * 4)], rapido = R() < 0.35, w = 12 + Math.floor(R() * 7) + (rapido ? 4 : 0);

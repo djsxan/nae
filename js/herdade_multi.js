@@ -53,3 +53,7 @@ if (typeof G !== 'undefined' && typeof Nae !== 'undefined' && typeof document !=
 function hdQualCli(me) { const bi = (me.fl || 0) ? me.fb : (WORLD.bld ? WORLD.bld[tileAt(me.x, me.y)] : -1), b = bi >= 0 ? BUILDINGS[bi] : null; if (b && (b.hd || b.hdAla || b.hdSub === 'porao')) return b.hdI | 0;
   for (let i = 0; i < HDM.n; i++) if (hdEm(i, () => hdOk() && hdDentro(me.x, me.y))) return i;
   let best = 0, bd = 1e9; for (let i = 0; i < HDM.n; i++) { const [px, py] = HDM.cfg[i].hd.porta, d = Math.hypot(me.x - px, me.y - py), meu = hdEm(i, () => G.hd && G.hd.eu); if (meu && d < 140) return i; if (d < bd) { bd = d; best = i; } } return best; }
+
+/* ---- empregados domésticos da herdade: o relógio deles roda nas duas; quem anda pelo terreno usa as regras da herdade em que está ---- */
+if (typeof Nae !== 'undefined' && typeof hd12Tick === 'function') Nae.gancho('hd12Tick', 'herdade2.dom', function (next, now) { for (let i = 0; i < HDM.n; i++) hdEm(i, () => next(now)); }, 100);
+if (typeof Nae !== 'undefined' && typeof npcWalk === 'function') Nae.gancho('npcWalk', 'herdade2.dom', function (next, n, ...a) { if (!n || n.hdDom == null) return next(n, ...a); return hdEm(typeof n.id === 'string' && n.id.indexOf('hddomr') === 0 ? 1 : 0, () => next(n, ...a)); }, 35885);
