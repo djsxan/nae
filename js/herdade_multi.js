@@ -57,3 +57,8 @@ function hdQualCli(me) { const bi = (me.fl || 0) ? me.fb : (WORLD.bld ? WORLD.bl
 /* ---- empregados domésticos da herdade: o relógio deles roda nas duas; quem anda pelo terreno usa as regras da herdade em que está ---- */
 if (typeof Nae !== 'undefined' && typeof hd12Tick === 'function') Nae.gancho('hd12Tick', 'herdade2.dom', function (next, now) { for (let i = 0; i < HDM.n; i++) hdEm(i, () => next(now)); }, 100);
 if (typeof Nae !== 'undefined' && typeof npcWalk === 'function') Nae.gancho('npcWalk', 'herdade2.dom', function (next, n, ...a) { if (!n || n.hdDom == null) return next(n, ...a); return hdEm(typeof n.id === 'string' && n.id.indexOf('hddomr') === 0 ? 1 : 0, () => next(n, ...a)); }, 35885);
+/* ---- cuidador de cavalos e ordens dos domésticos: cada doméstico trabalha no contexto da herdade dele ---- */
+if (typeof empNpcTick === 'function' && typeof S !== 'undefined') { const _enH2 = empNpcTick; empNpcTick = function (n, ...a) { if (n && n.hdDom != null) return hdEm(typeof n.id === 'string' && n.id.indexOf('hddomr') === 0 ? 1 : 0, () => _enH2.call(this, n, ...a)); return _enH2.call(this, n, ...a); }; }
+/* ---- carroça da herdade: os cavalos atrelados seguem a carroça das duas ---- */
+HDM_EXTRA.cvTick = ['lista26.atrelados'];
+if (typeof Nae !== 'undefined') Nae.depois(() => { const r = Nae.G.cvTick; if (!r) return; for (const e of r.lista) if (e.nome === 'lista26.atrelados' && !e._hdm) { const f0 = e.fn; e._hdm = 1; e.fn = function (next, ...a) { const base = HDM.i, res = hdEm(base, () => f0.call(this, next, ...a)); for (let i = 0; i < HDM.n; i++) if (i !== base) try { hdEm(i, () => f0.call(this, () => undefined, ...a)); } catch (er) { console.warn('herdade2 carroça', er); } return res; }; } r.comp = null; });
