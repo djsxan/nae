@@ -9,7 +9,9 @@ function hdQual(x, y, quem) {   /* em qual herdade fica (x, y); quem = jogador (
   if (typeof BUILDINGS === 'undefined') return 0;
   for (let i = 0; i < HDM.n; i++) if (hdEm(i, () => hdOk() && hdDentro(x, y))) return i;
   if (quem) { const bi = (quem.fl || 0) ? quem.fb : (typeof tileAt === 'function' && WORLD.bld ? WORLD.bld[tileAt(x, y)] : -1), b = bi >= 0 ? BUILDINGS[bi] : null; if (b && (b.hd || b.hdAla || b.hdSub === 'porao')) return b.hdI | 0;
-    if (typeof S !== 'undefined' && S.estate && typeof hdMembro === 'function') for (let i = 0; i < HDM.n; i++) if (hdEm(i, () => { const H = hdRec(); return !!H && !!H.dono && hdMembro(quem, H); })) return i; }
+    if (typeof S !== 'undefined' && S.estate && typeof hdMembro === 'function') for (let i = 0; i < HDM.n; i++) if (hdEm(i, () => { const H = hdRec(); return !!H && !!H.dono && hdMembro(quem, H); })) return i;
+    for (let i = 0; i < HDM.n; i++) if (hdEm(i, () => { const E = typeof hd6Rec === 'function' && hdRec() ? hd6Rec() : null; if (!E || !E.puxa) return false; const q = Object.values(S.players).find(z => estOwner(z) === E.puxa); return !!q && Math.hypot(q.x - x, q.y - y) < 6; })) return i;   /* perto de quem puxa a carroça de uma herdade (carona) */
+    return 0; }
   let best = 0, bd = 1e9; for (let i = 0; i < HDM.n; i++) { const [px, py] = HDM.cfg[i].hd.porta, d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = i; } } return best; }
 /* a ligação do jogador com uma herdade (dono, sócio ou carta a caminho) */
 function hdLigado(p, i) { return hdEm(i, () => { const H = typeof S !== 'undefined' && S.estate ? hdRec() : null; if (!H) return false; const k = estOwner(p); return H.dono === k || H.carta === k || (typeof hdMembro === 'function' && !!H.dono && hdMembro(p, H)); }); }
