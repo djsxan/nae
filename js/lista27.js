@@ -10,6 +10,27 @@
 // ============================================================
 const L27 = { passo: 1.7, tick: 120, giros: [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.9, -0.9, 1.2, -1.2], curvas: [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5] };
 
+/* 16/12: o passeio nos largos. Numa praça (chão de estrada largo para todo lado) seguir reto levava à borda e o passeio
+   parava. Ao entrar num largo, l27Largo procura pela praça as saídas (onde o chão volta a ser estreito) e escolhe a mais
+   em frente, sem voltar pela entrada; devolve a rota até ela e o rumo de quem sai. Só lê o mapa (serve para testar). */
+const L27L = { viz: 3, largo: 36, raio: 60, cone: 2.0, entrada: 6, ramo: 10, veio: 4 };
+function l27Larg(i) { const W = MAP_W, x = i % W, y = (i / W) | 0; let n = 0; for (let dy = -L27L.viz; dy <= L27L.viz; dy++) for (let dx = -L27L.viz; dx <= L27L.viz; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < MAP_H && estradaTile(yy * W + xx)) n++; } return n; }
+function l27Largo(x, y, v, entrada, veio, cone) { cone = cone || L27L.cone; if (typeof estradaTile !== 'function') return null; const W = MAP_W, s = tileAt(x, y); if (!estradaTile(s)) return null;
+  const praca = l27Larg(s) >= L27L.largo, longe = j => !(veio || []).some(p => Math.hypot(j % W - p[0], ((j / W) | 0) - p[1]) < L27L.veio);   /* fora da praça (entroncamento, curva fechada): o ramo a 10 casas mais em frente, sem voltar por onde veio */
+  const anda = j => j >= 0 && j < W * MAP_H && WORLD.bld[j] < 0 && canStand(j % W, (j / W) | 0, 0, 0.26), vao = new Map([[s, 0]]), prev = new Map([[s, -1]]), passos = new Map([[s, 0]]), fila = [s], a0 = Math.atan2(v[1], v[0]); let best = null, bs = 1e9;
+  const pode = j => anda(j);   /* buracos de até 2 casas sem calçamento contam (a rua emendada aos pedaços), como no l31Salto */
+  for (let q = 0; q < fila.length; q++) { const i = fila[q], ix = i % W, iy = (i / W) | 0, n = passos.get(i); if (n >= L27L.raio) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const j = i + dy * W + dx; if (prev.has(j) || !pode(j)) continue; if (dx && dy && (!pode(i + dx) || !pode(i + dy * W))) continue;
+      const vj = estradaTile(j) ? 0 : vao.get(i) + 1; if (vj > 2) continue; vao.set(j, vj); prev.set(j, i); passos.set(j, n + 1); const jx = j % W, jy = (j / W) | 0; if (vj) { fila.push(j); continue; }
+      if (praca ? l27Larg(j) < L27L.largo : n + 1 >= L27L.ramo) {   /* praça: a saída é onde o chão volta a ser rua estreita; entroncamento: a 10 casas */
+        if (!praca && !longe(j)) continue;
+        if (praca && entrada && Math.hypot(jx - entrada[0], jy - entrada[1]) < L27L.entrada) continue;
+        const ox = jx - x, oy = jy - y, d = Math.hypot(ox, oy); if (d < 3) continue; let da = Math.atan2(oy, ox) - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; if (Math.abs(da) > cone) continue;
+        const sc = Math.abs(da) * 10 + d * 0.05; if (sc < bs) { bs = sc; best = j; } continue; }
+      fila.push(j); } }
+  if (best == null) return null; const rota = []; for (let j = best; j !== -1; j = prev.get(j)) rota.unshift([j % W, (j / W) | 0]);
+  const p = prev.get(best), vx = best % W - p % W, vy = ((best / W) | 0) - ((p / W) | 0), n = Math.hypot(vx, vy) || 1; return { rota, v: [vx / n, vy / n] }; }
+
 /* ================= SERVIDOR ================= */
 /* 1. ninguém fica preso dentro de uma peça recém-posta */
 function l27Solta() { if (typeof S === 'undefined' || !S.players || typeof hdOk !== 'function' || !hdOk() || typeof canStand !== 'function') return 0; let n = 0;
@@ -74,8 +95,17 @@ if (typeof document !== 'undefined' && typeof G !== 'undefined' && typeof Nae !=
     if (me.sit && typeof standUp === 'function') standUp(); G.passeio = { v, path: null, t0: performance.now() }; l27Passo(); if (typeof showToast === 'function') showToast('🚶 Passeio: seguindo a estrada. Tecla de andar ou clique encerra.'); }
   function l27Passo() { const P = G.passeio, me = G.me; if (!P) return; if (!me || me.downed || (me.fl || 0) || (G.cav && G.cav.id) || G.carona || (G.hdB && G.hdB.on)) { l27Para(); return; }
     if (P.path && G.path !== P.path) { G.passeio = null; if (!G.path && typeof showToast === 'function') showToast('🚶 Passeio encerrado.'); return; }   /* andou por conta própria, clicou no chão ou esbarrou */
-    const v = l27Rumo(me, P.v); if (!v) { l27Para('🚶 A estrada acaba aqui.'); return; }
-    const agora = performance.now(); P.hist = (P.hist || []).filter(h => agora - h[0] < 3200); if (P.hist.length && P.hist[0][1] * v[0] + P.hist[0][2] * v[1] < -0.7) { l27Para('🚶 A estrada acaba aqui.'); return; }   /* deu meia-volta em 3 s: fim de linha */ P.hist.push([agora, v[0], v[1]]);
+    const agora = performance.now();
+    if (P.largo) { const L = P.largo, R = L.rota, f = R[R.length - 1];   /* 16/12: atravessando um largo ou um entroncamento pela rota até a saída */
+      { let bk = L.k, bd = 1e9; for (let i = L.k; i < R.length; i++) { const d = Math.hypot(R[i][0] - me.x, R[i][1] - me.y); if (d < bd) { bd = d; bk = i; } } L.k = bk; if (L.k < R.length - 1 && bd < 1.3) L.k++; }   /* o ponto da rota mais perto (o andar corta caminho em linha livre) */
+      if (agora - L.t0 > 3000 + R.length * 700) { l27Para('🚶 A estrada acaba aqui.'); return; }
+      const passou = (me.x - f[0]) * L.v[0] + (me.y - f[1]) * L.v[1] > -0.4 && Math.hypot(f[0] - me.x, f[1] - me.y) < 2.5;
+      if (!passou) { const a = R[Math.min(R.length - 1, L.k + 1)]; P.path = [[a[0], a[1]], [f[0] + L.v[0] * 1.5, f[1] + L.v[1] * 1.5]]; G.path = P.path;   /* o 2º ponto (além da saída) evita que o caminho acabe entre um passo e outro, o que pareceria um clique */ G.pathGoal = null; return; }
+      P.v = L.v; P.veio = R.slice(-8, -2); P.largo = null; P.hist = []; }
+    if (l27Larg(tileAt(me.x, me.y)) < L27L.largo) P.ult = [me.x, me.y]; P.veio = P.veio || []; const ul = P.veio[P.veio.length - 1]; if (!ul || Math.hypot(ul[0] - me.x, ul[1] - me.y) >= 1) { P.veio.push([me.x, me.y]); if (P.veio.length > 8) P.veio.shift(); }
+    const acaba = () => { const L = l27Largo(me.x, me.y, P.v, P.ult, P.veio.slice(0, -1)) || l27Largo(me.x, me.y, P.v, P.ult, P.veio.slice(0, -1), 3.2);   /* nada em frente: qualquer ramo que não seja o caminho por onde veio */ if (!L || L.rota.length < 2) { l27Para('🚶 A estrada acaba aqui.'); return; } P.largo = { rota: L.rota, v: L.v, k: 0, t0: agora }; P.hist = []; const a = L.rota[1], f = L.rota[L.rota.length - 1]; P.path = [[a[0], a[1]], [f[0] + L.v[0] * 1.5, f[1] + L.v[1] * 1.5]]; G.path = P.path; G.pathGoal = null; };
+    const v = l27Rumo(me, P.v); if (!v) { acaba(); return; }
+    P.hist = (P.hist || []).filter(h => agora - h[0] < 3200); if (P.hist.length && P.hist[0][1] * v[0] + P.hist[0][2] * v[1] < -0.7) { acaba(); return; }   /* deu meia-volta em 3 s: largo ou fim de linha */ P.hist.push([agora, v[0], v[1]]);
     P.v = v; P.path = [[me.x + v[0] * L27.passo, me.y + v[1] * L27.passo]]; G.path = P.path; G.pathGoal = null; }
   setInterval(() => { try { if (G.passeio) l27Passo(); } catch (e) { } }, L27.tick);
 }
