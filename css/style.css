@@ -982,3 +982,13 @@ body.unarmed:not(.barra-maos) #barra { opacity: .45; } body.unarmed:not(.barra-m
 .bar-c.bate { animation: press .18s; }
 body.barra-acoes #combat-pad { right: 296px; }   /* v1.343: a barra nova é mais larga (4 medalhões de 62 px) */
 #pot-hp, #pot-mp, #pot-band { display: none !important; }   /* v1.343: poções fixas antigas saíram; o cinto da barra faz o papel */
+#trilha .tr-amg, #tr-amg { font-weight: 400; }
+#trilha .tr-amg { margin: 8px 0 2px; padding-top: 6px; border-top: 1px solid #3a4a40; font-size: 12px; }
+.tr-amg .ta-h { color: #a8e0cc; font-weight: 600; margin-bottom: 2px; }
+.ta-l { color: #e8dcc0; margin: 3px 0; font-size: 12px; } .ta-l b { color: #f0dc9a; }
+.ta-d { color: #b8d8c8; font-size: 12px; margin: 1px 0 0 10px; }
+.ta-p { color: #9a8c74; font-size: 11px; margin-top: 6px; }
+#tr-amg { position: fixed; z-index: 25; top: 64px; right: 12px; width: min(300px, 80vw); padding: 10px 12px; border-radius: 10px; background: linear-gradient(rgba(42,34,26,0.92), rgba(20,16,12,0.92)); border: 2px solid #6a8a7a; box-shadow: 0 0 0 2px #0f1a14, 0 8px 24px rgba(0,0,0,.5); color: #e8dcc0; font-size: 13px; }
+#tr-amg.hidden { display: none; }
+#tr-amg .tr-head { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', serif; color: #a8e0cc; margin-bottom: 4px; }
+#tr-amg .tr-head button, #tr-amg .tr-mini { margin-left: auto; background: none; border: 1px solid #6a8a7a; color: #a8e0cc; border-radius: 6px; cursor: pointer; padding: 0 7px; font: inherit; }

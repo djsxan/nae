@@ -135,3 +135,49 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
 if (typeof useItem === 'function' && typeof S !== 'undefined') { const _uiTr = useItem; useItem = function (p, k) { const n0 = p && p.inv ? p.inv[k] || 0 : 0, w0 = p ? p.water ?? 100 : 100, r = _uiTr.apply(this, arguments);
   try { const T = p && p.feats && p.feats.tr; if (T && T.s === 3) { if (FOOD[k] && (p.inv[k] || 0) < n0) T.ate = 1; if ((k === 'water' || k === 'tea' || k === 'ale') && ((p.water ?? 100) > w0 || (p.inv[k] || 0) < n0)) T.drank = 1; } } catch (e) { }
   return r; }; }
+
+/* ---------------- 2ª ETAPA: AMIGOS POR PERTO (16/12) ----------------
+   Quem chega perto (14 casas, mesmo andar) de um jogador que está na trilha vê em que passo ele está e como ajudar;
+   quem está na trilha vê os amigos por perto no próprio painel (novatos com o passo, veteranos com a vocação).
+   Só jogadores de verdade (o Tecelão não aparece). Mandado só quando muda. */
+const TR_AMG = { r: 14,
+  dica: [null, 'acabou de chegar: mostre o quadro de avisos da praça', 'procura a primeira moeda: chame para um biscate ou um turno junto', 'precisa comer, beber e alugar um quarto', 'caça ratazanas nos Celeiros: lutem juntos, vale para os dois', 'junta ouro para a vocação: dar ouro adianta o passo (F nele, Dar)', 'vai escolher a vocação: leve até uma guilda', 'escolhe um rumo: casa, negócio ou política'],
+  dicaTv: [null, 'acabou de acordar no porão do Bom Ganho, no píer da Baía', 'procura comida e água: a Ti Benta ajuda', 'colhe linho com a foice', 'corta lenha e tira minério para o Defumadouro', 'vende o que juntou na Feira do Butim', 'vai comprar a adaga', 'raspa os lodos do casco na carenagem: a primeira luta', 'vai à corte da Capitã Rubra', 'atravessa a Ponte da Guarda', 'chegou ao portão de Nae: daqui começam os Primeiros passos'] };
+function trAmg(p) { const l = [];
+  for (const q of Object.values(S.players)) { if (q === p || q.dev || q.devPowers || (q.fl || 0) !== (p.fl || 0) || dist(p.x, p.y, q.x, q.y) > TR_AMG.r) continue;
+    const tv = typeof tvOn === 'function' && tvOn(q), on = !tv && trOn(q) && !q.feats.tr.off, T = on ? q.feats.tr : null, eu = (typeof tvOn === 'function' && tvOn(p)) || trOn(p);
+    if (!on && !tv && !eu) continue;   /* veterano só aparece para quem está na Travessia ou na trilha */
+    const o = { id: q.id, n: String(q.name || '').slice(0, 20), s: on ? T.s : 0, c: q.cls || '', v: q.voc || 0 };
+    if (tv) o.tv = q.feats.trav.s;
+    if (on && T.s === 4) o.r = q.qdone && q.qdone.q_rat ? 8 : (q.quests && q.quests.q_rat) || 0;
+    if (on && T.s === 5) o.f = Math.max(0, trNeed(q) - trHave(q));
+    l.push(o); }
+  const nv = o => o.s > 0 || o.tv ? 1 : 0; l.sort((a, b) => nv(b) - nv(a) || a.n.localeCompare(b.n)); return l.slice(0, 6); }
+if (typeof affTick === 'function' && typeof S !== 'undefined') { Nae.gancho('affTick', 'trilha.amigos', function (next, now) { next(now);
+  if (now - (S.trAT || 0) < 1000) return; S.trAT = now;
+  for (const p of Object.values(S.players)) { try { const l = trAmg(p), k = JSON.stringify(l); if (k === p._trAK) continue; p._trAK = k; Net.toOne(p.id, { t: 'tramg', l }); } catch (e) { console.warn('trilha.amigos', e); } } }, 9311); }
+if (typeof G !== 'undefined' && typeof document !== 'undefined') {
+  G.trAmg = [];
+  const VOCN = { knight: 'Cavaleiro', archer: 'Arqueiro', mage: 'Mago' }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const linha = (o, dica) => { if (o.tv && typeof TRAV !== 'undefined') return '<div class="ta-l"><b>' + esc(o.n) + '</b> · Travessia, passo ' + o.tv + ' de ' + TRAV.N + ': ' + TRAV.passos[o.tv].n + (dica ? '<div class="ta-d">' + TR_AMG.dicaTv[o.tv] + '</div>' : '') + '</div>';
+    if (!o.s) return '<div class="ta-l"><b>' + esc(o.n) + '</b> · ' + (o.v ? VOCN[o.c] || 'vocação' : 'plebeu') + ', já conhece o caminho</div>';
+    let ex = o.s === 4 && o.r != null ? ' (ratazanas ' + o.r + ' de 8)' : o.s === 5 && o.f != null ? (o.f > 0 ? ' (faltam ' + o.f + ' de ouro)' : ' (já tem o ouro)') : '';
+    return '<div class="ta-l"><b>' + esc(o.n) + '</b> · passo ' + o.s + ' de 7: ' + TRILHA.passos[o.s].n + ex + (dica ? '<div class="ta-d">' + TR_AMG.dica[o.s] + '</div>' : '') + '</div>'; };
+  globalThis.trAmgHtml = function () { const l = G.trAmg || []; if (!l.length) return ''; const T = G.trilha;
+    const mesmo = T && !T.trav && l.some(o => o.s === T.s && T.s === 4);
+    return '<div class="tr-amg"><div class="ta-h">🤝 Amigos por perto</div>' + l.map(o => linha(o, false)).join('') + (mesmo ? '<div class="ta-d">Vocês estão no mesmo passo: lutem juntos, a luta vale para todos.</div>' : '') + '</div>'; };
+  const cardEl = () => { let d = document.getElementById('tr-amg'); if (!d) { d = document.createElement('div'); d.id = 'tr-amg'; d.className = 'hidden'; document.body.appendChild(d);
+    d.addEventListener('click', ev => { if (ev.target.closest('[data-ta]')) { G.trAmgMin = !G.trAmgMin; trAmgRender(); } }); } return d; };
+  globalThis.trAmgRender = function () { const d = cardEl(), T = G.trilha, noPainel = T && !T.off && T.s <= 7, nov = (G.trAmg || []).filter(o => o.s > 0 || o.tv);
+    if (noPainel || !nov.length) { d.classList.add('hidden'); return; } d.classList.remove('hidden');
+    if (G.trAmgMin) { d.innerHTML = '<button class="tr-mini" data-ta="min">🤝 Novatos por perto · ' + nov.length + '</button>'; return; }
+    d.innerHTML = '<div class="tr-head"><b>🤝 Novatos por perto</b><button data-ta="min" title="Recolher">–</button></div>' + nov.map(o => linha(o, true)).join('') + '<div class="ta-p">Estão começando o jogo. Ajudar não tira nada deles: o passo se conclui do mesmo jeito.</div>'; };
+  if (typeof clientOnServer === 'function') { const _coTa = clientOnServer; clientOnServer = function (m) {
+    if (m && m.t === 'tramg') { G.trAmg = Array.isArray(m.l) ? m.l : []; try { trRender(); } catch (e) { } trAmgRender(); return; }
+    const r = _coTa.apply(this, arguments); if (m && m.t === 'trilha') trAmgRender(); return r; }; }
+  /* a seção entra no fim do painel da trilha, antes do "Já conheço o jogo" */
+  /* embrulha depois de tudo carregado: a Travessia (js/travessia.js) também desenha neste painel */
+  const embr = () => { if (globalThis.trRender && !globalThis.trRender._amg) { const _trR = globalThis.trRender; globalThis.trRender = function () { _trR.apply(this, arguments);
+    try { const d = document.getElementById('trilha'), T = G.trilha; if (!d || !T || T.off || G.trMin || d.classList.contains('hidden')) return; const h = trAmgHtml(); if (!h) return; const sk = d.querySelector('.tr-skip'); if (sk) sk.insertAdjacentHTML('beforebegin', h); else d.insertAdjacentHTML('beforeend', h); } catch (e) { } }; globalThis.trRender._amg = 1; } };
+  if (document.readyState === 'complete') embr(); else addEventListener('load', embr);
+}
