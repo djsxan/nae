@@ -15,9 +15,10 @@ function sarqPos() { if (SARQ.lista) return SARQ.lista; const L = SARQ.lista = [
   for (let y = y0 - 4; y <= y1 + 4; y++) for (let x = x0 - 4; x <= X1 + 4; x++) { const i = y * W + x; if (WORLD.obj[i] !== O.TOWER || WORLD.tvar[i] < 6 || WORLD.tvar[i] > 8) continue;
     const lado = y <= y0 + 1 ? 'N' : y >= y1 - 1 ? 'S' : x <= x0 + 1 ? 'W' : 'E', fora = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[lado];
     let best = null, bd = 1e9; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const xx = x + dx, yy = y + dy, j = yy * W + xx; if (WORLD.obj[j] !== O.WALL || usado.has(j)) continue;
-      if ((lado === 'N' || lado === 'S') && yy !== (lado === 'N' ? y0 : y1)) continue; if ((lado === 'W' || lado === 'E') && xx !== (lado === 'W' ? x0 : X1)) continue;
+      if ((lado === 'N' || lado === 'S') && !(lado === 'N' ? [y0, y0 - 2] : [y1, y1 + 2]).includes(yy)) continue;   /* o muro tem dobras de 2 casas para fora */ if ((lado === 'W' || lado === 'E') && xx !== (lado === 'W' ? x0 : X1)) continue;
       if (WORLD.gates.some(g => Math.abs(xx - (g.x0 + (g.x1 ?? g.x0)) / 2) < 4 && Math.abs(yy - (g.y ?? (g.y0 + 2))) < 4)) continue;
-      const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = [xx, yy, j]; } }
+      const ao = lado === 'N' || lado === 'S' ? dx : dy; if (ao > -3 && ao < 2) continue;   /* fora da sombra da torre, que tampava o arqueiro */
+      const d = Math.hypot(dx, dy) + (ao < 0 ? 0.5 : 0) + (typeof MUR !== 'undefined' && MUR.k[j] ? 6 : 0);   /* trecho de ronda coberta só se não houver outro */ if (d < bd) { bd = d; best = [xx, yy, j]; } }
     if (best) { usado.add(best[2]); L.push({ k: L.length, x: best[0], y: best[1], fora, lado }); } }
   return L; }
 
@@ -65,13 +66,14 @@ if (typeof S !== 'undefined' && typeof Nae !== 'undefined') {
 /* ================= CLIENTE ================= */
 if (typeof G !== 'undefined' && typeof document !== 'undefined') {
   G.sarq = {};
+  /* a cota vermelha da Guarda, com elmo, arco e aljava */
+  if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function' && typeof tone === 'function') NPC_LOOKS.sentarq = () => Object.assign(heroLook('archer', 'scout', '#7a2a22'), { body: tone('#8a2a24'), body2: tone('#4a3220'), accent: tone('#c9a24a'), legs: tone('#3e3a38'), head: 'helm', headTone: tone('#8d929b') });
   if (typeof clientOnServer === 'function') { const _coSA = clientOnServer; clientOnServer = function (m) { if (m && m.t === 'sarq') { G.sarq[m.k] = { a: m.a, t: performance.now() }; return; } return _coSA.apply(this, arguments); }; }
-  /* desenho: o arqueiro em pé no alto do muro (uma altura de andar), virado para fora ou para o último alvo */
-  function sarqDesenha(ctx, now) { if (typeof heroSprite3D !== 'function' || typeof iso !== 'function' || !G.me || (G.me.fl || 0)) return; const ox = G.view.ox, oy = G.view.oy, vw = ctx.canvas.width / (window.devicePixelRatio || 1) / SCALE, vh = ctx.canvas.height / (window.devicePixelRatio || 1) / SCALE;
-    for (const A of sarqPos()) { if (Math.abs(A.x - G.me.x) > 30 || Math.abs(A.y - G.me.y) > 30) continue; const p = iso(A.x, A.y), sx = p.sx + ox, sy = p.sy + oy - FLOOR_PX; if (sx < -60 || sx > vw + 60 || sy < -80 || sy > vh + 120) continue;
-      const T = G.sarq[A.k], pn = performance.now(), dt = T ? pn - T.t : 1e9, ang = T && dt < 6000 ? T.a : Math.atan2(A.fora[1], A.fora[0]);
-      const P = { dir: dirFromVecS(Math.cos(ang), Math.sin(ang)), walk: -1 }; if (dt < BOW.loose) P.act = { k: 'loose', f: Math.min(11, Math.floor(dt / BOW.loose * 12)) }; else if (dt < BOW.loose + BOW.nock) P.act = { k: 'nock', f: Math.min(11, Math.floor((dt - BOW.loose) / BOW.nock * 12)) };
-      const s = heroSprite3D('archer', '', '#7a2a22', P); if (s) pblit(ctx, s, sx, sy); } }
-  globalThis.sarqDesenha = sarqDesenha;
-  addEventListener('load', () => { if (typeof drawJobsOverlay !== 'function') return; const _djSA = drawJobsOverlay; drawJobsOverlay = function (ctx, now) { try { sarqDesenha(ctx, now); } catch (e) { } return _djSA.apply(this, arguments); }; });
+  /* desenho: o arqueiro em pé no alto do muro (uma altura de andar), virado para fora ou para o último alvo; entra na
+     ordem de profundidade do cenário (render.js), logo depois do pedaço de muro em que pisa */
+  function sarqPose(A) { const T = G.sarq[A.k], dt = T ? performance.now() - T.t : 1e9, ang = T && dt < 6000 ? T.a : Math.atan2(A.fora[1], A.fora[0]), P = { dir: dirFromVecS(Math.cos(ang), Math.sin(ang)), walk: -1 };
+    if (dt < BOW.loose) P.act = { k: 'loose', f: Math.min(2, Math.floor(dt / BOW.loose * 3)) * 5 }; else if (dt < BOW.loose + BOW.nock) P.act = { k: 'nock', f: Math.min(3, Math.floor((dt - BOW.loose) / BOW.nock * 4)) * 3 }; else if (dt < 6000) P.act = { k: 'bowdraw', f: Math.min(10, Math.floor((dt - BOW.loose - BOW.nock) / 300) * 5) };   /* arco puxado, à espera do próximo */ return P; }
+  globalThis.sarqItens = function (items, ox, oy, vw, vh, andar) { if (andar || typeof npcSprite3D !== 'function') return;
+    for (const A of sarqPos()) { const p = iso(A.x, A.y), sx = p.sx + ox, sy = p.sy + oy - FLOOR_PX; if (sx < -60 || sx > vw + 60 || sy < -20 || sy > vh + 120) continue;
+      items.push({ d: A.x + A.y + (A.lado === 'S' || A.lado === 'E' ? -0.1 : 0.2), k: 0, sx, sy, fig: ctx => { let s = null; R3.canWait = true; try { s = npcSprite3D('sentarq', sarqPose(A)); } finally { R3.canWait = false; } if (s) A.spr = s; else s = A.spr;   /* sem esqueleto livre neste quadro: fica a última pose, em vez de sumir */ if (s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, sx, sy); } } }); } };
 }

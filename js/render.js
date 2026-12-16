@@ -1060,7 +1060,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   for (const id in G.monsters) addEnt(G.monsters[id], 1);
   for (const n of NPCS) addEnt(G.npcs[n.id], 3);
   if (typeof cellDoorItems === 'function') cellDoorItems(items, inB0, now);
-  if (typeof cabinDoorItems === 'function') cabinDoorItems(items, inB0, now);
+  if (typeof cabinDoorItems === 'function') cabinDoorItems(items, inB0, now); if (typeof sarqItens === 'function') sarqItens(items, ox, oy, vw, vh, myFl);
   for (const id in G.players) { const e = G.players[id]; if (!e.carriedBy && !(e.grab && now < e.grab.until)) addEnt(e, 2); }
   const inB = inB0;
   let inside = null; const hdViz = [];   /* v1.247: os outros cômodos da casa da Herdade, desenhados abertos junto com o seu */
@@ -1165,6 +1165,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     return d > meD && meX > l + 6 && meX < l + s.w - 6 && meY > t && meY < t + s.h - 10 && (yf ?? y) > meY + 18 ? (yf != null && inB >= 0 ? 0.22 : 0.42) : null;
   };
   const drawItem = it => {
+    if (it.fig) { it.fig(ctx); return; }   /* 16/12: figura solta na ordem de profundidade (arqueiros da muralha) */
     if (it.gib) { const g = it.gib; ctx.imageSmoothingEnabled = true; if (it.gk >= 1 && !g.landed) { g.landed = 1; addBlood(g.x + g.dx * g.d, g.y + g.dy * g.d, g.z, 0.35, 300000); } ctx.save(); ctx.translate(it.sx, it.sy); ctx.rotate(g.rot + (it.gk < 1 ? g.spin * it.gk : g.spin)); pblit(ctx, g.s, 0, g.s.h * 0.12); ctx.restore(); return; }
     if (it.sap) { if (typeof drawSapling === 'function') drawSapling(ctx, it.sap, it.sx, it.sy, now); return; }
     if (it.corpse) {
