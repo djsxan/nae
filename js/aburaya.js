@@ -94,14 +94,15 @@ function abuSushiProps(o, b, ext) { const w = b.w, h = b.h, fh = bldDims(b).H / 
   /* a mesa do meio e a esteira em volta (u 5,2–9,8 · v 1,6–3,4), mais o trecho que vem da cozinha */
   const u0 = 5.2, u1 = 9.8, v0 = 1.6, v1 = 3.4, ym = 0.78, mesa = smat('wood', '#8a5a34', { bump: 0.6 }), esteira = smat(null, '#3a3836', { rough: 0.6, metal: 0.3 }), aco = smat(null, '#b8b4ac', { metal: 0.8, rough: 0.3 });
   bx(mesa, u1 - u0 - 0.9, 0.08, v1 - v0 - 0.9, (u0 + u1) / 2, ym + 0.04, (v0 + v1) / 2); bx(mesa, u1 - u0 + 0.5, ym - 0.05, v1 - v0 + 0.5, (u0 + u1) / 2, (ym - 0.05) / 2, (v0 + v1) / 2);
-  const caminho = []; for (let u = u0; u <= u1; u += 0.25) caminho.push([u, v0]); for (let v = v0 + 0.25; v <= v1; v += 0.25) caminho.push([u1, v]); for (let u = u1 - 0.25; u >= u0; u -= 0.25) caminho.push([u, v1]); for (let v = v1 - 0.25; v > v0; v -= 0.25) caminho.push([u0, v]);
+  const caminho = []; { const P = abuEstPer(); for (let d = 0; d < P; d += 0.25) caminho.push(abuEstPos(d)); }   /* 16/12: esteira de cantos curvos (pedido do dono) */
   for (const [u, v] of [[u0, v0], [u1, v1]]) { }
-  bx(esteira, u1 - u0 + 0.36, 0.06, 0.36, (u0 + u1) / 2, ym, v0); bx(esteira, u1 - u0 + 0.36, 0.06, 0.36, (u0 + u1) / 2, ym, v1); bx(esteira, 0.36, 0.06, v1 - v0, u0, ym, (v0 + v1) / 2); bx(esteira, 0.36, 0.06, v1 - v0, u1, ym, (v0 + v1) / 2);
-  bx(esteira, u0 - 4.9, 0.06, 0.36, (4.9 + u0) / 2, ym, v0);   /* o trecho da cozinha até a volta */
-  for (const [a, c, x, z] of [[u1 - u0 + 0.4, 0.04, (u0 + u1) / 2, v0 - 0.2], [u1 - u0 + 0.4, 0.04, (u0 + u1) / 2, v1 + 0.2], [0.04, v1 - v0 + 0.4, u0 - 0.2, (v0 + v1) / 2], [0.04, v1 - v0 + 0.4, u1 + 0.2, (v0 + v1) / 2]]) bx(aco, a, 0.05, c, x, ym + 0.04, z);
+  { const P = abuEstPer(), n = Math.ceil(P / 0.12); for (let k = 0; k < n; k++) { const [ua, va] = abuEstPos(k * P / n), [ub, vb] = abuEstPos((k + 1) * P / n), L2 = Math.hypot(ub - ua, vb - va), q = mk(new THREE.BoxGeometry(L2 + 0.02, 0.06, 0.36), esteira); q.position.set((ua + ub) / 2, ym, (va + vb) / 2); q.rotation.y = -Math.atan2(vb - va, ub - ua); o.add(q);
+      for (const off of [-0.2, 0.2]) { const nx = -(vb - va) / L2 * off, nz = (ub - ua) / L2 * off, r = mk(new THREE.BoxGeometry(L2 + 0.02, 0.05, 0.04), aco); r.position.set((ua + ub) / 2 + nx, ym + 0.04, (va + vb) / 2 + nz); r.rotation.y = -Math.atan2(vb - va, ub - ua); o.add(r); } } }
+  bx(esteira, u0 + ABU_EST.r - 4.9, 0.06, 0.36, (4.9 + u0 + ABU_EST.r) / 2, ym, v0);   /* o trecho da cozinha até a volta */
+  /* (os trilhos de aço acompanham a curva, acima) */
   /* os pratinhos com o sushi, de cores pelo preço */
   const cores = ['#e8e2d6', '#c8302a', '#2a5a9a', '#c8a24a', '#3a7a4a'], arroz = smat(null, '#f4f0e6', { rough: 0.8 }), peixe = [smat(null, '#f08a5a', { rough: 0.5 }), smat(null, '#c83a3a', { rough: 0.5 }), smat(null, '#f2d89a', { rough: 0.5 }), smat(null, '#2a2a2a', { rough: 0.7 })];
-  for (let k = 0; k < caminho.length; k += 2) { if (R() < 0.25) continue; const [u, v] = caminho[k], p = mk(new THREE.CylinderGeometry(0.14, 0.11, 0.03, 12), smat(null, cores[Math.floor(R() * cores.length)], { rough: 0.4 })); p.position.set(u, ym + 0.05, v); o.add(p);
+  for (let k = 0; ext && k < caminho.length; k += 2) {   /* por dentro os pratinhos andam (js/aburaya2.js); parados só na vista de fora */ if (R() < 0.25) continue; const [u, v] = caminho[k], p = mk(new THREE.CylinderGeometry(0.14, 0.11, 0.03, 12), smat(null, cores[Math.floor(R() * cores.length)], { rough: 0.4 })); p.position.set(u, ym + 0.05, v); o.add(p);
     for (const d of [-0.05, 0.05]) { const a = mk(new THREE.BoxGeometry(0.08, 0.04, 0.05), arroz); a.position.set(u + d, ym + 0.085, v); o.add(a); const f = mk(new THREE.BoxGeometry(0.09, 0.02, 0.055), peixe[Math.floor(R() * 4)]); f.position.set(u + d, ym + 0.115, v); o.add(f); } }
   /* detalhes: vigas no teto, lanternas vermelhas sobre a esteira, a cortina noren da cozinha com as plaquinhas do cardápio,
      a vitrine de peixe e o atum inteiro na tábua do sushiman, molho de soja e chá na mesa */
@@ -195,3 +196,13 @@ function abuDona(o, b) { const w = b.w, h = b.h, madeira = smat('wood', '#2a1610
   /* abajures nas mesinhas do saguão (cúpula de tecido, base de latão, luz quente) */
   for (const [x, z] of [[4.5, 0.5], [4.5, 5.5], [2.5, 3.5]]) { const base = mk(new THREE.CylinderGeometry(0.03, 0.07, 0.36, 8), ouro); base.position.set(x, 0.78, z); o.add(base); const cup = mk(new THREE.CylinderGeometry(0.11, 0.19, 0.22, 12, 1, true), smat('cloth', '#e8d2a8', { emissive: '#ffcf80', ei: 0.8, side: THREE.DoubleSide })); cup.position.set(x, 1.04, z); o.add(cup); } }
 if (typeof THREE !== 'undefined' && typeof Nae !== 'undefined' && typeof mInterior === 'function') Nae.gancho('mInterior', 'aburaya.dona', function (next, b, fl, ...r) { const o = next(b, fl, ...r); try { if (b && b.baia && b.baia.aburaya && fl === 3) abuDona(o, b); } catch (e) { console.warn('aburaya dona', e); } return o; }, 41173);
+
+/* a esteira do sushi: retângulo de cantos arredondados (u 5,2–9,8 · v 1,6–3,4, raio 0,55); d = distância ao longo do caminho */
+const ABU_EST = { u0: 5.2, u1: 9.8, v0: 1.6, v1: 3.4, r: 0.55 };
+function abuEstPer() { const E = ABU_EST; return 2 * (E.u1 - E.u0 - 2 * E.r) + 2 * (E.v1 - E.v0 - 2 * E.r) + 2 * Math.PI * E.r; }
+function abuEstPos(d) { const E = ABU_EST, r = E.r, a = E.u1 - E.u0 - 2 * r, b2 = E.v1 - E.v0 - 2 * r, q = Math.PI * r / 2, P = abuEstPer(); d = ((d % P) + P) % P;
+  const arco = (cu, cv, a0, t) => [cu + Math.cos(a0 + t / r) * r, cv + Math.sin(a0 + t / r) * r];
+  if (d < a) return [E.u0 + r + d, E.v0]; d -= a; if (d < q) return arco(E.u1 - r, E.v0 + r, -Math.PI / 2, d); d -= q;
+  if (d < b2) return [E.u1, E.v0 + r + d]; d -= b2; if (d < q) return arco(E.u1 - r, E.v1 - r, 0, d); d -= q;
+  if (d < a) return [E.u1 - r - d, E.v1]; d -= a; if (d < q) return arco(E.u0 + r, E.v1 - r, Math.PI / 2, d); d -= q;
+  if (d < b2) return [E.u0, E.v1 - r - d]; d -= b2; return arco(E.u0 + r, E.v0 + r, Math.PI, d); }
