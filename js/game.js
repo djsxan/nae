@@ -1247,7 +1247,11 @@ window.addEventListener('blur', () => G.keys.clear());
 // ---------- laço de desenho ----------
 let lastMini = 0, lastHud = 0, lastT = performance.now();
 const lobbyCam = { x: CENTER, y: CENTER, z: 0 };
-function frame() {
+/* 16/12: um erro num quadro parava o desenho para sempre (tela preta até recarregar): agora o quadro seguinte acontece. Janela
+   sem tamanho (minimizada) só espera. */
+function frame() { if (!(W > 1 && H > 1)) { requestAnimationFrame(frame); return; }
+  try { quadro(); } catch (e) { const k = String(e && e.message); G.errosQ = G.errosQ || {}; if (!G.errosQ[k]) { G.errosQ[k] = 1; setTimeout(() => { throw e; }, 0); } requestAnimationFrame(frame); } }
+function quadro() {
   const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; qAutoTick(now);
   if (G.timers.length) { const due = G.timers.filter(t => t.at <= now); G.timers = G.timers.filter(t => t.at > now); for (const t of due) t.fn(); }
   R3.budget = G.started ? 3 : 2; R3.rigB = 2;

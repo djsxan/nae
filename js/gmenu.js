@@ -29,8 +29,8 @@ function gmBuild() {
   pane('opts').appendChild(right);
   { // habilidades por uso: aba própria
     const sec = [...left.querySelectorAll('.pz-sec')].find(e => /Habilidades por uso/.test(e.textContent)), use = left.querySelector('#pz-use'), P = pane('prog');
-    P.innerHTML = '<div class="gp-note">Cada habilidade sobe com o uso: quanto mais você golpeia, apara, corre, cozinha ou lança magia, melhor fica. O bônus aparece à direita.</div>';
-    if (sec) P.appendChild(sec); if (use) P.appendChild(use);
+    P.innerHTML = '';
+    if (sec) sec.remove(); if (use) P.appendChild(use);
     /* lista 42: os ofícios entram na mesma grade (js/habil.js) */
     const io = document.createElement('div'); io.innerHTML = '<div class="pz-sec">Seu herói neste navegador</div><div class="gp-note">O herói fica salvo neste navegador. Exporte para guardar uma cópia ou levar para outro computador; importe o arquivo lá.</div><div class="wv-acts"><button class="est-btn" id="hero-exp">Exportar herói</button><label class="est-btn" style="cursor:pointer">Importar herói<input type="file" id="hero-imp" accept=".json,application/json" style="display:none"></label></div>';
     P.appendChild(io); heroIOWire(io);
