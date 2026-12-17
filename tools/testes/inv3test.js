@@ -34,9 +34,10 @@ J.run(`(function () {
   const L0 = heroLook('knight', SKINS.knight[0].id, '#8b2e2e'), L1 = heroLook('knight', SKINS.knight[0].id + '~p00000', '#8b2e2e');
   ok(L0.armor === 'plate' && L1.armor === 'tunic' && L1.head === 'none' && L1.pcaOn === 1, 'sem peças: a armadura da skin sai e fica a roupa de baixo');
   const L2 = heroLook('knight', SKINS.knight[0].id + '~p' + pcaCode({ cabeca: 'pc_elmo_fechado', tronco: 'pc_peitoral_aco', pernas: 'pc_coxotes', pes: 'pc_grevas', maos: 'pc_manoplas' }), '#8b2e2e');
-  ok(L2.armor === 'plate' && L2.head === 'greathelm' && L2.gloveC && L2.greave, 'placas completas: peitoral, elmo fechado, manoplas e grevas no desenho');
+  ok(L2.head === 'greathelm' && L2.pc3 && L2.pc3.tronco === 'pc_peitoral_aco' && L2.pc3.maos === 'pc_manoplas' && L2.pc3.pes === 'pc_grevas' && L2.armor === 'tunic',   /* v1.353: quem dá a forma é a peça em 3D (js/pecas3d.js); por baixo fica o forro */
+    'placas completas: peitoral, elmo fechado, manoplas e grevas no desenho');
   const L3 = heroLook('mage', SKINS.mage[0].id + '~p' + pcaCode({ tronco: 'pc_manto', cabeca: 'pc_capuz' }), '#3a5a8a'); ok(L3.armor === 'robe' && L3.head === 'hood', 'manto e capuz');
-  const L4 = heroLook('archer', SKINS.archer[0].id + '~p' + pcaCode({ tronco: 'pc_corselete', cabeca: 'pc_elmo_nasal' }), '#3a5a8a'); ok(L4.armor === 'leather' && L4.head === 'helm' && L4.nasal === 1, 'corselete e elmo de nasal');
+  const L4 = heroLook('archer', SKINS.archer[0].id + '~p' + pcaCode({ tronco: 'pc_corselete', cabeca: 'pc_elmo_nasal' }), '#3a5a8a'); ok(L4.head === 'helm' && L4.pc3 && L4.pc3.tronco === 'pc_corselete' && L4.pc3.cabeca === 'pc_elmo_nasal', 'corselete e elmo de nasal');
   ok(JSON.stringify(L1.skin) === JSON.stringify(L0.skin) && JSON.stringify(L1.hair) === JSON.stringify(L0.hair), 'rosto, pele e cabelo continuam os da skin');
   const P = heroPoseFor({ cls: 'knight', skin: SKINS.knight[0].id, dir: 0, stb: 2097152, cas: 'm7a2a3ae8d8b8', pcs: '12000' }, 0); ok(P.pc === '12000' && !P.cas, 'no desenho, as peças valem sobre a roupa casual antiga quando o anfitrião manda o código');
   /* lojas */

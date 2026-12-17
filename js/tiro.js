@@ -59,10 +59,12 @@ if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.cv_ze) NPC_DIALOG.cv_ze.opts
 const tiroNaMao = p => { if (!p || p.sheathed || p.shea || p.downed) return null; const k = p.wpn; return k && TIRO[k] && wpnHas(p, k) ? k : null; };
 
 /* ---------- anfitrião ---------- */
-const TIROF = { forca: { besta: 1.5, canhao: 3.5 }, base: 0.75, outros: 0.75, gente: { besta: 0.9, canhao: 0.98 }, genteOutros: { besta: 0.4, canhao: 0.22 }, mago: 0.85, arq: 0.65, trava: 700, troca: 900, atraso: 0.12, pesado: 0.05, escudo: { besta: 0.5, canhao: 0.7 }, gasta: { besta: 5, canhao: 30 }, ouve: 12 };
+const TIROF = { forca: { besta: 1.5, canhao: 3.5 }, base: 0.75, outros: 0.75, gente: { besta: 0.9, canhao: 0.98 }, genteOutros: { besta: 0.4, canhao: 0.22 }, nivel: { besta: [[5, 1], [10, 1], [20, 1.13]], canhao: [[5, 1.12], [10, 0.9], [20, 0.9]] }, mago: 0.85, arq: 0.65, trava: 700, troca: 900, atraso: 0.12, pesado: 0.05, escudo: { besta: 0.5, canhao: 0.7 }, gasta: { besta: 5, canhao: 30 }, ouve: 12 };
 Object.assign(TIROF, globalThis.__TIROF || {});   /* valores de teste do medidor de duelos */
 /* medido com tools/retrato-tiro.js (17/12). gente: peso contra jogadores (genteOutros: de quem não é Arqueiro; mago: alvo Mago, que tem menos vida); arq: o Arqueiro recarrega em 65% do tempo; trava: coice,
    sem golpear nem trocar; troca: guardar a arma de tiro e sacar outra; atraso/pesado: só golpe de 5% da vida ou mais atrasa a recarga */
+/* o Arqueiro cresce com o nível de outro jeito que o arco: a besta precisa de mais e o canhão de menos nos níveis altos */
+const tiroNivel = (p, k) => { if (!p || p.cls !== 'archer' || p.voc === 0) return 1; const T = TIROF.nivel[k], l = p.lvl || 1; if (l <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (l <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (l - a) / (b - a); } return T[T.length - 1][1]; };
 const tiroRec = (p, k) => Math.round(TIRO[k].reload * (p && p.cls === 'archer' && p.voc !== 0 ? TIROF.arq : 1));
 function tiroAvisa(p, k) { const R = p.tiroR && p.tiroR[k]; Net.toOne(p.id, { t: 'tiro', ev: 'eu', k, falta: Math.max(0, Math.round(R || 0)), tot: tiroRec(p, k), trava: Math.max(0, (p.tiroTrava || 0) - now_()) }); }
 function tiroPede(p, m) { const k = tiroNaMao(p), now = now_(); if (!k) return false; const T = TIRO[k];
@@ -94,7 +96,7 @@ function tiroHit(A, p, q, k, part, h, dx, dy, fa) { const now = now_(), T = A.tk
   if (k === 'n') npcDamage(q, rola(mult).dmg, p);
   else if (k === 'p') { if (p) q._hitBy = { k: 'p', id: p.id, t: now }; if (now < (q.dodgeUntil || 0)) { near(q.x, q.y, { t: 'whiff', id: q.id }); return; } let esc = 1;
     if (hasShield(q) && (q.parry ? q.parry.z !== 'low' && Math.abs(angDiff(q.parry.a, fa + Math.PI)) <= PARRY_ARC : typeof dfEscudo === 'function' && dfEscudo(q, q.x - Math.cos(fa) * 3, q.y - Math.sin(fa) * 3))) { shieldWear(q, TIROF.gasta[T]); near(q.x, q.y, { t: 'clang', x: q.x + Math.cos(fa + Math.PI) * 0.4, y: q.y + Math.sin(fa + Math.PI) * 0.4 }); esc = TIROF.escudo[T]; }
-    if (p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, rola(mult * PVP_ARROW_K * (src.cls === 'archer' && src.voc !== 0 ? TIROF.gente : TIROF.genteOutros)[T] * (q.cls === 'mage' ? TIROF.mago : 1) * esc).dmg, { x: A.x - Math.cos(fa), y: A.y - Math.sin(fa), name: p ? p.name : '' }, 0, null, part);
+    if (p && inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, rola(mult * PVP_ARROW_K * (src.cls === 'archer' && src.voc !== 0 ? TIROF.gente : TIROF.genteOutros)[T] * tiroNivel(src, T) * (q.cls === 'mage' ? TIROF.mago : 1) * esc).dmg, { x: A.x - Math.cos(fa), y: A.y - Math.sin(fa), name: p ? p.name : '' }, 0, null, part);
     if (S.players[q.id] && !q.downed) { if (can && esc === 1) knockPlayer(q, { x: A.x - Math.cos(fa), y: A.y - Math.sin(fa) }, now); if (!can) { (q.arrows = q.arrows || []).push({ part, t: now }); if (q.arrows.length > 14) q.arrows.shift(); if (q.bleed && part !== 'head') q.bleed[part] = Math.max(q.bleed[part] || 0, 0.6); } sendStat(q); } if (p) useGain(p, T, 1); }
   else { if (!S.monsters[q.id]) return; const r = rola(mult, q), D = MON[q.type] || {}; if (!can) { q.arrows = (q.arrows || 0) + 1; q.arrowBy = A.by; } if (part.startsWith('leg')) q.slowUntil = Math.max(q.slowUntil || 0, now + (can ? 8000 : 600000));
     if (can && !D.big && !D.boss) { q.stunUntil = Math.max(q.stunUntil || 0, now + 1400); q.atk = null; const nx = q.x + Math.cos(fa) * 1.2, ny = q.y + Math.sin(fa) * 1.2; if (monStand(Math.round(nx), Math.round(ny), q)) { q.x = nx; q.y = ny; } }

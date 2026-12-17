@@ -44,7 +44,7 @@ J.run(`(function () {
   ok(TRADE.st_witch.sell.am_vida > 0 && TRADE.merchant.sell.an_trevo > 0, 'amuletos na Lua Prateada, anéis no Empório');
   /* presente da casa */
   const H = hRec(), hk = estOwner(ar), casa = HOUSES[0]; H.vow[hk] = casa.id; H.favor[hk] = { [casa.id]: 49 }; ok(!pc4Presente(ar), 'favor 49: ainda não'); hFavor(ar, casa.id, 1, 'teste'); ok(ar.inv['pc_casa_' + casa.id] === 1, 'jurou lealdade e chegou a 50 de favor: ganha a sobreveste da casa'); hFavor(ar, casa.id, 5, 'teste'); ok(ar.inv['pc_casa_' + casa.id] === 1, 'uma vez só');
-  eq('ar', { a: 'poe', s: 'tronco', k: 'pc_casa_' + casa.id }); ok(Math.abs(pcaProt(ar, 'torso') - 0.30) < 1e-9, 'a sobreveste protege como malha'); const Lc = heroLook('archer', SKINS.archer[0].id + '~p' + pcaCode(ar.eq), '#888'); ok(Lc.armor === 'plate' && JSON.stringify(Lc.accent) === JSON.stringify(tone(casa.c1)), 'e aparece com as cores da casa');
+  eq('ar', { a: 'poe', s: 'tronco', k: 'pc_casa_' + casa.id }); ok(Math.abs(pcaProt(ar, 'torso') - 0.30) < 1e-9, 'a sobreveste protege como malha'); const Lc = heroLook('archer', SKINS.archer[0].id + '~p' + pcaCode(ar.eq), '#888'); ok(Lc.pc3 && Lc.pc3.tronco === 'pc_casa_' + casa.id && JSON.stringify(Lc.accent) === JSON.stringify(tone(casa.c1)), 'e aparece com as cores da casa');
   ok(pcaDeCode(pcaCode({ tronco: 'pc_cota' })).tronco === 'pc_cota' && PCA.porEsp.tronco.indexOf('pc_cota') === 3, 'os códigos das peças antigas não mudaram');
   /* tela */
   G.eq = JSON.parse(JSON.stringify(kn.eq)); G.eq.d = { pc_cota: 60 }; const E = invqEstado(Object.assign({}, kn, { shea: true, stb: 0 })); ok(/60%/.test(E.tronco.t) && /30% menos dano/.test(E.tronco.dica), 'a tela mostra o estado e a proteção da peça');

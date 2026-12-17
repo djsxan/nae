@@ -17,6 +17,7 @@
 @media (max-width: 760px) { #pause .ab-abas { gap: 0; padding: 0 4px 6px; } #pause .ab-abas button { width: 24%; font-size: 12px; } #pause .ab-abas i { width: 38px; height: 38px; margin-bottom: 2px; } }
 
 #pause .ab .gm-body { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #8a6a2a #1b150f; }
+#escmenu .em-opts { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #8a6a2a #14100c; }
 #pause .ab .ab-partes [data-gt="cron"] { order: 2; }
 
 /* ---------- inventário clássico ---------- */
@@ -52,7 +53,7 @@
 #inv .tb-cond { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid #4d3d27; font: 400 14px Alegreya, serif; color: #cbb98f; }
 #inv .tb-cond span { border: 1px solid #5f4a2a; background: #17110b; border-radius: 2px; padding: 0 8px; }
 #inv .tb-cond .m { color: #e8836a; border-color: #8a3a28; }
-#inv .tb-cena { grid-area: cena; position: sticky; top: 0; height: min(640px, calc(95vh - 250px)); min-height: 430px; border: 2px solid #6d5228; border-radius: 4px; background: radial-gradient(ellipse 66% 48% at 50% 42%, #54402a, #241a11 58%, #0c0907); box-shadow: inset 0 0 0 1px #0d0906; overflow: hidden; }
+#inv .tb-cena { grid-area: cena; position: sticky; top: 0; height: min(640px, calc(95vh - 275px)); min-height: 430px; border: 2px solid #6d5228; border-radius: 4px; background: radial-gradient(ellipse 66% 48% at 50% 42%, #54402a, #241a11 58%, #0c0907); box-shadow: inset 0 0 0 1px #0d0906; overflow: hidden; }
 #inv #inv-eq .tb-cena canvas { position: absolute; left: 50%; top: calc(50% - 20px); width: auto; height: min(100%, 660px); transform: translate(-50%, -50%); background: none; box-shadow: none; border-radius: 0; cursor: pointer; }
 #inv .tb-bts { position: absolute; left: 8px; right: 8px; bottom: 9px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 #inv .tb-bts .iq-btn, #inv .tb-esco .iq-btn { font: 500 14px Alegreya, serif; padding: 4px 11px; margin: 0; background: #2a2016e8; }
@@ -107,6 +108,7 @@
 .re-pend.liso > span { background: linear-gradient(90deg, #0005, #0000 30%, #0000 70%, #0005), var(--f); }
 .re-pend q { quotes: none; position: absolute; left: 0; right: 0; top: 26%; font-size: 62px; line-height: 1; }
 .re-pend i { position: absolute; left: 4px; right: 4px; bottom: 15%; font-style: normal; font-size: clamp(15px, 1.9vw, 27px); line-height: 1; color: var(--m); text-shadow: 0 2px 6px #000, 0 0 10px #000; }
+.re-pend i.let-aurenfell, .re-pend i.let-valcarne { font-size: clamp(11px, 1.45vw, 20px); letter-spacing: .03em; }
 .re-pend em { position: absolute; left: 4px; right: 4px; bottom: 10.5%; font: 400 14px/1 Alegreya, serif; color: #efe4cb; text-shadow: 0 1px 4px #000; }
 .re-pend::before { content: ""; position: absolute; z-index: 1; left: -5px; right: -5px; top: -5px; height: 9px; border-radius: 5px; background: linear-gradient(#f0d48a, #7a5a24); box-shadow: 0 3px 6px #000a; }
 #pause .re-pend:hover { filter: brightness(.95); }

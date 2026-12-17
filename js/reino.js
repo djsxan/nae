@@ -22,7 +22,7 @@ const reCoroa = v => v >= 40 ? 'aliados' : v >= 10 ? 'amistosos' : v > -10 ? 'ne
 function reNoticias(D) { const L = D.news || []; return L.length ? L.map(([d, t]) => { const a = (D.today || d) - d; return '<div class="re-av"><time>' + (a <= 0 ? 'hoje' : a === 1 ? 'ontem' : 'há ' + a + ' dias') + '</time>' + t + '</div>'; }).join('') : '<div class="re-av">Nada ainda. As casas agem a cada novo dia.</div>'; }
 function reCasas(pane, D, extra) {
   const L = [reAurenfell(D)].concat(D.l), sel = L.find(h => h.id === RE.sel) || L.find(h => h.id === D.vow) || L[0]; RE.sel = sel.id; const id = sel.id, tem = RE.n.includes(id);
-  if (!RE.lorde0[id] && typeof HOUSES !== 'undefined') RE.lorde0[id] = (HOUSES.find(h => h.id === id) || {}).lord; const rosto = tem && sel.lord === RE.lorde0[id];   /* morreu o lorde: o retrato era dele, some */
+  if (!RE.lorde0[id] && typeof HOUSES !== 'undefined') RE.lorde0[id] = (HOUSES.find(h => h.id === id) || {}).lord; const rosto = tem && !!RE.lorde0[id] && String(sel.lord).startsWith(RE.lorde0[id]);   /* morreu o lorde: o retrato era dele, some */
   const f = (n, v, w) => '<div><small>' + n + '</small><b>' + w + '</b><span><i style="width:' + Math.max(2, Math.min(100, Math.round(v || 0))) + '%"></i></span></div>';
   const sob = D.vow === id ? 'A sua casa, por juramento' : sel.mine ? 'A casa que você fundou' : id === 'aurenfell' ? (sel.throne ? 'A casa do trono' : 'A casa que perdeu o trono') : 'Casa nobre de Nae';
   const fatos = [id !== 'aurenfell' && 'Com a Coroa: <b>' + reCoroa(sel.crown) + '</b>', sel.faith != null && typeof faithWord === 'function' && 'Aos olhos da Fé: <b>' + faithWord(sel.faith) + '</b>', sel.terras != null && 'Terras: <b>' + sel.terras + '</b>'].filter(Boolean);
