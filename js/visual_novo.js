@@ -844,6 +844,7 @@ window.FACE = { style: 'old', expr: 'n' };
       rows.push({ y, ww, row }); prev = row; }
     return gridG(NR, NC, false, (i, j) => { const R = rows[i], jj = NC - j, x = -R.ww + 2 * R.ww * jj / NC, e = Math.abs(jj / NC - 0.5) * 2; return [x, R.y, R.row[jj] + off - 0.002 * e * e, 0.08 * e * e]; }, S);
   }
+  window.ROUPAK = { bodyPts, polarMax, gridG, panelG, skirtG, bandG };   /* usado pelas peças em 3D (js/pecas3d.js) */
   const ofType = (o, t) => o && o.geometry && o.geometry.type === t;
   const near = (a, b) => Math.abs(a - b) < 1e-4;
 
