@@ -59,7 +59,7 @@ if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.cv_ze) NPC_DIALOG.cv_ze.opts
 const tiroNaMao = p => { if (!p || p.sheathed || p.shea || p.downed) return null; const k = p.wpn; return k && TIRO[k] && wpnHas(p, k) ? k : null; };
 
 /* ---------- anfitrião ---------- */
-const TIROF = { forca: { besta: 1.5, canhao: 3.5 }, base: 0.75, outros: 0.75, gente: { besta: 0.9, canhao: 0.98 }, genteOutros: { besta: 0.4, canhao: 0.22 }, nivel: { besta: [[5, 1], [10, 1], [20, 1.13]], canhao: [[5, 1.12], [10, 0.9], [20, 0.9]] }, mago: 0.85, arq: 0.65, trava: 700, troca: 900, atraso: 0.12, pesado: 0.05, escudo: { besta: 0.5, canhao: 0.7 }, gasta: { besta: 5, canhao: 30 }, ouve: 12 };
+const TIROF = { forca: { besta: 1.5, canhao: 3.5 }, base: 0.75, outros: 0.75, gente: { besta: 0.9, canhao: 0.98 }, genteOutros: { besta: 0.4, canhao: 0.22 }, nivel: { besta: [[5, 1], [10, 1], [20, 1.13]], canhao: [[5, 1], [10, 0.9], [20, 0.9]] }, mago: 0.85, arq: 0.65, trava: 700, troca: 900, atraso: 0.12, pesado: 0.05, escudo: { besta: 0.5, canhao: 0.7 }, gasta: { besta: 5, canhao: 30 }, ouve: 12 };
 Object.assign(TIROF, globalThis.__TIROF || {});   /* valores de teste do medidor de duelos */
 /* medido com tools/retrato-tiro.js (17/12). gente: peso contra jogadores (genteOutros: de quem não é Arqueiro; mago: alvo Mago, que tem menos vida); arq: o Arqueiro recarrega em 65% do tempo; trava: coice,
    sem golpear nem trocar; troca: guardar a arma de tiro e sacar outra; atraso/pesado: só golpe de 5% da vida ou mais atrasa a recarga */
