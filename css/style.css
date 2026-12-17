@@ -542,13 +542,8 @@ body.nae[data-tp=chars] .scroll > .nae-toplay { display: block; text-align: cent
 .nq-who { flex: 1; } .nq-who b { display: block; font: 700 24px 'Cinzel', serif; color: #f0d890; } .nq-who span { color: #c8b890; }
 
 /* ---------- painel Negócios (N) ---------- */
-#bizhub { width: min(720px, 96vw); }
 .hub-top { display: flex; gap: 12px; margin-bottom: 10px; } .hub-top > div { flex: 1; padding: 8px 10px; border: 1px solid #4a3a22; border-radius: 8px; background: rgba(20,14,8,.5); }
 .hub-top small { display: block; color: #a8987a; font-size: 12px; } .hub-top b { font: 700 22px 'Cinzel', serif; color: #f0d890; } .hub-top b.neg { color: #ff9a8a; }
-.hub-card { border: 1px solid #4a3a22; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: rgba(20,14,8,.35); } .hub-card.warn { border-color: #a8602a; }
-.hub-h b { font: 700 16px 'Cinzel', serif; color: #f0d890; margin-right: 8px; } .hub-h span { color: #a8987a; font-size: 13px; }
-.hub-row { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0; font-size: 14px; color: #d8ccb0; } .hub-row b { color: #f0d890; }
-.hub-alert { color: #ffb08a; font-size: 13px; margin-bottom: 6px; } .hub-act .est-btn { padding: 5px 12px; font-size: 13px; }
 
 #dlg-op { font-size: 13px; font-style: italic; margin: -2px 0 6px; } #dlg-op.op-amigo { color: #7cc35e; } #dlg-op.op-simpatico { color: #a8d890; } #dlg-op.op-neutro { color: #a8987a; } #dlg-op.op-desconfiado { color: #e8a060; } #dlg-op.op-inimigo { color: #ff7a6a; }
 

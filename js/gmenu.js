@@ -4,7 +4,7 @@
 //  O mundo não para: o personagem fica parado e os outros veem "no menu" sobre ele.
 //  Os painéis antigos (inventário, árvore, jornada, mapa, negócios) são reaproveitados: entram na aba.
 // ============================================================
-const GM = { tab: 'char', on: false, built: false, biz: 'hub', notes: 'all', wv: null, wvTab: 'people', wvSel: null, wvT: 0, follow: null };
+const GM = { tab: 'char', on: false, built: false, biz: 'hoje', notes: 'all', wv: null, wvTab: 'people', wvSel: null, wvT: 0, follow: null };
 const GM_TABS = [['char', 'Personagem', '🛡'], ['inv', 'Inventário', '🎒'], ['skills', 'Talentos', '✦'], ['prog', 'Habilidades', '📈'], ['journal', 'Jornada', '📜'], ['map', 'Mapa', '🗺'], ['biz', 'Negócios', '🏛'], ['craft', 'Receitas e ofícios', '⚒'], ['houses', 'Casas', '⚜'], ['notes', 'Avisos', '✉'], ['opts', 'Configurações', '⚙'], ['weaver', 'Tecelão', '👁']];   /* a aba Configurações fica escondida: o conteúdo vai para o menu do Esc */
 const GM_KEYS = { i: 'inv', c: 'char', k: 'skills', j: 'journal', m: 'map', n: 'biz', l: 'biz' };
 const gmEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -37,11 +37,10 @@ function gmBuild() {
   }
   pane('skills').appendChild($('tree')); pane('journal').appendChild($('journal'));
   const wm = document.querySelector('#worldmap .wm-frame'); if (wm) pane('map').appendChild(wm);
-  pane('biz').innerHTML = '<div class="gm-sub"><button data-gb="hub">Meus negócios</button><button data-gb="est">Imóveis e mapa da cidade</button></div><div class="gm-bizbox"></div>';
+  pane('biz').innerHTML = '<div id="pn"></div>';
   for (const el of [$('inv'), $('tree'), $('journal')]) el.classList.remove('hidden');
   box.querySelector('.gm-x').onclick = () => gmClose();
   box.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => gmShow(b.dataset.gt));
-  pane('biz').querySelectorAll('[data-gb]').forEach(b => b.onclick = () => { GM.biz = b.dataset.gb; gmShow('biz'); });
   $('pause').addEventListener('mousedown', e => { if (e.target.id === 'pause') gmClose(); });
 }
 // ---------- menu do Esc: Continuar, Configurações, Guia, Roadmap, Sair para o menu inicial ----------
@@ -71,8 +70,8 @@ function emToggle() { if (EM.on) emClose(); else emOpen(); }
 function gmPane(k) { return document.querySelector('#gm-body [data-pane="' + k + '"]'); }
 // painéis de negócios voltam para fora quando a aba fecha (o corretor e o banco abrem eles sozinhos)
 function gmParkBiz() {
-  for (const id of ['bizhub', 'estate']) { const el = $(id); if (el && el.parentNode !== document.body) { document.body.appendChild(el); } }
-  if ($('bizhub') && !$('bizhub').classList.contains('hidden') && typeof hubToggle === 'function') hubToggle(false);
+  { const el = $('estate'); if (el && el.parentNode !== document.body) document.body.appendChild(el); }
+  if (typeof pnFecha === 'function') pnFecha();
   if ($('estate') && !$('estate').classList.contains('hidden') && typeof estToggle === 'function') estToggle(false);
 }
 function gmShow(tab) {
@@ -97,12 +96,7 @@ function gmShow(tab) {
   else if (tab === 'weaver') { gmWeaver(); Net.send({ t: 'wv', a: 'snap' }); }
   const b = $('gm-body'); if (b) b.scrollTop = 0;
 }
-function gmBiz() {
-  const P = gmPane('biz'), box = P.querySelector('.gm-bizbox');
-  P.querySelectorAll('[data-gb]').forEach(b => b.classList.toggle('on', b.dataset.gb === GM.biz));
-  if (GM.biz === 'hub') { if ($('estate') && !$('estate').classList.contains('hidden')) estToggle(false); if (typeof hubToggle === 'function') { hubToggle(true); box.appendChild($('bizhub')); } }
-  else { if ($('bizhub') && !$('bizhub').classList.contains('hidden')) hubToggle(false); if (typeof estToggle === 'function') { estToggle(true, 'mine'); box.appendChild($('estate')); } }
-}
+function gmBiz() { if (typeof pnAbre === 'function') pnAbre(); }   /* js/patrao.js */
 function gmOpen(tab) {
   if (!G.started) return; gmBuild();
   if (!GM.on) { GM.on = true; G.paused = true; $('pause').classList.remove('hidden'); G.keys.clear(); if (typeof applySettings === 'function') applySettings(); Net.send({ t: 'menu', on: 1 }); }
@@ -118,7 +112,7 @@ function gmKey(k, e) {
   if (EM.on) { if (k === 'escape') { if (EM.opts) emOpts(false); else emClose(); } return true; }   /* menu do Esc aberto */
   if (k === 'escape' || k === 'tab') { e.preventDefault(); gmClose(); return true; }
   if ((k === 'q' || k === 'e') && !e.repeat && GM.on) { const L = GM_TABS.map(t => t[0]).filter(t => t !== 'weaver' || gmIsDev()); let i = L.indexOf(GM.tab); i = (i + (k === 'e' ? 1 : -1) + L.length) % L.length; gmShow(L[i]); return true; }   /* Q e E passam de uma aba para a outra */
-  const t = GM_KEYS[k]; if (t && !e.repeat) { if (k === 'n' && typeof estInBiz === 'function' && estInBiz()) { gmClose(); bizOpen(estInBiz().pid); return true; } if (k === 'l') GM.biz = 'est'; else if (k === 'n') GM.biz = 'hub'; gmToggle(t); return true; }
+  const t = GM_KEYS[k]; if (t && !e.repeat) { if (k === 'n' && typeof estInBiz === 'function' && estInBiz()) { gmClose(); bizOpen(estInBiz().pid); return true; } if (k === 'l') GM.biz = 'est'; else if (k === 'n') GM.biz = 'hoje'; gmToggle(t); return true; }
   return false;
 }
 // ---------- Receitas e ofícios ----------

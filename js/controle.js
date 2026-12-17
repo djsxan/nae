@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') (function 
   function aimScreen() { const [hx, hy] = heroScreen(); if (aim) return [hx + aim[0] * PAD.aimR, hy + aim[1] * PAD.aimR]; const me = G && G.me, a = me && isFinite(me.fa) ? me.fa : 0; return [hx + Math.cos(a) * PAD.aimR, hy + Math.sin(a) * PAD.aimR * 0.5]; }
   /* janela aberta: navegação pelos botões */
   function janela() { const vis = el => { if (!el || el.hidden || el.classList.contains('hidden')) return false; const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 4 && r.height > 4; };
-    const cands = ['dialog', 'tradep', 'pkpanel', 'forjap', 'chestp', 'bankp', 'biz', 'jobboard', 'counterp', 'estate', 'bizhub', 'pause'].map(id => document.getElementById(id)).filter(vis);
+    const cands = ['dialog', 'tradep', 'pkpanel', 'forjap', 'chestp', 'bankp', 'biz', 'jobboard', 'counterp', 'estate', 'pause'].map(id => document.getElementById(id)).filter(vis);
     document.querySelectorAll('.gpanel').forEach(el => { if (vis(el) && !cands.includes(el)) cands.push(el); }); return cands[cands.length - 1] || null; }
   function botoes(j) { return [...j.querySelectorAll('button, [data-a], .opt, a[href]')].filter(b => !b.disabled && b.getBoundingClientRect().height > 4 && getComputedStyle(b).visibility !== 'hidden'); }
   function marca(el) { if (focoEl && focoEl !== el) { focoEl.style.outline = focoEl._padOut || ''; } if (el) { if (el !== focoEl) el._padOut = el.style.outline; el.style.outline = '3px solid #ffd060'; el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); } focoEl = el; }

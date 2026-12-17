@@ -45,6 +45,7 @@ function segLoad() { const E = estateLoad(); return E.seg || (E.seg = {}); }
 const segList = key => segLoad()[key] || [];
 function empOwnerP(key) { return Object.values(S.players).find(q => estOwner(q) === key) || null; }
 const empNid = r => 'emp_' + r.id;
+let EQ_LONGE = 0;   /* ligado só por js/equipe.js: a ordem veio da aba Funcionários e vale de longe */
 function empHome(r) {   /* onde fica a casa: andar, apartamento e um ponto lá dentro */
   if (r.home === 'hd') { const bi = typeof hdBi === 'function' ? hdBi() : -1, b = BUILDINGS[bi]; if (!b) return null; const T = bldFreeTiles(bi), t = T[Math.floor(T.length / 2)] || [b.x + 1, b.y + 1]; return { P: { name: 'Herdade da Baía', hd: 1 }, b, bi, fl: 0, A: null, x: t[0], y: t[1] }; }   /* v1.279 */
   const P = PROPS_BY[r.home]; if (!P) return null; const b = BUILDINGS[P.bi];
@@ -97,7 +98,7 @@ function empMsg(p, m) {
   if (!r) return; const n = S.npcs[empNid(r)]; if (!n) return;
   const close = (n.fl || 0) === (p.fl || 0) && dist(n.x, n.y, p.x, p.y) < 3;
   if (m.a === 'order') {
-    if (!close && m.o !== 'fire' && m.o !== 'massage' && m.o !== 'meal') { tell(p, 'Chegue perto de ' + r.n + '.'); return; } const H = empHome(r), nm = r.n;
+    if (!close && !EQ_LONGE && m.o !== 'fire' && m.o !== 'massage' && m.o !== 'meal') { tell(p, 'Chegue perto de ' + r.n + '.'); return; } const H = empHome(r), nm = r.n;
     if (m.o === 'meal') { if (r.mode !== 'home' || !empAtHome(n, H)) { tell(p, nm + ' precisa estar em casa para servir.'); return; } mealOrder(p, r, n, H, Array.isArray(m.list) ? m.list.slice(0, 9) : []); return; }
     if (m.o === 'follow') { r.mode = 'follow'; r.forageOn = 0; n.forage = null; n.goal = null; n.task = null; empSay(n, ['Vou com você.', 'Pode ir na frente.', 'Estou logo atrás.'][Math.floor(Math.random() * 3)]); }
     else if (m.o === 'home') { const was = r.forageOn; r.mode = 'home'; r.forageOn = 0; if (n.forage) { n.forage = null; n.goal = empTgt(H); } else n.goal = null; empSay(n, was ? 'Paro de buscar comida e fico cuidando da casa.' : 'Vou cuidar da casa.'); estateSave(); }
@@ -511,9 +512,9 @@ function segQuit(key, r, why, dead) {
 function segOrder(p, key, m) {
   const r = segList(key).find(x => segNid(x) === m.id); if (!r) return; const n = S.npcs[segNid(r)]; if (!n) return;
   if (m.o !== 'fire' && (r.jail || r.flee)) { tell(p, r.n + (r.jail ? ' está preso.' : ' fugiu.')); return; }
-  if (m.o !== 'fire' && ((n.fl || 0) !== (p.fl || 0) || dist(n.x, n.y, p.x, p.y) > 3)) { tell(p, 'Chegue perto de ' + r.n + '.'); return; }
+  if (m.o !== 'fire' && !EQ_LONGE && ((n.fl || 0) !== (p.fl || 0) || dist(n.x, n.y, p.x, p.y) > 3)) { tell(p, 'Chegue perto de ' + r.n + '.'); return; }
   if (m.o === 'follow') { r.mode = 'follow'; r.post = null; empSay(n, 'Estou com você.'); }
-  else if (m.o === 'post') { r.mode = 'post'; r.post = { x: n.x, y: n.y, fl: n.fl || 0, fb: n.fl ? n.fb : -1 }; empSay(n, 'Ninguém passa por aqui.'); }
+  else if (m.o === 'post') { r.mode = 'post'; const o = EQ_LONGE ? p : n; r.post = { x: o.x, y: o.y, fl: o.fl || 0, fb: o.fl ? o.fb : -1 }; empSay(n, 'Ninguém passa por aqui.'); }
   else if (m.o === 'home') { r.mode = 'home'; r.post = null; r.homePid = segPickHome(n.seg, p); empSay(n, 'Vou guardar a sua porta.'); }
   else if (m.o === 'entrance') { const b = BUILDINGS.find(q2 => q2.door2L && stairKind(q2, 0) === 'lift'), d2 = b && door2Of(b); if (!d2) return; if (!Object.keys(S.estate.r).some(pid => S.estate.r[pid].owner === key && PROPS_BY[pid] && PROPS_BY[pid].apt)) { tell(p, 'Só quem mora num apartamento do prédio do dojô.'); return; } const dv = DOOR_V[d2.s] || [1, 0], sp = segDoorSpot(d2.x, d2.y, dv[0], dv[1], segList(key).indexOf(r)); r.mode = 'post'; r.post = { x: sp.x, y: sp.y, fl: 0, fb: -1, dir: sp.dir }; empSay(n, 'Fico na entrada do corredor do elevador.'); }
   else if (m.o === 'escort') { if (!(S.estate.emp && S.estate.emp[key])) { tell(p, 'Você não tem doméstica para escoltar.'); return; } for (const x of segList(key)) x.escort = 0; r.escort = 1; empSay(n, 'Quando a doméstica sair (comida, compras ou vendas), eu vou junto.'); }   /* um segurança por vez */

@@ -35,6 +35,12 @@ code += `
   /* segurança chamado */
   phMsg(p, { t: 'funda', a: 'eqcall', id: 'seg_9s1' }); ok(sr.mode === 'follow', '3.2 Chamar o segurança: passa a acompanhar (' + last() + ')');
   const sn = S.npcs['seg_9s1']; step(3000, () => sn && dist(sn.x, sn.y, p.x, p.y) < 2.5); ok(sn && dist(sn.x, sn.y, p.x, p.y) < 2.5, '3.2 o segurança chegou');
+  /* v1.354: ordens de longe e chamar todos da categoria */
+  p.x = CENTER + 4; p.y = CENTER + 18; sn.x = CENTER - 20; sn.y = CENTER - 10; phMsg(p, { t: 'funda', a: 'eqord', id: 'seg_9s1', o: 'post' }); ok(sr.mode === 'post' && dist(sr.post.x, sr.post.y, p.x, p.y) < 0.1, '3.2 Vigiar aqui de longe: o posto é onde o patrão está');
+  segOrder(p, k, { id: 'seg_9s1', o: 'home' }); ok(sr.mode === 'post', '3.2 fora da aba a ordem continua pedindo para chegar perto (' + last() + ')');
+  phMsg(p, { t: 'funda', a: 'eqord', id: 'seg_9s1', o: 'fire' }); ok((segLoad()[k] || []).length === 1, '3.2 ordem fora da lista não faz nada');
+  phMsg(p, { t: 'funda', a: 'eqtodos', c: 'seg' }); ok(sr.mode === 'follow', '3.2 Chamar todos: ' + last());
+  const q0 = mk('Estranho', CENTER, CENTER); phMsg(q0, { t: 'funda', a: 'eqord', id: 'seg_9s1', o: 'home' }); ok(sr.mode === 'follow', '3.2 outro jogador não dá ordem aos seus'); delete S.players.Estranho;
   /* estoquista da loja à noite? dispensar */
   const st = BS.staff[0]; phMsg(p, { t: 'funda', a: 'eqfire', id: st.id }); ok(!BS.staff.length, '3.2 Dispensar o estoquista pela aba');
   phMsg(p, { t: 'funda', a: 'eqfire', id: 'seg_9s1' }); ok(!(segLoad()[k] || []).length, '3.2 Dispensar o segurança pela aba');

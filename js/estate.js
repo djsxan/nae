@@ -19,7 +19,7 @@ function estateEvent(m) {
   if (m.st) G.est.st = m.st; if (m.L) G.est.L = m.L;
   if ('mine' in m) { G.est.mine = m.mine; G.est.mineT = performance.now(); }
   if (m.rs) G.est.rs = m.rs; if (m.biz) G.est.biz = m.biz; if (m.ten) G.est.ten = m.ten; if (m.cour) G.est.cour = m.cour; if (m.bank != null) G.bankG = m.bank;
-  if (typeof hubRender === 'function') hubRender();
+  if (typeof pnRender === 'function') pnRender();
   if (estOpen()) estRender();
   if (chestOpenNow()) chestRender();
   return true;
@@ -68,12 +68,13 @@ function estBuild() {
   const d = document.createElement('div'); d.id = 'estate'; d.className = 'gpanel hidden';
   d.innerHTML = '<div class="gp-head"><span>Imobiliária · Nae</span><span class="gp-gold"><span class="coin"></span><b id="est-gold">0</b></span><button class="gp-x" id="est-x">✕</button></div>' +
     '<div class="est-tabs">' + Object.keys(EST_KIND).map(k => '<button data-tab="' + k + '">' + EST_KIND[k] + '</button>').join('') + '</div>' +
-    '<div class="est-main"><div class="est-mapbox"><canvas id="est-map" width="380" height="280"></canvas><div class="est-legend">' +
+    '<div class="est-main"><div class="est-mapbox"><div class="est-reg" role="group" aria-label="Região do mapa"><button data-reg="cid">Cidade e Vila do Oeste</button><button data-reg="porto">Bairro do Porto</button></div><canvas id="est-map" width="960" height="620"></canvas><div class="est-legend">' +
     [['free', 'Livre'], ['mine', 'Seu'], ['rent', 'De outro jogador'], ['npc', 'Comerciante'], ['ten', 'Morador'], ['office', 'Imobiliária']].map(([k, t]) => '<span><i style="background:' + EST_COL[k] + '"></i>' + t + '</span>').join('') +
     '</div></div><div class="est-side"><div id="est-list"></div></div></div><div id="est-detail"></div>';
   document.body.appendChild(d);
   d.querySelector('#est-x').onclick = () => estToggle(false);
   for (const b of d.querySelectorAll('.est-tabs button')) b.onclick = () => { G.est.tab = b.dataset.tab; estRender(); };
+  d.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => { G.est.reg = b.dataset.reg; G.est.regSel = G.est.sel; estDrawMap(); });
   const cv = d.querySelector('#est-map');
   cv.onclick = ev => { const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * cv.width / r.width, my = (ev.clientY - r.top) * cv.height / r.height; const P = estPick(mx, my); if (P) { G.est.sel = P.id; if (G.est.tab !== 'mine') G.est.tab = P.kind === 'bank' || P.kind === 'hotel' ? 'shop' : P.kind; estRender(); } };
 }
@@ -163,34 +164,38 @@ function estWire() {
   for (const b of root.querySelectorAll('[data-leave]')) b.onclick = ev => { ev.stopPropagation(); const P = PROPS_BY[b.dataset.leave], own = b.dataset.own === '1', BI = P.kind !== 'house' ? (G.est.biz || []).find(q => q.pid === P.id) : null; gameAsk(BI && BI.sellv != null ? 'Vender ' + P.name + ' por ' + BI.sellv + ' de ouro? (' + (own ? 'o que você pagou' : 'a caução') + (BI.upv ? ' + ' + BI.upv + ' das melhorias, que ficam no negócio para o próximo dono' : '') + ')' : own ? 'Vender ' + P.name + ' de volta à Coroa por ' + Math.floor(P.buy / 2) + ' de ouro?' : 'Devolver ' + P.name + '? A caução volta' + (P.kind === 'house' ? ' e o baú vai para a mochila.' : ' (o estoque fica).'), { yes: own ? 'Vender' : 'Devolver' }).then(ok => { if (ok) Net.send({ t: 'estate', a: 'leave', pid: b.dataset.leave }); }); };
 }
 // ---------- mapa da cidade (isométrico, igual à câmera do jogo) ----------
+/* o mapa mostra uma região por vez (antes cabia o mundo inteiro e a cidade ficava do tamanho de uma unha); escolher um imóvel leva à região dele */
+const EST_PORTO = 'Bairro do Porto';
+function estReg() { const E = G.est, P = PROPS_BY[E.sel]; if (P && E.regSel !== E.sel) { E.regSel = E.sel; E.reg = P.district === EST_PORTO ? 'porto' : 'cid'; } return E.reg || 'cid'; }
 function estBounds() {
-  if (G.est.bb) return G.est.bb; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const b of BUILDINGS) { const P = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]; for (const [x, y] of P) { const u = x - y, v = (x + y) / 2; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); } }
-  return (G.est.bb = { x0: x0 - 3, y0: y0 - 3, x1: x1 + 3, y1: y1 + 3 });
+  const r = estReg(); G.est.bbs = G.est.bbs || {}; if (G.est.bbs[r]) return G.est.bbs[r]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const b of PROPS.filter(P => (P.district === EST_PORTO) === (r === 'porto')).map(P => BUILDINGS[P.bi])) { const P = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]; for (const [x, y] of P) { const u = x - y, v = (x + y) / 2; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); } }
+  return (G.est.bbs[r] = { x0: x0 - 3, y0: y0 - 3, x1: x1 + 3, y1: y1 + 3 });
 }
 function estProj(cv) { const B = estBounds(), k = Math.min(cv.width / (B.x1 - B.x0), cv.height / (B.y1 - B.y0)), ox = (cv.width - (B.x1 - B.x0) * k) / 2, oy = (cv.height - (B.y1 - B.y0) * k) / 2; return (x, y) => [ox + (x - y - B.x0) * k, oy + ((x + y) / 2 - B.y0) * k]; }
 function estBldColor(b, bi) { if (b.office) return EST_COL.office; { const P = PROPS.find(q => q.bi === bi); if (P && tenOf(P).length && !estMine(P.id)) return '#9a6ab8'; } const P = PROPS.find(q => q.bi === bi); if (!P) return EST_COL.other; return EST_COL[estStatus(P).k]; }
 function estDrawMap() {
   const cv = document.getElementById('est-map'); if (!cv) return; const c = cv.getContext('2d'), pr = estProj(cv);
   c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = '#17130e'; c.fillRect(0, 0, cv.width, cv.height);
-  if (!G.est.bg) {   // ruas, água e muralha não mudam: desenha uma vez
-    const bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const g = bg.getContext('2d');
+  const reg = estReg(); document.querySelectorAll('#estate [data-reg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.reg === reg)); G.est.bgs = G.est.bgs || {};
+  if (!G.est.bgs[reg]) {   // ruas, água e muralha não mudam: desenha uma vez
+    const bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const g = bg.getContext('2d'), q = pr(1, 0)[0] - pr(0, 0)[0], casa = (u, v, cor) => { g.fillStyle = cor; g.beginPath(); g.moveTo(u, v - q / 2 - 0.4); g.lineTo(u + q + 0.6, v); g.lineTo(u, v + q / 2 + 0.4); g.lineTo(u - q - 0.6, v); g.fill(); };
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) { const i = y * MAP_W + x, o = WORLD.obj[i], gr = WORLD.ground[i]; const [u, v] = pr(x, y); if (u < 0 || v < 0 || u > cv.width || v > cv.height) continue;
-      if (gr === T.WATER || gr === T.SHALLOW) { g.fillStyle = 'rgba(70,110,150,0.35)'; g.fillRect(u - 0.8, v - 0.5, 1.6, 1); }
-      else if (o === O.WALL || o === O.TOWER) { g.fillStyle = 'rgba(200,190,170,0.35)'; g.fillRect(u - 1, v - 0.6, 2, 1.2); }
-      else if (WORLD.rdir[i]) { g.fillStyle = 'rgba(200,180,140,0.12)'; g.fillRect(u - 0.8, v - 0.5, 1.6, 1); } }
-    G.est.bg = bg;
+      if (gr === T.WATER || gr === T.SHALLOW) casa(u, v, '#27404f');
+      else if (o === O.WALL || o === O.TOWER) casa(u, v, '#857c69');
+      else if (WORLD.rdir[i]) casa(u, v, '#3a3123'); }
+    G.est.bgs[reg] = bg;
   }
-  c.drawImage(G.est.bg, 0, 0);
+  c.drawImage(G.est.bgs[reg], 0, 0);
   const sel = PROPS_BY[G.est.sel], fl = G.est.flash && performance.now() - G.est.flash < 1500;
   BUILDINGS.forEach((b, bi) => {
     if (b.lot) return; const pts = [[b.x - 0.5, b.y - 0.5], [b.x + b.w - 0.5, b.y - 0.5], [b.x + b.w - 0.5, b.y + b.h - 0.5], [b.x - 0.5, b.y + b.h - 0.5]].map(([x, y]) => pr(x, y));
     c.beginPath(); pts.forEach(([u, v], k) => k ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath();
     c.fillStyle = estBldColor(b, bi); c.globalAlpha = 0.9; c.fill(); c.globalAlpha = 1;
-    c.strokeStyle = sel && sel.bi === bi ? '#fff' : 'rgba(0,0,0,0.5)'; c.lineWidth = sel && sel.bi === bi ? 2 + (fl ? Math.sin(performance.now() / 90) + 1 : 0) : 1; c.stroke();
+    c.strokeStyle = sel && sel.bi === bi ? '#fff' : 'rgba(0,0,0,0.5)'; c.lineWidth = sel && sel.bi === bi ? 4 + (fl ? Math.sin(performance.now() / 90) + 1 : 0) : 1; c.stroke();
   });
-  const me = G.me; if (me) { const [u, v] = pr(me.x, me.y); c.fillStyle = '#ff4a3a'; c.beginPath(); c.arc(u, v, 3, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.stroke(); }
-  const br = NPCS.find(n => n.id === 'broker'); if (br) { const [u, v] = pr(br.x, br.y); c.fillStyle = '#fff'; c.font = 'bold 10px serif'; c.textAlign = 'center'; c.fillText('🔑', u, v - 4); }
+  const me = G.me; if (me) { const [u, v] = pr(me.x, me.y); c.fillStyle = '#ff4a3a'; c.beginPath(); c.arc(u, v, 6, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+  const br = NPCS.find(n => n.id === 'broker'); if (br) { const [u, v] = pr(br.x, br.y); c.fillStyle = '#fff'; c.font = 'bold 22px serif'; c.textAlign = 'center'; c.fillText('🔑', u, v - 4); }
   if (fl) requestAnimationFrame(estDrawMap);
 }
 function estPick(mx, my) {
@@ -374,34 +379,6 @@ function counterShow(m) {
     if (it.q >= 5) add('   ×5 · ' + it.price * 5 + ' ouro', () => Net.send({ t: 'biz', a: 'cbuy', pid: m.pid, g: it.g, q: 5 }), 'ghost'); }
   add('Voltar', () => buildDialogOptions(G.dialog.id), 'ghost');
   refreshDialogGold();
-}
-
-// ============================================================
-//  PAINEL NEGÓCIOS (tecla N): todos os seus negócios e investimentos num lugar só
-// ============================================================
-function hubToggle(on) {
-  let d = document.getElementById('bizhub');
-  if (!d) { d = document.createElement('div'); d.id = 'bizhub'; d.className = 'gpanel hidden'; d.innerHTML = '<div class="gp-head"><span>Negócios</span><span class="gp-gold"><span class="coin"></span><b id="hub-gold">0</b></span><button class="gp-x" id="hub-x">✕</button></div><div id="hub-body"></div>'; document.body.appendChild(d); d.querySelector('#hub-x').onclick = () => hubToggle(false); }
-  const open = on != null ? on : d.classList.contains('hidden'); d.classList.toggle('hidden', !open);
-  if (open) { Net.send({ t: 'estate', a: 'open' }); hubRender(); } else if (!estOpen()) Net.send({ t: 'estate', a: 'close' });
-}
-function hubRender() {
-  const d = document.getElementById('bizhub'); if (!d || d.classList.contains('hidden') || !G.me) return;
-  document.getElementById('hub-gold').textContent = G.me.gold;
-  const L = G.est.biz || [], totCofre = (G.bankG || 0) + L.reduce((a, b) => a + (b.box || 0), 0), totWeek = L.reduce((a, b) => a + ((b.sum && b.sum.week) || 0), 0);
-  let h = '<div class="hub-top"><div><small>Conta no banco</small><b>' + totCofre + '</b>' + ((G.me.gold || 0) > 0 ? '<button class="est-btn ghost" data-hdep>Depositar tudo (' + G.me.gold + ')</button>' : '') + '</div><div><small>Lucro da semana</small><b class="' + (totWeek < 0 ? 'neg' : '') + '">' + totWeek + '</b></div><div><small>Negócios</small><b>' + L.length + '</b></div></div>';
-  if (!L.length) h += '<div class="gp-note">Você ainda não tem negócios. Fale com Mestre Anselmo na Imobiliária ou procure as placas "À VENDA" (lojas na Rua Nova, oficinas na Vila do Oeste).</div>';
-  h += L.map(b => { const P = PROPS_BY[b.pid], S0 = b.sum;
-    if (P.kind === 'house') return '<div class="hub-card"><div class="hub-h"><b>🏘 ' + P.name + '</b><span>' + P.district + ' · inquilinos</span></div><div class="hub-row"><span>Caixa de aluguel: <b>' + (b.box || 0) + '</b></span><span>Renda: ' + P.week + '/semana</span></div><div class="hub-act"><button class="est-btn ghost" data-hest="1">Ver no painel de imóveis</button></div></div>';
-    const alerts = []; if (S0) { if (S0.closed) alerts.push('⛔ parado: sem ouro p/ salário'); if (P.kind === 'shop' && S0.n === 0 && !S0.orders) alerts.push('📦 sem estoque'); }
-    return '<div class="hub-card' + (alerts.length ? ' warn' : '') + '"><div class="hub-h"><b>' + (P.kind === 'shop' ? '🛒 ' : '⚒ ') + P.name + '</b><span>' + P.district + ' · ' + (b.mode === 'own' ? 'comprado' : 'alugado') + '</span></div>' +
-      '<div class="hub-row"><span>' + (P.kind === 'shop' ? 'Prateleiras' : 'Depósito') + ' <b>' + (S0 ? S0.n + '/' + S0.cap : '?') + '</b></span><span>Hoje <b>' + (S0 ? S0.rev : 0) + '</b></span><span>Semana <b>' + (S0 ? S0.week : 0) + '</b></span>' + (S0 && S0.orders ? '<span>🚚 ' + S0.orders + ' a caminho</span>' : '') + '</div>' +
-      (alerts.length ? '<div class="hub-alert">' + alerts.join(' · ') + '</div>' : '') + '<div class="hub-act"><button class="est-btn" data-hman="' + b.pid + '">Gerenciar</button></div></div>'; }).join('');
-  const C2 = G.est.cour || []; if (C2.length) h += '<div class="gp-sub">Mensageiros na rua</div>' + C2.map(c => '<div class="est-cost">🏃 ' + c.name + ' · ' + c.st + ' · ' + Object.keys(c.g).map(g => c.g[g] + ' ' + GOODS[g].n).join(', ') + ' → ' + c.to + '</div>').join('');
-  document.getElementById('hub-body').innerHTML = h;
-  for (const b of d.querySelectorAll('[data-hman]')) b.onclick = () => bizOpen(b.dataset.hman);
-  for (const b of d.querySelectorAll('[data-hdep]')) b.onclick = () => { Net.send({ t: 'bank', a: 'dep', q: G.me.gold }); setTimeout(() => { Net.send({ t: 'estate', a: 'open' }); }, 300); };   // depositar tudo de qualquer lugar
-  for (const b of d.querySelectorAll('[data-hest]')) b.onclick = () => { hubToggle(false); estToggle(true, 'mine'); };
 }
 
 // ============================================================
