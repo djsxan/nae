@@ -165,8 +165,6 @@ input[type=text]:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(2
 
 #quests { top: 136px; left: 12px; width: 290px; padding: 10px 14px; font-size: 14px; }
 #quests h4, #help h4 { font-family: 'Cinzel', serif; margin: 0 0 6px; color: #5a1a12; font-size: 13px; letter-spacing: 1px; }
-#quest-list div { margin: 3px 0; }
-#quest-list b { color: #4a2010; }
 
 #target-frame { top: 12px; left: 50%; transform: translateX(-50%); width: 300px; text-align: center; padding: 8px 14px; }
 .tg-top { display: flex; justify-content: space-between; font-family: 'Cinzel', serif; font-weight: 700; color: #f0a090; font-size: 15px; }
@@ -313,9 +311,6 @@ body.unarmed #combat-pad .slot.skill, body.unarmed #combat-pad .slot.pot, body.u
 @keyframes invnew { 0% { box-shadow: inset 0 0 0 2px #fff0b0, 0 0 14px #f0c060; } 100% { box-shadow: inset 0 0 0 1px #8a6a2a; } }
 #inv-info { margin-top: 10px; min-height: 38px; font-size: 14px; color: #c8b898; }
 #inv-info b { color: #f0d890; }
-#quest-list .jq, #quest-done .jq { padding: 6px 8px; margin: 4px 0; border-radius: 6px; background: rgba(0,0,0,0.25); }
-.jq b { color: #f0d890; } .jq .jq-bar { height: 6px; margin-top: 4px; border-radius: 3px; background: #140e08; overflow: hidden; } .jq .jq-bar > div { height: 100%; background: linear-gradient(#e8c870, #a8843a); }
-.jq small { color: #b8a080; }
 /* estado de saúde: cansado (bordas escuras) e à beira da morte (pulso vermelho + cores apagadas) */
 #hstate { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .8s, box-shadow .8s; }
 #hstate.tired { opacity: 1; box-shadow: inset 0 0 160px rgba(0,0,0,0.55); }
@@ -657,12 +652,6 @@ body.touch #chat { width: 260px; } body.touch #chat-log { height: 70px; }
 .biz-net > small { opacity: 0.7; }
 
 /* reputação por grupo (Jornada) */
-.rep-head { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 6px; }
-.rep-head b { font: 700 18px 'Cinzel', serif; color: #f0d890; }
-.rep-groups > div { display: grid; grid-template-columns: 150px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; margin: 3px 0; }
-.rep-bi { position: relative; height: 6px; background: rgba(0,0,0,0.35); border-radius: 3px; display: block; }
-.rep-bi::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(232,196,90,0.6); }
-.rep-bi em { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 body.nae.tp-open[data-tp=realm] .scroll { bottom: auto; }
 body.nae[data-tp=heroes] .scroll > #nae-cont { position: sticky; bottom: -26px; margin: 14px -30px -26px; padding: 14px 30px 18px; background: linear-gradient(180deg, rgba(14,10,8,0), rgba(14,10,8,.96) 30%); }
 .est-btn.mini { padding: 2px 7px; font-size: 11px; margin-left: 4px; }
