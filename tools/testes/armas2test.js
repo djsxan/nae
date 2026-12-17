@@ -47,7 +47,7 @@ J.run(`(function () {
   passo(20); arma(K, 'greatsword'); golpe(K, 'slashL'); s = elo(K, 'slashL'); ok(s && s.seq === 'Arco de Aço' && s.mx === 3, 'espadão: lateral x2 = Arco de Aço');
   passo(20); arma(K, 'halberd'); golpe(K, 'under'); s = elo(K, 'over'); ok(s && s.seq === 'Gancho e Golpe' && s.knock, 'alabarda: de baixo + de cima = Gancho e Golpe');
   passo(20); K.inv.wp_staff = 1; K.wpn = 'staff'; golpe(K, 'slashL'); s = elo(K, 'over'); ok(s && s.seq === 'Pancada na Nuca' && s.stun, 'cajado: lateral + de cima = Pancada na Nuca (atordoa)');
-  ok(Object.keys(WEAPONS).every(w => (COMBO_SEQ[w] || []).length >= 2), 'toda arma tem pelo menos 2 sequências com nome');
+  ok(Object.keys(WEAPONS).every(w => WEAPONS[w].tiro || (COMBO_SEQ[w] || []).length >= 2), 'toda arma de perto tem pelo menos 2 sequências com nome');
   /* 6: peso */
   ok(itemKg('wp_greatsword') === 3.5 && itemKg('wp_waraxe') === 2, 'peso das armas novas');
   { let err = null; for (let k = 0; k < 5; k++) { setT(getT() + 100); try { hostTick(); } catch (e) { err = e.message; } } ok(!err, 'ciclo do anfitrião com as armas novas (' + err + ')'); }
