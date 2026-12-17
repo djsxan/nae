@@ -995,6 +995,12 @@ function flameMsg(p, m) {
   const now = now_(); if (!p.flame) { if ((p.mp || 0) < 2) { tell(p, 'Mana insuficiente.'); return; } p.flame = { t0: now, tick: now, hit: now - 300, fx: 0 }; useGain(p, 'el_fire', 1); anim('p', p, 'castup', p.x, p.y, { s: 'Chamas!' }); }
   p.flame.a = +m.a || 0; p.flame.last = now; p.dir = dirFromVecS(Math.cos(p.flame.a), Math.sin(p.flame.a));
 }
+/* 17/12: Cavaleiro x Mago. A vida do Cavaleiro cresce mais por nível que o dano do Mago: no começo o Mago vencia quase sempre e, do
+   nível 20 em diante, quase nunca. O fogo pesa menos no Cavaleiro nos primeiros níveis e mais nos altos (medido com tools/retrato-pvp.js,
+   60 duelos por par). O resto da conta vira chance de 1 ponto a mais: com 3 ou 4 de dano por jato, arredondar anulava o ajuste. */
+const FOGO_CAV = globalThis.__PC || [[3, 0.7], [5, 0.8], [10, 0.97], [15, 1.04], [20, 1.14], [30, 1.16]];
+function fogoCav(l) { const T = FOGO_CAV; if (l <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (l <= T[i][0]) { const [a, x] = T[i - 1], [b, y] = T[i]; return x + (y - x) * (l - a) / (b - a); } return T[T.length - 1][1]; }
+function fogoDano(p, q, d) { if (q.cls !== 'knight') return Math.max(1, Math.round(d)); d *= fogoCav(p.lvl || 1); const n = Math.floor(d); return Math.max(1, n + (Math.random() < d - n ? 1 : 0)); }
 function flameTick(now) {
   for (const p of Object.values(S.players)) { const F = p.flame; if (!F) continue;
     if (p.downed || p.cls !== 'mage' || now - (F.last || 0) > 700) { flameStopSrv(p); continue; }
@@ -1012,7 +1018,7 @@ function flameTick(now) {
         if (!(m._burnT > now) && S.monsters[m.id]) { m._burnT = now + 3000; emberBurn(p, m); }   /* fica ardendo */
         if (d0.beh === 'flee' || d0.beh === 'pred' || d0.beh === 'retal') { m.flee = { from: p.id, until: now + 2500 }; if (m.aggro === p.id) m.aggro = null; m.atk = null; } }   /* animais fogem do fogo */
       if (p.pplAuto) { const inJet = q => { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; return al > 0.2 && al < st.R + 0.3 && Math.abs(-dx * sa + dy * ca) < 0.55 + al * 0.18; };
-        for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel) || !inJet(q)) continue; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now }; damagePlayer(q, Math.max(1, Math.round(roll(p, 0.5 * PVP_FLAME_K).dmg * mShield(q, p, 1.5)))   /* combate (29/11): era 0,35 x 0,6; contra jogadores, 0,5 x PVP_FLAME_K */, { x: p.x, y: p.y, name: p.name }, 0, null, null); if (!(q.burnUntil > now)) q.burnUntil = now + 2500; sendStat(q); }
+        for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel) || !inJet(q)) continue; if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); q._hitBy = { k: 'p', id: p.id, t: now }; damagePlayer(q, fogoDano(p, q, roll(p, 0.5 * PVP_FLAME_K).dmg * mShield(q, p, 1.5))   /* combate (29/11): era 0,35 x 0,6; contra jogadores, 0,5 x PVP_FLAME_K */, { x: p.x, y: p.y, name: p.name }, 0, null, null); if (!(q.burnUntil > now)) q.burnUntil = now + 2500; sendStat(q); }
         for (const q of Object.values(S.npcs)) { if (q.dead || q.downed || q.entOf || (q.fl || 0) !== (p.fl || 0) || !inJet(q)) continue; npcDamage(q, Math.max(1, Math.round(roll(p, 0.35).dmg * 0.6)), p); near(q.x, q.y, { t: 'mburn', id: q.id, npc: 1, ms: 1500 }); } }
       for (const d of (S.doused || []).slice()) { const ddx = d.x - p.x, ddy = d.y - p.y, al = ddx * ca + ddy * sa; if (al > 0 && al < st.R && Math.abs(-ddx * sa + ddy * ca) < 0.7 && WORLD.obj[d.i] === O.NONE) { setObj(d.i, O.CAMPFIRE); (S.objBack = S.objBack || []).push({ i: d.i, o: O.NONE, at: now + 180000 }); S.doused.splice(S.doused.indexOf(d), 1); tell(p, 'As chamas acenderam a fogueira.'); } }
       if (Math.random() < 0.35) { const tx = p.x + ca * st.R * 0.9, ty = p.y + sa * st.R * 0.9, list = []; igniteTile(tx, ty, now, list, false); if (list.length) near(tx, ty, { t: 'fires', l: list }); }   /* o mato pode pegar fogo */
