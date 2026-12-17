@@ -51,7 +51,7 @@ function emBuild() {
   const d = document.createElement('div'); d.id = 'escmenu'; d.className = 'hidden';
   d.innerHTML = '<div class="em-veil"></div><div class="em-left"><div class="nae-logo">NAE<small>Pausa · o mundo continua</small></div><nav class="nae-nav nae-nav2">'
     + [['resume', 'Continuar'], ['opts', 'Configurações'], ['guide', 'Enciclopédia'], ['road', 'Roadmap'], ['diag', 'Copiar diagnóstico'], ['quit', 'Sair para o menu inicial']].map(([k, n]) => '<button data-em="' + k + '">' + n + '</button>').join('')
-    + '</nav><div class="em-keys">TAB · personagem, inventário, habilidades, jornada, mapa e negócios</div></div><section class="em-opts hidden"><div class="em-opts-head"><h2>Configurações</h2><button class="em-back" data-em="back">Voltar</button></div><div class="em-opts-body"></div></section>';
+    + '</nav><div class="em-keys">TAB · herói, habilidades, talentos, inventário, jornada, mapa, negócios e reino</div></div><section class="em-opts hidden"><div class="em-opts-head"><h2>Configurações</h2><button class="em-back" data-em="back">Voltar</button></div><div class="em-opts-body"></div></section>';
   document.body.appendChild(d);
   const op = gmPane('opts'), body = d.querySelector('.em-opts-body'); if (op) while (op.firstChild) body.appendChild(op.firstChild);   /* as configurações passam a morar aqui */
   for (const id of ['pz-quit', 'pz-resume']) { const q = body.querySelector('#' + id); if (q) q.style.display = 'none'; }   /* sair e continuar ficam na lista da esquerda */
