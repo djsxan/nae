@@ -1748,7 +1748,7 @@ function fogLayer() {
   const x = c.getContext('2d'), img = x.createImageData(MAP_W, MAP_H);
   for (let i = 0; i < MAP_W * MAP_H; i++) { const n = hash2(i % MAP_W, i / MAP_W | 0, 9) * 18; img.data[i * 4] = 196 + n; img.data[i * 4 + 1] = 176 + n; img.data[i * 4 + 2] = 134 + n; img.data[i * 4 + 3] = G.fog[i] ? 0 : 255; }
   x.putImageData(img, 0, 0);
-  G.fogDirty = false;
+  G.fogDirty = false; G.mpFog = (G.mpFog || 0) + 1;   /* o mapa guarda a camada parada por este número */
   return c;
 }
 // nomes das regiões no mapa: setores pelo centro; anéis em 4 pontos ao redor da cidade
@@ -1771,26 +1771,21 @@ function toggleWorldMap() {
 }
 function drawWorldMap() {
   if (!G.mapOpen || !G.me) return;
-  const cv = $('wm-canvas'), size = Math.min(innerWidth, innerHeight) * 0.86, dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = $('wm-canvas'), size = mpTam(), dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = size * dpr; cv.height = size * dpr; cv.style.width = size + 'px'; cv.style.height = size + 'px';
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const V = wmView(size), s = V.s, P = V.P; G.mapSize = size;
-  x.save(); x.translate(size / 2, size / 2); x.rotate(Math.PI / 4); x.scale(s, s); x.translate(-V.cx, -V.cy);
-  x.imageSmoothingEnabled = false; x.drawImage(MINI, 0, 0);
-  x.imageSmoothingEnabled = true; const f = fogLayer(); if (f) { x.filter = 'blur(1.5px)'; x.drawImage(f, 0, 0); x.filter = 'none'; }
-  x.restore();
-  // tom de pergaminho por cima de tudo
-  x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(230,205,160,0.55)'; x.fillRect(0, 0, size, size); x.globalCompositeOperation = 'source-over';
+  const V = wmView(size), P = V.P; G.mapSize = size;
+  mpChao(x, V, size);   /* js/mapa.js: o relevo em pergaminho e a névoa */
   const seen = (wx, wy) => G.fog && G.fog[Math.round(wy) * MAP_W + Math.round(wx)];
   x.textAlign = 'center'; x.textBaseline = 'middle';
   // sem nomes: pontos de interesse já descobertos ganham um "X" (bastiões, covil do dragão, lojas e serviços, portões)
   const mark = (wx, wy, big) => { const [px, py] = P(wx, wy), r = big ? 7 : 5; x.lineCap = 'round'; for (const [w, c] of [[big ? 6 : 5, 'rgba(240,226,190,0.9)'], [big ? 3 : 2.4, big ? '#8a1a10' : '#4a2e14']]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(px - r, py - r); x.lineTo(px + r, py + r); x.moveTo(px + r, py - r); x.lineTo(px - r, py + r); x.stroke(); } };
   for (const B of BASTIONS) if (seen(B.x, B.y)) mark(B.x, B.y, true);
-  if (typeof cmNames === 'function') cmNames(x, V, size, seen);   /* nomes de bairros, ruas e prédios (botão Nomes) */
   // lugares da cidade: ícones pequenos e simples na porta (passe o mouse para ver o nome)
-  G.mapIcons = []; const R = V.z >= 2.5 ? 7 : V.z >= 1.5 ? 5.5 : 4;
-  BUILDINGS.forEach((b, bi) => { if (b.lot) return; const ic = mapIconOf(b, bi); if (!ic) return; const [dx, dy] = doorTile(b); if (!seen(dx, dy) && !G.dev) return; const [px, py] = P(dx, dy); if (px < -10 || py < -10 || px > size + 10 || py > size + 10) return; mapIcon(x, ic, px, py, R); G.mapIcons.push({ px, py, name: (b.name || (ic === 'home' ? 'Sua casa' : '')) }); });
-  if (G.mapHover) { const h = G.mapHover; x.font = '700 12px "Alegreya Sans SC", sans-serif'; const w = x.measureText(h.name).width + 12; x.fillStyle = 'rgba(42,26,10,0.88)'; x.fillRect(h.px - w / 2, h.py - R - 22, w, 17); x.fillStyle = '#f4e4b8'; x.fillText(h.name, h.px, h.py - R - 13); }
+  G.mapIcons = []; const R = V.z >= 2.5 ? 9 : 6.5;
+  BUILDINGS.forEach((b, bi) => { if (b.lot) return; const ic = mapIconOf(b, bi); if (!ic || (V.z < 1.6 && ic !== 'home')) return; const [dx, dy] = doorTile(b); if (!seen(dx, dy) && !G.dev) return; const [px, py] = P(dx, dy); if (px < -10 || py < -10 || px > size + 10 || py > size + 10) return; mapIcon(x, ic, px, py, R); G.mapIcons.push({ px, py, name: (b.name || (ic === 'home' ? 'Sua casa' : '')) }); });
+  if (typeof cmNames === 'function') cmNames(x, V, size, seen);   /* nomes de bairros, ruas e prédios (botão Nomes): depois dos ícones, para desviar deles */
+  if (G.mapHover) { const h = G.mapHover; x.font = '700 15px Alegreya, Georgia, serif'; const w = x.measureText(h.name).width + 18; x.fillStyle = 'rgba(42,26,10,0.92)'; x.fillRect(h.px - w / 2, h.py - R - 28, w, 23); x.fillStyle = '#f4e4b8'; x.fillText(h.name, h.px, h.py - R - 16); }
   for (const gt of WORLD.gates) { const gx = (gt.x0 + gt.x1) / 2, gy = gt.vert ? (gt.y0 + gt.y) / 2 : gt.y; if (gt.kind !== 'keep' && seen(gx, gy)) mark(gx, gy, false); }
   // jogadores: todos do reino (os longe vêm da lista que o anfitrião manda a cada 2 s)
   const pl = {}; for (const [id, x, y, name, dv] of G.pmap || []) if (!dv || G.dev) pl[id] = { rx: x, ry: y, name };
@@ -1799,7 +1794,7 @@ function drawWorldMap() {
     const e = pl[id]; if (id !== G.myId && typeof CM !== 'undefined' && CM.hide.players) continue;
     const [px, py] = P(e.rx, e.ry), me = id === G.myId;
     x.beginPath(); x.arc(px, py, me ? 6 : 4.5, 0, 7); x.fillStyle = me ? '#c8281e' : '#2a5ab8'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#f4e8c8'; x.stroke();
-    x.font = '600 11px "Alegreya Sans SC", sans-serif'; x.fillStyle = '#2a1a0a'; x.fillText(e.name, px, py - 12);
+    x.font = '700 14px Alegreya, Georgia, serif'; x.lineWidth = 3.5; x.strokeStyle = 'rgba(244,232,200,.9)'; x.strokeText(e.name, px, py - 15); x.fillStyle = '#2a1a0a'; x.fillText(e.name, px, py - 15);
   }
 }
 
