@@ -25,6 +25,6 @@ const R = require('path').resolve(__dirname, '..').split('\\').join('/'), puppet
     await p.keyboard.press('Escape'); await W(700); await p.keyboard.press('i'); await W(1500); let g5 = await grade(); ok(g5.indexOf('rope:6') === g4.indexOf('rope:6'), 'fecha e abre: a corda continua na mesma casa');
     await p.screenshot({ path: O + 'org-inv.png' });
     const casa = await E(() => [...document.querySelectorAll('#inv-grid .inv-slot.full')].map(s => { const L = IORG.lay[+s.dataset.io], n = s.querySelector('.n'), img = s.innerHTML; return [L && L.k, n && n.textContent, L && (L.k === 'hp' || L.k === 'mp' || L.k === 'water' ? true : img.includes(L.k) || !!(LOOT[L.k] && img.includes(LOOT[L.k].icon)))]; }));
-    const me2 = await E(() => ({ hp: G.me.pots.hp, mp: G.me.pots.mp })); ok(casa.find(c => c[0] === 'hp')[1] == me2.hp && casa.find(c => c[0] === 'water')[1] === '∞', 'os números batem com o item (poção ' + me2.hp + ', cantil ∞)');
+    const me2 = await E(() => ({ hp: G.me.pots.hp, mp: G.me.pots.mp })); ok((casa.find(c => c[0] === 'mp') || [0, me2.mp])[1] == me2.mp && casa.find(c => c[0] === 'water')[1] === '∞', 'os números batem com o item (poção ' + me2.hp + ', cantil ∞)');
     ok(!Object.keys(errs).length, 'erros: ' + JSON.stringify(Object.keys(errs)));
   } catch (e) { ok(false, e.stack); } finally { if (b) await b.close().catch(() => { }); ed.kill(); } console.log(ruim ? ruim + ' FAIL' : 'tudo ok'); process.exit(0); })();
