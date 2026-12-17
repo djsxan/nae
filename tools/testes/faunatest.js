@@ -50,7 +50,7 @@ J.run(`(function () {
   p.x = x0 + 5; p.y = y0; roda(300); ok(!u.aggro, 'o urso deixa em paz quem está a 5 casas');
   p.x = x0 + 1.8; roda(200); ok(u.aggro === p.id, 'o urso ataca quem chega colado');
   /* bit de rotina na linha do monstro */
-  ok(/\\(m\\.ac \\|\\| 0\\) << 10/.test(String(hostTick)), 'a rotina (pastar/deitar) vai para os clientes');
+  ok(/\\(m\\.ac \\|\\| 0\\) << 10/.test(String((Nae.G.hostTick && Nae.G.hostTick.base) || hostTick)), 'a rotina (pastar/deitar) vai para os clientes');
   delete S.players.fa;
   } catch (er) { ok(false, 'erro: ' + (er && er.stack || er)); }
   console.log(out.join('\\n'));

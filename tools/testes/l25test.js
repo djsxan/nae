@@ -42,7 +42,7 @@ J.run(`(function () {
     WORLD.obj[q[1] * MAP_W + q[0]] = O.NONE; S.l25T = 0; const mods = []; const _so = setObj; setObj = (i, o) => { mods.push([i, o]); WORLD.obj[i] = o; }; try { affTick(now_() + 6000); } catch (e) { } setObj = _so; ok(WORLD.obj[q[1] * MAP_W + q[0]] === O.HDQUADRO, 'se o quadro sumir do mundo guardado, o anfitrião põe de volta'); }
   /* 9. abas */
   ok(GM_TABS.some(t => t[0] === 'prog' && t[1] === 'Habilidades') && GM_TABS.some(t => t[0] === 'skills' && t[1] === 'Talentos') && !GM_TABS.some(t => t[1] === 'Progresso'), 'abas: Progresso virou Habilidades e a antiga virou Talentos');
-  G.me = { id: 'A', x: 600, y: 640, z: 0, fl: 0, inv: {}, prof: { lenhador: 120 }, hp: 100 }; ok(/jb-profs/.test(l25ProfHtml()) && Object.values(PROFS).every(n => l25ProfHtml().includes(n)), 'a aba Habilidades mostra todos os ofícios');
+  G.me = { id: 'A', x: 600, y: 640, z: 0, fl: 0, inv: {}, prof: { lenhador: 120 }, hp: 100 }; { const h = habHtml(); ok(Object.values(PROFS).every(n => h.includes(n)) && /Lenhador[\\s\\S]{0,160}mais rápido/.test(h), 'a aba Habilidades mostra todos os ofícios, com a porcentagem'); ok(!/jb-profs.*Lenhador/.test(profsHtml()) && !/Seus ofícios/.test(gmCraftHtml()), 'os ofícios saíram da Jornada e das Receitas'); };
   /* 1. dica */
   G.trav = { s: 3, sub: [1, 5] }; G.me.inv = { sickle: 1 }; G.acol = null; L25.viuAc = false; ok(l25DicaOn(), 'missão do linho aberta: a dica da coleta automática aparece');
   L25.viuAc = true; ok(!l25DicaOn(), 'depois de usar a coleta automática, some'); L25.viuAc = false; G.trav = { s: 4 }; ok(!l25DicaOn(), 'fora da missão do linho, não aparece');
