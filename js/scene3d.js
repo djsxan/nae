@@ -1380,7 +1380,7 @@ function mGateHouse(gt, f, pc = 0) {
     const ir2 = IRON(), gz = gt.out * 0.12, top = spring + ry, drop = Math.min(top - 0.25, gh - top - 0.1 + top * 0.6) * (1 - pc), g2 = grp();   /* recolhida dentro da muralha */ for (let k = 0; k <= 8; k++) { const xx = cx - rx + 0.08 + k * (rx * 2 - 0.16) / 8; g2.add(mk(new THREE.BoxGeometry(0.06, top + 0.1, 0.06).translate(xx, (top + 0.1) / 2, 0), ir2)); g2.add(mk(new THREE.ConeGeometry(0.05, 0.16, 4).rotateX(Math.PI).translate(xx, -0.06, 0), ir2)); }
     for (let k = 1; k <= 5; k++) g2.add(mk(new THREE.BoxGeometry(rx * 2 - 0.1, 0.05, 0.07).translate(cx, k * top / 5.6, 0), ir2));
     g2.position.set(0, drop, gz); o.add(g2);
-    const shp = new THREE.MeshStandardMaterial({ map: heraldTex('shield'), transparent: true, alphaTest: 0.5, roughness: 0.6, metalness: 0.2 }), sp = mk(new THREE.PlaneGeometry(0.75, 0.92), shp); sp.position.set(cx, top + 0.7, gt.out * 0.56); if (gt.out < 0) sp.rotation.y = Math.PI; o.add(sp);
+    { const em = typeof emblemaFachada === 'function' && emblemaFachada(null, 0.36); if (em) { em.position.set(cx, top + 0.78, gt.out * 0.54); if (gt.out < 0) em.rotation.y = Math.PI; o.add(em); } else { const shp = new THREE.MeshStandardMaterial({ map: heraldTex('shield'), transparent: true, alphaTest: 0.5, roughness: 0.6, metalness: 0.2 }), sp = mk(new THREE.PlaneGeometry(0.75, 0.92), shp); sp.position.set(cx, top + 0.7, gt.out * 0.56); if (gt.out < 0) sp.rotation.y = Math.PI; o.add(sp); } }
     for (const lx of [L + 0.12, Rr - 0.12]) o.add(mk(new THREE.BoxGeometry(0.14, 0.2, 0.14).translate(lx, 1.7, gt.out * 0.6), smat(null, '#ffd890', { emissive: '#ffbb60', ei: 1.4 }))); }
   if (gt.vert) { o.rotation.y = -Math.PI / 2; return grp(o); }   // portão na muralha oeste: gira 90°
   return o;
@@ -1556,7 +1556,7 @@ function mCastle(b, night) {
     /* janelas góticas altas dos dois lados da porta e da varanda */
     for (const s of [-1, 1]) for (const dx of [1.6, 2.7]) gwin(dc + s * dx, 3.2, h + 0.05, 0, 3.4, 0.5);
     /* brasão em escudo acima da rosácea */
-    { const sm = new THREE.MeshStandardMaterial({ map: heraldTex('shield'), transparent: true, alphaTest: 0.5, roughness: 0.6, metalness: 0.2 }), sp = mk(new THREE.PlaneGeometry(0.9, 1.1), sm); sp.position.set(dc, HH + 2.75, h + 0.08); o.add(sp); }
+    { const em = typeof emblemaFachada === 'function' && emblemaFachada(null, 0.62); if (em) { em.position.set(dc, HH + 2.75, h + 0.06); o.add(em); } else { const sm = new THREE.MeshStandardMaterial({ map: heraldTex('shield'), transparent: true, alphaTest: 0.5, roughness: 0.6, metalness: 0.2 }), sp = mk(new THREE.PlaneGeometry(0.9, 1.1), sm); sp.position.set(dc, HH + 2.75, h + 0.08); o.add(sp); } }
   }
   /* porta grande em arco com tachões, varanda real e estandartes */
   { const dw = 2.0, dh = 3.3, z = h + 0.06; o.add(mk(new THREE.BoxGeometry(dw + 0.5, dh + 0.3, 0.14).translate(dc, (dh + 0.3) / 2, z), capM)); o.add(mk(new THREE.CylinderGeometry(dw / 2 + 0.25, dw / 2 + 0.25, 0.14, 20, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).translate(dc, dh + 0.3, z), capM));
@@ -2356,7 +2356,7 @@ function mBuilding(b, night) {
   }
   if ((b.seat || b.phouse) && typeof HERALDS !== 'undefined' && HERALDS[b.seat || b.phouse]) { const hd = HERALDS[b.seat || b.phouse], { H: HB } = bldDims(b), dc0 = doorCol(b) + 0.5, cy = Math.max(HB * 0.55, 2.9);
     for (const sx of [-1.2, 1.2]) { const bn = heraldBanner(0.7, 1.9, hd); bn.position.set(dc0 + sx, cy, h + 0.08); o.add(bn); o.add(mk(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6).rotateZ(Math.PI / 2).translate(dc0 + sx, cy + 0.97, h + 0.1), smat(null, '#c9a24a', { metal: 1, rough: 0.3 }))); }
-    const sp = mk(new THREE.PlaneGeometry(0.75, 0.92), new THREE.MeshStandardMaterial({ map: heraldTex('shield', hd), transparent: true, alphaTest: 0.5, roughness: 0.6, metalness: 0.2 })); sp.position.set(dc0, 2.2, h + 0.09); o.add(sp);
+    { const em = typeof emblemaFachada === 'function' && emblemaFachada(hd, 0.42); if (em) { em.position.set(dc0, cy + 0.1, h + 0.06); o.add(em); } else { const sp = mk(new THREE.PlaneGeometry(0.75, 0.92), new THREE.MeshStandardMaterial({ map: heraldTex('shield', hd), transparent: true, alphaTest: 0.5, roughness: 0.6, metalness: 0.2 })); sp.position.set(dc0, 2.2, h + 0.09); o.add(sp); } }
     o.add(mk(CYL(0.03, 0.035, 2.6, w - 0.4, HB + 1.3, 0.4, 6), DWOOD())); const fl = heraldBanner(0.6, 1.2, hd); fl.rotation.z = Math.PI / 2; fl.position.set(w - 0.4 + 0.6, HB + 2.2, 0.4); o.add(fl);
     for (const [px, pz, ry] of [[w * 0.3, -0.08, 0], [w * 0.7, -0.08, 0], [-0.08, h * 0.5, Math.PI / 2], [w + 0.08, h * 0.5, Math.PI / 2]]) { const bn = heraldBanner(0.7, 1.9, hd); bn.rotation.y = ry; bn.position.set(px, cy, pz); o.add(bn); } }   /* brasão da casa na fachada e estandartes nas outras paredes (a câmera não vê a porta virada para o oeste) */
   if (b.kind === 'kstable') { for (const zz of [h * 0.3, h * 0.7]) { const hy = mHay(); hy.position.set(w + 0.55, 0, zz); hy.rotation.y = Math.PI / 2; o.add(hy); } const ct = mCart(); ct.position.set(w + 0.9, 0, h + 0.4); ct.rotation.y = 0.4; o.add(ct); }   /* fardos de feno e a carroça na porta */
