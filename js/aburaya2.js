@@ -88,7 +88,7 @@ function abuMostra(p) { let m = { t: 'abualvo', on: 0 }; const J = p.abuJob, C =
     else { tell(p, '🍵 Leve o chá para ' + (S.npcs[A.para] ? S.npcs[A.para].name : 'o cliente') + '.'); m = { t: 'abualvo', on: 1, fl: A.fl2, u: A.u2, v: A.v2 }; } }
   else if (C) { if (!C.leva) { tell(p, '⚫ Balde ' + (C.n + 1) + '/3: pegue carvão num dos montes do porão.'); m = { t: 'abualvo', on: 1, fl: -1, u: ABU2.carvao[0][0], v: ABU2.carvao[0][1] }; } else { tell(p, '⚫ Jogue o carvão na caldeira.'); m = { t: 'abualvo', on: 1, fl: -1, u: ABU2.caldeira[0], v: ABU2.caldeira[1] }; } }
   Net.toOne(p.id, m); }
-function abuTick(now) { if (typeof S === 'undefined' || !S.players || abuBi() < 0) return; abuGente(); if (now - (ABU2._t || 0) < 500) return; ABU2._t = now; abuAgua();
+function abuTick(now) { if (typeof S === 'undefined' || !S.players || !S.npcs || abuBi() < 0) return; abuGente(); if (now - (ABU2._t || 0) < 500) return; ABU2._t = now; abuAgua();
   for (const p of Object.values(S.players)) {
     if (p.abuLama && now >= p.abuLama.ate) { const q = Math.min(p.abuLama.q, p.gold || 0); p.gold = (p.gold || 0) - q; p.abuLama = null; sendStat(p); tell(p, '🟤 O ouro do Mascarado virou lama nas suas mãos' + (q ? ' (−' + q + ').' : '.')); }
     const J = p.abuJob; if (J && J.alvo) { const A = J.alvo;
