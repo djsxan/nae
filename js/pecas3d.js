@@ -228,5 +228,8 @@
   Nae.gancho('buildHumanoid', 'pecas3d.veste', function (next, L, opts) {
     const R = next(L, opts); if (!PC3.on || !L || !L.pc3 || !R || !R._body || !window.ROUPAK) return R; const S = (opts && opts.scale) || 1, P = R._body, Q = L.pc3;
     const faz = (T, k) => { if (!k) return; const casa = /^pc_casa_/.test(k), f = casa ? T.pc_cota : T[k]; if (f) try { f(R, L, S, P, casa ? k : undefined); } catch (e) { console.warn('peca3d', k, e); } };
+    if (Q.tronco && Q.tronco !== 'pc_manto' && R._saiote) for (const m of R._saiote) if (m && m.parent) m.parent.remove(m);   /* com armadura, o saiote da skin sai */
     faz(TR, Q.tronco); faz(CB, Q.cabeca); faz(PN, Q.pernas); faz(PS, Q.pes); R0 = R; faz(MA, Q.maos); R0 = {}; return R; }, 42353);
+  /* sentado, a barra do manto não acompanha o joelho e ficava solta no ar: some até levantar */
+  if (typeof applyPose === 'function') Nae.gancho('applyPose', 'pecas3d.barra', function (next, R, Q, P, ph) { const r = next(R, Q, P, ph); if (R && R.hem && R._robeSp) R.hem.visible = !(P && (P.sit || P.ride)); return r; }, 42353);
 })();

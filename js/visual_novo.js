@@ -862,7 +862,7 @@ window.FACE = { style: 'old', expr: 'n' };
       /* saiote feminino (de batalha, por cima da calça) e a barra dourada */
       const sk = R.spine.children.find(o => ofType(o, 'CylinderGeometry') && near(o.geometry.parameters.radiusTop, 0.17 * S) && near(o.geometry.parameters.radiusBottom, 0.255 * S));
       if (sk) { const { sp, g } = skirtG(P, -0.1, -0.43, { fl: 0.3, nf: 11, amp: 0.01, clear: 0.012 }, S); setG(sk, g, false); sk.material = vcMat(sk.material, false);
-        const hm = R.spine.children.find(o => ofType(o, 'CylinderGeometry') && near(o.geometry.parameters.radiusTop, 0.257 * S)); if (hm) { setG(hm, hemG(sp, S, 0.011, 0, 1, false), false); } R._skirtSp = sp; }
+        const hm = R.spine.children.find(o => ofType(o, 'CylinderGeometry') && near(o.geometry.parameters.radiusTop, 0.257 * S)); if (hm) { setG(hm, hemG(sp, S, 0.011, 0, 1, false), false); } R._skirtSp = sp; R._saiote = [sk, hm]; }
       /* faixas em volta do corpo: cinto, obi, laço do avental, faixa do gi, cós da roupa de banho */
       const bandR = [0.165, 0.172, 0.178, 0.185, 0.188];
       for (const o of R.spine.children) { const g = o.geometry; if (!ofType(o, 'CylinderGeometry')) continue; const p = g.parameters; if (!near(p.radiusTop, p.radiusBottom) || p.height > 0.2) continue; const k = bandR.findIndex(r => near(p.radiusTop, r * S)); if (k < 0) continue;
