@@ -689,21 +689,7 @@ function updateHud() {
   $('downed-ui').classList.toggle('hidden', !me.downed || (G.condemned && G.condemned.has(G.myId)) || !!(me.exec && me.exec.T && performance.now() < me.exec.t0 + me.exec.T.fall + 3000));
   if (G.dialog) refreshDialogGold();
 }
-function updateQuests() {
-  const box = $('quest-list'), done = $('quest-done'), me = G.me;
-  box.innerHTML = ''; done.innerHTML = '';
-  if (typeof profsHtml === 'function') { let pe = $('journal-profs'); if (!pe) { pe = document.createElement('div'); pe.id = 'journal-profs'; $('journal').appendChild(pe); } pe.innerHTML = profsHtml(); }
-  const act = Object.entries(me.quests || {});
-  const row = (q, html) => { const d = document.createElement('div'); d.className = 'jq'; d.innerHTML = html; return d; };
-  for (const [id, n] of act) {
-    const q = QUESTS.find(x => x.id === id); if (!q) continue;
-    box.appendChild(row(q, `<b>${q.name}</b> <small>· ${n}/${q.count} ${MON[q.mon].name}</small><div class="jq-bar"><div style="width:${100 * n / q.count}%"></div></div><small>${q.desc} Recompensa: ${q.xp} xp e ${q.gold} de ouro.</small>`));
-  }
-  if (!act.length) box.innerHTML = '<div class="gp-note">Nenhum contrato ativo.</div>';
-  const dn = QUESTS.filter(q => me.qdone && me.qdone[q.id]);
-  for (const q of dn) done.appendChild(row(q, `<b>${q.name}</b> <small>· cumprido ${me.qdone[q.id]}x</small>`));
-  if (!dn.length) done.innerHTML = '<div class="gp-note">Nada ainda.</div>';
-}
+function updateQuests() { if (typeof jrDesenha === 'function') jrDesenha(); }   /* js/jornada.js */
 // ---------- painéis: inventário (I) e jornada (J) ----------
 function togglePanel(id, force) {
   if (typeof gmToggle === 'function') { const t = { inv: 'inv', journal: 'journal', tree: 'skills' }[id]; if (force === false) { if (GM.on && GM.tab === t) gmClose(); } else if (force === true) gmOpen(t); else gmToggle(t); return; }

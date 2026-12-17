@@ -121,15 +121,6 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
       if (sx < 10 || sy < 10 || sx > W - 10 || sy > H - 10) { const cx = W / 2, cy = H / 2, a = Math.atan2(sy - cy, sx - cx), rr = Math.min(W, H) / 2 - 30, ax = cx + Math.cos(a) * rr, ay = cy + Math.sin(a) * rr; ctx.translate(ax, ay); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); }
       ctx.restore(); } } catch (e) { }
     return r; }; });
-  /* Jornada: reabrir a trilha e o objetivo escolhido no fim */
-  if (typeof updateQuests === 'function') { const _uqTr = updateQuests; updateQuests = function () { const r = _uqTr.apply(this, arguments);
-    try { const T = G.trilha || (G.me && G.me.feats && G.me.feats.tr); let el = document.getElementById('journal-trilha'); if (!el) { el = document.createElement('div'); el.id = 'journal-trilha'; const j = document.getElementById('journal'); j.insertBefore(el, j.querySelector('.gp-sub')); el.addEventListener('click', ev => { const b = ev.target.closest('[data-tr]'); if (b) Net.send({ t: 'trilha', a: b.dataset.tr }); }); }
-      let h = ''; if (T && T.s <= 7) h = '<div class="gp-sub">Primeiros passos</div><div class="gp-note">Passo ' + T.s + ' de 7: ' + TRILHA.passos[T.s].n + '.' + (T.off ? ' <button data-tr="reabrir">Reabrir a trilha</button>' : '') + '</div>';
-      else if (T && T.rumo && G.me) { const gold = G.me.gold || 0, minB = k => Math.min(...PROPS.filter(P => (k === 'casa' ? P.kind === 'house' : P.kind !== 'house' && P.kind !== 'bank') && P.buy > 0).map(P => P.buy));
-        const tx = T.rumo === 'casa' ? 'Comprar uma casa: a mais barata custa ' + minB('casa').toLocaleString('pt-BR') + '; você tem ' + gold.toLocaleString('pt-BR') + ' na bolsa. Até lá, o aluguel semanal garante um teto.' : T.rumo === 'negocio' ? 'Comprar um negócio: o mais barato custa ' + minB('neg').toLocaleString('pt-BR') + '; você tem ' + gold.toLocaleString('pt-BR') + ' na bolsa. Os de extração (horta, mina, serraria) se pagam mais rápido.' : 'Política: ganhe o favor de uma das cinco casas (menu Casas, no TAB) e da coroa (doações e impostos em dia).';
-        h = '<div class="gp-sub">Objetivo</div><div class="gp-note">' + tx + '</div>'; }
-      el.innerHTML = h; } catch (e) { }
-    return r; }; }
 }
 /* comer e beber contam pelo ato (no começo o novato ainda está quase saciado, e a barra quase não sobe) */
 if (typeof useItem === 'function' && typeof S !== 'undefined') { const _uiTr = useItem; useItem = function (p, k) { const n0 = p && p.inv ? p.inv[k] || 0 : 0, w0 = p ? p.water ?? 100 : 100, r = _uiTr.apply(this, arguments);

@@ -32,7 +32,7 @@ const painel = p => p.evaluate(() => { const d = document.getElementById('trilha
   await B.p.evaluate(() => document.querySelector('#trilha [data-tr="pular"]').click()); await W(2500);
   console.log('novato depois de "Já conheço o jogo": ' + JSON.stringify(await painel(B.p)));
   await B.p.evaluate(() => { togglePanel('journal', true); }); await W(1200);
-  const reab = await B.p.evaluate(() => { const b = document.querySelector('#journal-trilha [data-tr="reabrir"]'); if (b) b.click(); return !!b; }); await W(2500);
+  const reab = await B.p.evaluate(() => { const b = document.querySelector('#jr [data-j="reabrir"]'); if (b) b.click(); return !!b; }); await W(2500);
   console.log('botão Reabrir na Jornada: ' + reab + ' · depois: ' + JSON.stringify(await painel(B.p)));
   console.log('veterano no fim: ' + JSON.stringify(await painel(A.p)));
   console.log('erros anfitrião: ' + (JSON.stringify(A.errs) === '{}' ? 'nenhum' : JSON.stringify(A.errs)));
