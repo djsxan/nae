@@ -10,7 +10,18 @@ const SETS = {
   'arma-spatha': { cls: 'knight', p: { cabeca: 'pc_rm_montefortino', tronco: 'pc_rm_hamata', pernas: 'pc_rm_saiote', pes: 'pc_rm_caligas', maos: 'pc_bracadeiras' }, w: 'spatha', sh: 'oval', f: 1 },
   'arma-pilo': { cls: 'knight', p: { cabeca: 'pc_rm_lobo', tronco: 'pc_rm_tunica', pernas: 'pc_rm_faixas', pes: 'pc_rm_caligas', maos: 'pc_bracadeiras' }, w: 'pilo', sh: 'parma', f: 1 },
   'foco-lituo': { cls: 'mage', p: { cabeca: 'pc_rm_veu', tronco: 'pc_rm_toga', pes: 'pc_rm_caligas' }, foco: 1, f: 1 },
-  'foco-tabua': { cls: 'mage', p: { cabeca: 'pc_rm_veu', tronco: 'pc_rm_toga', pes: 'pc_rm_caligas' }, foco: 2, f: 1 } };
+  'foco-tabua': { cls: 'mage', p: { cabeca: 'pc_rm_veu', tronco: 'pc_rm_toga', pes: 'pc_rm_caligas' }, foco: 2, f: 1 },
+  gr1: { cls: 'knight', p: { cabeca: 'pc_gr_pilos', tronco: 'pc_gr_exomide', pernas: 'pc_gr_perneiras', pes: 'pc_gr_botas', maos: 'pc_bracadeiras' } },
+  gr2: { cls: 'knight', p: { cabeca: 'pc_gr_pilosb', tronco: 'pc_gr_linotorax', pernas: 'pc_gr_pteruges', pes: 'pc_gr_cnemides', maos: 'pc_bracadeiras' } },
+  gr3: { cls: 'knight', p: { cabeca: 'pc_gr_corintio', tronco: 'pc_gr_couraca', pernas: 'pc_gr_pterugesc', pes: 'pc_gr_cnemidesa', maos: 'pc_bracad_bronze' } },
+  gr3t: { cls: 'knight', p: { cabeca: 'pc_gr_corintio_t', tronco: 'pc_gr_couraca_t', pernas: 'pc_gr_pterugesc_t', pes: 'pc_gr_cnemidesa_t', maos: 'pc_bracad_bronze_t' } },
+  'gr-ritual': { cls: 'mage', p: { cabeca: 'pc_gr_louro', tronco: 'pc_gr_himacio', pes: 'pc_gr_botas' }, foco: 6 },
+  'gr-dory': { cls: 'knight', p: { cabeca: 'pc_gr_corintio', tronco: 'pc_gr_couraca', pernas: 'pc_gr_pterugesc', pes: 'pc_gr_cnemidesa', maos: 'pc_bracad_bronze' }, w: 'dory', sh: 'aspis', f: 1 },
+  'gr-xiphos': { cls: 'knight', p: { cabeca: 'pc_gr_pilosb', tronco: 'pc_gr_linotorax', pernas: 'pc_gr_pteruges', pes: 'pc_gr_cnemides', maos: 'pc_bracadeiras' }, w: 'xiphos', sh: 'aspis', f: 1 },
+  'gr-kopis': { cls: 'knight', p: { cabeca: 'pc_gr_corintio', tronco: 'pc_gr_couraca', pernas: 'pc_gr_pterugesc', pes: 'pc_gr_cnemidesa', maos: 'pc_bracad_bronze' }, w: 'kopis', sh: 'pelta', f: 1 },
+  'gr-dardo': { cls: 'knight', p: { cabeca: 'pc_gr_pilos', tronco: 'pc_gr_exomide', pernas: 'pc_gr_perneiras', pes: 'pc_gr_botas', maos: 'pc_bracadeiras' }, w: 'dardo', sh: 'pelta', f: 1 },
+  'gr-louro': { cls: 'mage', p: { cabeca: 'pc_gr_louro', tronco: 'pc_gr_himacio', pes: 'pc_gr_botas' }, foco: 4, f: 1 },
+  'gr-caduceu': { cls: 'mage', p: { cabeca: 'pc_gr_louro', tronco: 'pc_gr_himacio', pes: 'pc_gr_botas' }, foco: 5, f: 1 } };
 (async () => { const ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-pec' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' }); let b;
   try { await W(4000); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 }); const p = await b.newPage(); await p.setViewport({ width: 1200, height: 800 }); const E = [];
     p.on('pageerror', e => E.push(e.message.slice(0, 200))); p.on('console', m => { if (/peca3d|gancho/.test(m.text())) E.push(m.text().slice(0, 260)); });

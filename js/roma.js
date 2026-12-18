@@ -271,11 +271,12 @@ if (typeof Nae !== 'undefined') {
   if (typeof G !== 'undefined') {
     if (typeof heroPoseFor === 'function') Nae.gancho('heroPoseFor', 'roma.foco', function (next, e, now) { const P = next(e, now); try { if (e && !e.isNpc && e.fco) P.fco = e.fco; } catch (er) { } return P; }, 43661);
     if (typeof heroSprite3D === 'function') Nae.gancho('heroSprite3D', 'roma.foco', function (next, cls, skin, color, P) { if (P && P.fco && !P.uni) skin = String(skin) + '~fc' + P.fco; return next(cls, skin, color, P); }, 43662);
-    if (typeof heroLook === 'function') Nae.gancho('heroLook', 'roma.foco', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); try { const t = String(skinId || '').split('~').find(x => /^fc[1-9]$/.test(x)); if (t) L.foco = +t.slice(2); } catch (e) { } return L; }, 43663);
+    if (typeof heroLook === 'function') Nae.gancho('heroLook', 'roma.foco', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); try { const t = String(skinId || '').split('~').find(x => /^fc\d+$/.test(x)); if (t) L.foco = +t.slice(2); } catch (e) { } return L; }, 43663);
   }
   if (typeof buildHumanoid === 'function' && typeof THREE !== 'undefined') Nae.gancho('buildHumanoid', 'roma.foco', function (next, L, opts) { const R = next(L, opts); try { if (L && L.foco && R && R.B && R.B.hand) { const S = (opts && opts.scale) || 1, g = new THREE.Group(), k = FOCO_VIS[L.foco - 1];
       if (k === 'foco_lituo') { const m = mat('#a88a5a', 'wood'); g.add(mesh(cylG(0.012 * S, 0.012 * S, 0.34 * S, 8), m, 0, -0.06 * S, 0.03 * S)); const c = mesh(torG(0.045 * S, 0.011 * S, 6, 14, Math.PI * 1.3), m, 0.04 * S, -0.25 * S, 0.03 * S); c.rotation.z = Math.PI / 2; g.add(c); }
       else if (k === 'foco_tabua') { g.add(mesh(boxG(0.1 * S, 0.14 * S, 0.012 * S), mat('#7a7e86', 'darkmetal'), 0, -0.09 * S, 0.05 * S)); g.add(mesh(cylG(0.004 * S, 0.004 * S, 0.03 * S, 5), mat('#4a4c52', 'darkmetal'), 0, -0.05 * S, 0.06 * S)); }
+      else if (typeof FOCO_DES !== 'undefined' && FOCO_DES[k]) FOCO_DES[k](g, S);
       else { g.add(mesh(boxG(0.11 * S, 0.15 * S, 0.05 * S), mat('#8a1c14', 'leather'), 0, -0.09 * S, 0.05 * S)); g.add(mesh(boxG(0.1 * S, 0.14 * S, 0.046 * S), mat('#e8dcb8', 'cloth'), 0.008 * S, -0.09 * S, 0.05 * S)); for (const s of [-1, 1]) g.add(mesh(boxG(0.03 * S, 0.03 * S, 0.054 * S), mat('#d8a83a', 'gold'), s * 0.04 * S, -0.03 * S, 0.05 * S)); }
       g.name = 'foco'; R.B.hand.add(g); } } catch (e) { console.warn('foco', e); } return R; }, 43664);
 }
