@@ -84,6 +84,14 @@ if (typeof buildWeapon === 'function' && typeof THREE !== 'undefined' && typeof 
   else { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector3(Math.sin(t * Math.PI) * 0.03 * S, -t * 0.5 * S, 0)); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.005 * S, 4, false), mat('#c8b48a', 'cloth')));
     const bo = mesh(sphG(0.04 * S), cou, 0, -0.52 * S, 0); bo.scale.set(1.3, 0.7, 0.9); g.add(bo); }
   return W; }, 42361);
+/* ---------- no chão: o pilo e o dardo ficam fincados (código próprio no lugar do da mochila) ---------- */
+const ARR_CHAO = { pilo: 100001, dardo: 100002 };
+if (typeof packRows === 'function' && typeof Nae !== 'undefined') Nae.gancho('packRows', 'arremesso.chao', function (next, r) { return next(r).map(c => { const P = packsS()[c[0]]; if (P && P.arr && ARR_CHAO[P.arr]) c[5] = ARR_CHAO[P.arr]; return c; }); }, 42362);
+if (typeof packSprite === 'function' && typeof Nae !== 'undefined') Nae.gancho('packSprite', 'arremesso.chao', function (next, code) { if (code !== 100001 && code !== 100002) return next(code); let s = _packSp.get(code); if (s) return s; if (typeof R3 === 'undefined' || !R3.ok) return null;
+  const { renderer, scene, cam, W, H } = R3, root = new THREE.Group(), arma = buildWeapon({ weapon: code === 100001 ? 'pilo' : 'dardo' }, 1, '#8a6a3e').obj; root.add(arma);
+  arma.rotation.set(0.35, 0, 0.6); root.updateMatrixWorld(true); const pt = new THREE.Vector3(0, code === 100001 ? -1.02 : -0.56, 0).applyMatrix4(arma.matrixWorld); arma.position.set(-pt.x, -pt.y, -pt.z); root.updateMatrixWorld(true);
+  scene.add(root); renderer.render(scene, cam); scene.remove(root);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); s = { c, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; _packSp.set(code, s); return s; }, 42363);
 /* ---------- poses: braço para trás e lança; a funda gira duas vezes acima da cabeça ---------- */
 if (typeof ACTS !== 'undefined') Object.assign(ACTS, {
   arr_lanca: [[0, {}], [0.3, { aA: [2.5, -0.35, 1.25], aB: [1.3, 0.2, 0.3], wp: 1.75, tw: -0.5, tl: -0.15, ht: 0.05 }], [0.46, { aA: [2.0, -0.15, 0.2], aB: [0.9, 0.2, 0.3], wp: 1.6, tw: 0.35, tl: 0.2, ht: 0.12 }], [0.66, { aA: [1.25, -0.1, 0.15], aB: [0.6, 0.2, 0.3], wp: 1.3, tw: 0.4, tl: 0.28 }], [1, {}]],

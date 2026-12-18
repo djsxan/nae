@@ -182,23 +182,39 @@ if (typeof heroLook === 'function' && typeof Nae !== 'undefined') Nae.gancho('he
   const { TR, CB, PN, PS, MA, mt, casca, torno, caixa, bola, meia, aro, novo, rebites, fivela, raio, ombreira, mangas, luva, bota, crina, semEnfeite, semAba, OURO, TIRA } = P3, PI = Math.PI, C = RM.cor;
   const metal = t => t ? mt('aco', '#b4bac6') : mt('ferro', C.ferro), escuro = t => t ? mt('aco', '#6a7080') : mt('ferro', C.ferroE), bronze = () => mt('bronze', C.bronze);
   /* cabeça */
-  CB.pc_rm_lobo = (R, L, S) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = mt('couro', C.lobo, { roughness: 1 }), e = mt('couro', '#3e342a');
-    p(torno([[0.0, 0.146], [0.06, 0.15], [0.13, 0.13], [0.18, 0.09], [0.205, 0.03], [0.21, 0]], S, 28, 4, 3), m, 0, 0, -0.01 * S);
-    p(new THREE.ConeGeometry(0.05 * S, 0.12 * S, 8), m, 0, 0.17 * S, 0.12 * S, PI / 2 - 0.35, 0, 0, [1, 1, 0.7]); p(bola(0.016, S), e, 0, 0.152 * S, 0.18 * S);
-    for (const s of [-1, 1]) { p(new THREE.ConeGeometry(0.03 * S, 0.07 * S, 4), m, s * 0.075 * S, 0.215 * S, 0.02 * S, -0.2, 0, -s * 0.3); p(bola(0.01, S, 6, 5), e, s * 0.05 * S, 0.195 * S, 0.135 * S); }
-    p(torno([[0.02, 0.15], [-0.08, 0.17], [-0.2, 0.2], [-0.28, 0.21]], S, 24, 4, 4, PI * 1.3, PI * 0.35), m, 0, 0, -0.012 * S);
-    for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.02 * S, 0.012 * S, 0.22 * S, 6), m, s * 0.13 * S, -0.2 * S, 0.06 * S, 0.2, 0, s * 0.25); };
+  /* pelo: tufos (pirâmides finas) caindo por cima de uma superfície de torno, numa geometria só */
+  const pelo = (S, perfil, fi0, fi1, linhas, porLinha, comp, seed) => { const pos = [], R0 = y => { for (let i = 0; i < perfil.length - 1; i++) { const [y0, r0] = perfil[i], [y1, r1] = perfil[i + 1]; if (y <= y0 && y >= y1) return r0 + (r1 - r0) * (y0 - y) / Math.max(1e-6, y0 - y1); } return perfil[perfil.length - 1][1]; };
+    let z = seed || 1; const rnd = () => { z = (z * 16807) % 2147483647; return z / 2147483647; }, yT = perfil[0][0], yB = perfil[perfil.length - 1][0];
+    for (let l = 0; l < linhas; l++) for (let k = 0; k < porLinha; k++) { const y = yT + (yB - yT) * (l + rnd() * 0.7) / linhas, f = fi0 + (fi1 - fi0) * (k + (l % 2) * 0.5 + rnd() * 0.5) / porLinha, r = R0(y), c = comp * (0.75 + rnd() * 0.6), w = 0.15 + rnd() * 0.06, y2 = y - c, r2 = Math.max(r, R0(Math.max(yB, y2))) + 0.012 + rnd() * 0.012, df = (rnd() - 0.5) * 0.16;
+      const P = (rr, ff, yy) => [rr * Math.sin(ff) * S, yy * S, rr * Math.cos(ff) * S], A = P(r - 0.002, f - w, y), B = P(r - 0.002, f + w, y), M = P(r + 0.016, f, y - c * 0.35), T = P(r2, f + df, y2); pos.push(...A, ...M, ...T, ...M, ...B, ...T, ...A, ...B, ...M); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals(); return g; };
+  CB.pc_rm_lobo = (R, L, S) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = mt('couro', C.lobo, { roughness: 1 }), f1 = mt('liso', '#8d8272', { roughness: 1 }), f2 = mt('liso', '#5f564a', { roughness: 1 }), cl = mt('liso', '#b5a993', { roughness: 1 }), e = mt('liso', '#1c1612', { roughness: 0.5 }), d = mt('liso', '#e8dfc8', { roughness: 0.6 }), ol = mt('liso', '#c8922a', { roughness: 0.3 });
+    const topo = [[0.205, 0.03], [0.18, 0.09], [0.13, 0.13], [0.06, 0.15], [0.0, 0.15]], manto = [[0.02, 0.152], [-0.08, 0.172], [-0.2, 0.2], [-0.3, 0.215]];
+    p(torno(topo.map(([y, r]) => [y, r - 0.004]).concat([[0.208, 0]]), S, 28, 4, 3, PI * 1.5, PI * 0.25), m, 0, 0, -0.01 * S); p(torno([[0.09, 0.142], [0.13, 0.126], [0.18, 0.086], [0.208, 0]], S, 28, 4, 3), m, 0, 0, -0.01 * S); p(torno(manto, S, 24, 4, 4, PI * 1.3, PI * 0.35), m, 0, 0, -0.012 * S);
+    p(pelo(S, topo, PI * 0.28, PI * 1.72, 5, 20, 0.06, 7), f1, 0, 0, -0.01 * S); p(pelo(S, topo, PI * 0.28, PI * 1.72, 4, 13, 0.055, 41), f2, 0, 0.004 * S, -0.01 * S);
+    p(pelo(S, manto, PI * 0.37, PI * 1.63, 8, 18, 0.075, 19), f1, 0, 0, -0.012 * S); p(pelo(S, manto, PI * 0.6, PI * 1.4, 8, 9, 0.08, 83), f2, 0, 0, -0.014 * S);
+    /* a cabeça do lobo por cima da testa: crânio, focinho, nariz, presas, olhos e orelhas */
+    p(bola(0.085, S, 16, 12), f1, 0, 0.155 * S, 0.065 * S, 0, 0, 0, [1, 0.72, 1]); p(new THREE.CylinderGeometry(0.03 * S, 0.056 * S, 0.12 * S, 10), f1, 0, 0.142 * S, 0.165 * S, PI / 2 + 0.16, 0, 0, [1, 1, 0.75]); p(bola(0.03, S, 12, 8), cl, 0, 0.13 * S, 0.222 * S, 0, 0, 0, [1, 0.75, 1]); p(bola(0.014, S, 10, 8), e, 0, 0.142 * S, 0.25 * S, 0, 0, 0, [1.2, 0.85, 0.8]);
+    for (const s of [-1, 1]) { p(bola(0.009, S, 8, 6), ol, s * 0.042 * S, 0.178 * S, 0.135 * S); p(bola(0.03, S, 10, 8), f2, s * 0.044 * S, 0.195 * S, 0.112 * S, 0, 0, s * -0.3, [1, 0.35, 1]); p(new THREE.ConeGeometry(0.006 * S, 0.026 * S, 6), d, s * 0.02 * S, 0.104 * S, 0.226 * S, PI, 0, 0);
+      p(bola(0.05, S, 10, 8), cl, s * 0.05 * S, 0.135 * S, 0.1 * S, 0, 0, 0, [0.8, 0.7, 1]);
+      p(new THREE.ConeGeometry(0.032 * S, 0.085 * S, 8), f1, s * 0.068 * S, 0.235 * S, 0.035 * S, -0.15, 0, -s * 0.28, [1, 1, 0.45]); p(new THREE.ConeGeometry(0.019 * S, 0.06 * S, 8), f2, s * 0.067 * S, 0.23 * S, 0.046 * S, -0.15, 0, -s * 0.28, [1, 1, 0.35]);
+      /* as patas da pele caem sobre o peito */
+      p(new THREE.CylinderGeometry(0.03 * S, 0.02 * S, 0.2 * S, 8), f1, s * 0.12 * S, -0.19 * S, 0.1 * S, -0.25, 0, -s * 0.2, [1, 1, 0.6]); p(bola(0.028, S, 10, 8), f2, s * 0.1 * S, -0.295 * S, 0.128 * S, 0, 0, 0, [1, 0.8, 0.9]); for (let k = -1; k < 2; k++) p(new THREE.ConeGeometry(0.004 * S, 0.018 * S, 5), d, (s * 0.1 + k * 0.013) * S, -0.318 * S, 0.14 * S, PI, 0, 0); } };
+  /* protetor de bochecha: lâmina curva que acompanha o rosto, mais estreita embaixo, com debrum */
+  const bochechas = (p, S, m, o) => { const lam = (s, fol, y0, y1, l0) => { const pos = [], uv = [], idx = [], N = 10, K = 10; for (let i = 0; i <= N; i++) { const t = i / N, y = y0 + (y1 - y0) * t, r = 0.146 + fol - 0.034 * t * t, meio = 1.2 - 0.3 * t, w = l0 * (1 - 0.18 * Math.sin(t * PI) - 0.45 * t * t * t); for (let j = 0; j <= K; j++) { const f = s * (meio + (j / K - 0.5) * 2 * w); pos.push(r * Math.sin(f) * S, y * S, r * Math.cos(f) * 1.04 * S); uv.push(j / K, t); } }
+      for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j, b = a + 1, c = a + K + 1, d = c + 1; if (s > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    for (const s of [-1, 1]) { p(lam(s, 0, 0.024, -0.128, 0.46), o, 0, 0, -0.006 * S); p(lam(s, 0.004, 0.02, -0.118, 0.39), m, 0, 0, -0.006 * S); p(bola(0.009, S, 8, 6), o, s * 0.142 * S, 0.004 * S, 0.048 * S); } };
   CB.pc_rm_montefortino = (R, L, S) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), b = bronze(), e = mt('bronze', '#6a5028');
     p(torno([[0.02, 0.143], [0.07, 0.142], [0.12, 0.124], [0.165, 0.085], [0.192, 0.035], [0.198, 0]], S, 30, 4, 3), b, 0, 0, -0.006 * S, 0, 0, 0, [1, 1, 1.06]);
     p(torno([[0.02, 0.143], [0.012, 0.16], [0.006, 0.172]], S, 30, 3, 0.4, PI * 1.2, PI * 0.4), b, 0, 0, -0.006 * S); p(aro(0.144, 0.006, S, 30), e, 0, 0.028 * S, -0.006 * S, PI / 2, 0, 0, [1, 1.06, 1]);
     p(new THREE.CylinderGeometry(0.012 * S, 0.018 * S, 0.035 * S, 10), b, 0, 0.21 * S, -0.006 * S); p(bola(0.016, S, 10, 8), b, 0, 0.232 * S, -0.006 * S);
-    for (const s of [-1, 1]) { p(caixa(0.012, 0.12, 0.085, S), e, s * 0.136 * S, -0.045 * S, 0.045 * S, 0.12, 0, s * 0.1); rebites(p, S, e, 3, 0.141, -0.01, PI / 2 - s * 1.1 - 0.15, PI / 2 - s * 1.1 + 0.15, 0.006); }
+    bochechas(p, S, b, e);
     crina(p, S, C.verm); };
   CB.pc_rm_galico = (R, L, S, P, t) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = metal(t), o = mt('ouro', OURO), vm = mt('pano', C.verm, { roughness: 0.8 });
     p(torno([[0.0, 0.145], [0.06, 0.144], [0.12, 0.126], [0.165, 0.088], [0.195, 0.03], [0.2, 0]], S, 32, 4, 3), m, 0, 0, -0.006 * S, 0, 0, 0, [1, 1, 1.06]);
     p(torno([[0.02, 0.145], [0.005, 0.2], [-0.015, 0.232]], S, 30, 3, 0.6, PI * 0.9, PI * 0.55), m, 0, 0, -0.01 * S); p(aro(0.233, 0.006, S, 30, PI * 0.9), o, 0, -0.016 * S, -0.01 * S, PI / 2, 0, PI * 0.05);
     p(aro(0.149, 0.012, S, 30, PI * 0.85), o, 0, 0.055 * S, -0.004 * S, 0, PI * 1.07, 0, [1, 1, 1.06]); for (const s of [-1, 1]) p(aro(0.03, 0.006, S, 14, PI), o, s * 0.045 * S, 0.105 * S, 0.135 * S, 0, 0, 0);
-    for (const s of [-1, 1]) { p(caixa(0.012, 0.13, 0.09, S), escuro(t), s * 0.138 * S, -0.05 * S, 0.045 * S, 0.12, 0, s * 0.1); p(bola(0.014, S, 8, 6), o, s * 0.146 * S, -0.04 * S, 0.06 * S); }
+    bochechas(p, S, m, o);
     p(bola(0.016, S, 8, 6), o, 0, 0.2 * S, -0.006 * S); p(new THREE.TorusGeometry(0.15 * S, 0.034 * S, 6, 22, PI), vm, 0, 0.115 * S, -0.006 * S, 0, 0, 0, [1, 1, 0.42]); };
   CB.pc_rm_galico_t = (R, L, S, P) => CB.pc_rm_galico(R, L, S, P, 1);
   CB.pc_rm_veu = (R, L, S) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = mt('pano', C.branco, { roughness: 0.95 });
