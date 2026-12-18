@@ -192,13 +192,13 @@ if (typeof heroLook === 'function' && typeof Nae !== 'undefined') Nae.gancho('he
     p(torno([[0.02, 0.143], [0.07, 0.142], [0.12, 0.124], [0.165, 0.085], [0.192, 0.035], [0.198, 0]], S, 30, 4, 3), b, 0, 0, -0.006 * S, 0, 0, 0, [1, 1, 1.06]);
     p(torno([[0.02, 0.143], [0.012, 0.16], [0.006, 0.172]], S, 30, 3, 0.4, PI * 1.2, PI * 0.4), b, 0, 0, -0.006 * S); p(aro(0.144, 0.006, S, 30), e, 0, 0.028 * S, -0.006 * S, PI / 2, 0, 0, [1, 1.06, 1]);
     p(new THREE.CylinderGeometry(0.012 * S, 0.018 * S, 0.035 * S, 10), b, 0, 0.21 * S, -0.006 * S); p(bola(0.016, S, 10, 8), b, 0, 0.232 * S, -0.006 * S);
-    for (const s of [-1, 1]) { p(caixa(0.012, 0.12, 0.085, S), b, s * 0.136 * S, -0.045 * S, 0.045 * S, 0.12, 0, s * 0.1); rebites(p, S, e, 3, 0.141, -0.01, PI / 2 - s * 1.1 - 0.15, PI / 2 - s * 1.1 + 0.15, 0.006); }
+    for (const s of [-1, 1]) { p(caixa(0.012, 0.12, 0.085, S), e, s * 0.136 * S, -0.045 * S, 0.045 * S, 0.12, 0, s * 0.1); rebites(p, S, e, 3, 0.141, -0.01, PI / 2 - s * 1.1 - 0.15, PI / 2 - s * 1.1 + 0.15, 0.006); }
     crina(p, S, C.verm); };
   CB.pc_rm_galico = (R, L, S, P, t) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = metal(t), o = mt('ouro', OURO), vm = mt('pano', C.verm, { roughness: 0.8 });
     p(torno([[0.0, 0.145], [0.06, 0.144], [0.12, 0.126], [0.165, 0.088], [0.195, 0.03], [0.2, 0]], S, 32, 4, 3), m, 0, 0, -0.006 * S, 0, 0, 0, [1, 1, 1.06]);
     p(torno([[0.02, 0.145], [0.005, 0.2], [-0.015, 0.232]], S, 30, 3, 0.6, PI * 0.9, PI * 0.55), m, 0, 0, -0.01 * S); p(aro(0.233, 0.006, S, 30, PI * 0.9), o, 0, -0.016 * S, -0.01 * S, PI / 2, 0, PI * 0.05);
     p(aro(0.149, 0.012, S, 30, PI * 0.85), o, 0, 0.055 * S, -0.004 * S, 0, PI * 1.07, 0, [1, 1, 1.06]); for (const s of [-1, 1]) p(aro(0.03, 0.006, S, 14, PI), o, s * 0.045 * S, 0.105 * S, 0.135 * S, 0, 0, 0);
-    for (const s of [-1, 1]) { p(caixa(0.012, 0.13, 0.09, S), m, s * 0.138 * S, -0.05 * S, 0.045 * S, 0.12, 0, s * 0.1); p(bola(0.014, S, 8, 6), o, s * 0.146 * S, -0.04 * S, 0.06 * S); }
+    for (const s of [-1, 1]) { p(caixa(0.012, 0.13, 0.09, S), escuro(t), s * 0.138 * S, -0.05 * S, 0.045 * S, 0.12, 0, s * 0.1); p(bola(0.014, S, 8, 6), o, s * 0.146 * S, -0.04 * S, 0.06 * S); }
     p(bola(0.016, S, 8, 6), o, 0, 0.2 * S, -0.006 * S); p(new THREE.TorusGeometry(0.15 * S, 0.034 * S, 6, 22, PI), vm, 0, 0.115 * S, -0.006 * S, 0, 0, 0, [1, 1, 0.42]); };
   CB.pc_rm_galico_t = (R, L, S, P) => CB.pc_rm_galico(R, L, S, P, 1);
   CB.pc_rm_veu = (R, L, S) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = mt('pano', C.branco, { roughness: 0.95 });
@@ -209,7 +209,7 @@ if (typeof heroLook === 'function' && typeof Nae !== 'undefined') Nae.gancho('he
     mangas(R, S, m, 0.084, 0.078, -0.16); p(torno([[0.53, 0.08], [0.56, 0.074]], S, 24, 3, 0.6), m, 0, 0, -0.006 * S); p(casca(P, S, -0.035, -0.07, 0.022, { N: 2, u: 8, v: 0.4 }), b); };
   TR.pc_rm_hamata = (R, L, S, P) => { TR.pc_cota(R, L, S, P); const m = mt('malha', '#7c828c'), c = mt('couro', TIRA), o = mt('ouro', '#b08a3e');
     for (const l of [-1, 1]) ombreira(R, S, l, { m, n: 1, r: 0.104 }); const { p } = novo(R.spine, 'tronco'); for (const s of [-1, 1]) { p(caixa(0.012, 0.02, 0.05, S), c, s * 0.05 * S, 0.47 * S, (raio(P, 0.47) + 0.02) * S); } p(bola(0.012, S), o, 0, 0.45 * S, (raio(P, 0.45) + 0.03) * S);
-    p(casca(P, S, -0.36, -0.42, (y, a) => 0.04 + 0.05, { N: 3, u: 7, v: 0.6, pernas: 1 }), mt('pano', C.la)); };
+    p(casca(P, S, -0.34, -0.43, (y, a) => 0.036 + 0.05 * (-0.34 - y) + 0.004 * Math.sin(a * 9), { N: 3, u: 7, v: 0.6, pernas: 1 }), mt('pano', C.la)); };
   TR.pc_rm_segmentata = (R, L, S, P, t) => { const { p } = novo(R.spine, 'tronco'), m = metal(t), e = escuro(t), o = mt('ouro', '#b8944a'), c = mt('couro', TIRA);
     TR.pc_rm_tunica(R, L, S, P);
     for (let k = 0; k < 7; k++) { const y0 = 0.27 - k * 0.052; p(casca(P, S, y0, y0 - 0.056, (y, a) => 0.03 + 0.006 * (y0 - y) / 0.056, { N: 3, u: 6, v: 0.5 }), m); p(casca(P, S, y0 - 0.052, y0 - 0.058, 0.037, { N: 1, u: 6, v: 0.1 }), e); }
