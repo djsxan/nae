@@ -34,7 +34,7 @@ if (typeof LOOT !== 'undefined') LOOT.sela_g = { name: 'Sela de Guerra', price: 
 /* ================= SERVIDOR ================= */
 function cvCasaDe(p) { try { const v = typeof hRec === 'function' && hRec().vow ? hRec().vow[estOwner(p)] : null; return v || null; } catch (e) { return null; } }
 const cvPodeBarda = p => p.cls === 'knight' || (typeof jgNobre === 'function' && jgNobre(p));
-function cvVidaRaca(h) { const k = (CVRACA[cvRaca(h)].vida || 1), alvo = Math.round(CVF.vmax * k); if (h.vmax !== alvo) { h.vida = Math.round((h.vida == null ? alvo : h.vida) * alvo / (h.vmax || CVF.vmax)); h.vmax = alvo; } }
+function cvVidaRaca(h) { const r = cvRaca(h); if (h.vmaxR === r) return; const de = CVRACA[h.vmaxR] ? CVRACA[h.vmaxR].vida || 1 : 1, k = CVRACA[r].vida || 1; if (h.vmaxR == null && k === 1) { h.vmaxR = r; return; } const base = (h.vmax || CVF.vmax) / de, alvo = Math.round(base * k); h.vida = Math.round((h.vida == null ? alvo : h.vida) * alvo / (h.vmax || CVF.vmax)); h.vmax = alvo; h.vmaxR = r; }   /* a raça multiplica a vida máxima que o cavalo já tem, uma vez só (o de sela não muda) */
 function cvTrlMsg(p, m) { const L = cvRec(), st = cvEstabulo(), h = L && L.h[m.id], a = m.a; if (!h || h.dono !== estOwner(p)) return; if (!st || dist(p.x, p.y, st.x, st.y) > 5) { tell(p, 'Manta e barda, só no Estábulo.'); return; }
   const casa = cvCasaDe(p);
   if (a === 'manta') { if (!h.tem || !h.tem.manta) { if (!casa) { tell(p, 'A manta leva as cores de uma casa: jure lealdade a uma antes.'); return; } if ((p.gold || 0) < CVTRL.manta) { tell(p, 'A manta custa ' + CVTRL.manta + ' de ouro.'); return; } p.gold -= CVTRL.manta; h.tem = Object.assign({}, h.tem, { manta: 1 }); tell(p, '🐴 ' + h.nome + ' ganhou a manta da sua casa.'); }
