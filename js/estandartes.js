@@ -16,12 +16,15 @@ if (typeof CLOAKS !== 'undefined' && typeof HOUSES !== 'undefined') for (const h
 function estPresente(p) { try { if (typeof hRec !== 'function' || !p) return false; const H = hRec(), dono = estOwner(p), id = H.vow[dono]; if (!id || !ESTAND[id] || ((H.favor[dono] || {})[id] || 0) < PC4.favor) return false; const k = 'est_' + id; p.feats = p.feats || {}; const ja = String(p.feats.pce || ''); if (ja.split(',').includes(id)) return false;
   if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) return false; p.feats.pce = ja ? ja + ',' + id : id; p.inv[k] = 1; sendStat(p); const h = HOUSES.find(q => q.id === id); tell(p, '🚩 A ' + h.n + ' confia a você o seu estandarte: ' + LOOT[k].name + '. Clique nele no inventário para levá-lo nas costas.'); return true; } catch (e) { return false; } }
 if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof sendStat === 'function') {
-  if (typeof pc4Presente === 'function') Nae.gancho('pc4Presente', 'estandartes.casa', function (next, p) { const r = next(p); return estPresente(p) || r; }, 43760);
   if (typeof pinfo === 'function') Nae.gancho('pinfo', 'estandartes.ficha', function (next, p) { const o = next(p); try { const k = wpnKey(p); o.hq = k ? wpnQual(p, k) : 0; o.ckx = p.cloak || 0; } catch (e) { } return o; }, 43760);
   /* mudou a qualidade da arma na mão, a capa ou o estandarte: a ficha pública vai de novo para todos */
   Nae.gancho('sendStat', 'estandartes.ficha', function (next, p, ...r) { const x = next(p, ...r); try { if (p && S.players[p.id] === p && p.inv) { const k = wpnKey(p), v = (k ? wpnQual(p, k) : 0) + '|' + (p.cloak || 0); if (p._fichaQ !== v) { const antes = p._fichaQ; p._fichaQ = v; if (antes != null || v !== '0|0') Net.toAll({ t: 'pinfo', p: pinfo(p) }); } } } catch (e) { } return x; }, 43760);
-  if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'estandartes.volta', function (next, from, m) { const r = next(from, m); /* pcg é o da sobreveste (js/pecas4.js): não voltava com o herói, e a casa dava outra a cada entrada */
-    if (m && m.t === 'hello' && m.feats) { const p = S.players[from]; if (p) for (const c of ['pce', 'pcg']) if (typeof m.feats[c] === 'string') (p.feats = p.feats || {})[c] = m.feats[c].split(',').filter(q => ESTAND[q]).join(','); } return r; }, 43760);
+  /* os registros de presente já dado (sobreveste, estandarte e kit da guilda) não voltavam com o herói: a casa e a guilda davam tudo de
+     novo a cada entrada. O que o navegador guardou fica à mão antes de qualquer presente */
+  const volta = p => { const V = p && S._presV && S._presV[p.id]; if (!V) return; const F = p.feats = p.feats || {}; for (const c of ['pce', 'pcg']) if (V[c]) F[c] = [...new Set(String(F[c] || '').split(',').concat(V[c].split(',')).filter(q => ESTAND[q]))].join(','); if (V.pck) F.pck = 1; };
+  if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'estandartes.volta', function (next, from, m) { if (!m || m.t !== 'hello') return next(from, m); const f = m.feats || {}; (S._presV = S._presV || {})[from] = { pce: typeof f.pce === 'string' ? f.pce : '', pcg: typeof f.pcg === 'string' ? f.pcg : '', pck: f.pck ? 1 : 0 }; const r = next(from, m); volta(S.players[from]); return r; }, 43760);
+  if (typeof pc4Presente === 'function') Nae.gancho('pc4Presente', 'estandartes.casa', function (next, p) { volta(p); const r = next(p); return estPresente(p) || r; }, 43760);
+  if (typeof pcaKit === 'function') Nae.gancho('pcaKit', 'estandartes.volta', function (next, p) { volta(p); return next(p); }, 43760);
 }
 
 /* ---------- cliente ---------- */
