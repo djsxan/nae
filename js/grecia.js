@@ -223,4 +223,5 @@ if (typeof THREE !== 'undefined' && typeof FOCO_DES !== 'undefined' && typeof me
   /* ---- mãos ---- */
   MA.pc_bracad_bronze = (R, L, S, P, t) => { const m = bronze(t), e = bronzeE(t), c = mt('couro', C.couroE); for (const A of [R.A, R.B]) { const g = novo(A.hand, 'maos'); g.p(torno([[0.03, 0.052], [0.05, 0.057], [0.12, 0.065], [0.19, 0.075]], S, 22, 2, 2), m); g.p(aro(0.0535, 0.0055, S, 20), e, 0, 0.034 * S, 0, PI / 2); g.p(aro(0.075, 0.0055, S, 20), e, 0, 0.188 * S, 0, PI / 2); for (const y of [0.085, 0.14]) g.p(aro(0.063 + (y - 0.085) * 0.12, 0.003, S, 20), c, 0, y * S, 0, PI / 2); } };
   MA.pc_bracad_bronze_t = (R, L, S, P) => MA.pc_bracad_bronze(R, L, S, P, 1);
+  P3.pv = { gs, malhaG, fita, couracaG, suave, cava, manga, quiton, pernasNuas, borda, bronze, bronzeE, pele };   /* v1.363: as mesmas ferramentas para os povos seguintes */
 })();

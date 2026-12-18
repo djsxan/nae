@@ -6,9 +6,9 @@
 //    povoFocos(D)   registra focos do Mago (varinha de que repete os números e o elemento)
 //    povoLojas(D)   põe à venda
 //  E o que é igual para todos: golpe de cima forte (overK), estocada firme (firme: o escudo defende por inteiro enquanto
-//  a lança estoca), e peças que mudam o passo (PV.passo).
+//  a lança estoca), e peças que mudam o passo (PV.passo) ou gastam mais rápido (PV.gasta).
 // ============================================================
-const PV = { rec: {}, passo: {} };
+const PV = { rec: {}, passo: {}, gasta: {} };   /* gasta[k]: chance de desgastar em dobro (0.2 = 20% mais rápido) */
 function povoPecas(D) { if (typeof PCA === 'undefined') return;
   const add = (k, v, temp) => { const [e, m0, n0, ic, dg, cj, pr] = v, m = temp ? 'aco' : m0, n = temp ? n0 + ' ' + ((D.genero || {})[k.replace(/_t$/, '')] || 'temperado') : n0, deg = temp ? 'temperada' : dg, d = pcaDobro(e), [pp, kg] = RM.deg[deg];
     PCA.p[k] = [e, m, n, ic]; if (!PCA.porEsp[e].includes(k)) PCA.porEsp[e].push(k);
@@ -41,4 +41,5 @@ if (typeof Nae !== 'undefined') {
   /* estocada firme: quem estoca com a dory por trás do escudo defende como se estivesse parado */
   if (typeof dfRola === 'function' && typeof S !== 'undefined') Nae.gancho('dfRola', 'povo.firme', function (next, q, ...r) { const A = q && q.atk; if (!A || A.done || A.k !== 'stab' || !(WEAPONS[A.wpn] || {}).firme || !hasShield(q)) return next(q, ...r); q.atk = null; try { return next(q, ...r); } finally { if (!q.atk) q.atk = A; } }, 43672);
   if (typeof speedMul === 'function' && typeof G !== 'undefined') Nae.gancho('speedMul', 'povo.passo', function (next) { let v = next(); try { const E = (typeof ivEu === 'function' && ivEu()) || G.eq || {}, inv = (G.me && G.me.inv) || {}; for (const k in PV.passo) if (PCA.esp.some(e => E[e] === k) && inv[k] > 0) v *= PV.passo[k]; } catch (e) { } return v; }, 43673);
+  if (typeof pc4Gasta === 'function' && typeof pc4Peca === 'function') Nae.gancho('pc4Gasta', 'povo.gasta', function (next, p, part) { const r = next(p, part); try { const k = pc4Peca(p, part); if (k && PV.gasta[k] && Math.random() < PV.gasta[k]) next(p, part); } catch (e) { } return r; }, 43674);
 }
