@@ -220,7 +220,7 @@
         if (aco) for (let k = 0; k < 3; k++) g.p(new THREE.ConeGeometry(0.006 * S, 0.022 * S, 5), f, (k - 1) * 0.022 * S, -0.028 * S, 0.06 * S, PI / 2); else rebites(g.p, S, mt('ferro', '#c4c8d0'), 8, 0.073, 0.125, 0, 2 * PI, 0.005); } },
     pc_manoplas_aco(R, L, S, P) { MA.pc_manoplas(R, L, S, P, 1); }
   };
-  const PC3 = window.PC3 = { on: true, TR, CB, PN, PS, MA, mt, tex };
+  const PC3 = window.PC3 = { on: true, TR, CB, PN, PS, MA, mt, tex, casca, torno, caixa, bola, meia, aro, novo, rebites, fivela, raio, ombreira, mangas, luva, bota, crina, semEnfeite, semAba, OURO, TIRA };   /* v1.361: as ferramentas de forma, para os povos (js/roma.js e os seguintes) */
 
   /* a ficha guarda quais peças são; por baixo fica só o forro, porque quem dá a forma agora é a peça */
   Nae.gancho('pcaLook', 'pecas3d.ficha', function (next, L, code, sobre) {
