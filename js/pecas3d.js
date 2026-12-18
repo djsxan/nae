@@ -30,6 +30,9 @@
         x.lineWidth = 7; x.strokeStyle = g(95); x.beginPath(); x.arc(cx, cy + 2, 12, 0, 7); x.stroke(); x.lineWidth = 4; x.strokeStyle = g(215); x.beginPath(); x.arc(cx, cy, 12, 0, 7); x.stroke(); x.lineWidth = 2; x.strokeStyle = g(255); x.beginPath(); x.arc(cx, cy - 1, 12, PI * 1.1, PI * 1.7); x.stroke(); }
     } else if (k === 'ferro') {
       for (let i = 0; i < 170; i++) { const a = r() * N, b = r() * N, R = 8 + r() * 18, gr = x.createRadialGradient(a, b, 0, a, b, R); gr.addColorStop(0, 'rgba(0,0,0,.2)'); gr.addColorStop(0.75, 'rgba(255,255,255,.09)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.beginPath(); x.arc(a, b, R, 0, 7); x.fill(); }
+    } else if (k === 'bronze') {   /* v1.360: bronze martelado, marcas finas e um pouco de pátina */
+      for (let i = 0; i < 320; i++) { const a = r() * N, b = r() * N, R = 4 + r() * 9, gr = x.createRadialGradient(a, b, 0, a, b, R); gr.addColorStop(0, 'rgba(0,0,0,.16)'); gr.addColorStop(0.7, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.beginPath(); x.arc(a, b, R, 0, 7); x.fill(); }
+      for (let i = 0; i < 14; i++) { x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 2 + r() * 3; x.beginPath(); let a = r() * N, b = 0; x.moveTo(a, b); for (let j = 0; j < 8; j++) x.lineTo(a += (r() - 0.5) * 18, b += N / 8); x.stroke(); }
     } else if (k === 'aco') {
       for (let i = 0; i < 70; i++) { x.fillStyle = 'rgba(255,255,255,' + r() * 0.06 + ')'; x.fillRect(0, r() * N, N, 1); }
       x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 2;
@@ -38,8 +41,9 @@
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (TX[k] = t);
   }
   const cor = h => new THREE.Color(h).convertSRGBToLinear();
-  const BASE = { pano: [0, 0.95, 0.3], acolchoado: [0, 0.92, 1.1], couro: [0.02, 0.7, 0.4], malha: [0.8, 0.5, 0.9], ferro: [0.82, 0.48, 0.35], aco: [0.95, 0.24, 0.2], ouro: [1, 0.26, 0], liso: [0, 0.8, 0] };
+  const BASE = { pano: [0, 0.95, 0.3], acolchoado: [0, 0.92, 1.1], couro: [0.02, 0.7, 0.4], malha: [0.8, 0.5, 0.9], ferro: [0.82, 0.48, 0.35], aco: [0.95, 0.24, 0.2], bronze: [0.85, 0.46, 0.34], ouro: [1, 0.26, 0], liso: [0, 0.8, 0] };
   function mt(k, hex, o = {}) {
+    { const tr = globalThis.PC3_TROCA && globalThis.PC3_TROCA[k]; if (tr) { k = tr[0]; hex = tr[1]; } }   /* só para fotos de amostra de material (tools/arte/pecas-foto.js) */
     const key = k + hex + JSON.stringify(o); if (MT.has(key)) return MT.get(key);
     const B = BASE[k] || BASE.liso, T = k === 'ouro' || k === 'liso' ? null : tex(k);
     const m = new THREE.MeshStandardMaterial(Object.assign({ color: cor(hex), metalness: B[0], roughness: B[1], side: THREE.DoubleSide }, T ? { bumpMap: T, bumpScale: B[2] * 0.01 } : {}, k === 'malha' ? { map: T } : {}, { envMapIntensity: B[0] > 0.5 ? 0.55 : 0.4 }, o));

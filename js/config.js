@@ -68,7 +68,7 @@ const CLASSES = {
     desc: 'Veterano de armadura pesada. Segura a linha de frente, atrai os inimigos e protege os companheiros.',
     hp: [150, 24], mp: [30, 4], armor: 0.3, range: 1.45, atkMs: 1100, crit: 0.05,
     dmg: [[5, 1.6], [10, 2.4]], stats: { vida: 5, mana: 1, dano: 3, alcance: 1 },
-    passive: { name: 'Pele de Aço', desc: 'Recebe 30% menos dano de todas as fontes.' },
+    passive: { name: 'Couraça de Ofício', desc: 'Carrega 20% mais peso, defende melhor sozinho (aparar, esquivar e contra-atacar) e não perde fôlego com peças de ferro e aço.' },
   },
   archer: {
     name: 'Atirador', role: 'Dano à distância',
@@ -342,7 +342,7 @@ const LEG_SPEED = [1, 0.85, 0.62, 0.38], ARM_DMG = [1, 0.85, 0.6, 0.35];
 // armas do cavaleiro: espada (curta, mais dano, rápida) e alabarda (longa, menos dano, mais lenta, duas mãos)
 /* combate etapa 4 (02/12): armas de verdade, qualquer vocação usa qualquer uma; o dano da vocação (MELEE.dmg: Cavaleiro 1, Atirador 0,7, Mago 0,6) vale por cima. two = duas mãos (sem escudo); chain = elos do combo; bleed = sangramento x; k = item no inventário (Forja do Hrodgar) */
 const WEAPONS = { dagger: { n: 'Adaga', reach: 0.72, dmg: 0.62, spd: 0.75, arc: 0.8, chain: 4, bleed: 1.5, k: 'wp_dagger', price: 60, icon: '🗡️' }, sword: { n: 'Espada', reach: 1.0, dmg: 1.0, spd: 1.0, arc: 1.0, k: 'wp_sword', price: 120, icon: '⚔️' }, halberd: { n: 'Alabarda', reach: 1.65, dmg: 0.78, spd: 1.22, arc: 0.85, two: 1, k: 'wp_halberd', price: 180, icon: '🔱' }, staff: { n: 'Cajado', reach: 1.15, dmg: 1.0, spd: 1.1, arc: 1.0, two: 1, k: 'wp_staff', price: 90, icon: '🪄' },
-  /* parte 2: sevK = chance de decepar x; shK = desgaste do escudo de quem defende x; armPen = fura a armadura (Pele de Aço); stunK = atordoa x; noSev = não decepa; stabR = alcance da estocada x; model = modelo 3D */
+  /* parte 2: sevK = chance de decepar x; shK = desgaste do escudo de quem defende x; armPen = fura a armadura (parte da proteção das peças); stunK = atordoa x; noSev = não decepa; stabR = alcance da estocada x; model = modelo 3D */
   waraxe: { n: 'Machado de guerra', reach: 0.95, dmg: 1.12, spd: 1.2, arc: 0.9, k: 'wp_waraxe', price: 140, icon: '🪓', sevK: 2, shK: 3, model: 'axe' },
   mace: { n: 'Maça', reach: 0.9, dmg: 1.1, spd: 1.05, arc: 0.85, k: 'wp_mace', price: 130, icon: '🔨', armPen: 0.3, stunK: 2, noSev: 1, model: 'mace' },
   spear: { n: 'Lança', reach: 1.0, dmg: 0.9, spd: 1.0, arc: 0.6, k: 'wp_spear', price: 110, icon: '🏹', stabR: 1.8, model: 'spear' },

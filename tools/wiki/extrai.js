@@ -7,6 +7,7 @@ const fs = require('fs'), path = require('path'), { carregarJogo } = require('..
 const OUT = path.join(__dirname, '..', '.saida', 'wiki'); fs.mkdirSync(OUT, { recursive: true });
 const J = carregarJogo(), D = JSON.parse(J.run(`(function () { initNpcs(); const F = {}, erros = [], tenta = (n, f) => { try { f(); } catch (e) { erros.push(n + ': ' + e.message); } };
   for (const k in LOOT) F[k] = { id: k, n: LOOT[k].name, ic: LOOT[k].icon, cor: LOOT[k].color, d: LOOT[k].desc || '', preco: LOOT[k].price | 0, kg: itemKg(k), vem: [], vai: [] };
+  if (typeof HIST !== 'undefined') for (const k in F) { const h = HIST[k]; if (!h || !h.povo) continue; const l = histLinha(k); F[k].d = F[k].d.replace(' ' + l + '.', ''); F[k].hist = { povo: POVOS[h.povo].n, degrau: h.degrau ? DEGRAUS[h.degrau].n : '', epoca: h.epoca, regiao: h.regiao, frase: h.frase, marca: h.marca, conjunto: h.conjunto || '' }; }   /* v1.360: povo, época, região e Real ou Lenda */
   const vem = (k, t, x) => { if (F[k]) F[k].vem.push(Object.assign({ t }, x)); }, vai = (k, t, x) => { if (F[k]) F[k].vai.push(Object.assign({ t }, x)); };
   const MAQ = t => HD4.pecas[t].n, quem = kind => { const n = NPCS.find(q => q.kind === kind); return n ? n.name.split(',')[0] : kind; };
   tenta('lojas', () => { for (const kind in TRADE) { const T0 = TRADE[kind]; for (const k in T0.sell || {}) vem(k, 'loja', { de: quem(kind), kind }); if (Array.isArray(T0.buys)) for (const k of T0.buys) vai(k, 'venda', { para: quem(kind), kind }); } });
