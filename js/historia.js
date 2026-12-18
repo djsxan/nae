@@ -94,7 +94,9 @@ if (typeof LOOT !== 'undefined') for (const [k, t] of Object.entries(ESC_DE)) if
 /* ---- armas históricas na rede: viajam como a arma de base (o código cabe em 4 bits) e o nome vai nas informações do jogador ---- */
 function wpnBase(k) { const W = typeof WEAPONS !== 'undefined' && WEAPONS[k]; return W && W.base && WPN_CODE.indexOf(k) < 0 ? W.base : k; }
 /* armas com base (históricas e de arremesso) usam os golpes e os combos da arma de base */
-function histBases() { if (typeof WEAPONS === 'undefined' || typeof COMBO_SEQ === 'undefined') return; for (const k in WEAPONS) { const b = WEAPONS[k].base; if (b && b !== k && !COMBO_SEQ[k] && COMBO_SEQ[b]) COMBO_SEQ[k] = COMBO_SEQ[b]; } }
+function histBases() { if (typeof WEAPONS === 'undefined' || typeof COMBO_SEQ === 'undefined') return; for (const k in WEAPONS) { const b = WEAPONS[k].base; if (b && b !== k && !COMBO_SEQ[k] && COMBO_SEQ[b]) COMBO_SEQ[k] = COMBO_SEQ[b]; }
+  /* aba Habilidades: as armas históricas entram na lista de armas, com a própria miniatura */
+  if (typeof HAB !== 'undefined') for (const k in WEAPONS) if (WEAPONS[k].base && USE[k] && !HAB.grupos[0][2].includes(k)) { HAB.grupos[0][2].push(k); HAB.ic[k] = [WEAPONS[k].k, 'dano']; } }
 histBases();
 /* ---- conjuntos: 5 peças do mesmo conjunto vestidas dão o nome ---- */
 function histConjunto(eq) { if (!eq || typeof PCA === 'undefined') return null; let c = null; for (const e of PCA.esp) { const k = eq[e], h = k && HIST[k]; if (!h || !h.conjunto) return null; if (c && c !== h.conjunto) return null; c = h.conjunto; } return c; }

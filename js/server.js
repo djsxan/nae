@@ -4637,7 +4637,7 @@ function thiefCaught(n, by) {
 // ============================================================
 function lethalHit(p, q, A, k) {
   if ((A.c || 0) < HEAVY && !A.rip) return false;
-  const B = STRIKES[A.k], blade = ['sword', 'halberd', 'dagger', 'waraxe', 'greatsword'].includes(A.wpn), armor = q.cls === 'knight' ? 0.5 : 1;
+  const B = STRIKES[A.k], blade = execBlade(A.wpn), armor = q.cls === 'knight' ? 0.5 : 1;
   let part = B.zone === 'head' ? 'head' : B.zone === 'legs' ? (Math.random() < 0.5 ? 'legL' : 'legR') : (A.k !== 'stab' && Math.random() < 0.3 ? (Math.random() < 0.5 ? 'armA' : 'armB') : 'torso');
   const who = { x: p.x, y: p.y, name: p.name };
   if (part === 'head') {

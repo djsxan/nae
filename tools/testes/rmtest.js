@@ -36,6 +36,8 @@ J.run(`(function () {
   B.inv.wp_gladio = 1; hostOnClient('B', { t: 'wpn', k: 'gladio' }); ok(B.wpn === 'gladio', 'empunha o gládio');
   { const _r = Math.random; Math.random = () => 0.5; const d = k => { B.atk = { k }; const v = roll(B, 1).dmg; return v; }; const st = d('stab'), ov = d('over'); B.atk = null; B.inv.wp_spatha = 1; hostOnClient('B', { t: 'wpn', k: 'spatha' }); B.atk = { k: 'over' }; const pe = roll(B, 10).dmg; B.cav = 'x'; const ca = roll(B, 10).dmg; B.cav = null; B.atk = null; Math.random = _r;
     ok(st > ov * 1.2, 'gládio: a estocada bate mais (' + st + ' x ' + ov + ' no golpe de cima)'); ok(ca > pe, 'spatha: bate mais a cavalo (' + pe + ' → ' + ca + ')'); }
+  ok(execBlade('gladio') && execBlade('spatha') && !execBlade('pilo') && !execBlade('fist'), 'gládio e spatha cortam como lâmina (decepam no golpe carregado); o pilo não');
+  ok(typeof HAB === 'undefined' || ['gladio', 'spatha', 'pilo'].every(k => HAB.grupos[0][2].includes(k)), 'as armas novas aparecem na aba Habilidades');
   /* 6. escudos e focos */
   ok(ESC_DE.esc_parma === 'pequeno' && ESC_DE.esc_oval === 'grande' && ESC_DE.esc_scutum === 'grande' && ESC_IT.esc_scutum.n === 5, 'parma pequena; oval e retangular grandes');
   hostOnClient('M', { t: 'hello', name: 'Maga', cls: 'mage', lvl: 10, skin: '', ver: VERSION }); const M = S.players.M; M.inv.wand = 1; M.inv.foco_tabua = 1;

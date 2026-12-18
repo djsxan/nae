@@ -7,7 +7,8 @@
 const BRUT = { sevX: 0.035, execR: 1.7, execMs: 1100, kneel: 0.15, shake: 5 };
 /* golpe de execução de cada arma (a animação do golpe que já existe, mais lenta) */
 const EXEC_ANIM = { dagger: 'atk_stab', spear: 'atk_stab', mace: 'atk_over', staff: 'atk_over', waraxe: 'atk_over', greatsword: 'atk_over', halberd: 'atk_over', sword: 'atk_over' };
-const execBlade = w => ['sword', 'halberd', 'dagger', 'waraxe', 'greatsword'].includes(w);
+const execBase = w => typeof wpnBase === 'function' ? wpnBase(w) : w;   /* v1.361: arma histórica vale pela arma-base */
+const execBlade = w => ['sword', 'halberd', 'dagger', 'waraxe', 'greatsword'].includes(execBase(w));
 
 // ---------------- SERVIDOR ----------------
 /* quem dá para executar perto e na frente: jogador caído ou de joelhos, morador caído, monstro abaixo de 15% */
@@ -19,7 +20,7 @@ function execAlvo(p) { const fa = isFinite(p.fa) ? p.fa : 0, frente = (x, y) => 
 function execMsg(p) { const now = now_(); if (!p || p.downed || p.bound || p.lifted || p.carrying || p.atk || now < (p.stunUntil || 0) || now < (p.execT || 0)) return;
   if (p.sheathed || p.duel) { tell(p, 'Para executar, saque a arma (G).'); return; } const A = execAlvo(p); if (!A) { tell(p, 'Ninguém para executar aqui (caído, de joelhos, ou monstro quase morto, na sua frente).'); return; }
   const w = typeof wpnKey === 'function' ? wpnKey(p) : 'sword', o = A.o, a = Math.atan2(o.y - p.y, o.x - p.x); p.execT = now + BRUT.execMs + 400; p.fa = a; p.lastCombat = now;
-  anim('p', p, EXEC_ANIM[w] || 'atk_over', o.x, o.y, { ms: BRUT.execMs + 300, W: BRUT.execMs - 150, ang: a, reach: 1.6, arc: 0.5 });
+  anim('p', p, EXEC_ANIM[execBase(w)] || 'atk_over', o.x, o.y, { ms: BRUT.execMs + 300, W: BRUT.execMs - 150, ang: a, reach: 1.6, arc: 0.5 });
   if (A.k === 'p') { tell(o, '⚠ ' + p.name + ' vai executar você!'); if (!o.downed) { o.stunUntil = Math.max(o.stunUntil || 0, now + BRUT.execMs + 200); near(o.x, o.y, { t: 'anim', w: 'p', id: o.id, a: 'hurt', ms: BRUT.execMs }); } }
   setTimeout(() => execFim(p, A, w), BRUT.execMs); }
 function execFim(p, A, w) { if (!S.players[p.id] || p.downed) return; const o = A.o, who = { x: p.x, y: p.y, name: p.name }; if (dist(o.x, o.y, p.x, p.y) > BRUT.execR + 0.5) { tell(p, 'O alvo saiu do alcance.'); return; } const blade = execBlade(w), now = now_();
