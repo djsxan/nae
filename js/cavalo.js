@@ -332,7 +332,7 @@ function cavPuxaEu() { return !!(typeof G !== 'undefined' && G.hdPuxa && G.hdPux
 /* ---- escala (v1.235.1): o herói é modelado em metros (U = 25 unidades de arte por metro) e a cena do cavalo em casas
    (A3 = 45,25 por casa, ~1,81 m). O cavaleiro entra na cena convertido, do mesmo tamanho do herói andando a pé. ---- */
 const CV_K = (typeof U !== 'undefined' && typeof A3 !== 'undefined') ? U / A3 : 0.5525;
-function cavRiderPoe(R, E, sobe) { const es = CAV.escala, k = CV_K / es; R.coluna.add(E.R.root); E.R.root.scale.setScalar(k); E.R.root.rotation.set(0, 0, 0); E.R.root.position.set(0, CVR.sela + sobe * 0.6 * k - E.hipY * k, CVR.selaZ); }
+function cavRiderPoe(R, E, sobe) { const es = R.esc || CAV.escala, k = CV_K / es; R.coluna.add(E.R.root); E.R.root.scale.setScalar(k); E.R.root.rotation.set(0, 0, 0); E.R.root.position.set(0, CVR.sela + sobe * 0.6 * k - E.hipY * k, CVR.selaZ); }
 /* ---- carroça atrelada (v1.235.1, depois do teste do dono): numa carroça de varais de duas rodas a carroça anda presa ao
    cavalo (os varais ficam nas alças da sela de tiro), e quem conduz vai sentado no banco, com as rédeas — não na sela.
    Cavalo, arreio (sela de tiro, cilha e peitoral), carroça, cocheiro e rédeas saem numa cena só, com a sobreposição certa. ---- */
