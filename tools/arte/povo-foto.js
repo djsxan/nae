@@ -31,7 +31,17 @@ const SETS = {
   'eg-lanca': { cls: 'knight', p: { cabeca: 'pc_eg_toucado', tronco: 'pc_eg_tunica', pernas: 'pc_eg_chendite', pes: 'pc_eg_papiro', maos: 'pc_bracadeiras' }, w: 'lancabr', sh: 'boi', f: 1, cima: 0.5 },
   'eg-machado': { cls: 'knight', p: { cabeca: 'pc_eg_gorro', tronco: 'pc_eg_corselete', pernas: 'pc_eg_chenditec', pes: 'pc_eg_sandalias', maos: 'pc_bracadeiras' }, w: 'machadobr', sh: 'boi', f: 1 },
   'eg-marfim': { cls: 'mage', p: { cabeca: 'pc_eg_trancah', tronco: 'pc_eg_leopardo', pes: 'pc_eg_papiro' }, foco: 7, f: 1 },
-  'eg-uas': { cls: 'mage', p: { cabeca: 'pc_eg_trancah', tronco: 'pc_eg_leopardo', pes: 'pc_eg_papiro' }, foco: 8, f: 1 } };
+  'eg-uas': { cls: 'mage', p: { cabeca: 'pc_eg_trancah', tronco: 'pc_eg_leopardo', pes: 'pc_eg_papiro' }, foco: 8, f: 1 },
+  'ce1': {"cls":"knight","p":{"tronco":"pc_ce_tunica","pernas":"pc_ce_bracas","pes":"pc_ce_sapatos","maos":"pc_bracadeiras"}},
+  'ce2': {"cls":"knight","p":{"cabeca":"pc_ce_coolus","tronco":"pc_ce_malha","pernas":"pc_ce_bracas","pes":"pc_ce_sapatos","maos":"pc_bracadeiras"}},
+  'ce3': {"cls":"knight","p":{"cabeca":"pc_ce_corvo","tronco":"pc_ce_torque","pernas":"pc_ce_bracasx","pes":"pc_ce_botas","maos":"pc_bracad_bronze"}},
+  'ce3t': {"cls":"knight","p":{"cabeca":"pc_ce_corvo_t","tronco":"pc_ce_torque_t","pernas":"pc_ce_bracasx_t","pes":"pc_ce_botas_t","maos":"pc_bracad_bronze_t"}},
+  'ce-ritual': {"cls":"mage","p":{"cabeca":"pc_ce_capuz","tronco":"pc_ce_manto","pes":"pc_ce_sapatos"},"foco":12},
+  'ce-longa': {"cls":"knight","p":{"cabeca":"pc_ce_corvo","tronco":"pc_ce_torque","pernas":"pc_ce_bracasx","pes":"pc_ce_botas","maos":"pc_bracad_bronze"},"w":"longacelta","sh":"celta","f":1},
+  'ce-lanca': {"cls":"knight","p":{"cabeca":"pc_ce_coolus","tronco":"pc_ce_malha","pernas":"pc_ce_bracas","pes":"pc_ce_sapatos","maos":"pc_bracadeiras"},"w":"lancalarga","sh":"celta","f":1,"cima":0.5},
+  'ce-funda': {"cls":"knight","p":{"tronco":"pc_ce_tunica","pernas":"pc_ce_bracas","pes":"pc_ce_sapatos","maos":"pc_bracadeiras"},"w":"funda","sh":"celta","f":1},
+  'ce-teixo': {"cls":"mage","p":{"cabeca":"pc_ce_capuz","tronco":"pc_ce_manto","pes":"pc_ce_sapatos"},"foco":10,"f":1},
+  'ce-foice': {"cls":"mage","p":{"cabeca":"pc_ce_capuz","tronco":"pc_ce_manto","pes":"pc_ce_sapatos"},"foco":11,"f":1} };
 (async () => { const ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-pec' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' }); let b;
   try { await W(4000); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 }); const p = await b.newPage(); await p.setViewport({ width: 1200, height: 800 }); const E = [];
     p.on('pageerror', e => E.push(e.message.slice(0, 200))); p.on('console', m => { if (/peca3d|gancho/.test(m.text())) E.push(m.text().slice(0, 260)); });

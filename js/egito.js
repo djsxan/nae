@@ -254,4 +254,5 @@ if (typeof Nae !== 'undefined' && typeof pcaLook === 'function') Nae.gancho('pca
   PS.pc_eg_reforcadas = (R, L, S, P, t) => { const c = mt('couro', t ? '#4a3524' : C.couro), m = bronze(t); sandalia(R, L, S, mt('couro', C.couroE), c, { t: 0.009, alt: 0.024 }); for (const G0 of [R.LA, R.LB]) { const a = novo(G0.kn, 'pes'), b = novo(G0.ft, 'pes'); a.p(torno([[-0.15, 0.071], [-0.24, 0.062], [-0.32, 0.053], [-0.4, 0.049], [-0.43, 0.052]], S, 24, 2, 3), c); for (const y of [-0.17, -0.29, -0.41]) a.p(aro(y > -0.2 ? 0.0705 : y > -0.3 ? 0.058 : 0.052, 0.0055, S, 22), t ? bronzeE(t) : ouro(), 0, y * S, 0, PI / 2);
       for (let k = 0; k < 4; k++) b.p(new THREE.SphereGeometry(0.05 * S, 14, 8, 0, 2 * PI, 0, PI * 0.5), m, 0, (0.034 - k * 0.009) * S, (0.02 + k * 0.034) * S, 0.5, 0, 0, [0.98 - k * 0.04, 0.45, 0.62]); } };
   PS.pc_eg_reforcadas_t = (R, L, S, P) => PS.pc_eg_reforcadas(R, L, S, P, 1);
+  P3.pe = { capa, escamas, tabela, colar, frente, braco, bracosNus, tunica, testa, faixa, CRANIO };   /* v1.364: as mesmas ferramentas para os Celtas */
 })();
