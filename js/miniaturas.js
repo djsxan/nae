@@ -17,7 +17,7 @@ const RARO_ITEM = (() => { const R = {}, p = (n, L) => { for (const k of L) R[k]
   p(4, ['dragonscale', 'x_gears']);
   for (const h of ['valcarne', 'draemor', 'moranthe', 'thornvale', 'solmire']) R['pc_casa_' + h] = 2;
   return R; })();
-function miniRaro(k) { if (RARO_ITEM[k] != null) return RARO_ITEM[k]; const q = /_q(\d)$/.exec(k); if (q) return +q[1]; const pk = /^pk_(\w+?)_(\w+)$/.exec(k); if (pk) return (pk[1] === 'armacao' || pk[1] === 'viajante' ? 1 : 0) + (pk[2] === 'rustico' ? 0 : 1); if (/^pl_/.test(k)) return 1; return 0; }
+function miniRaro(k) { if (RARO_ITEM[k] != null) return RARO_ITEM[k]; const q = /_q(\d)$/.exec(k); if (q) return [0, 1, 2, 4][+q[1]];   /* boa verde, fina azul, obra-prima dourada (resumo de 18/12) */ const pk = /^pk_(\w+?)_(\w+)$/.exec(k); if (pk) return (pk[1] === 'armacao' || pk[1] === 'viajante' ? 1 : 0) + (pk[2] === 'rustico' ? 0 : 1); if (/^pl_/.test(k)) return 1; return 0; }
 function miniTem(k) { return MINI_POS[k] != null; }
 /* a miniatura (ou o símbolo, para o que não tem desenho) */
 function miniHTML(k, cls) { const i = MINI_POS[k]; if (i == null) { const L = typeof LOOT !== 'undefined' && LOOT[k]; return L ? '<span class="mini-sb" style="color:' + (L.color || '') + '">' + L.icon + '</span>' : ''; }

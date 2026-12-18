@@ -1617,7 +1617,7 @@ function npcAction(p, m) {
     say(`${qty}x ${ITEMS[m.item].name}. Boa caçada, e volte inteiro.`);
   } else if (n.id === 'merchant' && m.a === 'sell') {
     let total = 0, n2 = 0;
-    for (const k in p.inv) { if (!LOOT[k] || (m.item && m.item !== k) || (!m.item && ['bread', 'cookedmeat', 'ointment', 'firewood', 'berries', 'herb', 'apple', 'stew', 'pie', 'tea', 'pedra_funda', 'bala_chumbo'].includes(k))) continue; total += LOOT[k].price * p.inv[k]; n2 += p.inv[k]; delete p.inv[k]; }
+    for (const k in p.inv) { if (!LOOT[k] || (m.item && m.item !== k) || (!m.item && ['bread', 'cookedmeat', 'ointment', 'firewood', 'berries', 'herb', 'apple', 'stew', 'pie', 'tea', 'pedra_funda', 'bala_chumbo', 'flecha', 'flecha_larga', 'flecha_perf', 'feixe_comum', 'feixe_larga', 'feixe_perf'].includes(k))) continue; total += LOOT[k].price * p.inv[k]; n2 += p.inv[k]; delete p.inv[k]; }
     if (!n2) { say('Você não tem nada que me interesse agora.'); return; }
     p.gold += total; p.feats = p.feats || {}; p.feats.vend = (p.feats.vend || 0) + n2;
     say(`Fechado: ${n2} ${n2 > 1 ? 'itens' : 'item'} por ${total} de ouro. Traga mais quando puder.`);

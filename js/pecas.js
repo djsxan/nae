@@ -23,9 +23,12 @@ function pcaDobro(e) { return e === 'tronco' || e === 'pernas' ? 2 : 1; }
 if (typeof LOOT !== 'undefined') for (const [k, [e, m, n, ic]] of Object.entries(PCA.p)) { const M = PCA.mat[m], d = pcaDobro(e);
   LOOT[k] = { name: n, price: M.preco * d, icon: ic, color: PCA.cor[m], kg: M.kg * d, peca: e, desc: 'Peça de ' + PCA.nomeEsp[e].toLowerCase() + ', de ' + M.n + '. Vista pela aba Inventário (TAB): clique no espaço ' + PCA.nomeEsp[e] + '. Aparece no corpo e não ocupa a mochila enquanto vestida.' }; }
 if (typeof IVE !== 'undefined') for (const e of PCA.esp) if (!IVE.unicos.includes(e)) IVE.unicos.push(e);
-/* código do desenho: um caractere por espaço (0 = nada; 1.. = posição da peça no espaço) */
-function pcaCode(eq) { return PCA.esp.map(e => { const i = eq && eq[e] ? PCA.porEsp[e].indexOf(eq[e]) : -1; return (i + 1).toString(36); }).join(''); }
-function pcaDeCode(code) { const o = {}; PCA.esp.forEach((e, n) => { const i = parseInt(String(code || '')[n] || '0', 36) - 1; if (i >= 0 && PCA.porEsp[e][i]) o[e] = PCA.porEsp[e][i]; }); return o; }
+/* código do desenho: um caractere por espaço (0 = nada; 1.. = posição da peça no espaço). Com alguma peça depois da 35ª, dois
+   caracteres por espaço (v1.365.0): cabem 1.295 peças, e os códigos antigos continuam valendo */
+function pcaCode(eq) { const N = PCA.esp.map(e => (eq && eq[e] ? PCA.porEsp[e].indexOf(eq[e]) : -1) + 1), g = N.some(n => n > 35); return N.map(n => g ? n.toString(36).padStart(2, '0') : n.toString(36)).join(''); }
+/* o mesmo código sem a peça da cabeça (para beijar) */
+const pcaSemCabeca = c => { c = String(c || ''); return c.length === 2 * PCA.esp.length ? '00' + c.slice(2) : '0' + c.slice(1); };
+function pcaDeCode(code) { const o = {}, c = String(code || ''), g = c.length === 2 * PCA.esp.length ? 2 : 1; PCA.esp.forEach((e, n) => { const i = parseInt(c.substr(n * g, g) || '0', 36) - 1; if (i >= 0 && PCA.porEsp[e][i]) o[e] = PCA.porEsp[e][i]; }); return o; }
 function pcaTem(p) { const E = p && p.eq; return !!(E && PCA.esp.some(e => E[e])); }
 /* o que os outros veem: vocação sempre mostra as peças (sem nenhuma, a roupa de baixo); de roupa casual, a casual */
 function pcaVis(p) { if (!p || !p.eq || !p.eq.v) return ''; if (p.outfit === 'cas' && (p.voc !== 0 || !pcaTem(p))) return ''; return pcaCode(p.eq); }
@@ -76,7 +79,7 @@ if (typeof Nae !== 'undefined') {
       poe('st_tailor', ['pano', 'couro'], 2); poe('smith', ['malha', 'ferro'], 1); for (const tk of Object.keys(TRADE)) if (/arm/.test(tk) && tk !== 'smith') poe(tk, ['malha', 'ferro'], 2); } }
   /* cliente */
   if (typeof G !== 'undefined') {
-    if (typeof heroLook === 'function') Nae.gancho('heroLook', 'pecas.look', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); try { const pt = String(skinId || '').split('~').find(x => /^p[0-9a-z]{5}$/.test(x)); if (pt) pcaLook(L, pt.slice(1), String(skinId).split('~').includes('o')); } catch (e) { } return L; }, 510);
+    if (typeof heroLook === 'function') Nae.gancho('heroLook', 'pecas.look', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); try { const pt = String(skinId || '').split('~').find(x => /^p(?:[0-9a-z]{5}){1,2}$/.test(x)); if (pt) pcaLook(L, pt.slice(1), String(skinId).split('~').includes('o')); } catch (e) { } return L; }, 510);
     if (typeof heroPoseFor === 'function') Nae.gancho('heroPoseFor', 'pecas.pose', function (next, e, now) { const P = next(e, now); try { if (e && !e.isNpc && e.pcs) { P.pc = e.pcs; if (e.voc === 0 && P.cas) P.pcO = 1; else delete P.cas; delete P.nh; }   /* lista 41: o plebeu fica com a roupa dele e só ganha as peças por cima */ } catch (er) { } return P; }, 8210);
     if (typeof heroSprite3D === 'function') Nae.gancho('heroSprite3D', 'pecas.sprite', function (next, cls, skin, color, P) { if (P && P.pc && !P.uni) skin = String(skin) + '~p' + P.pc + (P.pcO ? '~o' : ''); return next(cls, skin, color, P); }, 510);
     if (typeof buildHumanoid === 'function') Nae.gancho('buildHumanoid', 'pecas.acaba', function (next, L, opts) { const R = next(L, opts); try { if (L && L.pcaOn) pcaAcaba(R, L); } catch (e) { } return R; }, 510);
