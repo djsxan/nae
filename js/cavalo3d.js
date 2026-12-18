@@ -77,27 +77,63 @@ function cavPende(q, dx, dy, dz) { const p = q.parent; p.updateWorldMatrix(true,
    instante sempre dá o mesmo desenho, e o quadro guardado vale. */
 const CAV_HASH = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 function cavMalha(par, nv, I, m) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3)); g.setIndex(I); const ms = new THREE.Mesh(g, m); ms.castShadow = true; ms.receiveShadow = true; ms.frustumCulled = false; par.add(ms); return ms; }
-/* cauda: M+1 anéis de N pontos; o último anel tem cada fio de um comprimento */
-function cavCauda(R, pai, base, L, w, m, longa) { const M = 14, N = 18, I = []; for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); } const pa = (M + 1) * N; for (let j = 0; j < N; j++) I.push(pa, (j + 1) % N, j); for (let j = 0; j < N; j++) I.push(pa + 1, M * N + j, M * N + (j + 1) % N);
-  const ms = cavMalha(pai, pa + 2, I, m), d = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3(), fw = new THREE.Vector3(0, 0, 1), up = new THREE.Vector3(0, 1, 0);
-  R.cabelo.push((t, ph, vv, sac) => { const P = ms.geometry.attributes.position.array, T = R.tail, a0 = T[0].rotation.x, sw = T.reduce((s, q) => s + q.rotation.z, 0), raj = 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.53) * Math.sin(t * 1.37 + 1)), corre = Math.min(1, vv / 6);
-    let x = base[0], y = base[1], z = base[2]; const step = L / M;
-    for (let i = 0; i <= M; i++) { const u = i / M, th = a0 * (1 - u) * 0.9 + (0.12 + corre * 0.75) * u + Math.sin(ph * Math.PI * 2 - u * 3) * 0.05 * (vv ? 1 : 0.4) * u, ph2 = sw * (0.6 + 0.6 * u) + Math.sin(t * 1.7 - u * 2.2) * (0.05 + 0.1 * raj) * u + Math.sin(t * 6.1 - u * 5) * 0.025 * raj * u;
-      d.set(Math.sin(ph2), -Math.cos(th) * Math.cos(ph2), -Math.sin(th) * Math.cos(ph2)).normalize(); n1.crossVectors(d, Math.abs(d.y) > 0.9 ? fw : up).normalize(); n2.crossVectors(n1, d).normalize();
-      const larg = w * (u < 0.15 ? 0.45 + u * 3 : 0.9 + 0.25 * Math.sin(u * Math.PI)) * (longa ? 1.15 : 1), esp = larg * 0.62;
-      for (let j = 0; j < N; j++) { const an = j / N * Math.PI * 2, sulco = 1 + 0.13 * Math.sin(an * 9 + i * 0.6) * Math.min(1, u * 4), ext = i === M ? 0.02 + 0.09 * CAV_HASH(j, 3) : 0, enc = i === M ? 0.35 : 1;
-        P.set([x + (n1.x * Math.cos(an) * larg + n2.x * Math.sin(an) * esp) * sulco * enc + d.x * ext, y + (n1.y * Math.cos(an) * larg + n2.y * Math.sin(an) * esp) * sulco * enc + d.y * ext, z + (n1.z * Math.cos(an) * larg + n2.z * Math.sin(an) * esp) * sulco * enc + d.z * ext], (i * N + j) * 3); }
-      if (i === 0) P.set([x, y, z], pa * 3); if (i < M) { x += d.x * step; y += d.y * step; z += d.z * step; } }
-    P.set([x + d.x * 0.04, y + d.y * 0.04, z + d.z * 0.04], (pa + 1) * 3); ms.geometry.attributes.position.needsUpdate = true; ms.geometry.computeVertexNormals(); ms.geometry.computeBoundingSphere(); }); }
-/* crina: cortina sobre as estações do pescoço (aneis [y, z, rx, rz]); baixo: o "para baixo" do mundo no espaço do pescoço */
-function cavCrina(R, par, aneis, m, baixo, comp, lado, fase0) { const A = cavDenso(aneis, 3), n = A.length, C = 14, H = 4, nv = n * (C + 1), I = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < C; j++) { const p = i * (C + 1) + j, q = p + C + 1; I.push(p, p + 1, q, p + 1, q + 1, q); }
-  m.side = THREE.DoubleSide; const ms = cavMalha(par, nv, I, m), dl = baixo.clone().normalize();
-  R.cabelo.push((t, ph, vv, sac) => { const P = ms.geometry.attributes.position.array, raj = 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.53) * Math.sin(t * 1.37 + 1)), corre = Math.min(1, vv / 6);
-    for (let i = 0; i < n; i++) { const [y, c, rx, rz] = A[i], gi = i + fase0, fim = -0.28 - 0.14 * CAV_HASH(gi, 1), pend = comp * (0.65 + 0.5 * CAV_HASH(gi, 2)), sopro = (Math.sin(t * 1.9 - gi * 0.35) * 0.5 + 0.5) * (0.25 + 0.6 * raj) + corre * 0.9 + (sac ? Math.sin(t * 38 + gi * 0.4) * 0.6 * sac : 0), vib = Math.sin(t * 7 + gi * 1.1) * 0.006 * raj;
-      for (let j = 0; j <= C; j++) { let X, Y, Z; if (j <= C - H) { const tt = -Math.PI / 2 - 0.16 + (fim + Math.PI / 2 + 0.16) * j / (C - H), k = 1.07 + 0.025 * Math.sin(j * 1.7 + gi); X = Math.cos(tt) * rx * k; Y = y; Z = c + Math.sin(tt) * rz * k; }
-        else { const u = (j - (C - H)) / H, x0 = Math.cos(fim) * rx * 1.07, z0 = c + Math.sin(fim) * rz * 1.07, ab = sopro * u * u, cai = pend * u; X = x0 + (dl.x * cai + 0.25 * cai + ab * 0.09) * lado; Y = y + dl.y * cai * (1 - ab * 0.4) - corre * u * 0.03 + vib; Z = z0 + dl.z * cai - ab * 0.03; }
-        P.set([X * lado, Y, Z], (i * (C + 1) + j) * 3); } }
-    ms.geometry.attributes.position.needsUpdate = true; ms.geometry.computeVertexNormals(); ms.geometry.computeBoundingSphere(); }); }
+/* ---- cabelo em mechas (v1.359, retoque final) ----
+   Cada mecha é uma fita grossa (N lados, achatada) ao longo de uma linha central que o feixe recalcula a cada pose: raiz
+   presa no corpo, depois a gravidade, o vento em rajadas, a corrida e o abano dobram a linha, mais nas pontas. Raiz escura e
+   ponta clara (cor por vértice), material com brilho. Tudo é conta de seno sobre o tempo: sem estado guardado, então cada
+   quadro desenhado sai igual sempre e o desenho guardado vale. Todas as mechas de um feixe são uma malha só. */
+function cavFeixe(R, fios, linha) { const N = 6, I = [], cor = [], base = []; let nv = 0;
+  for (const q of fios) { base.push(nv); const M = q.M; for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) { const a = nv + i * N + j, b = nv + i * N + (j + 1) % N; I.push(a, a + N, b, b, a + N, b + N); }
+    const c0 = new THREE.Color(q.c0).convertSRGBToLinear(), c1 = new THREE.Color(q.c1).convertSRGBToLinear(); for (let i = 0; i <= M; i++) { const c = c0.clone().lerp(c1, Math.pow(i / M, 0.8)); for (let j = 0; j < N; j++) cor.push(c.r, c.g, c.b); } nv += (M + 1) * N; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); g.setIndex(I);
+  const ms = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.12, envMapIntensity: 1.3 })); ms.castShadow = true; ms.receiveShadow = true; ms.frustumCulled = false; R.root.add(ms);
+  const T = new THREE.Vector3(), A = new THREE.Vector3(), H = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), fw = new THREE.Vector3(0, 0, 1);
+  R.pernas.push(() => { const P = g.attributes.position.array, E = cavAmb(R);
+    fios.forEach((q, k) => { const L = linha(q, E), M = q.M, ref = q.ref || up;
+      for (let i = 0; i <= M; i++) { const u = i / M, p = L[i]; T.copy(L[Math.min(M, i + 1)]).sub(L[Math.max(0, i - 1)]).normalize(); A.copy(L.ref || ref).addScaledVector(T, -T.dot(L.ref || ref)); if (A.lengthSq() < 1e-6) A.crossVectors(T, Math.abs(T.y) > 0.9 ? fw : up); A.normalize(); H.crossVectors(T, A);
+        let r = q.w * (u < 0.12 ? 0.75 + u * 2 : 1) * Math.pow(1 - u, q.afina || 0.75) + 0.0006; if (q.tranca) r *= 0.72 + 0.38 * Math.abs(Math.sin(u * Math.PI * q.tranca)) + (u > 0.84 ? (u - 0.84) * 4 : 0);
+        for (let j = 0; j < N; j++) { const an = j / N * Math.PI * 2, x = Math.cos(an) * r, y = Math.sin(an) * r * (q.e || 0.4); P.set([p.x + A.x * x + H.x * y, p.y + A.y * x + H.y * y, p.z + A.z * x + H.z * y], (base[k] + i * N + j) * 3); } } });
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); }); return ms; }
+/* o "ambiente" do quadro: tempo, fase, velocidade, susto, rajada e as direções do mundo no espaço do cavalo */
+function cavAmb(R) { const [t, ph, vv, sac] = R._cb || [0, 0, 0, 0], q = R.root.getWorldQuaternion(new THREE.Quaternion()).invert();
+  return { t, ph, vv, sac, raj: 0.45 + 0.55 * Math.max(0, Math.sin(t * 0.53) * Math.sin(t * 1.37 + 1)), corre: Math.min(1, vv / 6), baixo: new THREE.Vector3(0, -1, 0).applyQuaternion(q), cima: new THREE.Vector3(0, 1, 0).applyQuaternion(q), tras: new THREE.Vector3(0, 0, -1) }; }
+/* ponto/direção de uma junta no espaço do cavalo */
+function cavNoCav(R, j, x, y, z, out) { return R.root.worldToLocal(j.localToWorld((out || new THREE.Vector3()).set(x, y, z))); }
+function cavDirCav(R, j, x, y, z) { const q = R.root.getWorldQuaternion(new THREE.Quaternion()).invert(); return new THREE.Vector3(x, y, z).applyQuaternion(j.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(q).normalize(); }
+/* crina por raça: estações ao longo de pesc1/pesc2 (elipse do pescoço), cada uma com mechas que contornam a crista e pendem */
+function cavCrinaRaca(R, est, raca, C, cm) { const crina = C.crina, escura = cavTom(crina, 0.66), clara = '#' + new THREE.Color(crina).lerp(new THREE.Color('#f6ead0'), 0.2).getHexString(), lado = -1, fios = [];
+  const tipo = raca === 'guerra' ? 'tranca' : raca === 'corredor' ? 'curta' : raca === 'tiro' ? 'longa' : 'media', lg = C.longa ? 2 : 1;
+  est.forEach((e, n) => { const por = tipo === 'tranca' ? (n % 2 ? 0 : 1) : tipo === 'curta' ? 4 : 3;
+    for (let m = 0; m < por; m++) { const h = k => CAV_HASH(n * 7 + m * 3 + 1, k), cima = m === por - 1;
+      const L = tipo === 'tranca' ? 0.11 + 0.02 * h(1) : tipo === 'curta' ? 0.055 + 0.03 * h(1) : tipo === 'longa' ? 0.2 + 0.12 * h(1) : 0.1 + 0.07 * h(1);
+      fios.push({ st: e, M: tipo === 'curta' ? 7 : 11, w: (tipo === 'tranca' ? 0.017 : tipo === 'curta' ? 0.018 : tipo === 'longa' ? 0.03 : 0.025) * (0.85 + 0.3 * h(2)), e: tipo === 'tranca' ? 1 : 0.38, tranca: tipo === 'tranca' ? 7 : 0, afina: tipo === 'tranca' ? 0.25 : 0.75,
+        Lf: L * cm * lg, fim: (tipo === 'curta' ? -0.7 : tipo === 'tranca' ? -0.55 : -0.32) - 0.12 * h(3) + (cima ? 0 : 0.1), dy: (h(4) - 0.5) * 0.025, gi: n * 3 + m, c0: cima ? escura : cavTom(crina, 0.55), c1: cima ? clara : crina, peso: tipo === 'curta' ? 0.55 : 1, onda: tipo === 'longa' ? 0.32 : 0, sopra: cima ? 1 : 0.6 }); } });
+  /* fios soltos: finos, compridos, escapando para fora */
+  for (const n of [1, 3, 5, 7].filter(n => n < est.length)) fios.push({ st: est[n], M: 11, w: 0.0045, e: 1, Lf: (tipo === 'curta' ? 0.09 : 0.2) * cm * lg, fim: -0.25, dy: 0.01, gi: 90 + n, c0: crina, c1: clara, peso: 0.8, onda: 0.5, sopra: 1.6, solto: 1 });
+  const v = () => new THREE.Vector3();
+  return cavFeixe(R, fios, (q, E) => { const st = q.st, j = st.j, Md = 4, L = [], gi = q.gi, k = 1.1, sx = cavDirCav(R, j, lado, 0, 0);
+    for (let i = 0; i <= Md; i++) { const tt = -Math.PI / 2 - 0.12 + (q.fim + Math.PI / 2 + 0.12) * i / Md; L.push(cavNoCav(R, j, lado * Math.cos(tt) * st.rx * k, st.y + q.dy, st.c + Math.sin(tt) * st.rz * k)); }
+    const tg = L[Md].clone().sub(L[Md - 1]).normalize(), Mf = q.M - Md, passo = q.Lf / Mf, d = v(), p = L[Md].clone(), sopro = ((Math.sin(E.t * 1.9 - gi * 0.35) * 0.5 + 0.5) * (0.12 + 0.3 * E.raj) + Math.sin(E.t * 6.3 + gi * 1.7) * 0.03 * E.raj) * q.sopra;
+    for (let i = 1; i <= Mf; i++) { const u = i / Mf, gg = Math.min(1, 0.35 + 0.8 * u) * q.peso * (1 - 0.55 * E.corre);
+      d.copy(tg).multiplyScalar(1 - gg).addScaledVector(E.baixo, gg).addScaledVector(E.tras, 0.05 + E.corre * 1.1 * u).addScaledVector(E.cima, E.corre * 0.35 * u).addScaledVector(sx, sopro * u + q.onda * Math.sin(u * Math.PI * 3 + gi) * 0.35 + (q.solto ? 0.25 : 0) + (E.sac ? Math.sin(E.t * 38 + gi * 0.4) * 0.5 * E.sac * u : 0)).normalize();
+      p.addScaledVector(d, passo); L.push(p.clone()); }
+    L.ref = cavDirCav(R, j, 0, 1, 0); return L; }); }
+/* topete: mechas presas entre as orelhas que deitam na testa e caem sobre os olhos (perfil da cabeça em [z, topo]) */
+function cavTopete(R, hd, C, cm, raca) { const crina = C.crina, clara = '#' + new THREE.Color(crina).lerp(new THREE.Color('#f6ead0'), 0.2).getHexString(), PF = [[-0.06, 0.075], [-0.03, 0.095], [0.03, 0.082], [0.09, 0.07], [0.16, 0.058], [0.22, 0.047]], top = z => { for (let i = 0; i < PF.length - 1; i++) if (z <= PF[i + 1][0]) { const t = (z - PF[i][0]) / (PF[i + 1][0] - PF[i][0]); return PF[i][1] + (PF[i + 1][1] - PF[i][1]) * Math.max(0, t); } return PF[PF.length - 1][1]; };
+  const Lt = (raca === 'tiro' ? 0.17 : raca === 'corredor' ? 0.11 : 0.14) * Math.min(1.3, cm) * (C.longa ? 1.4 : 1), fios = [];
+  for (const [sx, a, w] of [[-0.026, 1, 0.026], [-0.012, 0, 0.03], [0, 2, 0.028], [0.012, 0, 0.03], [0.026, 1, 0.026], [-0.006, 2, 0.022], [0.014, 3, 0.004], [-0.018, 3, 0.004]]) fios.push({ M: 9, w, e: a === 3 ? 1 : 0.35, sx, a, Lt: Lt * (a === 2 ? 1.15 : a === 1 ? 0.9 : 1) * (a === 3 ? 1.2 : 1), c0: cavTom(crina, 0.7), c1: clara });
+  return cavFeixe(R, fios, (q, E) => { const L = [], M = q.M, bal = Math.sin(E.t * 1.6 + q.sx * 90) * (0.004 + 0.006 * E.raj) + E.corre * 0.006;
+    for (let i = 0; i <= M; i++) { const u = i / M, z = -0.04 + q.Lt * u, x = q.sx * (1 + u * 1.3) + bal * u * u + (q.a === 3 ? u * u * 0.02 : 0), y = top(z) + 0.008 + 0.012 * Math.sin(u * Math.PI) * (1 - u * 0.5) - (u > 0.7 ? (u - 0.7) * 0.05 : 0); L.push(cavNoCav(R, hd, x, y, z)); }
+    L.ref = cavDirCav(R, hd, 1, 0, 0); return L; }); }
+/* cauda em cascata: mechas presas em volta do sabugo (R.tail[0..1]) que caem, abrem em leque embaixo e balançam com atraso */
+function cavCaudaMechas(R, C, cm) { const crina = C.crina, clara = '#' + new THREE.Color(crina).lerp(new THREE.Color('#f6ead0'), 0.18).getHexString(), Lb = 0.6 * (C.longa ? 1.3 : 1) * Math.min(1.15, cm), fios = [];
+  for (let k = 0; k < 44; k++) { const h = n => CAV_HASH(k * 5 + 11, n), solto = k >= 39; fios.push({ M: 12, j: R.tail[k % 3 === 2 ? 1 : 0], y: -0.01 - 0.09 * h(1), an: h(2) * Math.PI * 2, L: Lb * (0.82 + 0.22 * h(3)) * (solto ? 1.08 : 1), w: solto ? 0.004 : 0.03 + 0.014 * h(4), e: solto ? 1 : 0.55, abre: (0.12 + 0.3 * h(5)) * (solto ? 1.8 : 1), gi: k, c0: cavTom(crina, k % 4 ? 0.75 : 0.6), c1: k % 3 ? clara : crina }); }
+  const v = () => new THREE.Vector3();
+  return cavFeixe(R, fios, (q, E) => { const T = R.tail, sw = T.reduce((s, x) => s + x.rotation.z, 0), raiz = cavNoCav(R, q.j, Math.cos(q.an) * 0.026, q.y, Math.sin(q.an) * 0.026), d0 = cavDirCav(R, q.j, 0, -1, 0), rad = cavDirCav(R, q.j, Math.cos(q.an), 0, Math.sin(q.an)), lat = new THREE.Vector3(1, 0, 0), L = [raiz.clone()], p = raiz.clone(), d = v(), M = q.M, passo = q.L / M;
+    for (let i = 1; i <= M; i++) { const u = i / M, gg = Math.min(1, 0.15 + 1.0 * u) * (1 - 0.6 * E.corre), lag = Math.sin(E.t * 1.7 - u * 2.2 + q.gi * 0.4) * (0.05 + 0.12 * E.raj) * u + Math.sin(E.t * 6.1 - u * 5 + q.gi) * 0.03 * E.raj * u;
+      d.copy(d0).multiplyScalar(1 - gg).addScaledVector(E.baixo, gg).addScaledVector(E.tras, E.corre * 1.2 * u + Math.sin(E.ph * Math.PI * 2 - u * 3) * 0.06 * E.corre).addScaledVector(E.cima, E.corre * 0.3 * u).addScaledVector(rad, q.abre * (0.2 + u)).addScaledVector(lat, sw * (0.5 + 0.8 * u) + lag).normalize();
+      p.addScaledVector(d, passo); L.push(p.clone()); }
+    L.ref = lat; return L; }); }
 /* fundir na pele do tronco: perto do corpo, a normal da peça (pescoço, perna) vira a normal do tronco naquele ponto, e volta à
    dela aos poucos ao se afastar. Onde as duas superfícies se cruzam a luz fica igual dos dois lados: some a linha da emenda. */
 const CAV_FM = new THREE.Matrix4(), CAV_FV = new THREE.Vector3(), CAV_FN = new THREE.Vector3();
@@ -140,7 +176,7 @@ function cavPescoco(R, ctl, m) { const N = 30, SUB = 4, nk = ctl.length, nr = (n
    curva é Catmull-Rom, então músculo, joelho, canela e boleto viram uma forma só. A cor desce do pelo do corpo para a da
    canela aos poucos (cor por vértice). O casco continua peça própria, preso no boleto. */
 function cavPerna(R, L, f, W, O, corpo, perna) { const N = 18, SUB = 5, K = f
-    ? [[-1, 0.04 * W, 0.06], [0, 0.07 * W, 0.088], [0.5, 0.07 * W, 0.08], [1, 0.056 * O, 0.064 * O], [1.45, 0.048 * O, 0.056 * O], [1.85, 0.031 * O, 0.036 * O], [2, 0.031 * O, 0.037 * O], [2.5, 0.022 * O, 0.031 * O], [3, 0.03 * O, 0.034 * O], [3.55, 0.026 * O, 0.028 * O], [4, 0.032 * O, 0.034 * O]]
+    ? [[-1, 0.04 * W, 0.06], [0, 0.06 * W, 0.088], [0.5, 0.065 * W, 0.08], [1, 0.056 * O, 0.064 * O], [1.45, 0.048 * O, 0.056 * O], [1.85, 0.031 * O, 0.036 * O], [2, 0.031 * O, 0.037 * O], [2.5, 0.022 * O, 0.031 * O], [3, 0.03 * O, 0.034 * O], [3.55, 0.026 * O, 0.028 * O], [4, 0.032 * O, 0.034 * O]]
     : [[-1, 0.06 * W, 0.11], [0, 0.1 * W, 0.14], [0.5, 0.09 * W, 0.12], [1, 0.07 * O, 0.085 * O], [1.45, 0.06 * O, 0.075 * O], [1.85, 0.038 * O, 0.05 * O], [2, 0.034 * O, 0.05 * O], [2.5, 0.023 * O, 0.032 * O], [3, 0.03 * O, 0.034 * O], [3.55, 0.026 * O, 0.028 * O], [4, 0.032 * O, 0.034 * O]];
   const nk = K.length, nr = (nk - 1) * SUB + 1, I = [], c1 = new THREE.Color(corpo).convertSRGBToLinear(), c2 = new THREE.Color(perna).convertSRGBToLinear();
   for (let i = 0; i < nr - 1; i++) for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N; I.push(a, b, a + N, b, b + N, a + N); }
@@ -152,10 +188,11 @@ function cavPerna(R, L, f, W, O, corpo, perna) { const N = 18, SUB = 5, K = f
     P0[0].copy(P0[1]).addScaledVector(P0[1].clone().sub(P0[2]).normalize(), 0.12);   /* começa dentro do corpo */
     const at = u => { const s = Math.max(-1, Math.min(4, u)) + 1, i = Math.min(4, Math.floor(s)), t = s - i; return P0[i].clone().lerp(P0[i + 1], t); };   /* posição ao longo dos ossos (u: -1 dentro do corpo, 0 ombro, 1, 2, 3 juntas, 4 coroa) */
     const ctrl = K.map(q => at(q[0])), pos = g.attributes.position.array;
+    if (f) ctrl.forEach((c, i) => { const u = K[i][0]; if (u < 0.8) c.x -= Math.sign(c.x) * 0.032 * W * Math.min(1, (0.8 - u) / 0.8); });   /* o alto da perna da frente entra no corpo: no ombro não fica metade para fora */
     for (let i = 0; i < nr; i++) { const s = i / SUB, a = Math.min(nk - 2, Math.floor(s)), t = s - a, p = [ctrl[Math.max(0, a - 1)], ctrl[a], ctrl[a + 1], ctrl[Math.min(nk - 1, a + 2)]], q = new THREE.Vector3(cr(p[0].x, p[1].x, p[2].x, p[3].x, t), cr(p[0].y, p[1].y, p[2].y, p[3].y, t), cr(p[0].z, p[1].z, p[2].z, p[3].z, t)), rx = cr(K[Math.max(0, a - 1)][1], K[a][1], K[a + 1][1], K[Math.min(nk - 1, a + 2)][1], t), rz = cr(K[Math.max(0, a - 1)][2], K[a][2], K[a + 1][2], K[Math.min(nk - 1, a + 2)][2], t);
       T.copy(ctrl[a + 1]).sub(ctrl[a]).normalize(); S.crossVectors(F, T).normalize(); if (S.lengthSq() < 0.5) S.set(1, 0, 0); D.crossVectors(T, S).normalize();
       for (let j = 0; j < N; j++) { const an = j / N * Math.PI * 2, cx = Math.cos(an) * rx, cz = Math.sin(an) * rz; pos.set([q.x + S.x * cx + D.x * cz, q.y + S.y * cx + D.y * cz, q.z + S.z * cx + D.z * cz], (i * N + j) * 3); } }
-    g.attributes.position.needsUpdate = true; g.computeVertexNormals(); cavFunde(R, g, 1.3); g.computeBoundingSphere(); }); }
+    g.attributes.position.needsUpdate = true; g.computeVertexNormals(); cavFunde(R, g, 1.55); g.computeBoundingSphere(); }); }
 function buildHorse(pel, raca) {
   const sp = String(pel).split(':'); pel = sp[0]; raca = raca || sp[1] || 'sela';
   const B = CAV.racas[raca] || CAV.racas.sela, C = CAV.pelagens[pel] || CAV.pelagens.baio, corpo = cavMat(C.corpo, 'fur'), crina = cavMat(C.crina, 'hair'), crina2 = cavMat(cavTom(C.crina, 0.78), 'hair'), perna = cavMat(C.perna, 'fur'), casco = cavMat('#2a2420', 'leather'), coroa = cavMat(C.perna === C.corpo ? '#3a3028' : C.perna, 'fur'), foc = cavMat(C.focinho, 'skin'), olho = cavMat('#0c0806', 'gem'), brilho = new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), narina = cavMat('#140c08', 'skin');
@@ -173,7 +210,7 @@ function buildHorse(pel, raca) {
   /* pescoço: crista atrás (lado -z da junta), mais grosso na base; a raça de guerra arqueia */
   const pesc1 = cavJunta(peito, 0, 0.1, 0.08); R.pesc1 = pesc1; pesc1.rotation.x = 0.7; const L1 = 0.3 * B.pesc, L2 = 0.24 * B.pesc, ar = B.arco || 0;
   const pesc2 = cavJunta(pesc1, 0, L1, 0); R.pesc2 = pesc2; pesc2.rotation.x = 0.15;
-  cavPescoco(R, [[pesc1, -0.27, -0.03, 0.185 * W, 0.18, peito, 0], [pesc1, -0.16, -0.025, 0.17 * W, 0.2, peito, 0.3], [pesc1, -0.05, -0.02, 0.146 * W, 0.2, peito, 0.7], [pesc1, L1 * 0.2, -0.01, 0.13 * W, 0.18], [pesc1, L1 * 0.52, -0.004 - ar * 0.1, 0.112 * W, 0.155],   /* ao longo de pesc1/pesc2 em fração do comprimento: na raça de pescoço curto os pontos não se amontoam */
+  cavPescoco(R, [[pesc1, -0.27, -0.03, 0.168 * W, 0.18, peito, 0], [pesc1, -0.16, -0.025, 0.16 * W, 0.2, peito, 0.3], [pesc1, -0.05, -0.02, 0.146 * W, 0.2, peito, 0.7], [pesc1, L1 * 0.2, -0.01, 0.13 * W, 0.18], [pesc1, L1 * 0.52, -0.004 - ar * 0.1, 0.112 * W, 0.155],   /* ao longo de pesc1/pesc2 em fração do comprimento: na raça de pescoço curto os pontos não se amontoam */
     [pesc2, 0.0, -0.002 - ar * 0.1, 0.09 * W, 0.126], [pesc2, L2 * 0.38, -0.005 - ar * 0.06, 0.078 * W, 0.108], [pesc2, L2 * 0.75, -0.008, 0.07 * W, 0.097], [pesc2, L2 + 0.03, 0.005, 0.066 * W, 0.092]], corpo);
   /* cabeça: anéis ao longo de +z (para o focinho); a de tiro tem o perfil romano */
   const cab = cavJunta(pesc2, 0, L2 - 0.02, 0); R.cab = cab; cab.rotation.x = 0.5; const K = B.cab, rom = B.romano ? 0.012 : 0;
@@ -185,19 +222,18 @@ function buildHorse(pel, raca) {
     const or = cavJunta(hd, s * 0.036, 0.075, -0.035); cavCasca(or, [[0, 0, 0.018, 0.012], [0.035, 0.004, 0.02, 0.012], [0.065, 0.006, 0.012, 0.008], [0.085, 0.004, 0.002, 0.002]], corpo, 'y', 12, 2); or.rotation.set(-0.35, 0, -s * 0.22); R['orelha' + (s < 0 ? 'E' : 'D')] = or; }
   cavBola(hd, 0.02, foc, 0, -0.045, 0.27, 1.2, 0.7, 1.1);
   /* crina: crista grossa e duas camadas de mechas que caem para a direita, as de baixo mais escuras; topete na testa */
-  cavCasca(pesc1, [[-0.06, -0.205, 0.024, 0.026], [0.08, -0.19, 0.036, 0.036], [0.2, -0.158 + ar * 0.08, 0.034, 0.033], [L1 + 0.02, -0.124, 0.03, 0.029]], crina, 'y', 10, 3); cavCasca(pesc2, [[-0.03, -0.122, 0.03, 0.029], [L2, -0.092, 0.026, 0.025], [L2 + 0.05, -0.072, 0.01, 0.01]], crina, 'y', 10, 3);
-  root.updateMatrixWorld(true); const cm = B.crina, cr = (j, y, r, k, cam) => { const L = (0.13 + ((k * 7) % 5) * 0.022 + cam * 0.03) * cm, w = (0.05 + cam * 0.012) * Math.min(1.3, cm); const q = cavMecha(j, L, w, cam ? crina : crina2, 0.012 + cam * 0.008, y, -r * 0.95, 1.6 + (k % 3)); cavPende(q, 0.55 + cam * 0.25 + (k % 2) * 0.12, -0.8, -0.18 + ((k * 3) % 4) * 0.06); R.crina.push(q); };
-  { const bx = (j, rot) => { j.updateWorldMatrix(true, false); return new THREE.Vector3(0, -1, 0).applyQuaternion(j.getWorldQuaternion(new THREE.Quaternion()).invert()); };
-    const N1 = [[-0.06, -0.02, 0.145 * W, 0.2], [0.05, -0.01, 0.13 * W, 0.18], [0.15, -0.004 - ar * 0.1, 0.112 * W, 0.155], [0.24, -0.004 - ar * 0.12, 0.098 * W, 0.135], [L1 + 0.03, 0, 0.086 * W, 0.12]], N2 = [[-0.02, 0, 0.088 * W, 0.122], [0.08, -0.005 - ar * 0.06, 0.078 * W, 0.108], [0.17, -0.008, 0.07 * W, 0.097], [L2 - 0.01, 0.005, 0.066 * W, 0.092]];
-    cavCrina(R, pesc1, N1, crina, bx(pesc1), 0.075 * cm * (C.longa ? 2.2 : 1), -1, 0); cavCrina(R, pesc2, N2, crina2, bx(pesc2), 0.065 * cm * (C.longa ? 2 : 1), -1, 40);
-  }
-  for (const sx of [-0.014, 0, 0.014]) { const q = cavMecha(hd, 0.065 * cm, 0.042, crina, sx, 0.075, 0.0, sx * 40); cavPende(q, sx * 4, -1, 0.3); R.crina.push(q); }
+  cavCasca(pesc1, [[-0.11, -0.212, 0.004, 0.004], [-0.07, -0.207, 0.017, 0.019], [0.0, -0.2, 0.026, 0.028], [0.08, -0.19, 0.036, 0.036], [0.2, -0.158 + ar * 0.08, 0.034, 0.033], [L1 + 0.02, -0.124, 0.03, 0.029]], crina, 'y', 10, 3); cavCasca(pesc2, [[-0.03, -0.122, 0.03, 0.029], [L2, -0.092, 0.026, 0.025], [L2 + 0.05, -0.072, 0.01, 0.01]], crina, 'y', 10, 3);
+  root.updateMatrixWorld(true); const cm = B.crina;
+  { const NE = [], sec = (j, A) => { for (let i = 0; i < A.length - 1; i++) { const a = A[i], b = A[i + 1]; for (let k = 0; k < 3; k++) { const t = k / 3; NE.push({ j, y: a[0] + (b[0] - a[0]) * t, c: a[1] + (b[1] - a[1]) * t, rx: a[2] + (b[2] - a[2]) * t, rz: a[3] + (b[3] - a[3]) * t }); } } };
+    sec(pesc1, [[-0.06, -0.02, 0.145 * W, 0.2], [L1 * 0.2, -0.01, 0.13 * W, 0.18], [L1 * 0.52, -0.004 - ar * 0.1, 0.112 * W, 0.155], [L1, -0.002 - ar * 0.1, 0.09 * W, 0.126]]);
+    sec(pesc2, [[0, -0.002 - ar * 0.1, 0.09 * W, 0.126], [L2 * 0.38, -0.005 - ar * 0.06, 0.078 * W, 0.108], [L2 * 0.75, -0.008, 0.07 * W, 0.097], [L2 + 0.01, 0.005, 0.066 * W, 0.092]]);
+    cavCrinaRaca(R, NE, raca, C, cm); cavTopete(R, hd, C, cm, raca); }
   if (C.chifre) { const ch = new THREE.Group(), alt = 0.36, rb = 0.028, mc = cavMat(C.chifre, 'gem'), mf = cavMat(C.friso, 'metal'); ch.position.set(0, 0.065, 0.04); ch.rotation.x = -0.85; hd.add(ch);
     const co = new THREE.Mesh(new THREE.ConeGeometry(rb, alt, 16), mc); co.position.y = alt / 2; co.castShadow = true; ch.add(co);
     for (let k = 0; k < 44; k++) { const u = k / 44, t = u * Math.PI * 2 * 6, r = rb * (1 - u) + 0.0015, b = new THREE.Mesh(new THREE.SphereGeometry(0.0085 * (1 - u * 0.65), 6, 5), mf); b.position.set(Math.cos(t) * r, u * alt, Math.sin(t) * r); ch.add(b); } }
   /* cauda: sabugo (R.tail, a corrente que as poses movem) e um feixe cheio, em duas camadas, que cai e abre embaixo */
   let pai = cavJunta(pelve, 0, 0.1, -0.31); pai.rotation.x = 0.6; for (let k = 0; k < 4; k++) { R.tail.push(pai); if (k < 2) cavCasca(pai, [[0.02, 0, 0.038 - k * 0.008, 0.034 - k * 0.008], [-0.05, 0, 0.036 - k * 0.008, 0.032 - k * 0.008], [-0.11, 0, 0.032 - k * 0.008, 0.029 - k * 0.008]], k ? crina : corpo, 'y', 14, 2); pai = cavJunta(pai, 0, -0.1, 0); pai.rotation.x = 0.1; }
-  cavCauda(R, pelve, [0, 0.07, -0.36], 0.62 * (C.longa ? 1.3 : 1) * Math.min(1.15, cm), 0.06, crina, C.longa);
+  cavCaudaMechas(R, C, cm);
   /* pernas: músculo em cima (preso fundo no corpo), canela fina com tendão, boleto, quartela, coroa e casco */
   const perna4 = (lado, f) => { const D0 = f ? CAV.frente : CAV.tras, D = { a: D0.a * B.perna, b: D0.b * B.perna, c: D0.c * B.perna, d: D0.d }, b0 = f ? D0.ombro : D0.quadril, o = [b0[0] * W, b0[1] + dy, b0[2]];
     const j0 = cavJunta(root, lado * o[0], o[1], o[2]), j1 = cavJunta(j0, 0, -D.a, 0), j2 = cavJunta(j1, 0, -D.b, 0), j3 = cavJunta(j2, 0, -D.c, 0), L = { f, lado, j: [j0, j1, j2, j3], D, base: o };
@@ -301,7 +337,7 @@ function cavCabelo(R, t, ph, vv, sac, nome) { const raj = 0.45 + 0.55 * Math.max
       const ju = q.userData.juba ? 0.25 : 1; q.rotation.x = r0[0] + ((crina ? -vv * 0.045 : -vv * 0.03) + Math.sin(fase) * (0.04 + vv * 0.012)) * ju; q.rotation.z = r0[1] + (Math.sin(t * 1.9 + k * 0.35) * vento * 0.4 + (sac ? Math.sin(t * 38 + k * 0.4) * 0.3 * sac : 0)) * ju + (q.userData.juba ? -vv * 0.03 : 0);   /* os gomos da crina mexem juntos, sem abrir frestas */
       for (let j = 1; j < J.length; j++) { const atr = fase - j * 0.9, cai = crina ? 0 : -0.22 * (1 - Math.min(1, vv / 5));   /* a cauda cai; a crina já pende */
         J[j].rotation.x = cai + Math.sin(atr) * (0.07 + vv * 0.03) * j - (crina ? vv * 0.04 : vv * 0.05) * j; J[j].rotation.z = Math.sin(t * 2.6 + k * 1.3 + j) * vento * 0.55 * j + Math.sin(t * 7.3 + k * 2.1) * 0.03 * raj * j; } } };
-  mexe(R.crina || [], 1); mexe(R.mechas || [], 0); for (const fn of R.cabelo || []) fn(t, ph, vv, sac); }
+  R._cb = [t, ph, vv, sac]; mexe(R.crina || [], 1); mexe(R.mechas || [], 0); for (const fn of R.cabelo || []) fn(t, ph, vv, sac); }
 function cavPernas(R) { if (!R.pernas || !R.pernas.length) return; R.root.updateMatrixWorld(true); for (const fn of R.pernas) fn(); }
 
 /* ---- quedas e empinar ----
