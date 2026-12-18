@@ -73,6 +73,12 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hostOnClien
     if (n.id !== 'gd_archer') return; if (!flArq(p)) { diz('As flechas da casa são para os arqueiros da Guilda.'); return; } flMigra(p); const d = calDia().cd, t = flTotal(p), F = p.feats; if (t >= FLECHA.min) { diz('Você ainda tem ' + t + ' flechas. A ajuda da casa é para quem tem menos de ' + FLECHA.min + '.'); return; }
     if (F.fld === d) { diz('Já dei as suas de hoje. Volte amanhã, ou leve um feixe por 20 de ouro.'); return; } F.fld = d; p.inv.flecha = (p.inv.flecha || 0) + FLECHA.dia; sendStat(p); diz('Tome 20 flechas da casa. Recolha as que errar: flecha não dá em árvore. Quer dizer, dá, mas demora.'); }, 43750);
 }
+/* quantas armas de arremesso se leva: vale na compra e ao pegar do chão (antes era só texto). Quem já tem mais não perde nada */
+const ARR_LEVA = { wp_pilo: 3, wp_dardo: 5 };
+if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
+  if (typeof tradeMsg === 'function') Nae.gancho('tradeMsg', 'arcos.leva', function (next, p, m) { const L = m && m.a === 'buy' && ARR_LEVA[m.k]; if (L) { const cabe = L - (p.inv[m.k] || 0); if (cabe <= 0) { tell(p, 'Você já leva ' + L + ': é o máximo de ' + LOOT[m.k].name.toLowerCase() + 's.'); return; } m = Object.assign({}, m, { n: Math.min(cabe, m.n | 0 || 1) }); } return next(p, m); }, 43750);
+  if (typeof l33Pega === 'function') Nae.gancho('l33Pega', 'arcos.leva', function (next, p, P) { const ks = P && P.inv ? Object.keys(P.inv) : [], k = ks.length === 1 && ARR_LEVA[ks[0]] ? ks[0] : null; if (k && (p.inv[k] || 0) >= ARR_LEVA[k]) { tell(p, 'Você já leva ' + ARR_LEVA[k] + ': é o máximo de ' + LOOT[k].name.toLowerCase() + 's.'); return; } return next(p, P); }, 43750);
+}
 /* lojas */
 if (typeof TRADE !== 'undefined') { TRADE.gd_archer = TRADE.gd_archer || { sell: {}, buys: [] }; TRADE.gd_archer.sell.feixe_comum = 30; if (TRADE.smith) Object.assign(TRADE.smith.sell, { feixe_larga: 10, feixe_perf: 10 }); }
 if (typeof TRADE_KINDS !== 'undefined' && TRADE_KINDS.add) TRADE_KINDS.add('gd_archer');

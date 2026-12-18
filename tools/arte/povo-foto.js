@@ -55,10 +55,10 @@ const SETS = {
   'q-gladio1': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"gladio","wq":1,"f":1},
   'q-gladio2': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"gladio","wq":2,"f":1},
   'q-gladio3': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"gladio","wq":3,"f":1},
-  'q-machado0': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"waraxe","wq":0,"f":1},
-  'q-machado1': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"waraxe","wq":1,"f":1},
-  'q-machado2': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"waraxe","wq":2,"f":1},
-  'q-machado3': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"waraxe","wq":3,"f":1} };
+  'q-machado0': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"axe","wq":0,"f":1},
+  'q-machado1': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"axe","wq":1,"f":1},
+  'q-machado2': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"axe","wq":2,"f":1},
+  'q-machado3': {"cls":"knight","p":{"cabeca":"pc_elmo_nasal","tronco":"pc_cota","pernas":"pc_coxotes","pes":"pc_botas","maos":"pc_luvas_couro"},"w":"axe","wq":3,"f":1} };
 (async () => { const ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-pec' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' }); let b;
   try { await W(4000); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 }); const p = await b.newPage(); await p.setViewport({ width: 1200, height: 800 }); const E = [];
     p.on('pageerror', e => E.push(e.message.slice(0, 200))); p.on('console', m => { if (/peca3d|gancho/.test(m.text())) E.push(m.text().slice(0, 260)); });
