@@ -34,6 +34,13 @@ J.run(`(function () {
   ok(!K.inv.ore && !K.inv.log && K.inv.wp_sword === 1 && (K.prof.ferreiro || 0) > 0, 'forjou uma espada (3 minérios e 1 tora) e ganhou prática de Ferreiro');
   ok(forjaQ(10)[3] === 20 && forjaQ(1)[3] === 2 && forjaQ(1).reduce((a, b) => a + b, 0) === 100, 'chance de obra-prima: 2% no nível 1, 20% no 10 (' + forjaQ(1).join('/') + ' · ' + forjaQ(10).join('/') + ')');
   K.inv.ore = 5; K.inv.hardwood = 1; K.carveT = 0; K.prof.ferreiro = 9999; Math.random = () => 0.01; forjar(K, 'greatsword'); passo(45); Math.random = _r; ok(K.inv.wp_greatsword_q3 === 1, 'ferreiro mestre com sorte forja um espadão obra-prima');
+  /* v1.364.1: as armas históricas também têm qualidade (antes a arma saía sem nome e o material sumia) */
+  { const F = Object.keys(FORJA), ruins = []; ok(F.length >= 18 && F.every(k => [1, 2, 3].every(q => LOOT[wpnItem(k, q)] && LOOT[wpnItem(k, q)].name && LOOT[wpnItem(k, q)].price > LOOT[WEAPONS[k].k].price)), 'as ' + F.length + ' armas da bigorna têm as três qualidades');
+    ok(F.every(k => itemKg(wpnItem(k, 2)) === itemKg(WEAPONS[k].k)), 'e pesam igual à comum');
+    for (const k of F.filter(k => WEAPONS[k].base)) for (const [q, lv, rr] of [[0, 0, 0.999], [1, 9999, 0.6], [2, 9999, 0.3], [3, 9999, 0.01]]) { K.inv = Object.assign({}, FORJA[k]); K.carveT = 0; K.prof.ferreiro = lv; Math.random = () => rr; forjar(K, k); passo(45); Math.random = _r; const it = wpnItem(k, q); if (K.inv[it] !== 1 || Object.keys(FORJA[k]).some(g => K.inv[g]) || wpnQual(K, k) !== q) ruins.push(k + q + ':' + JSON.stringify(K.inv)); }
+    ok(!ruins.length, 'cada arma histórica sai da bigorna nas quatro qualidades' + (ruins.length ? ' — ' + ruins.slice(0, 4).join(' ') : ''));
+    ok(F.filter(k => WEAPONS[k].base).every(k => TRADE.smith.sell[wpnItem(k, 1)] > 0 && !TRADE.smith.sell[wpnItem(k, 2)]), 'o Hrodgar vende a boa das históricas');
+    ok(!/25% mais/.test(LOOT.wp_waraxe_q1.desc) && !/35% mais/.test(LOOT.wp_greatsword_q1.desc) && LOOT.wp_greatsword_q1.name === 'Montante bom', 'textos e nomes das qualidades em dia (' + LOOT.wp_greatsword_q1.name + ')'); }
   { let err = null; for (let k = 0; k < 5; k++) { setT(getT() + 100); try { hostTick(); } catch (e) { err = e.message; } } ok(!err, 'ciclo do anfitrião (' + err + ')'); }
   console.log(out.join(String.fromCharCode(10)));
 })();`);
