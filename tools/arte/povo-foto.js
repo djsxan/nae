@@ -153,7 +153,7 @@ const SETS = {
   'mg-tambor': {"cls":"mage","p":{"cabeca":"pc_mg_cocar","tronco":"pc_mg_xama","pes":"pc_mg_botas"},"foco":37,"f":1,"alto":2.2},
   'mg-sulde': {"cls":"mage","p":{"cabeca":"pc_mg_cocar","tronco":"pc_mg_xama","pes":"pc_mg_botas"},"foco":38,"f":1,"alto":2.2},
   'mg-sabre': {"cls":"knight","p":{"cabeca":"pc_mg_gorro","tronco":"pc_mg_deel","pernas":"pc_mg_calcas","pes":"pc_mg_botas","maos":"pc_bracadeiras"},"w":"sabremg","sh":"vime","f":1},
-  'mg-gancho': {"cls":"knight","p":{"cabeca":"pc_mg_elmo","tronco":"pc_mg_khuyag","pernas":"pc_mg_faldas","pes":"pc_mg_botasm","maos":"pc_bracad_ferro"},"w":"lancagancho","f":1,"alto":2.9},
+  'mg-gancho': {"cls":"knight","p":{"cabeca":"pc_mg_elmo","tronco":"pc_mg_khuyag","pernas":"pc_mg_faldas","pes":"pc_mg_botasm","maos":"pc_bracad_ferro"},"w":"lancagancho","f":1,"vira":0.25,"alto":3.2},
   'mg-antes': {"cls":"archer","skin":"mongol","antes":1,"alto":2.3},
   'mg-agora': {"cls":"archer","skin":"mongol","alto":2.3},
   'mg-arco': {"cls":"archer","p":{"cabeca":"pc_mg_elmoc","tronco":"pc_mg_lamcouro","pernas":"pc_mg_calcasc","pes":"pc_mg_botas","maos":"pc_bracadeiras"},"w":"mongol","f":1,"alto":2.3},
