@@ -62,6 +62,8 @@ function barCintoPinta() { const d = document.querySelector('#barra .bar-cinto')
 
 /* o laço: recarga, carga e apagado com motivo */
 function barEstado() { if (typeof document === 'undefined' || !G.started || !G.me) return; const d = document.getElementById('barra'); if (!d) return; barCintoPinta();
+  /* o aviso "Pessoas" fica logo acima da barra, seja qual for a altura dela (v1.365: ele cobria os botões 3 e 4 do Arqueiro e do Mago) */
+  { const r = d.getBoundingClientRect(), h = r.height > 0 ? Math.round(innerHeight - r.top) + 'px' : ''; if (d._alto !== h) { d._alto = h; if (h) document.body.style.setProperty('--barra-alto', h); else document.body.style.removeProperty('--barra-alto'); } }
   const b = G.barra; if (!b) return; const L = barAcoes(b), bt = d.querySelectorAll('.bar-sl .bar-x'), now = performance.now(), pres = {}; for (const k in barPreso) { const a = barPreso[k]; if (a) pres[a.n] = 1; }
   L.forEach((a, i) => { const x = bt[i]; if (!x || x.dataset.n !== a.n) return; const id = b + a.n, fim = barCd[id] || 0, T = barCdT[id] || 1, falta = fim - now;
     const mot = barMotivo(a, b); x.classList.toggle('nao', !!mot); const tip = (mot ? '⚠ ' + mot + '\n' : '') + a.n + '\n' + a.d + '\nTecla ' + (i + 1); if (x.dataset.tip !== tip) x.dataset.tip = tip;
