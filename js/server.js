@@ -252,7 +252,7 @@ function hostOnClient(from, m) {
     Net.toOne(from, { t: 'welcome', you: from, x: np.x, y: np.y, z: np.z || 0, fl: np.fl || 0, fb: np.fb ?? -1, players: Object.values(S.players).map(pinfo), objs: S.objMods || {} });
     tubSendAll(from); if (typeof empWelcome === 'function') empWelcome(from);
     Net.toOthers({ t: 'pinfo', p: pinfo(np) }, from);
-    setTimeout(() => { if (S.players[from] && S.npcs) Net.toOne(from, { t: 'vlist', list: Object.values(S.npcs).filter(n => n.transient).map(visPublic) }); if (S.players[from] && S.estate && typeof tatNpcAll === 'function') Net.toOne(from, tatNpcAll()); if (S.players[from] && S.seatL) Net.toOne(from, { t: 'seatL', L: S.seatL }); if (S.npSent) delete S.npSent[from];   /* agora que ele conhece todos os NPCs, as linhas vão todas de novo */ }, 600);
+    setTimeout(() => { if (S.players[from] && S.npcs) { const L = Object.values(S.npcs).filter(n => n.transient).map(visPublic); for (let i = 0; i < L.length; i += VLIST_POR) Net.toOne(from, { t: 'vlist', list: L.slice(i, i + VLIST_POR) }); } if (S.players[from] && S.estate && typeof tatNpcAll === 'function') Net.toOne(from, tatNpcAll()); if (S.players[from] && S.seatL) Net.toOne(from, { t: 'seatL', L: S.seatL }); if (S.npSent) delete S.npSent[from];   /* agora que ele conhece todos os NPCs, as linhas vão todas de novo */ }, 600);
     sendStat(np);
     sys(`${np.name}, ${!m.lvl || m.voc === 0 ? 'plebeu' : CLASSES[cls].name}, ${MAP_W >= 768 && m.trav === 1 && !(m.feats && m.feats.tr) ? 'chegou preso no Bom Ganho à Baía da Caveira' : 'chegou à Cidadela de Nae'}.`);   /* 30/11: herói novo chega pelo mar */
     if (S.coins && Object.keys(S.coins).length) setTimeout(() => Net.toOne(from, { t: 'coins', add: Object.values(S.coins).map(c => ({ ...c, d: 0 })) }), 1200);
@@ -4356,6 +4356,7 @@ const VIS_TYPES = { gym: { n: 'praticante', looksF: ['v_gymf'], looksM: ['v_gymm
 const VIS_TITLE = { v_monk: 'peregrino', v_noblef: 'dama da corte', v_noblem: 'nobre de passagem', v_peasm: 'camponês', v_peasf: 'camponesa', v_elderm: 'ancião', v_elderf: 'anciã', v_trav3: 'menestrel' };
 const visGates = () => { const x0 = CASTLE.x0; return [[CENTER + 0.5, CASTLE.y1 - 2.5], [x0 + 3, CENTER + 5.5], [CENTER + 0.5, CASTLE.y0 + 2.5], [CITY_X1 - 2.5, CENTER + 0.5]]; };
 const VIS_HUB = [CENTER + 0.5, CENTER + 12];
+const VLIST_POR = 40;   /* v1.371.1: a lista inteira passava de 16300 bytes, e a rede descarta mensagem desse tamanho: o convidado ficava sem ver visitantes e vendedores */
 function visPublic(n) { return { id: n.id, kind: n.kind, name: n.name, x: n.x, y: n.y, trader: n.trader ? 1 : 0, bard: n.bard ? 1 : 0 }; }
 function visSpawn(now, force) {
   const night = typeof dayInfoS === 'function' ? dayInfoS().night : false, r = Math.random();

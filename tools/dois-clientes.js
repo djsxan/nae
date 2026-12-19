@@ -21,9 +21,9 @@ async function open(port, name) {
   await A.p.evaluate(() => { const base = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; gameNow = () => base + ((21.5 - 12 + 24) % 24) / 24 * ESTATE_DAY_MS; });
   const [ex, ey] = await A.p.evaluate(() => { const b = velB('velvet'); return localToWorld(b, 3.6, 7.9); });
   for (const X of [A, B]) console.log('mover', await X.p.evaluate(([x, y]) => { const me = S.players[G.myId]; if (G.me) Object.assign(G.me, { x, y, rx: x, ry: y }); if (me) Object.assign(me, { x, y, lastMv: Date.now() }); return 'G.me=' + !!G.me + ' me=' + !!me + ' myId=' + G.myId + ' net=' + Net.myId + ' players=' + Object.keys(S.players).join('|'); }, [ex, ey]));
-  await W(25000);
   const look = p => p.evaluate(() => { const src = Net.isHost ? S.npcs : (G.npcs || {}); const ids = Object.keys(src).filter(id => /^vl/.test(id)).sort(); return { n: ids.length, ids: ids.join(',') }; });
-  const a = await look(A.p), bb = await look(B.p);
+  let a, bb, igual = 0; for (const t0 = Date.now(); Date.now() - t0 < 40000;) { [a, bb] = await Promise.all([look(A.p), look(B.p)]); if (a.n > 20 && a.ids === bb.ids) { if (++igual >= 5) break; } else igual = 0; await W(1000); }
+  if (igual < 5) { console.log('FAIL o convidado não vê os mesmos moradores que o anfitrião'); process.exitCode = 1; }
   console.log('anfitriao ve ' + a.n + ' do veludo; convidado ve ' + bb.n + (a.ids === bb.ids ? ' (mesmos ids)' : '\n  A: ' + a.ids + '\n  B: ' + bb.ids));
   if (process.env.VEL) {   /* VEL=1: o convidado manda ações do velMsg pela rede (menu da Mirela, bebida, companhia) e confere o que volta */
     await B.p.evaluate(() => { window.__rx = []; const o = clientOnServer; clientOnServer = function (m) { try { if (m && /^vel|^vl|^npc$|^anim$|^pstat$/.test(m.t)) __rx.push(m.t + (m.t === 'anim' && m.txt ? ':' + m.txt.slice(0, 40) : '')); } catch (e) { } return o.apply(this, arguments); }; });
