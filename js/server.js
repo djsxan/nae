@@ -5152,7 +5152,7 @@ function tradeMsg(p, m) {
 //  De cima pede alto; de baixo pede baixo; lateral pede o lado de onde vem a lâmina; estocada pede um dos lados.
 //  Escudo: bloqueia na direção certa gastando pouco fôlego, aguenta golpe carregado, para flechas e se desgasta.
 // ============================================================
-const hasShield = p => (typeof escuNaMao === 'function' && escuNaMao(p)) || p && p.cls === 'knight' && p.voc !== 0 && !(p.eq && p.eq.secundaria === 'tocha' && (p.inv || {}).tocha > 0) /* etapa 5: a tocha ocupa a mão do escudo */ && !WEAPONS[wpnKey(p)].two && !p.sheathed && (p.shieldHp ?? 100) > 0;   /* etapa 4: escudo com arma de uma mão (espada ou adaga) */
+const hasShield = p => !(p && p.angonT > now_()) && (typeof escuNaMao === 'function' && escuNaMao(p)) || !(p && p.angonT > now_()) && p && p.cls === 'knight' && p.voc !== 0 && !(p.eq && p.eq.secundaria === 'tocha' && (p.inv || {}).tocha > 0) /* etapa 5: a tocha ocupa a mão do escudo */ && !WEAPONS[wpnKey(p)].two && !p.sheathed && (p.shieldHp ?? 100) > 0;   /* etapa 4: escudo com arma de uma mão (espada ou adaga) */
 function blockEval(def, k, ax, ay, aa, now, W) {
   if (def.parry && def.sheathed && hasMove(def, 'kamae')) W = (W || 400) + 900;   /* postura de defesa: janela perfeita maior */
   if (!def.parry || Math.abs(angDiff(def.parry.a, Math.atan2(ay - def.y, ax - def.x))) > PARRY_ARC) return null;
