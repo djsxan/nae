@@ -1,6 +1,7 @@
 /* Foto de lugares do mapa ao meio-dia (ou à HORA dada), com a placa de vídeo.
    Uso: PONTOS="x,y;x,y" node tools/foto-lugar.js          -> tools/.saida/lugar-1.png, lugar-2.png...
         ONDE="expressão JS que devolve [[x,y],...]" node tools/foto-lugar.js   (avaliada dentro do jogo)
+        DIA=1 (dia da semana: 0 segunda ... 6 domingo)
         HORA=22  ZOOM=2.2 (escala da câmera; maior = mais perto)  ANDAR=1 (andar do prédio em que o ponto está) */
 const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
 const OUT = path.join(__dirname, '.saida'); fs.mkdirSync(OUT, { recursive: true });
@@ -17,7 +18,7 @@ const PORT = 9963;
   const pts = process.env.ONDE ? await p.evaluate(e => eval(e), process.env.ONDE) : process.env.PONTOS.split(';').map(s => s.split(',').map(Number));
   console.log('pontos: ' + JSON.stringify(pts));
   /* acerta a hora antes da primeira foto: a luz leva uns segundos para acompanhar */
-  await p.evaluate(H => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true); } catch (e) { } }, +(process.env.HORA || 12)); await W(6000);
+  await p.evaluate(([H, D]) => { try { let t = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24; if (D !== '') for (let k = 0; k < 8 && calDia(t).dow !== +D; k++) t += ESTATE_DAY_MS; simSet(t, 1, true); } catch (e) { } }, [+(process.env.HORA || 12), process.env.DIA || '']); await W(6000);
   if (process.env.ANTES) console.log('antes: ' + JSON.stringify(await p.evaluate(e => eval(e), process.env.ANTES).catch(e => 'erro ' + e.message)));   /* ANTES="expressão": roda no jogo antes das fotos (equipar tocha, window.FOTO_FB = prédio do subsolo) */
   for (const [k, [x, y]] of pts.entries()) {
     await p.evaluate((x, y, H, Z, A) => { try { const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true);   /* a fase 0 do dia é o meio-dia (resHour) */ } catch (e) { }
