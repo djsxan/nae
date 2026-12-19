@@ -43,7 +43,7 @@ function arrPede(p, m) { const k = arrNaMao(p), now = now_(); if (!k) return fal
 /* solta de verdade, depois do balanço do braço (ou das duas voltas da funda) */
 function arrSolta(p) { const V = p.arrVai; p.arrVai = null; if (!V || arrNaMao(p) !== V.k || !(p.inv[V.mun] > 0)) return; const D = ARREM[V.k], now = now_(), g = BOW.g;
   p.inv[V.mun]--; if (!p.inv[V.mun]) delete p.inv[V.mun];
-  const alc = D.alc + (V.corre ? D.corre : 0), a = Math.atan2(V.y - p.y, V.x - p.x), Dd = clamp(dist(p.x, p.y, V.x, V.y), 0.5, alc) * 2, h0 = (p.z >= 0.5 ? 3.5 : 0) + 1.5, dh = groundH(V.x, V.y) + 1.0 - h0, v = D.v + (V.corre ? 2 : 0), disc = v ** 4 - g * (g * Dd * Dd + 2 * dh * v * v), th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * Dd)) : Math.PI / 4;
+  const alc = D.alc + (V.corre ? D.corre : 0), a = Math.atan2(V.y - p.y, V.x - p.x), Dd = clamp(dist(p.x, p.y, V.x, V.y), 0.5, alc) * 2, h0 = (p.z >= 0.5 ? 3.5 : 0) + 1.5, dh = groundH(V.x, V.y) + (D.explode ? 0.1 : 1.0) - h0, v = D.v + (V.corre ? 2 : 0), disc = v ** 4 - g * (g * Dd * Dd + 2 * dh * v * v), th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * Dd)) : Math.PI / 4;
   const A = { id: _arrowId++, by: p.id, arr: V.k, mun: V.mun, alc, x: p.x + Math.cos(a) * 0.5, y: p.y + Math.sin(a) * 0.5, h: h0, vx: Math.cos(a) * v * Math.cos(th) / 2, vy: Math.sin(a) * v * Math.cos(th) / 2, vz: v * Math.sin(th), t0: now, pow: 1, a, bi0: WORLD.bld[tileAt(p.x, p.y)], fl: p.fl || 0, fb: p.fl ? p.fb : -1, ox: p.x, oy: p.y };
   (S.arrows = S.arrows || []).push(A); near(p.x, p.y, { t: 'arrow', ak: V.k, id: A.id, x: A.x, y: A.y, h: A.h, vx: A.vx, vy: A.vy, vz: A.vz, g }, VIEW_RADIUS + 10);
   p.cst = Math.max(0, (p.cst ?? cstMaxOf(p)) - 18); p.cstT = now; sendStat(p); }
