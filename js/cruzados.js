@@ -143,6 +143,8 @@ if (typeof Nae !== 'undefined' && typeof pcaLook === 'function') Nae.gancho('pca
   /* faixa reta que acompanha o peito (ou as costas) */
   const tiraC = (p, P, S, x0, x1, y0, y1, f, m, tras) => { const N = 14, K = 6, pos = [], uv = [], ix = []; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) { const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * j / K; pos.push(x * S, y * S, frente(P, Math.abs(x), y, f, tras) * S); uv.push(i / N * 2, j / K * 2); if (i < N && j < K) { const q = i * (K + 1) + j; ix.push(q, q + 1, q + K + 1, q + 1, q + K + 2, q + K + 1); } } p(malhaG(pos, uv, ix), m); };
 
+  pc.tiraC = tiraC;   /* usada também pela Europa da pólvora */
+
   /* ---- cabeça ---- */
   CB.pc_cr_chapeu = (R, L, S) => { semEnfeite(R, S); semAba(R, S); const { p } = novo(R.head, 'cabeca'), m = la(C.feltro), perf = [[0.222, 0.003], [0.218, 0.05], [0.2, 0.095], [0.16, 0.128], [0.1, 0.148], [0.05, 0.156]]; p(capa(perf, () => 0.062, S, { M: 64, N: 24 })[0], m);
     /* aba larga, virada para cima na frente */
