@@ -78,7 +78,9 @@ if (typeof PCA !== 'undefined' && typeof povoPecas === 'function') {
   /* arcabuz: números entre a besta e o canhão de mão, a média dos dois em cada caso */
   if (typeof TIRO !== 'undefined') {
     const md = k => (TIROF[k].besta + TIROF[k].canhao) / 2; TIRO.arcabuz = { n: 'Arcabuz', mun: 'carga_arc', munN: 'carga de arcabuz', reload: 9000, pavio: 300, alc: 14, v: 42, anda: 0.45, fura: 0.4, ouve: 8, cansa: 28 };
-    for (const k of ['forca', 'cabeca', 'gente', 'genteOutros', 'escudo', 'gasta']) TIROF[k].arcabuz = md(k); TIROF.nivel.arcabuz = TIROF.nivel.besta.map(([l, v], i) => [l, (v + TIROF.nivel.canhao[i][1]) / 2]);
+    TIROF.forca.arcabuz = md('forca'); TIROF.gasta.arcabuz = Math.round(md('gasta'));
+    /* a média é do dano final, não de cada fator: o peso de cada caso é a média dos produtos, dividida pela força do arcabuz */
+    const F = TIROF, peso = g => (F.forca.besta * g('besta') + F.forca.canhao * g('canhao')) / 2 / F.forca.arcabuz; F.cabeca.arcabuz = peso(k => F.cabeca[k]); const ge = F.gente.arcabuz = peso(k => F.gente[k]); F.genteOutros.arcabuz = peso(k => F.genteOutros[k]); F.escudo.arcabuz = peso(k => F.gente[k] * F.escudo[k]) / ge; F.nivel.arcabuz = F.nivel.besta.map(([l], i) => [l, peso(k => F.gente[k] * F.nivel[k][i][1]) / ge]);
     WEAPONS.arcabuz = { n: 'Arcabuz', reach: 0.85, dmg: 0.55, spd: 1.35, arc: 0.7, two: 1, k: 'wp_arcabuz', price: 360, icon: '💥', noSev: 1, model: 'arcabuz', tiro: 1, base: 'canhao' };
     LOOT.wp_arcabuz = { name: 'Arcabuz', price: 360, icon: '💥', color: '#8a5a34', wpn: 'arcabuz', desc: 'Arma de fogo, de duas mãos, para qualquer vocação. A mecha desce e o tiro sai em 0,3 s: alcance 14 e fura 40% da armadura, mas não derruba. Leva 9 s para carregar, e o estrondo chama os monstros a até 8 casas. Gasta cargas de arcabuz. Use para empunhar (ou O troca de arma).' };
     LOOT.carga_arc = { name: 'Carga de arcabuz', price: 6, icon: '🧨', color: '#6a5a48', desc: 'Munição do arcabuz: um tubinho de madeira com a medida certa de pólvora e uma bala de chumbo. Cada tiro gasta uma.' };
