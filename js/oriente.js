@@ -11,7 +11,7 @@
 if (typeof POVOS !== 'undefined') Object.assign(POVOS, { tang: { n: 'China (Tang)', ic: '🐉' }, song: { n: 'China (Song)', ic: '🧨' }, mongois: { n: 'Mongóis', ic: '🐎' }, mamelucos: { n: 'Mamelucos', ic: '☪' }, coreia: { n: 'Coreia', ic: '🐅' } });
 const ROTA = { id: 'rs_merc', dias: [1, 2, 3], nome: 'Rustam de Samarcanda, o Mercador da Rota da Seda', raio: 34,
   merc: [CENTER + 5.6, CENTER + 18], tenda: [CENTER + 6, CENTER + 16.1],
-  camelos: [{ x: CENTER + 0.6, y: CENTER + 17.5, v: 0, g: 0.35 }, { x: CENTER + 3, y: CENTER + 18, v: 2, g: 1.15 }, { x: CENTER + 1.5, y: CENTER + 15.1, v: 1, g: 0.7 }] };
+  camelos: [{ x: CENTER + 0.6, y: CENTER + 17.5, v: 0, g: 0.35 }, { x: CENTER + 2.4, y: CENTER + 17.2, v: 2, g: 1.15 }, { x: CENTER + 1.5, y: CENTER + 15.1, v: 1, g: 0.7 }] };
 if (typeof TRADE !== 'undefined') TRADE.rs_merc = { sell: {}, buys: [] };
 /* terça, quarta e quinta: da meia-noite de terça à meia-noite de sexta */
 const rotaHoje = t => typeof calDia === 'function' && ROTA.dias.includes(calDia(t).dow);
