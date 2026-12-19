@@ -12,7 +12,7 @@ J.run(`(function () {
   const soma = L => L.reduce((s, k) => s + LOOT[k].price, 0), ef = k => PCA.prot[k] != null ? PCA.prot[k] : PCA.mat[PCA.p[k][1]].prot;
   ok(soma(el) === 630 && soma(el.map(k => k + '_t')) === 1120, 'elite 630, temperada 1.120 (' + soma(el) + ', ' + soma(el.map(k => k + '_t')) + ')');
   ok(r1.slice(1).every(k => ef(k) === 0.2) && ef('pc_ce_coolus') === 0.3 && ef('pc_ce_malha') === 0.3 && el.every(k => ef(k) === 0.45) && el.every(k => ef(k + '_t') === 0.55) && ef('pc_ce_manto') === 0.1, 'proteção: 20%, 30%, 45%, 55% e veste 10%');
-  ok(PCA.esp.every(e => PCA.porEsp[e].length <= 35), 'cada espaço cabe no código (' + PCA.esp.map(e => PCA.porEsp[e].length).join(', ') + ')');
+  ok(PCA.esp.every(e => PCA.porEsp[e].length <= 1295 /* v1.365: dois caracteres por espaço depois da 35ª peça */), 'cada espaço cabe no código (' + PCA.esp.map(e => PCA.porEsp[e].length).join(', ') + ')');
   { const E = Object.fromEntries(PCA.esp.map((e, i) => [e, el[i] + '_t'])), D = pcaDeCode(pcaCode(E)); ok(PCA.esp.every(e => D[e] === E[e]), 'o código da ficha vai e volta'); }
   const cj = L => histConjunto(Object.fromEntries(PCA.esp.map((e, i) => [e, L[i]])));
   ok(cj(r1) === 'Guerreiro gaulês' && cj(r2) === 'Nobre da Gália' && cj(el) === 'Senhor do Corvo' && cj(el.map(k => k + '_t')) === 'Senhor do Corvo temperado', 'conjuntos: ' + [cj(r1), cj(r2), cj(el), cj(el.map(k => k + '_t'))].join(', '));

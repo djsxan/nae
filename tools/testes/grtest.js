@@ -12,7 +12,7 @@ J.run(`(function () {
   ok(ef('pc_gr_pilos') === 0.2 && ef('pc_gr_botas') === 0.2 && ef('pc_gr_linotorax') === 0.3 && ef('pc_gr_cnemides') === 0.3 && ef('pc_gr_couraca') === 0.45 && ef('pc_gr_pterugesc') === 0.45, 'proteção: recruta 20%, soldado 30%, elite 45%');
   ok(ef('pc_gr_corintio') === 0.55 && ef('pc_gr_corintio_t') === 0.6 && ef('pc_gr_couraca_t') === 0.55 && ef('pc_gr_himacio') === 0.1, 'coríntio 55% (temperado 60%), couraça temperada 55%, veste ritual 10%');
   ok(LOOT.pc_gr_corintio.kg === 2.75 && LOOT.pc_gr_couraca.kg === 5.5 && LOOT.pc_gr_linotorax.kg === 4, 'bronze pesa 10% a mais');
-  ok(PCA.esp.every(e => PCA.porEsp[e].length <= 35), 'cada espaço cabe no código (' + PCA.esp.map(e => PCA.porEsp[e].length).join(', ') + ')');
+  ok(PCA.esp.every(e => PCA.porEsp[e].length <= 1295), 'cada espaço cabe no código (' + PCA.esp.map(e => PCA.porEsp[e].length).join(', ') + ')');
   ok(pcaDeCode(pcaCode({ cabeca: 'pc_gr_corintio_t', maos: 'pc_bracad_bronze_t' })).maos === 'pc_bracad_bronze_t', 'o código da ficha vai e volta');
   const cj = (...a) => histConjunto(Object.fromEntries(PCA.esp.map((e, i) => [e, a[i]]))), ord = PCA.esp.join();
   ok(ord === 'cabeca,tronco,pernas,pes,maos', 'ordem dos espaços ' + ord);

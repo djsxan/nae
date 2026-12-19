@@ -13,7 +13,7 @@ J.run(`(function () {
   ok(soma(el) === 630 && soma(el.map(k => k + '_t')) === 1120, 'elite 630, temperada 1.120 (' + soma(el) + ', ' + soma(el.map(k => k + '_t')) + ')');
   ok(r1.slice(0, 4).every(k => ef(k) === 0.2) && r2.slice(0, 4).every(k => ef(k) === 0.3) && el.every(k => ef(k) === 0.45) && el.every(k => ef(k + '_t') === 0.55) && ef('pc_eg_leopardo') === 0.1, 'proteção: 20%, 30%, 45%, 55% e veste 10%');
   ok(LOOT.pc_eg_toucado.kg === 0.8 && LOOT.pc_eg_tunica.kg === 1.6 && LOOT.pc_eg_gorro.kg === 1.7 && LOOT.pc_eg_corselete.kg === 3.4 && LOOT.pc_eg_elmo.kg === 2.75 && LOOT.pc_eg_cota.kg === 6.05, 'linho 20% e 15% mais leve; cota 10% mais pesada que a couraça');
-  ok(PCA.esp.every(e => PCA.porEsp[e].length <= 35), 'cada espaço cabe no código (' + PCA.esp.map(e => PCA.porEsp[e].length).join(', ') + ')');
+  ok(PCA.esp.every(e => PCA.porEsp[e].length <= 1295), 'cada espaço cabe no código (' + PCA.esp.map(e => PCA.porEsp[e].length).join(', ') + ')');
   ok(pcaDeCode(pcaCode({ cabeca: 'pc_eg_elmo_t', tronco: 'pc_eg_leopardo' })).tronco === 'pc_eg_leopardo', 'o código da ficha vai e volta');
   const cj = L => histConjunto(Object.fromEntries(PCA.esp.map((e, i) => [e, L[i]])));
   ok(cj(r1) === 'Medjai' && cj(r2) === 'Infante do Faraó' && cj(el) === 'Auriga do Faraó' && cj(el.map(k => k + '_t')) === 'Auriga do Faraó temperado', 'conjuntos: ' + [cj(r1), cj(r2), cj(el), cj(el.map(k => k + '_t'))].join(', '));
