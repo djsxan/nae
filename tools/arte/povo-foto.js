@@ -76,7 +76,7 @@ const SETS = {
   'bz3t': {"cls":"knight","p":{"cabeca":"pc_bz_camal_t","tronco":"pc_bz_clibanion_t","pernas":"pc_bz_kremasmata_t","pes":"pc_bz_grevas_t","maos":"pc_bz_manoplas_t"}},
   'bz-ritual': {"cls":"mage","p":{"cabeca":"pc_bz_veu","tronco":"pc_bz_sticharion","pes":"pc_bz_botas"},"foco":21},
   'bz-spathion': {"cls":"knight","p":{"cabeca":"pc_bz_camal","tronco":"pc_bz_clibanion","pernas":"pc_bz_kremasmata","pes":"pc_bz_grevas","maos":"pc_bz_manoplas"},"w":"spathion","sh":"amendoa","f":1},
-  'bz-menavlion': {"cls":"knight","p":{"cabeca":"pc_bz_cassis","tronco":"pc_bz_lorikion","pernas":"pc_bz_perneiras","pes":"pc_bz_botas","maos":"pc_bz_manikelia"},"w":"menavlion","f":1,"vira":0.05,"alto":2.35},
+  'bz-menavlion': {"cls":"knight","p":{"cabeca":"pc_bz_cassis","tronco":"pc_bz_lorikion","pernas":"pc_bz_perneiras","pes":"pc_bz_botas","maos":"pc_bz_manikelia"},"w":"menavlion","f":1,"vira":-0.25,"alto":2.6},
   'bz-maca': {"cls":"knight","p":{"cabeca":"pc_bz_camal","tronco":"pc_bz_clibanion","pernas":"pc_bz_kremasmata","pes":"pc_bz_grevas","maos":"pc_bz_manoplas"},"w":"macaferro","sh":"bzpeq","f":1},
   'bz-skout': {"cls":"knight","p":{"cabeca":"pc_bz_cassis","tronco":"pc_bz_lorikion","pernas":"pc_bz_perneiras","pes":"pc_bz_botas","maos":"pc_bz_manikelia"},"w":"spathion","sh":"skoutarion","f":1},
   'bz-arco': {"cls":"archer","p":{"cabeca":"pc_bz_faqueolion","tronco":"pc_bz_cavadion","pernas":"pc_bz_calcas","pes":"pc_bz_botas","maos":"pc_bracadeiras"},"w":"composto","f":1},
