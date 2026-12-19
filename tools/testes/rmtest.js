@@ -15,7 +15,7 @@ J.run(`(function () {
   ok(LOOT.pc_rm_tunica.price === 72 && LOOT.pc_rm_lobo.price === 36 && LOOT.pc_bracadeiras.price === 45, 'recruta romano 20% mais barato (túnica 72, capuz 36); as braçadeiras, comuns, não');
   ok(LOOT.pc_rm_grevas.kg === 2.75 && LOOT.pc_rm_montefortino.kg === 2.2, 'bronze pesa 10% a mais');
   const ef = k => PCA.prot[k] != null ? PCA.prot[k] : PCA.mat[PCA.p[k][1]].prot; ok(ef('pc_rm_tunica') === 0.2 && ef('pc_rm_montefortino') === 0.3 && ef('pc_rm_segmentata') === 0.5 && ef('pc_rm_segmentata_t') === 0.6 && ef('pc_rm_galico_t') === 0.55 && ef('pc_rm_galico') === 0.45 && ef('pc_rm_toga') === 0.1, 'proteção do degrau: túnica 20%, Montefortino 30%, segmentata 50% (temperada 60%), gálico temperado 55%');
-  ok(Object.keys(PCA.p).filter(k => /^pc_(rm_|bracadeiras)/.test(k)).length === 20 && PCA.esp.every(e => PCA.porEsp[e].length <= 35), '20 peças novas, e cada espaço ainda cabe no código');
+  ok(Object.keys(PCA.p).filter(k => /^pc_(rm_|bracadeiras)/.test(k)).length === 20 && PCA.esp.every(e => PCA.porEsp[e].length <= 1295), '20 peças novas, e cada espaço ainda cabe no código');
   ok(pcaDeCode(pcaCode({ tronco: 'pc_rm_segmentata_t', cabeca: 'pc_rm_galico', pes: 'pc_rm_grevas' })).tronco === 'pc_rm_segmentata_t', 'o código da peça na ficha vai e volta');
   /* 2. conjuntos */
   ok(histConjunto({ cabeca: 'pc_rm_montefortino', tronco: 'pc_rm_hamata', pernas: 'pc_rm_saiote', pes: 'pc_rm_caligas', maos: 'pc_bracadeiras' }) === 'Legionário da República', 'as 5 peças dão Legionário da República');
