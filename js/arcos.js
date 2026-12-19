@@ -27,7 +27,7 @@ const flUsa = p => { const inv = (p && p.inv) || {}, e = p && p.feats && p.feats
 const arcoItem = p => { const k = flArq(p) && p.feats && p.feats.arco, L = k && (p.inv || {})[k] > 0 && typeof LOOT !== 'undefined' && LOOT[k]; return L && ARCOS[L.arco] ? k : null; };   /* o arco comprado que está na mão; null = o da vocação */
 const arcoDe = p => { const k = arcoItem(p); return k ? ARCOS[LOOT[k].arco] : ARCOS.longo; }, arcoQ = p => { const k = arcoItem(p); return k ? LOOT[k].q || 0 : 0; };
 /* roda fn com os números do arco de p (o resto do jogo lê BOW) */
-const comArco = (p, fn) => { const A = arcoDe(p), r0 = BOW.maxRange, d0 = BOW.draw; BOW.maxRange = A.alc; BOW.draw = A.puxa; try { return fn(); } finally { BOW.maxRange = r0; BOW.draw = d0; } };
+const comArco = (p, fn) => { const A = arcoDe(p), r0 = BOW.maxRange, d0 = BOW.draw; BOW.maxRange = A.alc; BOW.draw = A.puxa * (typeof arcoPuxaK === 'function' ? arcoPuxaK(p) : 1); try { return fn(); } finally { BOW.maxRange = r0; BOW.draw = d0; } };
 
 /* ---------- anfitrião ---------- */
 function flSomaTira(p, n) { for (const k of [flUsa(p)].concat(FL_TIPOS)) { while (n > 0 && k && p.inv[k] > 0) { p.inv[k]--; n--; } if (k && p.inv[k] <= 0) delete p.inv[k]; } }

@@ -14,7 +14,7 @@
 // ============================================================
 const POVOS = {
   egito: { n: 'Egito', ic: '𓂀' }, grecia: { n: 'Grécia', ic: '🏛' }, roma: { n: 'Roma', ic: '🦅' }, celtas: { n: 'Celtas', ic: '☘' },
-  nordicos: { n: 'Nórdicos', ic: 'ᚱ' }, francos: { n: 'Francos', ic: '⚜' }, normandos: { n: 'Normandos', ic: '⛵' }, cruzados: { n: 'Cruzados', ic: '✠' },
+  nordicos: { n: 'Nórdicos', ic: 'ᚱ' }, francos: { n: 'Francos', ic: '⚜' }, bizancio: { n: 'Bizâncio', ic: '☦' }, normandos: { n: 'Normandos', ic: '⛵' }, cruzados: { n: 'Cruzados', ic: '✠' },
   polvora: { n: 'Europa da pólvora', ic: '💥' } };
 const DEGRAUS = { recruta: { n: 'recruta', prot: 0.20 }, soldado: { n: 'soldado', prot: 0.30 }, elite: { n: 'elite', prot: 0.45 }, temperada: { n: 'elite temperada', prot: 0.55 } };
 /* ficha histórica de cada item: povo, nome histórico (se muda), degrau, época, região, frase e marca (Real ou Lenda) */
