@@ -189,6 +189,8 @@ if (typeof Nae !== 'undefined' && typeof pcaLook === 'function') Nae.gancho('pca
   PN.pc_nm_malhas = (R, L, S, P, t) => { tubos(R, S, P, malhaF(t), 0.005); const o = t ? ouro(t) : ocre(); for (const G0 of [R.LA, R.LB]) { const b = novo(G0.kn, 'pernas'); b.p(torno([[-0.055, 0.096], [-0.066, 0.099], [-0.08, 0.095]], S, 24, 3, 0.3), t ? ferroE(t) : couroE()); b.p(bola(0.012, S, 8, 6), o, 0, -0.067 * S, 0.1 * S); } };
   PN.pc_nm_malhas_t = (R, L, S, P) => PN.pc_nm_malhas(R, L, S, P, 1);
 
+  Object.assign(pc, { coifa, saiaM, mangaM, barraS, malhaF, testa, nerv, cinto, tubo });   /* usados também pelos Cruzados */
+
   /* ---- pés ---- */
   PS.pc_nm_sapatos = (R, L, S) => { calca(R, S, mt('couro', '#6a4628'), couroE(), [[-0.32, 0.066], [-0.37, 0.061], [-0.43, 0.058]]); for (const G0 of [R.LA, R.LB]) { novo(G0.kn, 'pes').p(torno([[-0.3, 0.066], [-0.315, 0.074], [-0.345, 0.073], [-0.355, 0.067]], S, 22, 3, 0.5), couro()); novo(G0.ft, 'pes').p(aro(0.05, 0.0055, S, 14, PI), couroE(), 0, 0.024 * S, 0.05 * S, -0.15); } };
   PS.pc_nm_pemalha = (R, L, S, P, t) => { calca(R, S, malhaF(t), couroE(), [[-0.26, 0.079], [-0.34, 0.069], [-0.4, 0.062], [-0.43, 0.061]]); for (const G0 of [R.LA, R.LB]) { const a = novo(G0.kn, 'pes'), b = novo(G0.ft, 'pes'), f = ferro(t); a.p(aro(0.066, 0.006, S, 22), couroE(), 0, -0.375 * S, 0, PI / 2); b.p(aro(0.056, 0.006, S, 20, PI), f, 0, 0.05 * S, -0.012 * S, PI / 2, 0, PI); b.p(new THREE.ConeGeometry(0.011 * S, 0.055 * S, 6), f, 0, 0.05 * S, -0.095 * S, -PI / 2); } };
