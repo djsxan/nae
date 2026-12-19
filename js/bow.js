@@ -25,8 +25,8 @@ function bowUpdate(now) {
   if (G.me.shea && b.st !== 'ready') { bowCancel(); b.want = false; }
   if (b.st === 'nocking' && now >= b.until) { b.st = 'ready'; if (b.want && (G.mouse0 || G.barTiro)) bowPress(); }
 }
-const bowPow = now => G.bow.st === 'drawing' ? Math.min(1, (now - G.bow.t0) / BOW.draw) : 0;
-const bowSway = now => G.bow.st === 'drawing' ? Math.max(0, now - G.bow.t0 - BOW.draw - BOW.holdSway) / 1000 : 0;
+function bowPow(now) { return G.bow.st === 'drawing' ? Math.min(1, (now - G.bow.t0) / BOW.draw) : 0; }
+function bowSway(now) { return G.bow.st === 'drawing' ? Math.max(0, now - G.bow.t0 - BOW.draw - BOW.holdSway) / 1000 : 0; }
 
 // pose de puxar a corda (eu e os outros arqueiros)
 function bowPose(e, now) {
