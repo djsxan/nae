@@ -8,7 +8,7 @@ J.run(`(function () {
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t), env = [], rec = [], falas = [], todos = [];
   Net.toOne = (id, m) => { if (m) rec.push(m); }; Net.toAll = m => { if (m) todos.push(m); }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } Net.send = m => env.push(m); sys = () => { }; sendStat = () => { }; tell = (p, t) => falas.push(t);
   initNpcs(); estateLoad();
-  const orig = k => k !== 'pc_elmo_aberto_t' && !/^pc_(casa_|rm_|gr_|eg_|ce_|nd_|fr_|bz_|bracad)/.test(k); ok(Object.keys(PCA.p).filter(orig).length === 23 && PCA.porEsp.cabeca.filter(orig).length === 6 && PCA.porEsp.tronco.filter(orig).length === 6 && PCA.porEsp.pernas.filter(orig).length === 3 && PCA.porEsp.pes.filter(orig).length === 4 && PCA.porEsp.maos.filter(orig).length === 4, '19 formas (23 peças com as de aço) em cabeça, tronco, pernas, pés e mãos');
+  const orig = k => !/^pc_elmo_(aberto|nasal)_t$/.test(k) && !/^pc_(casa_|rm_|gr_|eg_|ce_|nd_|fr_|bz_|nm_|bracad)/.test(k); ok(Object.keys(PCA.p).filter(orig).length === 23 && PCA.porEsp.cabeca.filter(orig).length === 6 && PCA.porEsp.tronco.filter(orig).length === 6 && PCA.porEsp.pernas.filter(orig).length === 3 && PCA.porEsp.pes.filter(orig).length === 4 && PCA.porEsp.maos.filter(orig).length === 4, '19 formas (23 peças com as de aço) em cabeça, tronco, pernas, pés e mãos');
   ok(LOOT.pc_capuz.price === 20 && LOOT.pc_cota.price === 140 && LOOT.pc_grevas.price === 90 && LOOT.pc_peitoral_aco.price === 320 && LOOT.pc_cota.kg === 4 && LOOT.pc_luvas_couro.kg === 1, 'preço e peso por material; tronco e pernas o dobro');
   const novo = (id, cls, voc) => { const p = { id, name: id, cls, voc, lvl: 2, x: 300, y: 300, inv: {}, gold: 500, hp: 80, maxHp: 100, prof: {}, feats: {}, buffs: {}, pots: { hp: 0, mp: 0, band: 0 }, pk: { sz: 'saco', sk: 'rustico' }, color: '#888', skin: SKINS[cls][0].id, outfit: voc ? null : 'cas' }; S.players[id] = p; return p; };
   /* kits */
@@ -37,7 +37,7 @@ J.run(`(function () {
   ok(L2.head === 'greathelm' && L2.pc3 && L2.pc3.tronco === 'pc_peitoral_aco' && L2.pc3.maos === 'pc_manoplas' && L2.pc3.pes === 'pc_grevas' && L2.armor === 'tunic',   /* v1.353: quem dá a forma é a peça em 3D (js/pecas3d.js); por baixo fica o forro */
     'placas completas: peitoral, elmo fechado, manoplas e grevas no desenho');
   const L3 = heroLook('mage', SKINS.mage[0].id + '~p' + pcaCode({ tronco: 'pc_manto', cabeca: 'pc_capuz' }), '#3a5a8a'); ok(L3.armor === 'robe' && L3.head === 'hood', 'manto e capuz');
-  const L4 = heroLook('archer', SKINS.archer[0].id + '~p' + pcaCode({ tronco: 'pc_corselete', cabeca: 'pc_elmo_nasal' }), '#3a5a8a'); ok(L4.head === 'helm' && L4.pc3 && L4.pc3.tronco === 'pc_corselete' && L4.pc3.cabeca === 'pc_elmo_nasal', 'corselete e elmo de nasal');
+  const L4 = heroLook('archer', SKINS.archer[0].id + '~p' + pcaCode({ tronco: 'pc_corselete', cabeca: 'pc_elmo_nasal' }), '#3a5a8a'); ok(L4.head === 'none' && L4.pc3 && L4.pc3.tronco === 'pc_corselete' && L4.pc3.cabeca === 'pc_elmo_nasal', 'corselete e elmo de nasal');
   ok(JSON.stringify(L1.skin) === JSON.stringify(L0.skin) && JSON.stringify(L1.hair) === JSON.stringify(L0.hair), 'rosto, pele e cabelo continuam os da skin');
   const P = heroPoseFor({ cls: 'knight', skin: SKINS.knight[0].id, dir: 0, stb: 2097152, cas: 'm7a2a3ae8d8b8', pcs: '12000' }, 0); ok(P.pc === '12000' && !P.cas, 'no desenho, as peças valem sobre a roupa casual antiga quando o anfitrião manda o código');
   /* lojas */
