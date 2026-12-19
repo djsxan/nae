@@ -24,7 +24,8 @@ if (typeof LOOT !== 'undefined') Object.assign(LOOT, {
 const FL_TIPOS = Object.keys(FLECHA.tipos), flArq = p => !!(p && p.cls === 'archer' && p.voc !== 0), flTotal = p => FL_TIPOS.reduce((s, k) => s + (((p && p.inv) || {})[k] || 0), 0);
 /* a flecha escolhida, se ainda tem; senão a primeira que tem */
 const flUsa = p => { const inv = (p && p.inv) || {}, e = p && p.feats && p.feats.flt; return inv[e] > 0 && FLECHA.tipos[e] ? e : FL_TIPOS.find(k => inv[k] > 0) || null; };
-const arcoDe = p => { const k = p && p.eq && p.eq.arco, L = k && (p.inv || {})[k] > 0 && typeof LOOT !== 'undefined' && LOOT[k]; return (L && ARCOS[L.arco]) || ARCOS.longo; };
+const arcoItem = p => { const k = flArq(p) && p.feats && p.feats.arco, L = k && (p.inv || {})[k] > 0 && typeof LOOT !== 'undefined' && LOOT[k]; return L && ARCOS[L.arco] ? k : null; };   /* o arco comprado que está na mão; null = o da vocação */
+const arcoDe = p => { const k = arcoItem(p); return k ? ARCOS[LOOT[k].arco] : ARCOS.longo; }, arcoQ = p => { const k = arcoItem(p); return k ? LOOT[k].q || 0 : 0; };
 /* roda fn com os números do arco de p (o resto do jogo lê BOW) */
 const comArco = (p, fn) => { const A = arcoDe(p), r0 = BOW.maxRange, d0 = BOW.draw; BOW.maxRange = A.alc; BOW.draw = A.puxa; try { return fn(); } finally { BOW.maxRange = r0; BOW.draw = d0; } };
 
@@ -44,6 +45,14 @@ function flFaz(p, k, diz) { const R = FLECHA.faz[k]; if (!R) return; const f = O
   for (const q in R.need) { p.inv[q] -= R.need[q]; if (!p.inv[q]) delete p.inv[q]; }
   if (!p.inv[f] && Object.keys(p.inv).length >= invCapOf(p)) { for (const q in R.need) p.inv[q] = (p.inv[q] || 0) + R.need[q]; diz('Sua mochila está cheia.'); return; }
   p.inv[f] = (p.inv[f] || 0) + 1; profGain(p, R.prof, 10 + R.nv * 3); flAbre(p); sendStat(p); diz('Prontas: 20 flechas' + (k === 'flecha' ? '' : k === 'flecha_larga' ? ' de ponta larga' : ' perfurantes') + '.'); }
+/* arco feito com a Mestra Ilsa: a qualidade sai pelo nível de Artesão, com as mesmas chances da bigorna */
+function arcoFaz(p, id, diz) { const A = ARCOS[id], R = A && A.faz; if (!R) return; const lv = profLv((p.prof || {}).artesao); if (lv < R.nv) { diz('Para o ' + A.n.toLowerCase() + ' você precisa de Artesão nível ' + R.nv + '. Você está no ' + lv + '.'); return; }
+  const falta = Object.entries(R.need).filter(([q, n]) => !((p.inv || {})[q] >= n)).map(([q, n]) => (n - ((p.inv || {})[q] || 0)) + ' ' + LOOT[q].name.toLowerCase()); if (falta.length) { diz('Falta: ' + falta.join(' e ') + '.'); return; }
+  const ch = forjaQ(lv), r = Math.random() * 100, q = r < ch[3] ? 3 : r < ch[3] + ch[2] ? 2 : r < ch[3] + ch[2] + ch[1] ? 1 : 0, k = 'arco_' + id + (q ? '_q' + q : ''); if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { diz('Sua mochila está cheia.'); return; }
+  for (const g in R.need) { p.inv[g] -= R.need[g]; if (!p.inv[g]) delete p.inv[g]; } p.inv[k] = (p.inv[k] || 0) + 1; profGain(p, 'artesao', 10 + R.nv * 6); sendStat(p); diz('Aqui está: ' + LOOT[k].name + (q >= 2 ? '. Uma peça de respeito!' : '.')); }
+/* as versões bom, fino e obra-prima de cada arco */
+function arcoQualItens() { for (const id in ARCOS) { const b = LOOT['arco_' + id]; if (!b) continue; for (let q = 1; q <= 3; q++) LOOT['arco_' + id + '_q' + q] = Object.assign({}, b, { name: b.name + ' ' + ['', 'bom', 'fino', 'obra-prima'][q], price: Math.round(b.price * WPN_Q[q].price), q, desc: b.desc.replace(/ Clique para pôr na mão ou guardar\./, '') + ' Qualidade ' + WPN_Q[q].n + ': +' + Math.round(WPN_Q[q].dmg * 100) + '% de dano. Só sai das mãos de um artesão. Clique para pôr na mão ou guardar.' }); } }
+if (typeof Nae !== 'undefined' && Nae.depois) Nae.depois(() => { arcoQualItens(); if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.gd_archer) for (const id in ARCOS) { const R = ARCOS[id].faz; if (R) NPC_DIALOG.gd_archer.opts.splice(-1, 0, ['🔨 Fazer um ' + ARCOS[id].n.toLowerCase() + ' — ' + Object.entries(R.need).map(([g, n]) => n + ' ' + LOOT[g].name.toLowerCase()).join(' e ') + ' (Artesão ' + R.nv + ')', { a: 'arfaz', k: id }]); } });
 /* a flecha que erra fica no chão; some em 60 s */
 function flCai(A) { if (!A.ft || A.hitou || !inBounds(Math.round(A.x), Math.round(A.y)) || now_() - A.t0 > 5000) return; const v = Math.hypot(A.vx, A.vy) || 1, L = S.flChao = S.flChao || []; L.push({ id: A.id, k: A.ft, x: A.x - A.vx / v * 0.4, y: A.y - A.vy / v * 0.4, fl: A.fl || 0, fb: A.fb ?? -1, ate: now_() + FLECHA.chaoMs }); if (L.length > 300) L.shift(); }
 function flRecolhe(now) { const L = S.flChao; if (!L || !L.length || now - (S.flChaoT || 0) < 250) return; S.flChaoT = now; S.flChao = L.filter(f => f.ate > now); if (!S.flChao.length) return;
@@ -54,7 +63,7 @@ function flRecolhe(now) { const L = S.flChao; if (!L || !L.length || now - (S.fl
 if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hostOnClient === 'function') {
   Nae.gancho('bowDraw', 'arcos.puxa', function (next, p, on) { if (on && flArq(p)) { flMigra(p); if (!flUsa(p)) { flSem(p); return; } } return next(p, on); }, 43750);
   Nae.gancho('bowLoose', 'arcos.solta', function (next, p, m) { if (!flArq(p)) return next(p, m); flMigra(p); const k = flUsa(p); if (!k) { flSem(p); return; }
-    const id0 = _arrowId, r = comArco(p, () => next(p, m)); const A = _arrowId > id0 && (S.arrows || []).find(q => q.id === id0); if (A) { A.ft = k; A.arcoK = arcoDe(p).dano; p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; sendStat(p); } return r; }, 43750);
+    const id0 = _arrowId, r = comArco(p, () => next(p, m)); const A = _arrowId > id0 && (S.arrows || []).find(q => q.id === id0); if (A) { A.ft = k; A.arcoK = arcoDe(p).dano * (1 + WPN_Q[arcoQ(p)].dmg); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; sendStat(p); } return r; }, 43750);
   Nae.gancho('bowTick', 'arcos.segura', function (next, p, ...r) { return comArco(p, () => next(p, ...r)); }, 43750);
   Nae.gancho('useSkill', 'arcos.habilidade', function (next, p, i, msg) { const sk = flArq(p) && (SKILLS.archer || [])[i], n = sk && FLECHA.gasta[sk.id]; if (!n) return next(p, i, msg); flMigra(p); if (flTotal(p) < n) { if (!flTotal(p)) flSem(p); else if (now_() > (p._flSem || 0)) { p._flSem = now_() + 3000; tell(p, sk.name + ' usa ' + n + ' flechas, e você tem ' + flTotal(p) + '.'); } return; }
     const c0 = p.cds[i] || 0, r = next(p, i, msg); if ((p.cds[i] || 0) > c0) { flSomaTira(p, n); sendStat(p); } return r; }, 43750);
@@ -65,15 +74,18 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof hostOnClien
   Nae.gancho('roll', 'arcos.dano', function (next, p, mult, ...r) { const A = S._flA; return next(p, A && p && A.by === p.id && A._k !== 1 ? mult * A._k : mult, ...r); }, 43750);
   if (typeof cvFlecha === 'function') Nae.gancho('cvFlecha', 'arcos.acerto', function (next, A, ...r) { A.hitou = 1; return next(A, ...r); }, 43750);
   Nae.gancho('arrowTick', 'arcos.chao', function (next, now, dt) { const antes = (S.arrows || []).filter(A => A.ft), r = next(now, dt); if (antes.length) { const vivas = new Set(S.arrows || []); for (const A of antes) if (!vivas.has(A)) flCai(A); } flRecolhe(now); return r; }, 43750);
-  Nae.gancho('useItem', 'arcos.escolhe', function (next, p, k) { if (FLECHA.tipos[k]) { if (!flArq(p)) { tell(p, 'Só o Arqueiro usa flechas.'); return; } if (p.inv[k] > 0) { (p.feats = p.feats || {}).flt = k; sendStat(p); tell(p, 'Flecha no arco: ' + LOOT[k].name.toLowerCase() + '.'); } return; }
+  Nae.gancho('useItem', 'arcos.escolhe', function (next, p, k) { if (LOOT[k] && LOOT[k].arco) { if (!flArq(p)) { tell(p, 'Só o Arqueiro usa arco.'); return; } if (p.inv[k] > 0) { const F = p.feats = p.feats || {}; F.arco = F.arco === k ? null : k; p.drawT = null; tell(p, F.arco ? 'Na mão: ' + LOOT[k].name + '.' : 'Você voltou ao ' + ARCOS.longo.n + '.'); sendStat(p); } return; } if (FLECHA.tipos[k]) { if (!flArq(p)) { tell(p, 'Só o Arqueiro usa flechas.'); return; } if (p.inv[k] > 0) { (p.feats = p.feats || {}).flt = k; sendStat(p); tell(p, 'Flecha no arco: ' + LOOT[k].name.toLowerCase() + '.'); } return; }
     if (FLECHA.feixe[k]) { tell(p, !flArq(p) ? 'Só o Arqueiro abre o feixe.' : flAbre(p) ? 'Feixe aberto: ' + flTotal(p) + ' flechas na aljava.' : 'A aljava leva até 60 flechas, e você tem ' + flTotal(p) + '. O feixe se abre quando couber.'); sendStat(p); return; } return next(p, k); }, 43750);
+  /* o arco na mão vai na ficha pública: todos veem qual é e a cor da qualidade */
+  if (typeof pinfo === 'function') Nae.gancho('pinfo', 'arcos.ficha', function (next, p) { const o = next(p); try { const k = arcoItem(p); o.arc = k ? LOOT[k].arco : ''; o.arq = arcoQ(p); } catch (e) { } return o; }, 43751);
+  Nae.gancho('sendStat', 'arcos.ficha', function (next, p, ...r) { const x = next(p, ...r); try { if (p && S.players[p.id] === p && flArq(p)) { const v = arcoItem(p) || ''; if (p._fichaA !== v) { const antes = p._fichaA; p._fichaA = v; if (antes != null || v) Net.toAll({ t: 'pinfo', p: pinfo(p) }); } } } catch (e) { } return x; }, 43751);
   /* as flechas vão na aljava: não ocupam lugar na mochila do Arqueiro */
   if (typeof ivOcupa === 'function') Nae.gancho('ivOcupa', 'arcos.aljava', function (next, p) { return next(p) + (flArq(p) ? FL_TIPOS.filter(k => ((p.inv) || {})[k] > 0 && !(p.eq && p.eq.cinto || []).includes(k)).length : 0); }, 43750);
-  Nae.gancho('hostOnClient', 'arcos.feixes', function (next, from, m) { const r = next(from, m), p = S.players[from]; if (p && m && p.inv) { if (m.t === 'hello') { const F = m.feats || {}; p.feats = p.feats || {}; if (F.flx) p.feats.flx = 1; if (FLECHA.tipos[F.flt]) p.feats.flt = F.flt; if (isFinite(F.fld)) p.feats.fld = +F.fld; setTimeout(() => { try { const q = S.players[from]; if (q) flMigra(q); } catch (e) { } }, 1600); } else if (p.inv.feixe_comum || p.inv.feixe_larga || p.inv.feixe_perf) { if (flAbre(p)) sendStat(p); } } return r; }, 43750);
-  if (typeof npcAction === 'function') Nae.gancho('npcAction', 'arcos.guilda', function (next, p, m) { if (!m || (m.a !== 'fldia' && m.a !== 'flfaz')) { const r = next(p, m); if (m && m.a === 'gdjoin') flMigra(p); return r; }
+  Nae.gancho('hostOnClient', 'arcos.feixes', function (next, from, m) { const r = next(from, m), p = S.players[from]; if (p && m && p.inv) { if (m.t === 'hello') { const F = m.feats || {}; p.feats = p.feats || {}; if (F.flx) p.feats.flx = 1; if (FLECHA.tipos[F.flt]) p.feats.flt = F.flt; if (isFinite(F.fld)) p.feats.fld = +F.fld; if (typeof F.arco === 'string' && LOOT[F.arco] && LOOT[F.arco].arco) p.feats.arco = F.arco; setTimeout(() => { try { const q = S.players[from]; if (q) flMigra(q); } catch (e) { } }, 1600); } else if (p.inv.feixe_comum || p.inv.feixe_larga || p.inv.feixe_perf) { if (flAbre(p)) sendStat(p); } } return r; }, 43750);
+  if (typeof npcAction === 'function') Nae.gancho('npcAction', 'arcos.guilda', function (next, p, m) { if (!m || (m.a !== 'fldia' && m.a !== 'flfaz' && m.a !== 'arfaz')) { const r = next(p, m); if (m && m.a === 'gdjoin') flMigra(p); return r; }
     const n = S.npcs && S.npcs[m.n]; if (!n || n.dead || n.downed || dist(p.x, p.y, n.x, n.y) > 3.6) { tell(p, 'Chegue mais perto para conversar.'); return; } const diz = text => Net.toOne(p.id, { t: 'npc', n: m.n, text });
     if (m.a === 'flfaz') { const R = FLECHA.faz[m.k]; if (R && (n.kind === R.com || n.id === R.com)) flFaz(p, m.k, diz); return; }
-    if (n.id !== 'gd_archer') return; if (!flArq(p)) { diz('As flechas da casa são para os arqueiros da Guilda.'); return; } flMigra(p); const d = calDia().cd, t = flTotal(p), F = p.feats; if (t >= FLECHA.min) { diz('Você ainda tem ' + t + ' flechas. A ajuda da casa é para quem tem menos de ' + FLECHA.min + '.'); return; }
+    if (n.id !== 'gd_archer') return; if (m.a === 'arfaz') { arcoFaz(p, String(m.k || ''), diz); return; } if (!flArq(p)) { diz('As flechas da casa são para os arqueiros da Guilda.'); return; } flMigra(p); const d = calDia().cd, t = flTotal(p), F = p.feats; if (t >= FLECHA.min) { diz('Você ainda tem ' + t + ' flechas. A ajuda da casa é para quem tem menos de ' + FLECHA.min + '.'); return; }
     if (F.fld === d) { diz('Já dei as suas de hoje. Volte amanhã, ou leve um feixe por 20 de ouro.'); return; } F.fld = d; p.inv.flecha = (p.inv.flecha || 0) + FLECHA.dia; sendStat(p); diz('Tome 20 flechas da casa. Recolha as que errar: flecha não dá em árvore. Quer dizer, dá, mas demora.'); }, 43750);
 }
 /* quantas armas de arremesso se leva: vale na compra e ao pegar do chão (antes era só texto). Quem já tem mais não perde nada */
@@ -85,6 +97,14 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
 /* lojas */
 if (typeof TRADE !== 'undefined') { TRADE.gd_archer = TRADE.gd_archer || { sell: {}, buys: [] }; TRADE.gd_archer.sell.feixe_comum = 30; if (TRADE.smith) Object.assign(TRADE.smith.sell, { feixe_larga: 10, feixe_perf: 10 }); }
 if (typeof TRADE_KINDS !== 'undefined' && TRADE_KINDS.add) TRADE_KINDS.add('gd_archer');
+
+/* desenho: o arco da ficha entra no código da aparência (~a + nome) */
+if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
+  if (typeof heroPoseFor === 'function') Nae.gancho('heroPoseFor', 'arcos.mao', function (next, e, now) { const P = next(e, now); try { if (e && !e.isNpc && e.cls === 'archer' && e.arc && !P.uni) { P.arc = e.arc; if (!P.wpn && e.arq) P.wq = e.arq; } } catch (er) { } return P; }, 43752);
+  if (typeof heroSprite3D === 'function') Nae.gancho('heroSprite3D', 'arcos.mao', function (next, cls, skin, color, P) { if (P && P.arc && !P.uni) skin = String(skin) + '~a' + P.arc; return next(cls, skin, color, P); }, 43752);
+  if (typeof heroLook === 'function') Nae.gancho('heroLook', 'arcos.mao', function (next, cls, skinId, accentHex) { const L = next(cls, skinId, accentHex); const t = /~a([a-z]+)(~|$)/.exec(String(skinId || '')); if (t && ARCOS[t[1]] && /bow$/.test(String(L.weapon || ''))) L.weapon = t[1]; return L; }, 43752);
+  if (typeof invqEstado === 'function') Nae.gancho('invqEstado', 'arcos.tela', function (next, me) { const E = next(me); try { const k = me && me.cls === 'archer' && /Arco/.test((E.principal || {}).t || '') && arcoItem(me); if (k) E.principal.t = '🏹 ' + LOOT[k].name + (me.shea ? ' (guardado)' : ' (na mão)'); } catch (e) { } return E; }, 43752);
+}
 
 /* ---------- cliente ---------- */
 if (typeof G !== 'undefined' && typeof document !== 'undefined' && typeof Nae !== 'undefined') {

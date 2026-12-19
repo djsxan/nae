@@ -85,11 +85,11 @@ if (typeof buildWeapon === 'function' && typeof THREE !== 'undefined' && typeof 
     const bo = mesh(sphG(0.04 * S), cou, 0, -0.52 * S, 0); bo.scale.set(1.3, 0.7, 0.9); g.add(bo); }
   return W; }, 42361);
 /* ---------- no chão: o pilo e o dardo ficam fincados (código próprio no lugar do da mochila) ---------- */
-const ARR_CHAO = { pilo: 100001, dardo: 100002 };
+const ARR_CHAO = { pilo: 100001, dardo: 100002 }, ARR_PONTA = { pilo: -1.02, dardo: -0.56, hasta: -0.9 };   /* ponta: onde a arma toca o chão */
 if (typeof packRows === 'function' && typeof Nae !== 'undefined') Nae.gancho('packRows', 'arremesso.chao', function (next, r) { return next(r).map(c => { const P = packsS()[c[0]]; if (P && P.arr && ARR_CHAO[P.arr]) c[5] = ARR_CHAO[P.arr]; return c; }); }, 42362);
-if (typeof packSprite === 'function' && typeof Nae !== 'undefined') Nae.gancho('packSprite', 'arremesso.chao', function (next, code) { if (code !== 100001 && code !== 100002) return next(code); let s = _packSp.get(code); if (s) return s; if (typeof R3 === 'undefined' || !R3.ok) return null;
-  const { renderer, scene, cam, W, H } = R3, root = new THREE.Group(), arma = buildWeapon({ weapon: code === 100001 ? 'pilo' : 'dardo' }, 1, '#8a6a3e').obj; root.add(arma);
-  arma.rotation.set(0.35, 0, 0.6); root.updateMatrixWorld(true); const pt = new THREE.Vector3(0, code === 100001 ? -1.02 : -0.56, 0).applyMatrix4(arma.matrixWorld); arma.position.set(-pt.x, -pt.y, -pt.z); root.updateMatrixWorld(true);
+if (typeof packSprite === 'function' && typeof Nae !== 'undefined') Nae.gancho('packSprite', 'arremesso.chao', function (next, code) { const qual = code > 100000 && Object.keys(ARR_CHAO).find(k => ARR_CHAO[k] === code); if (!qual) return next(code); let s = _packSp.get(code); if (s) return s; if (typeof R3 === 'undefined' || !R3.ok) return null;
+  const { renderer, scene, cam, W, H } = R3, root = new THREE.Group(), arma = buildWeapon({ weapon: qual }, 1, '#8a6a3e').obj; root.add(arma);
+  arma.rotation.set(0.35, 0, 0.6); root.updateMatrixWorld(true); const pt = new THREE.Vector3(0, ARR_PONTA[qual] ?? -0.56, 0).applyMatrix4(arma.matrixWorld); arma.position.set(-pt.x, -pt.y, -pt.z); root.updateMatrixWorld(true);
   scene.add(root); renderer.render(scene, cam); scene.remove(root);
   const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); s = { c, w: FRAME_W, h: FRAME_H, ax: FRAME_W / 2, ay: FOOT_Y, painted: true, hd: true }; _packSp.set(code, s); return s; }, 42363);
 /* ---------- poses: braço para trás e lança; a funda gira duas vezes acima da cabeça ---------- */
