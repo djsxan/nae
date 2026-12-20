@@ -30,7 +30,7 @@ function itemKg(k) { const qm = /^(wp_[a-z]+)_q\d$/.exec(k); if (qm) k = qm[1]; 
 const pocKeys = p => ((p && p.poc) || []).filter(k => p.inv && p.inv[k] > 0).slice(0, PACK.poc);
 const invCap = p => (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].slots : 0) + PACK.poc + (p && p._pkBuy ? 1 : 0) + (typeof ivOcupa === 'function' && p ? ivOcupa(p) : 0);   /* inventário (06/12): o que está equipado (ferramentas, cinto, joias, escondido) não ocupa a mochila */
 function loadOf(p) { if (!p) return 0; let kg = 0; for (const k in p.inv || {}) kg += itemKg(k) * (p.inv[k] || 0); if (p.pk && PACK_INFO[p.pk.sz]) kg += PACK_INFO[p.pk.sz].kg;
-  if (p.voc !== 0 && typeof wpnKey === 'function') { const w = wpnKey(p); if (WEAPONS[w] && !(p.inv && p.inv[WEAPONS[w].k] > 0)) kg += WPN_KG[w] || 1; } return kg; }
+  if (p.voc !== 0 && typeof wpnKey === 'function' && !maoVazia(p)) { const w = wpnKey(p); if (WEAPONS[w] && !(p.inv && p.inv[WEAPONS[w].k] > 0)) kg += WPN_KG[w] || 1; } return kg; }
 const carryMax = p => (25 + 0.5 * ((p && p.lvl) || 1)) * (p && p.cls === 'knight' && p.voc !== 0 ? 1.2 : 1) + (p && p.pk && PACK_INFO[p.pk.sz] ? PACK_INFO[p.pk.sz].carry || 0 : 0);
 function loadBand(p) { const r = loadOf(p) / Math.max(1, carryMax(p)); return r > 1 ? 3 : r > 0.8 ? 2 : r > 0.5 ? 1 : 0; }
 const packRunK = p => LOAD_BANDS[loadBand(p)].run;

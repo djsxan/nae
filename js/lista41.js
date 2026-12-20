@@ -4,11 +4,17 @@
 //  adaga do Oren). Agora a mão principal se arrasta para a grade (ou botão "Guardar na mochila"):
 //   - plebeu com a Adaga Velha do Oren: ela vira 'tv_adaga_m' (a mesma adaga, dentro do saco) e o plebeu fica de
 //     punhos; clicar nela (ou arrastar para a mão) empunha de novo;
-//   - quem tem outra arma de início: a mão volta para a arma de início e o item comprado fica livre na mochila.
+//   - quem tem vocação (v1.376.1): qualquer arma sai da mão, até a da vocação. Ela vira um item na mochila (voc_*, só um
+//     sinal: some quando você empunha qualquer arma), e as mãos ficam livres (p.feats.mao0, salvo com o herói).
 // ============================================================
 if (typeof LOOT !== 'undefined' && LOOT.tv_adaga) LOOT.tv_adaga_m = Object.assign({}, LOOT.tv_adaga, { desc: 'A adaga do Oren, guardada no saco. Clique para empunhar de novo (ou arraste para a mão principal).' });
 if (typeof CV_KEEP !== 'undefined' && !CV_KEEP.includes('tv_adaga_m')) CV_KEEP.push('tv_adaga_m');
 if (typeof PC5 !== 'undefined' && PC5.apreende && !PC5.apreende.includes('tv_adaga_m')) PC5.apreende.push('tv_adaga_m');
+/* v1.376.1: a arma da vocação dentro da mochila */
+const MV_IT = { voc_sword: ['sword', 'Espada da guilda', '⚔️', 1.5], voc_halberd: ['halberd', 'Alabarda da guilda', '🔱', 3.5], voc_dagger: ['dagger', 'Adaga da guilda', '🗡️', 0.5], voc_staff: ['staff', 'Cajado da guilda', '🪄', 2], voc_bow: ['dagger', 'Arco da guilda', '🏹', 1] };
+if (typeof LOOT !== 'undefined') for (const k in MV_IT) { LOOT[k] = { name: MV_IT[k][1], price: 0, icon: MV_IT[k][2], color: '#a07a4a', kg: MV_IT[k][3], desc: 'A arma da sua vocação, fora da mão. Clique para empunhar de novo. É da guilda: não se vende nem se larga.' }; if (typeof CV_KEEP !== 'undefined') CV_KEEP.push(k); if (typeof PC5 !== 'undefined' && PC5.apreende) PC5.apreende.push(k); }
+if (typeof MINI_POS !== 'undefined') for (const [k, m] of [['voc_sword', 'wp_sword'], ['voc_halberd', 'wp_halberd'], ['voc_dagger', 'wp_dagger'], ['voc_staff', 'wp_staff'], ['voc_bow', 'arm_bow']]) if (MINI_POS[m] != null) MINI_POS[k] = MINI_POS[m];
+if (typeof vsArmaDe === 'function') { const _vmv = vsArmaDe; vsArmaDe = function (k) { return MV_IT[k] ? MV_IT[k][0] : _vmv(k); }; }
 if (typeof vsArmaDe === 'function') { const _vad = vsArmaDe; vsArmaDe = function (k) { return k === 'tv_adaga_m' ? 'dagger' : _vad(k); }; }
 if (typeof tvAdaga === 'function') { const _tva = tvAdaga; tvAdaga = function (p) { if (p && p.inv && p.inv.tv_adaga_m > 0) return false; return _tva(p); }; }   /* quem guardou a adaga não ganha outra */
 
@@ -18,9 +24,14 @@ function l41Guarda(p) { if (!p || !p.inv || p.downed || p.bound || p.atk) return
     if (p.wpn && p.wpn !== 'dagger' && wpnHas(p, p.wpn)) { p.wpn = 'dagger'; p.sheathed = true; tell(p, 'A arma voltou para a mochila; na mão ficou a adaga do Oren.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); return; }
     p.inv.tv_adaga_m = (p.inv.tv_adaga_m || 0) + p.inv.tv_adaga; delete p.inv.tv_adaga; p.sheathed = true; p.autoShea = false;
     tell(p, '🔪 A adaga do Oren foi para a mochila. Clique nela para empunhar de novo.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); return; }
-  const cur = wpnKey(p), ini = (WPN_START[p.cls] || []).find(w => w !== cur) || WPN_DEF[p.cls];
-  if (!ini || ini === cur || !(typeof vsArmaItem === 'function' && vsArmaItem(p, cur))) { tell(p, 'Esta é a arma da sua vocação: ela não sai da mão, só troca (tecla O).'); return; }
-  p.wpn = ini; tell(p, WEAPONS[cur].icon + ' ' + WEAPONS[cur].n + ' foi para a mochila; na mão ficou ' + WEAPONS[ini].n.toLowerCase() + '.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); }
+  if (maoVazia(p)) { tell(p, 'Suas mãos já estão livres.'); return; }
+  const q = mvMao(p), tem = !!p.inv[q.k]; if (!tem && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; }
+  if (!tem) p.inv[q.k] = 1; (p.feats = p.feats || {}).mao0 = 1; p.wpn = WPN_DEF[p.cls]; p.sheathed = true; p.autoShea = false; p.drawT = 0; p.parry = null;
+  tell(p, q.ic + ' ' + q.n + ': na mochila. Suas mãos estão livres. Para empunhar de novo, clique na arma na mochila.'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); }
+/* o que está na mão agora: { k: item, n: nome, ic }. Arma da vocação não é item: vira voc_* */
+function mvMao(p) { const w = wpnKey(p); if (p.cls === 'archer' && !(typeof TIRO !== 'undefined' && TIRO[w] && p.wpn === w)) { const a = typeof arcoItem === 'function' && arcoItem(p), k = a || 'voc_bow'; return { k, n: LOOT[k].name, ic: LOOT[k].icon }; }
+  const k = (typeof vsArmaItem === 'function' && vsArmaItem(p, w)) || 'voc_' + w; return { k, n: LOOT[k].name, ic: LOOT[k].icon }; }
+function mvVolta(p) { if (!p) return; if (p.feats) delete p.feats.mao0; for (const k in p.inv || {}) if (MV_IT[k]) delete p.inv[k]; }
 function l41Empunha(p) { if (!p || !p.inv || p.voc !== 0 || !(p.inv.tv_adaga_m > 0)) return false; p.inv.tv_adaga = (p.inv.tv_adaga || 0) + p.inv.tv_adaga_m; delete p.inv.tv_adaga_m; p.wpn = 'dagger'; p.sheathed = true; p.sheT = 0; return true; }
 
 if (typeof Nae !== 'undefined') {
@@ -29,6 +40,17 @@ if (typeof Nae !== 'undefined') {
     if (p && m && m.t === 'use' && m.k === 'tv_adaga_m') { try { if (l41Empunha(p)) { tell(p, '🔪 A adaga do Oren está de volta na mão (G saca).'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); } } catch (e) { } return; }
     return next(from, m); }, 41105);
   if (typeof wpnSwap === 'function' && typeof S !== 'undefined') Nae.gancho('wpnSwap', 'lista41.empunha', function (next, p, k) { try { if (p && p.voc === 0 && p.inv && p.inv.tv_adaga_m > 0 && (!k || k === 'dagger') && !(p.inv.tv_adaga > 0)) { l41Empunha(p); tell(p, '🔪 A adaga do Oren está de volta na mão (G saca).'); sendStat(p); if (typeof ivManda === 'function') ivManda(p); return; } } catch (e) { } return next(p, k); }, 41110);
+
+  /* ---- v1.376.1: mãos livres ---- */
+  if (typeof S !== 'undefined') {
+    if (typeof wpnSwap === 'function') Nae.gancho('wpnSwap', 'lista41.volta', function (next, p, k) { if (!maoVazia(p) || p.atk || p.downed) return next(p, k); mvVolta(p); next(p, k || wpnKey(p)); if (typeof ivManda === 'function') ivManda(p); }, 90040);
+    if (typeof sheatheToggle === 'function') Nae.gancho('sheatheToggle', 'lista41.livres', function (next, p, force, quiet) { if (maoVazia(p) && (force != null ? !force : p.sheathed)) { if (force == null) tell(p, 'Sua arma está na mochila: abra o inventário (TAB) e clique nela para empunhar.'); return; } return next(p, force, quiet); }, 90040);
+    if (typeof bowDraw === 'function') Nae.gancho('bowDraw', 'lista41.livres', function (next, p, on) { if (on && maoVazia(p)) return; return next(p, on); }, 90040);
+    /* arco comprado: clicar nele com as mãos livres empunha (sem isto, o mesmo clique o tiraria) */
+    if (typeof useItem === 'function') Nae.gancho('useItem', 'lista41.volta', function (next, p, k) { if (maoVazia(p) && p.inv[k] > 0 && LOOT[k] && LOOT[k].arco && p.cls === 'archer') { mvVolta(p); if (p.feats) p.feats.arco = null; } if (maoVazia(p) && p.inv[k] > 0 && MV_IT[k]) { wpnSwap(p, MV_IT[k][0]); return; } return next(p, k); }, 90040);
+    /* a arma da guilda não se larga, não se vende e não vai para baú: some da conta enquanto o pedido roda */
+    if (typeof hostOnClient === 'function' && typeof vsMexe === 'function') Nae.gancho('hostOnClient', 'lista41.guilda', function (next, from, m) { const p = S.players[from], T = p && p.inv && vsMexe(m) ? Object.keys(MV_IT).filter(k => p.inv[k] > 0) : []; if (!T.length) return next(from, m); if (Object.values(m).some(v => MV_IT[v])) { tell(p, 'A arma é da sua guilda: ela fica com você.'); return; } for (const k of T) delete p.inv[k]; try { return next(from, m); } finally { if (S.players[from] === p) { for (const k of T) p.inv[k] = 1; sendStat(p); } } }, 90040); }
+  if (typeof invqEstado === 'function') Nae.gancho('invqEstado', 'lista41.livres', function (next, me) { const E = next(me); if (maoVazia(me)) { E.principal = { t: 'Mãos livres', vazio: 1, on: 1, faz: typeof l29EscolheArma === 'function' ? l29EscolheArma : () => Net.send({ t: 'wpn' }), dica: 'Sua arma está na mochila. Clique aqui, ou nela, para empunhar.' }; if (me.cls === 'archer') E.secundaria = Object.assign({}, E.secundaria, { t: 'Livre', vazio: 1, on: 0 }); } return E; }, 90040);
 
   /* cliente: arrastar a mão principal para a mochila e o botão */
   if (typeof G !== 'undefined' && typeof document !== 'undefined' && typeof invqTela === 'function') Nae.gancho('invqTela', 'lista41.mao', function (next, f) { const r = next(f); try {
