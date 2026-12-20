@@ -97,4 +97,4 @@ function rotaItens(items, ox, oy) { if (!rotaLa() || !G.me || (G.me.fl || 0) || 
   const dia = typeof dayInfo === 'function' ? dayInfo() : {}; if (G.lights && (dia.night || dia.dusk > 0.3)) { const l = iso(ROTA.tenda[0], ROTA.tenda[1] + 0.5); G.lights.push({ x: l.sx + ox, y: l.sy + oy - 30, r: 120, c: '255,190,110', a: 0.6, flick: 1 }); } }
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'oriente.desenho', function (next, items, ox, oy) { next(items, ox, oy); try { rotaItens(items, ox, oy); } catch (e) { if (!G.rotaErr) { G.rotaErr = 1; console.warn('rota', e); } } }, 43852);
 /* o dia em que ele está na praça aparece embaixo do relógio */
-if (typeof calRotulo === 'function' && typeof Nae !== 'undefined') Nae.gancho('calRotulo', 'oriente.rota', function (next) { return next() + (rotaHoje() ? ' · caravana na praça (' + RGC(rotaRegiao()).n + ')' : ''); }, 43853);
+if (typeof calRotulo === 'function' && typeof Nae !== 'undefined') Nae.gancho('calRotulo', 'oriente.rota', function (next) { return next() + (rotaHoje() ? ' · caravana: ' + RGC(rotaRegiao()).n : ''); }, 43853);
