@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.376.0';
-const VERSION_TIT = 'Coreia';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.376.1';
+const VERSION_TIT = 'Mãos Livres';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -354,7 +354,9 @@ const WPN_Q = [{ n: 'comum', dmg: 0 }, { n: 'boa', dmg: 0.08, price: 1.4 }, { n:
 const wpnItem = (k, q) => WEAPONS[k] ? WEAPONS[k].k + (q ? '_q' + q : '') : null;
 function wpnQual(p, k) { if (!p || !p.inv) return 0; for (let q = 3; q >= 1; q--) if (p.inv[wpnItem(k, q)] > 0) return q; return 0; }
 /* lista 41: o plebeu está armado se tem alguma arma (a adaga do Oren ou uma comprada); antes só a adaga contava */
-function plArm(p) { if (!p) return false; if (p.voc !== 0) return true; const inv = p.inv || {}; if (inv.tv_adaga > 0) return true; return typeof WEAPONS !== 'undefined' && Object.keys(WEAPONS).some(w => (inv[WEAPONS[w].k] > 0) || [1, 2, 3].some(q => typeof wpnItem === 'function' && inv[wpnItem(w, q)] > 0)); }
+function plArm(p) { if (!p) return false; if (p.voc !== 0) return !maoVazia(p); const inv = p.inv || {}; if (inv.tv_adaga > 0) return true; return typeof WEAPONS !== 'undefined' && Object.keys(WEAPONS).some(w => (inv[WEAPONS[w].k] > 0) || [1, 2, 3].some(q => typeof wpnItem === 'function' && inv[wpnItem(w, q)] > 0)); }
+/* v1.376.1: a arma saiu da mão e está na mochila (js/lista41.js); as mãos ficam livres até empunhar de novo */
+const maoVazia = p => !!(p && p.voc !== 0 && p.feats && p.feats.mao0);
 function wpnHas(p, k) { const W = WEAPONS[k]; if (!p || !W) return false; if (!p.inv) return true; return (p.voc !== 0 && (WPN_START[p.cls] || []).includes(k)) || (p.inv[W.k] > 0) || [1, 2, 3].some(q => p.inv[wpnItem(k, q)] > 0) || (k === 'dagger' && p.inv.tv_adaga > 0); }
 /* desgaste: cada acerto gasta a arma na mão; gasta (0) bate 40% menos até o conserto */
 const WPN_WEAR = { hit: 0.35, blunt: 0.6 };
