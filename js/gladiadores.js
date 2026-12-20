@@ -131,6 +131,13 @@ function drawRede(ctx, e, sx, sy, now, monstro) { const left = e.redeUntil - now
   ctx.stroke(); ctx.fillStyle = '#5a5648'; for (let i = 0; i <= N; i++) { const [x, y] = P(i / N, 1); ctx.beginPath(); ctx.arc(x, y + 1, 1.6, 0, 6.3); ctx.fill(); }
   ctx.restore(); }
 
+/* a rede em voo (v1.385): abre girando, com os pesos na borda, em vez do desenho de flecha */
+if (typeof Nae !== 'undefined' && typeof G !== 'undefined' && typeof bowEvent === 'function' && typeof drawBowTop === 'function') {
+  Nae.gancho('bowEvent', 'gladiadores.redeVoo', function (next, m, now) { if (m.t === 'arrow' && m.ak === 'rede') { (G.arrPed = G.arrPed || {})[m.id] = { ...m, t0: now }; return true; } return next(m, now); }, 44007);
+  Nae.gancho('drawBowTop', 'gladiadores.redeVoo', function (next, ctx, now) { next(ctx, now); const L = Object.values(G.arrPed || {}).filter(a => a.ak === 'rede'); if (!L.length) return; const ox = G.view.ox, oy = G.view.oy; ctx.save(); ctx.lineCap = 'round';
+    for (const A of L) { const t = (now - A.t0) / 1000, p = iso(A.x + A.vx * t, A.y + A.vy * t), r = 5 + 13 * Math.min(1, t / 0.35); ctx.save(); ctx.translate(p.sx + ox, p.sy + oy - (A.h + A.vz * t - 0.5 * A.g * t * t) * 25); ctx.scale(1, 0.62); ctx.rotate(t * 5); ctx.strokeStyle = '#d2c49a'; ctx.lineWidth = 1.1; ctx.beginPath(); for (const k of [0.36, 0.68, 1]) { ctx.moveTo(r * k, 0); ctx.arc(0, 0, r * k, 0, 6.29); } for (let i = 0; i < 8; i++) { const a = i * 0.7854; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke(); ctx.fillStyle = '#5a5648'; for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.39; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.7, 0, 6.3); ctx.fill(); } ctx.restore(); } ctx.restore(); }, 44008);
+}
+
 /* ---------------- ARMAS E ESCUDO ---------------- */
 if (typeof buildWeapon === 'function' && typeof THREE !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('buildWeapon', 'gladiadores.armas', function (next, L, S, trimM) {
   const k = L && L.weapon; if (!['sica', 'tridente', 'rede'].includes(k)) return next(L, S, trimM); const PI = Math.PI, C = GLD.cor;
