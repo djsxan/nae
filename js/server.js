@@ -1123,7 +1123,7 @@ function mageEvo(p, nd, msg, now) {
     spellNpcs(p, n => dist(n.x, n.y, p.x, p.y) <= R, 1.8, 'earth');
     for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const d = dist(m.x, m.y, p.x, p.y); if (d > R + (MON[m.type].rad || 0)) continue; const big = MON[m.type] && MON[m.type].big, ms = big ? 1000 : 2000;
       p._el = 'earth'; hitMonster(p, m, 1.8 * (1 + B) * (1 - Math.min(1, d / R) * 0.4), 0); p._el = null; if (!S.monsters[m.id]) continue; if (!big) knockMon(m, p, now); m.stunUntil = Math.max(m.stunUntil || 0, now + ms); m.atk = null; m.nextAtk = Math.max(m.nextAtk || 0, now + ms + 200); n++; }
-    for (const q of Object.values(S.players)) { if (q === p || q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || dist(q.x, q.y, p.x, p.y) > R) continue; if (pvpOk(p, q)) { if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, Math.round((p.lvl * 1.5 + 10) * mShield(q, p, 6)), { x: p.x, y: p.y, name: p.name }, 0, 'legL'); sendStat(q); } }
+    for (const q of Object.values(S.players)) { if (q === p || q.downed || q.dev || (q.fl || 0) !== (p.fl || 0) || dist(q.x, q.y, p.x, p.y) > R) continue; if (pvpOk(p, q)) { if (inSafe(q.x, q.y)) witnessCrime(p, p.x, p.y); damagePlayer(q, Math.round((p.lvl * 1.5 + 10) * mShield(q, p, 6)), { x: p.x, y: p.y, name: p.name }, 0, null, 'legL'); sendStat(q); } }
     anim('p', p, 'castup', p.x, p.y, shout); near(p.x, p.y, { t: 'shake', s: 12 }, R + 10); evoFx(p, { k: 'quake', r: R, ms: 2600 }); useGain(p, 'el_earth', 3 + Math.min(3, n)); return true; }
   /* evoluções do Fogo */
   if (nd.id === 'w_sparks') { const B = useBonus(p, 'el_fire'), R = 7 + B * 2, N = 5 + Math.round(B * 2), ends = []; let n = 0;
@@ -3085,7 +3085,7 @@ function zoneTick(now) {
     spellNpcs(p, n => { const ax = n.x - z.x, ay = n.y - z.y; return Math.abs(-ax * Math.sin(z.a) + ay * Math.cos(z.a)) < 2.6 && Math.abs(ax * Math.cos(z.a) + ay * Math.sin(z.a)) < 0.9; }, 0.6, 'fire');   /* NPCs também queimam */
     if (z.k === 'firewall') { z.t = now + 500; for (const q of Object.values(S.monsters)) { const ax = q.x - z.x, ay = q.y - z.y; if (Math.abs(-ax * Math.sin(z.a) + ay * Math.cos(z.a)) < 2.6 && Math.abs(ax * Math.cos(z.a) + ay * Math.sin(z.a)) < 0.9) { p._el = 'fire'; hitMonster(p, q, 0.6, 0); p._el = null; } } continue; }
     if (z.k === 'burn') { z.t = now + 600; for (const q of Object.values(S.monsters)) if (!q.dead && dist(q.x, q.y, z.x, z.y) < 1.4) { p._el = 'fire'; hitMonster(p, q, 0.25, 0); p._el = null; }
-      for (const q of Object.values(S.players)) if (!q.downed && !q.dev && dist(q.x, q.y, z.x, z.y) < 1.1 && (q.fl || 0) === 0) { damagePlayer(q, Math.max(1, Math.round(p.lvl * 0.4 + 2)), { x: z.x, y: z.y, name: p.name }, 0, 'legL'); sendStat(q); } }
+      for (const q of Object.values(S.players)) if (!q.downed && !q.dev && dist(q.x, q.y, z.x, z.y) < 1.1 && (q.fl || 0) === 0) { damagePlayer(q, Math.max(1, Math.round(p.lvl * 0.4 + 2)), { x: z.x, y: z.y, name: p.name }, 0, null, 'legL'); sendStat(q); } }
     if (z.k === 'banner' || z.k === 'sanct') {
       z.t = now + 1000; const r = z.k === 'banner' ? 4.5 : 4;
       for (const q of Object.values(S.players)) { if (q.downed || dist(q.x, q.y, z.x, z.y) > r) continue; q.buffs[z.k] = now + 1500; const h = Math.round(q.maxHp * (z.k === 'sanct' ? 0.03 * (1 + treeEff(p, 'holy')) : 0.015)); if (q.hp < q.maxHp) { q.hp = Math.min(q.maxHp, q.hp + h); sendStat(q); } }
