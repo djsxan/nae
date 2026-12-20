@@ -69,8 +69,8 @@ if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE 
     mastro(-3.4, 6.6, [[0.5, 3.4], [0.82, 2.4]]); mastro(0, 7.6, [[0.48, 4], [0.8, 2.8]]); mastro(3.7, 5.6, [[0.62, 2.6]]);
     liga(g, [0, 1.9, -5.5], [0, 2.75, -6.9], 0.08, pau); liga(g, [0, 2.75, -6.9], [0, 5.6, -3.4], 0.016, corda); liga(g, [0, 7.3, -3.4], [0, 8.2, 0], 0.014, corda); liga(g, [0, 8.2, 0], [0, 6.2, 3.7], 0.014, corda);
     /* a bandeira negra da Capitã no mastro grande */
-    { const geo = new THREE.PlaneGeometry(1.25, 0.8, 6, 1), a = geo.attributes.position; for (let k = 0; k < a.count; k++) a.setZ(k, Math.sin((a.getX(k) + 0.6) * 4) * 0.08); geo.computeVertexNormals(); const b = mk(geo, PANO('#141210')); b.position.set(0.66, 8.15, 0); g.add(b); }
-    const os = LISO('#ece6d6'); bola(g, 0.15, 0.66, 8.2, 0.07, os); for (const r of [0.6, -0.6]) cx(g, 0.56, 0.06, 0.04, 0.66, 7.98, 0.1, os).rotation.z = r;
+    { const geo = new THREE.PlaneGeometry(1.25, 0.8, 6, 1), a = geo.attributes.position; for (let k = 0; k < a.count; k++) a.setZ(k, Math.sin((a.getX(k) + 0.6) * 4) * 0.08); geo.computeVertexNormals(); const b = mk(geo, PANO(v === 2 ? '#5a1440' : '#141210')); b.position.set(0.66, 8.15, 0); g.add(b); }
+    const os = LISO('#ece6d6'); if (v === 2) bola(g, 0.17, 0.66, 8.15, 0.07, ouro);   /* v 2 (v1.384): o mercante do Mercador do Mar leva um sol, sem caveira */ else bola(g, 0.15, 0.66, 8.2, 0.07, os); if (v !== 2) for (const r of [0.6, -0.6]) cx(g, 0.56, 0.06, 0.04, 0.66, 7.98, 0.1, os).rotation.z = r;
     /* carga no convés e escotilha */
     for (const [x, z, s] of [[-0.8, -1.5, 0.5], [-0.2, -1.7, 0.42], [0.9, 1.1, 0.5]]) cx(g, s, s, s, x, 1 + s / 2, z, W1('#8a6438')); for (const [x, z] of [[1.2, -1.8], [1.3, -1.3], [-1.3, 1.4]]) cil(g, 0.2, 0.18, 0.5, x, 1.25, z, W1('#6a4426'), 10);
     cx(g, 1.1, 0.1, 1.1, 0, 1.03, 1.6, W1('#4a3220')); for (let k = -2; k <= 2; k++) { cx(g, 1.1, 0.05, 0.05, 0, 1.1, 1.6 + k * 0.2, esc); cx(g, 0.05, 0.05, 1.1, k * 0.2, 1.1, 1.6, esc); }
