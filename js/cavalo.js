@@ -280,7 +280,7 @@ const CVV = { xp: [0, 100, 300, 700], nomes: ['Desconfiado', 'Acostumado', 'Comp
 if (typeof LOOT !== 'undefined') LOOT.escova = { name: 'Escova de Cavalo', price: CVV.escova.preco, icon: '🧹', color: '#a8794a', kg: 0.2, desc: 'Do Estábulo. Perto do seu cavalo, escove uma vez por dia: o vínculo sobe. Não gasta.' };
 const cvNivXp = v => { let n = 1; for (let i = 1; i < 4; i++) if ((v | 0) >= CVV.xp[i]) n = i + 1; return n; };
 const cvNiv = h => cvNivXp(h.vinc);
-const cvFolMax = h => CVV.fol[cvNiv(h) - 1] + (h.livre === 2 ? 30 : h.livre ? 15 : 0) + (typeof c26SelaFol === 'function' ? c26SelaFol(h) : 0);
+const cvFolMax = h => Math.round((CVV.fol[cvNiv(h) - 1] + (h.livre === 2 ? 30 : h.livre ? 15 : 0)) * (typeof cvFolRaca === 'function' ? cvFolRaca(h) : 1)) + (typeof c26SelaFol === 'function' ? c26SelaFol(h) : 0);   /* etapa 8: a raça muda o fôlego */
 function cvDono(h) { return Object.values(S.players).find(q => estOwner(q) === h.dono); }
 function cvVinc(h, xp, p) { const a = cvNiv(h); h.vinc = (h.vinc | 0) + xp; const b = cvNiv(h); p = p || cvDono(h); if (b > a && p) { const txt = '💛 ' + h.nome + ' agora é ' + CVV.nomes[b - 1] + ' (vínculo ' + b + '): ' + CVV.sobe[b] + '.'; tell(p, txt); Net.toOne(p.id, { t: 'cvvinc', txt }); estateSave(); } }
 /* susto: monstro chegando perto ou ferida. Montado empina (e às vezes derruba); solto foge uns passos e não deixa montar até acalmar */
@@ -417,7 +417,7 @@ function cavMove(v, me, now, dt) { const C = G.cav;
   const puxa = cavPuxaEu(), top = puxa ? carTopo(C, cavVelTopo()) : cavVelTopo(), alvo = v ? (C.auto ? Math.min(top, CAVJ.vel[Math.max(2, C.nivel + 1)]) : top) : 0, ac = puxa ? CVA.accC : CVA.acc, fr = puxa ? CVA.freioC : CVA.freio;
   C.vAt = C.vAt || 0; if (C.vAt < alvo) C.vAt = Math.min(alvo, C.vAt + ac * dt); else C.vAt = Math.max(alvo, C.vAt - fr * dt);
   if (C.trava && now < C.trava) { C.vAt = 0; return null; }
-  if (v) { if (puxa) carGiro(C, v, me, dt); else if (!C.vDir || C.vAt < 0.5) C.vDir = v.slice(); else { const a0 = Math.atan2(C.vDir[1], C.vDir[0]), a1 = Math.atan2(v[1], v[0]); let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const mx = CVA.giro[cavNivelReal()] * dt * (puxa ? 0.7 : 1), a = a0 + Math.max(-mx, Math.min(mx, d)); C.vDir = [Math.cos(a), Math.sin(a)]; } }
+  if (v) { if (puxa) carGiro(C, v, me, dt); else if (!C.vDir || C.vAt < 0.5) C.vDir = v.slice(); else { const a0 = Math.atan2(C.vDir[1], C.vDir[0]), a1 = Math.atan2(v[1], v[0]); let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; const mx = CVA.giro[cavNivelReal()] * dt * (puxa ? 0.7 : 1) * (typeof cavGiroRaca === 'function' ? cavGiroRaca() : 1), a = a0 + Math.max(-mx, Math.min(mx, d)); C.vDir = [Math.cos(a), Math.sin(a)]; } }
   if (C.vAt < 0.05 || !C.vDir) { if (!v) C.vAt = 0; return null; } return C.vDir; }   /* lista 22: antes zerava sempre abaixo de 0,05 — a 60 quadros por segundo a aceleração de um quadro (0,04) nunca passava disso e o cavalo parado não saía do lugar */
 function cavVelTopo() { const C = G.cav; return CAVJ.vel[Math.max(1, Math.min(C.exausto ? 2 : 4, C.manca || 4, cavPuxaEu() ? (typeof c26MaxC === 'function' ? c26MaxC() : CVC.max) : 4, C.nivel + 1))]; }
 function cavNivelReal() { const v = (G.cav && G.cav.vAt) || 0; let n = 0; for (let i = 1; i < CAVJ.vel.length; i++) if (v >= CAVJ.vel[i] * 0.8) n = i; return v > 0.15 && !n ? 1 : n; }
