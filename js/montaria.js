@@ -111,3 +111,99 @@ const CVRH = {
   andaluz: { epoca: 'da Antiguidade ao século XVI', regiao: 'Península Ibérica', frase: 'Cavalo ágil, de pescoço arqueado, levado depois às Américas pelos espanhóis.' },
   ponei: { epoca: 'Antiguidade', regiao: 'Gália e Bretânia', frase: 'Os celtas montavam cavalos pequenos e resistentes, e eram cavaleiros famosos.' },
   berbere: { epoca: 'da Antiguidade ao século XVI', regiao: 'norte da África', frase: 'O cavalo dos númidas, que montavam sem sela nem freio.' } };
+
+// ============================================================
+//  ENTREGA 3: CAVALOS DO ORIENTE E DAS PLANÍCIES (v1.399.0)
+//  · Árabe e turcomeno (corredores), pônei mongol e cavalo japonês (de sela) com o Rustam, cada um na visita da sua
+//    região; o cavalo das planícies (corredor) com o Hano, na visita das Américas: a raça é firme para atirar (a mira
+//    não treme com ele andando, como no arco firme).
+//  · Bardas e mantas do Oriente e dos Lakotas (itens, com o Rustam e o Hano). Fabricação das bardas dos povos: a
+//    acolchoada e a de couro na Alfaiataria, a de malha e a de placas na Forja, com o dobro da receita da peça de
+//    tronco do mesmo material (pecas4.js: PC4.rec × 4).
+// ============================================================
+Object.assign(CVR2, {
+  arabe: { base: 'corredor', n: 'Árabe', preco: 750, dispK: 1.1, vidaK: 0.85, pels: ['tordilho', 'alazao'], loja: 'rustam', d: 'corredor: disparada 10% mais rápida, 15% menos vida' },
+  turcomeno: { base: 'corredor', n: 'Turcomeno', preco: 700, fol: 1.15, sustoK: 1.1, pels: ['palomino'], loja: 'rustam', d: 'corredor: 15% mais fôlego, assusta 10% mais' },
+  mongol: { base: 'sela', n: 'Pônei mongol', preco: 450, fol: 1.15, vidaK: 1.15, galopeK: 0.9, pels: ['baio', 'pampa'], loja: 'rustam', d: 'de sela: 15% mais fôlego e mais vida, galope 10% mais lento' },
+  japones: { base: 'sela', n: 'Cavalo japonês', preco: 500, sustoK: 0.85, galopeK: 0.9, pels: ['preto', 'baio'], loja: 'rustam', d: 'de sela: assusta 15% menos, galope 10% mais lento' },
+  planicies: { base: 'corredor', n: 'Cavalo das planícies', preco: 550, vidaK: 0.9, firme: 1, pels: ['pampa'], loja: 'hano', d: 'corredor: firme para atirar (a mira não treme com ele andando), 10% menos vida' } });
+if (typeof CVRACA !== 'undefined') for (const k of ['arabe', 'turcomeno', 'mongol', 'japones', 'planicies']) { const R = CVR2[k], B = CVRACA[R.base], o = Object.assign({}, B, R); o.vida = +((B.vida || 1) * (R.vidaK || 1)).toFixed(4); if (R.sustoK) o.susto = (B.susto || 1) * R.sustoK; if (R.galopeK) o.galope = (B.galope || 1) * R.galopeK; if (R.dispK) o.disp = (B.disp || 1) * R.dispK; CVRACA[k] = o; }
+if (typeof CAV !== 'undefined' && CAV.racas) Object.assign(CAV.racas, {
+  arabe: { n: 'Árabe', esc: 0.86, perna: 1.08, larg: 0.84, osso: 0.82, cab: 0.86, pesc: 1.12, crina: 0.95, pena: 0, arco: 0.2, crinaT: 'media' },
+  turcomeno: { n: 'Turcomeno', esc: 0.93, perna: 1.12, larg: 0.82, osso: 0.85, cab: 0.95, pesc: 1.14, crina: 0.7, pena: 0, crinaT: 'curta' },
+  mongol: { n: 'Pônei mongol', esc: 0.78, perna: 0.86, larg: 1.12, osso: 1.1, cab: 1.1, pesc: 0.92, crina: 1.1, pena: 0.3, crinaT: 'tranca' },
+  japones: { n: 'Cavalo japonês', esc: 0.82, perna: 0.92, larg: 1.06, osso: 1.06, cab: 1.04, pesc: 0.98, crina: 1, pena: 0.1, crinaT: 'media' },
+  planicies: { n: 'Cavalo das planícies', esc: 0.86, perna: 1.02, larg: 0.92, osso: 0.92, cab: 0.97, pesc: 1.02, crina: 1, pena: 0, crinaT: 'media', pintura: 1 } });
+Object.assign(CVRH, {
+  arabe: { epoca: 'do século VII em diante', regiao: 'Arábia e Oriente Médio', frase: 'Cavalo leve e veloz, de cabeça pequena e cauda alta.' },
+  turcomeno: { epoca: 'da Antiguidade ao século XVI', regiao: 'Ásia Central', frase: 'Antepassado de muitas raças, famoso por aguentar longas marchas.' },
+  mongol: { epoca: 'século XIII', regiao: 'Mongólia', frase: 'Pequeno e duro: cada guerreiro levava vários para trocar no caminho.' },
+  japones: { epoca: 'séculos XV e XVI', regiao: 'Japão', frase: 'Cavalos pequenos, mais altos que um pônei, montados pelos samurais.' },
+  planicies: { epoca: 'séculos XVIII e XIX', regiao: 'América do Norte', frase: 'Descendente dos cavalos espanhóis, mudou a vida dos povos das planícies.' } });
+/* quem vende cada raça em cada visita */
+Object.assign(CVHANO, { americas: ['planicies'] });
+const CVRUSTAM = { leste: ['mongol', 'japones'], estepes: ['arabe', 'mongol'], sul: ['arabe', 'turcomeno'] };
+function cvRustamVisita() { return typeof rotaRegiao === 'function' && typeof ROTA !== 'undefined' ? ROTA.regioes[rotaRegiao()].id : ''; }
+
+/* bardas e mantas do Oriente e dos Lakotas */
+Object.assign(CVBDP, {
+  bd_mameluca: { n: 'Barda acolchoada mameluca', g: 'acolch', povo: 'mamelucos', cores: ['#c8a868', '#7a1c1c'], tipo: 'acolch', epoca: 'séculos XIII a XVI', regiao: 'Egito e Síria', frase: 'Os mamelucos cobriam o cavalo com tecido grosso acolchoado, às vezes forrado de feltro.' },
+  bd_rajput: { n: 'Barda acolchoada rajput', g: 'acolch', povo: 'rajputs', cores: ['#d0601a', '#e8c048'], tipo: 'acolch', epoca: 'séculos XIV a XVI', regiao: 'Rajastão', frase: 'Os cavalos dos rajputs iam cobertos de pano acolchoado e colorido, com franjas.' },
+  bd_coreia: { n: 'Barda acolchoada coreana', g: 'acolch', povo: 'coreia', cores: ['#2a4a7a', '#d8c070'], tipo: 'acolch', epoca: 'séculos XV e XVI', regiao: 'Coreia de Joseon', frase: 'Cobertura de pano grosso, presa por cordões, sobre o cavalo dos cavaleiros de Joseon.' },
+  bd_mongol: { n: 'Barda lamelar mongol', g: 'couro', povo: 'mongois', cores: ['#6a3a1c', '#c8a050'], tipo: 'lamela', epoca: 'século XIII', regiao: 'Mongólia', frase: 'A cavalaria pesada mongol vestia o cavalo com lamelas de couro fervido e laqueado.' },
+  bd_song: { n: 'Barda lamelar da China Song', g: 'couro', povo: 'song', cores: ['#8a1c1c', '#d8b048'], tipo: 'lamela', epoca: 'séculos X a XIII', regiao: 'China', frase: 'Pequenas placas presas com cordões, como na armadura do cavaleiro.' },
+  bd_japao: { n: 'Barda lamelar japonesa', g: 'couro', povo: 'japao', cores: ['#1c1c1c', '#b02020'], tipo: 'lamela', epoca: 'séculos XV e XVI', regiao: 'Japão', frase: 'O uma yoroi: plaquinhas de couro laqueado presas por cordões coloridos.' },
+  bd_timurida: { n: 'Barda lamelar timúrida', g: 'couro', povo: 'timuridas', cores: ['#1c5a6a', '#d8b048'], tipo: 'lamela', epoca: 'séculos XIV e XV', regiao: 'Ásia Central', frase: 'Lamelas de couro e de metal cobriam o pescoço e o peito dos cavalos de Tamerlão.' },
+  bd_lakota: { n: 'Manta de couro pintado', g: 'couro', povo: 'lakotas', cores: ['#c8a070', '#9a2a1a'], tipo: 'pintado', epoca: 'século XIX', regiao: 'Grandes Planícies', frase: 'Couro de bisão pintado com mãos e círculos, sinais dos feitos do cavaleiro.' },
+  bd_safavida: { n: 'Barda de malha safávida', g: 'malha', povo: 'safavidas', cores: ['#1c6a5a', '#e0b050'], tipo: 'losango', epoca: 'séculos XVI e XVII', regiao: 'Pérsia', frase: 'Malha de anéis de ferro sob uma cobertura de seda bordada.' },
+  bd_otomana: { n: 'Barda de malha otomana', g: 'malha', povo: 'otomanos', cores: ['#8a1a1a', '#e8d090'], tipo: 'losango', epoca: 'séculos XV e XVI', regiao: 'Império Otomano', frase: 'Malha e placas pequenas, com o pescoço coberto, como a dos sipahis.' } });
+Object.assign(CVMTP, {
+  mt_seda_s: { n: 'Gualdrapa de seda safávida', preco: 120, povo: 'safavidas', cores: ['#1c6a5a', '#e0b050'], tipo: 'losango', epoca: 'séculos XVI e XVII', regiao: 'Pérsia', frase: 'Pano de seda bordado que caía dos dois lados da sela.' },
+  mt_seda_o: { n: 'Gualdrapa de seda otomana', preco: 120, povo: 'otomanos', cores: ['#8a1a1a', '#e8d090'], tipo: 'listra', epoca: 'séculos XV e XVI', regiao: 'Império Otomano', frase: 'A gualdrapa dos cavaleiros otomanos, de seda e fio de ouro.' },
+  mt_feltro: { n: 'Manta de feltro', preco: 40, povo: 'mongois', cores: ['#b8a888', '#6a3a1c'], tipo: 'acolch', epoca: 'século XIII', regiao: 'Mongólia', frase: 'Feltro de lã de carneiro, sob e sobre a sela, contra o frio da estepe.' },
+  mt_penas: { n: 'Manta de penas', preco: 80, povo: 'lakotas', cores: ['#e8e0cc', '#2a2420'], tipo: 'penas', epoca: 'século XIX', regiao: 'Grandes Planícies', frase: 'Os lakotas enfeitavam o cavalo de guerra com penas de águia.' },
+  mt_pintada: { n: 'Manta pintada rajput', preco: 60, povo: 'rajputs', cores: ['#d0601a', '#1c4a7a'], tipo: 'quadro', epoca: 'séculos XIV a XVI', regiao: 'Rajastão', frase: 'Pano de algodão pintado e estampado, em cores fortes.' } });
+const CVBDP3 = ['bd_mameluca', 'bd_rajput', 'bd_coreia', 'bd_mongol', 'bd_song', 'bd_japao', 'bd_timurida', 'bd_lakota', 'bd_safavida', 'bd_otomana'], CVMTP3 = ['mt_seda_s', 'mt_seda_o', 'mt_feltro', 'mt_penas', 'mt_pintada'];
+if (typeof LOOT !== 'undefined') { for (const k of CVBDP3) { const B = CVBDP[k], D = CVBD[B.g]; LOOT[k] = { name: B.n, price: D.preco, icon: '🐴', color: B.cores[0], kg: B.g === 'malha' ? 25 : B.g === 'couro' ? 14 : 8, desc: 'Barda ' + (B.g === 'acolch' ? 'acolchoada' : 'de ' + D.n.toLowerCase()) + ' para o cavalo: ' + D.d + ' (o de guerra sente metade do peso). Não gasta. No Estábulo, vai para o cavalo que você escolher.' }; }
+  for (const k of CVMTP3) { const M = CVMTP[k]; LOOT[k] = { name: M.n, price: M.preco, icon: '🐴', color: M.cores[0], kg: 3, desc: 'Manta para o cavalo, só de enfeite; qualquer um usa. No Estábulo, vai para o cavalo que você escolher.' }; } }
+if (typeof ITEM_KG !== 'undefined') for (const k of CVBDP3.concat(CVMTP3)) ITEM_KG[k] = LOOT[k].kg;
+if (typeof histPoe === 'function') for (const k of CVBDP3.concat(CVMTP3)) { const B = CVBDP[k] || CVMTP[k]; histPoe(k, { povo: B.povo, epoca: B.epoca, regiao: B.regiao, frase: B.frase }); }
+if (typeof povoLojas === 'function') povoLojas({ rs_merc: Object.fromEntries(CVBDP3.concat(CVMTP3).filter(k => k !== 'bd_lakota' && k !== 'mt_penas').map(k => [k, 1])), mar_merc: { bd_lakota: 1, mt_penas: 2 } });
+
+/* fabricação das bardas dos povos: 4× a receita da peça pequena do material (o tronco é 2×, a barda é o dobro do tronco) */
+const CVFAZ = { acolch: 'pano', couro: 'couro', malha: 'malha', placas: 'aco' };
+function cvBdReceita(k) { const B = CVBDP[k]; if (!B || typeof PC4 === 'undefined') return null; const r = PC4.rec[CVFAZ[B.g]]; if (!r) return null; const need = {}; for (const q in r[0]) need[q] = r[0][q] * 4; return { need, prof: r[1], nv: r[2], onde: r[3] }; }
+function cvBdFaz(p, n, k) { const say = t => Net.toOne(p.id, { t: 'npc', n: n.id, text: t }); if (!k) { const lista = Object.keys(CVBDP).map(q => [q, cvBdReceita(q)]).filter(([q, R]) => R && R.onde === n.kind).map(([q, R]) => ({ k: q, n: CVBDP[q].n, need: R.need, prof: R.prof, nv: R.nv })); Net.toOne(p.id, { t: 'bdfaz', id: n.id, lista }); return; }
+  const R = cvBdReceita(k); if (!R || R.onde !== n.kind) { say('Essa barda não se faz aqui.'); return; } const lv = profLv((p.prof || {})[R.prof]); if (lv < R.nv) { say('Precisa de ' + PROFS[R.prof] + ' nível ' + R.nv + ' (você: ' + lv + ').'); return; }
+  const falta = Object.entries(R.need).filter(([q, c]) => ((p.inv || {})[q] || 0) < c).map(([q, c]) => (c - ((p.inv || {})[q] || 0)) + ' ' + LOOT[q].name.toLowerCase()); if (falta.length) { say('Para fazer a ' + CVBDP[k].n.toLowerCase() + ' falta: ' + falta.join(', ') + '.'); return; }
+  if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { say('Sua mochila está cheia.'); return; } for (const [q, c] of Object.entries(R.need)) { p.inv[q] -= c; if (!p.inv[q]) delete p.inv[q]; } p.inv[k] = (p.inv[k] || 0) + 1; if (typeof profGain === 'function') profGain(p, R.prof, 20 + R.nv * 10); sendStat(p); if (typeof ivManda === 'function') ivManda(p); tell(p, '🔨 Você fez: ' + CVBDP[k].n + '. Leve ao Estábulo para pôr no cavalo.'); }
+/* comprar um cavalo com o Rustam (o cavalo vai para o Estábulo, como com o Hano) */
+function cvRustam(p, raca) { const n = S.npcs && S.npcs.rs_merc, say = t => Net.toOne(p.id, { t: 'npc', n: 'rs_merc', text: t }); if (!n || dist(p.x, p.y, n.x, n.y) > 5) return; const lista = CVRUSTAM[cvRustamVisita()] || [];
+  if (!lista.includes(raca)) { say(lista.length ? 'Desta vez a caravana trouxe ' + lista.map(r => CVRACA[r].n.toLowerCase()).join(' e ') + '.' : 'Desta vez não trouxe cavalos.'); return; } if (cvCompraFora(p, raca, 'rustam')) say('Um bom ' + CVRACA[raca].n.toLowerCase() + '. Mandei levar ao Estábulo da cidade: lá ele espera por você.'); }
+function cvCompraFora(p, raca, loja) { cvPatio(); const o = cvEstabulo, ot = Net.toOne, L = cvRec(), s0 = L.seq; S._cvLoja = loja; cvEstabulo = () => ({ x: p.x, y: p.y }); Net.toOne = function (id, msg) { if (msg && msg.t === 'cvpainel') return; return ot.call(this, id, msg); };
+  try { cvMsg(p, { a: 'comprar', pel: CVRACA[raca].pels[0], raca }); } finally { cvEstabulo = o; Net.toOne = ot; S._cvLoja = null; }
+  if (L.seq <= s0) return false; const h = L.h['cv' + L.seq]; if (h && h.est === 'solto') { const pt = cvPatio(); h.est = 'estabulo'; h.x = pt.x; h.y = pt.y; if (S.cvR[h.id]) delete S.cvR[h.id]; } estateSave(); return true; }
+if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof npcAction === 'function') Nae.gancho('npcAction', 'montaria.oriente', function (next, p, m) { try { const n = m && S.npcs && S.npcs[m.n];
+    if (m && m.n === 'rs_merc' && m.a === 'cvrustam') { cvRustam(p, m.r); return; }
+    if (m && m.a === 'bdfaz' && n && (n.kind === 'smith' || n.kind === 'st_tailor')) { if (dist(p.x, p.y, n.x, n.y) > 7) return; cvBdFaz(p, n, m.k && CVBDP[m.k] ? m.k : null); return; } } catch (e) { console.warn('montaria', e); } return next(p, m); }, 44118);
+
+/* ================= CLIENTE ================= */
+/* cavalo das planícies: a mira não treme a cavalo (soma ao arco, como o arco firme) */
+if (typeof Nae !== 'undefined' && typeof G !== 'undefined' && typeof bowSway === 'function') Nae.gancho('bowSway', 'montaria.firme', function (next, now) { const v = next(now); try { const me = G.me; if (me && me.cav && G.bow.st === 'drawing' && typeof BZ !== 'undefined' && (CVRACA[cavMinhaRaca().raca] || {}).firme && typeof bzAnda === 'function' && bzAnda() && !arcoDe(Object.assign({}, me, { eq: (typeof ivEu === 'function' && ivEu()) || G.eq || {} })).firme) return Math.max(0, v - BZ.treme); } catch (e) { } return v; }, 44119);
+if (typeof NPC_DIALOG !== 'undefined') {
+  if (NPC_DIALOG.mar_merc) NPC_DIALOG.mar_merc.opts.splice(2, 0, ['🐴 Comprar um cavalo das planícies (' + CVR2.planicies.preco + ')', { a: 'cvhano', r: 'planicies' }]);
+  if (NPC_DIALOG.rs_merc) NPC_DIALOG.rs_merc.opts.splice(1, 0, ...['arabe', 'turcomeno', 'mongol', 'japones'].map(r => ['🐴 Comprar um ' + CVR2[r].n.replace(/^Cavalo /, 'cavalo ').replace(/^Pônei/, 'pônei').replace(/^Árabe/, 'árabe').replace(/^Turcomeno/, 'turcomeno') + ' (' + CVR2[r].preco + ')', { a: 'cvrustam', r }]));
+  for (const kd of ['smith', 'st_tailor']) if (NPC_DIALOG[kd]) NPC_DIALOG[kd].opts.splice(NPC_DIALOG[kd].opts.length - 1, 0, ['🐴 Fazer uma barda de cavalo', { a: 'bdfaz' }]); }
+function cvBdFazTela(m) { let d = document.getElementById('bdfaz'); if (d) d.remove(); d = document.createElement('div'); d.id = 'bdfaz'; d.className = 'gp-note'; d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;background:rgba(20,16,12,.94);color:#efe6d6;padding:14px 18px;border:1px solid #7a5a2a;border-radius:10px;max-width:min(560px,94vw);max-height:80vh;overflow:auto;font:15px Alegreya Sans,sans-serif';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), inv = (G.me && G.me.inv) || {};
+  d.innerHTML = '<b>🐴 Fazer uma barda</b> <button class="gp-btn sm" data-x="1" style="float:right">Fechar</button><br><small>A receita é o dobro da peça de tronco do mesmo material. Leve a barda ao Estábulo para pôr no cavalo.</small><br>' + (m.lista.length ? m.lista.map(b => '<div style="margin-top:6px"><button class="gp-btn sm" data-k="' + b.k + '">Fazer</button> ' + esc(b.n) + ' — ' + Object.entries(b.need).map(([q, c]) => c + ' ' + esc(((typeof LOOT !== 'undefined' && LOOT[q]) || { name: q }).name.toLowerCase()) + ((inv[q] || 0) < c ? ' <span style="color:#e08060">(tem ' + (inv[q] || 0) + ')</span>' : '')).join(', ') + ' · ' + esc((typeof PROFS !== 'undefined' && PROFS[b.prof]) || b.prof) + ' ' + b.nv + '</div>').join('') : '<br>Nenhuma barda se faz aqui.');
+  document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) d.remove(); else if (b.dataset.k) Net.send({ t: 'npc', n: m.id, a: 'bdfaz', k: b.dataset.k }); }; }
+if (typeof Nae !== 'undefined' && typeof G !== 'undefined' && typeof progEvent === 'function') Nae.gancho('progEvent', 'montaria.bdfaz', function (next, m, now) { if (m && m.t === 'bdfaz') { try { if (typeof closeDialog === 'function') closeDialog(); cvBdFazTela(m); } catch (e) { console.warn(e); } return true; } return next(m, now); }, 44120);
+/* cavalo das planícies: pinturas de guerra grandes, que se leem de longe (mão vermelha no ombro, círculo no quadril) */
+function cavPintura(R) { if (typeof THREE === 'undefined' || !R || !R.coluna || !R.tronco) return; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  const tex = f => { x.clearRect(0, 0, 128, 128); f(); const t = new THREE.CanvasTexture(cv); if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding; return t; };
+  const mao = tex(() => cavMao(x, 64, 70, 1.2, '#b0281c')), mao2 = mao.clone(); mao2.image = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(cv, 0, 0); return c; })(); mao2.needsUpdate = true;
+  const circ = tex(() => { x.strokeStyle = '#2a4a8a'; x.lineWidth = 14; x.beginPath(); x.arc(64, 64, 44, 0, 7); x.stroke(); x.fillStyle = '#e8d8a0'; x.beginPath(); x.arc(64, 64, 14, 0, 7); x.fill(); });
+  const anel = z => R.tronco.reduce((u, v) => Math.abs(v[0] - z) < Math.abs(u[0] - z) ? v : u);
+  for (const [z, t, s] of [[0.36, mao2, 0.2], [-0.4, circ, 0.2]]) for (const sx of [-1, 1]) { const q = anel(z), m = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), m); p.position.set(sx * q[2] * 1.01, q[1] + q[3] * 0.25, q[0]); p.rotation.y = sx * Math.PI / 2; R.coluna.add(p); } }
+if (typeof Nae !== 'undefined' && typeof buildHorse === 'function') Nae.gancho('buildHorse', 'montaria.pintura', function (next, pel, raca) { const R = next(pel, raca); try { if ((CAV.racas[R.raca] || {}).pintura) cavPintura(R); } catch (e) { console.warn('pintura', e); } return R; }, 44121);

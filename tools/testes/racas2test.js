@@ -34,7 +34,7 @@ J.run(`(function () {
   ok(Math.abs(kA - 1.1) < 1e-9 && kG === 1, 'berbere: 10% mais fôlego na areia');
   /* 5. Hano */
   const vis = v => { cvHanoVisita = () => v; };
-  const _mv = cvHanoVisita; const n = { id: 'mar_merc', kind: 'mar_merc', x: B.x + 1, y: B.y, fl: 0 }; S.npcs.mar_merc = n; vis('americas'); msgs.length = 0; npcAction(B, { n: 'mar_merc', a: 'cvhano', r: 'berbere' }); ok(msgs.some(t => /não trouxe cavalos/.test(t)), 'na visita das Américas, sem berbere');
+  const _mv = cvHanoVisita; const n = { id: 'mar_merc', kind: 'mar_merc', x: B.x + 1, y: B.y, fl: 0 }; S.npcs.mar_merc = n; vis('americas'); msgs.length = 0; npcAction(B, { n: 'mar_merc', a: 'cvhano', r: 'berbere' }); ok(msgs.some(t => /não trouxe cavalos|trouxe cavalo das planícies/.test(t)) && !msgs.some(t => /Mandei levar/.test(t)), 'na visita das Américas, sem berbere');
   vis('norte'); const s0 = L.seq, g1 = B.gold; sent.length = 0; npcAction(B, { n: 'mar_merc', a: 'cvhano', r: 'berbere' }); const hb = L.h['cv' + L.seq];
   ok(L.seq === s0 + 1 && hb.raca === 'berbere' && B.gold === g1 - 650 && hb.est === 'estabulo', 'na visita do Nilo, o Hano vende o berbere (650) e manda ao Estábulo');
   ok(!sent.some(m => m && m.t === 'cvpainel'), 'o painel do Estábulo não abre no píer'); cvHanoVisita = _mv; delete S.npcs.mar_merc;
