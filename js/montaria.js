@@ -255,3 +255,57 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
 /* ================= CLIENTE ================= */
 if (typeof NPC_DIALOG !== 'undefined') { if (NPC_DIALOG.mar_merc) NPC_DIALOG.mar_merc.opts.splice(3, 0, ['🦙 Comprar uma lhama de carga (' + CVR2.lhama.preco + ')', { a: 'cvhano', r: 'lhama' }]);
   if (NPC_DIALOG.rs_merc) NPC_DIALOG.rs_merc.opts.splice(5, 0, ['🐫 Comprar um camelo (' + CVR2.camelo.preco + ')', { a: 'cvrustam', r: 'camelo' }]); }
+
+// ============================================================
+//  ENTREGA 5: ELEFANTE DE GUERRA (v1.401.0) — fecha a etapa 8
+//  · 5.000, com o Hano, só na visita do Nilo e do Mar Vermelho. 3 vezes a vida do cavalo de guerra; só passo e trote, 15%
+//    mais lento; não usa barda nem sela comum: vem com a torre de madeira (como em Cartago) e uma proteção de couro e
+//    placas (35% menos dano, como a malha). Assusta os cavalos a até 10 casas. No trote, derruba quem está na frente
+//    (jogadores, moradores e monstros comuns; chefes e monstros grandes só tropeçam). No Estábulo, ocupa 2 vagas.
+// ============================================================
+Object.assign(CVR2, { elefante: { base: 'guerra', n: 'Elefante de guerra', preco: 5000, vidaK: 3, vel: 0.85, semDisp: 1, semGalope: 1, assusta: 10, protege: 0.65, vagas: 2, semTralha: 1, pels: ['elefante'], loja: 'hano', d: '3 vezes a vida do de guerra, só passo e trote, assusta os cavalos a até 10 casas, derruba quem está na frente no trote; vem com a torre e a proteção de couro e placas' } });
+{ const R = CVR2.elefante, B = CVRACA.guerra, o = Object.assign({}, B, R); o.vida = +((B.vida || 1) * 3).toFixed(4); o.galope = 1; o.susto = 0.25; CVRACA.elefante = o; }
+const CVEL = { derruba: 1.3, frente: 1.6, cd: 2500, dano: [6, 12] };
+CVHANO.norte.push('elefante'); if (typeof CV_PEL !== 'undefined') CV_PEL.elefante = 'Elefante'; CV_PEL_SO.elefante = 'elefante';
+Object.assign(CVRH, { elefante: { epoca: 'do século III a.C. ao século XVI', regiao: 'Índia e África', frase: 'Aníbal atravessou os Alpes com elefantes; na Índia, foram usados por séculos.' } });
+if (typeof CAV !== 'undefined') { CAV.pelagens.elefante = { corpo: '#7e7a76', crina: '#5a5652', perna: '#74706c', focinho: '#6a6662' };
+  CAV.racas.elefante = { n: 'Elefante', esc: 1.75, perna: 0.95, larg: 1.55, osso: 2.3, cab: 1.55, pesc: 0.45, crina: 0.12, pena: 0, crinaT: 'curta', elefante: 1, arco: -0.3 }; }
+/* tromba, presas, orelhas, testeira e a torre de madeira com a proteção de couro e placas */
+function cavElefante(R) { const M = (c, r, mt) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.85 : r, metalness: mt || 0 }), pele = typeof cavMat === 'function' ? cavMat('#7e7a76', 'skin') : M('#7e7a76'), marfim = M('#ece2c8', 0.4), madeira = M('#6a4424', 0.8), couro = M('#4a2e1a', 0.7), aco = M('#a8aeb4', 0.35, 0.8), pano = M('#8a1c1c', 0.85), ouro = M('#c8a040', 0.35, 0.8), hd = R.cab && R.cab.children[0];
+  if (hd) { let pai = hd, z = 0.24, y = -0.02; for (let k = 0; k < 7; k++) { const r0 = 0.05 - k * 0.0055, s = new THREE.Mesh(new THREE.CylinderGeometry(r0 * 0.9, r0, 0.07, 12), pele); const j = new THREE.Group(); j.position.set(0, y, z); j.rotation.x = 0.28 + k * 0.05; pai.add(j); s.position.y = -0.035; j.add(s); s.castShadow = true; pai = j; z = 0; y = -0.068; }   /* tromba: anéis que descem e curvam */
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.2, 10), marfim); p.position.set(sx * 0.04, -0.06, 0.2); p.rotation.set(-1.9, 0, sx * 0.15); hd.add(p); const o = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), pele); o.scale.set(0.012, 0.11, 0.09); o.position.set(sx * 0.075, 0.02, -0.02); o.rotation.y = sx * 0.5; o.castShadow = true; hd.add(o); }   /* presas e orelhas grandes */
+    const tt = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.012), aco); tt.position.set(0, 0.04, 0.14); tt.rotation.x = -0.5; hd.add(tt); }   /* testeira de metal */
+  const anel = z => R.tronco.reduce((u, v) => Math.abs(v[0] - z) < Math.abs(u[0] - z) ? v : u), q = anel(0.0), topo = q[1] + q[3];
+  if (typeof cavCapa === 'function') { const A = R.tronco.filter(v => v[0] >= -0.45 && v[0] <= 0.4); cavCapa(R.coluna, A, 1.04, -0.3, Math.PI + 0.3, couro, 20); for (const z of [-0.3, -0.1, 0.1, 0.3]) { const a = anel(z); for (const sx of [-1, 1]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.08, 0.08), aco); pl.position.set(sx * a[2] * 1.05, a[1] + a[3] * 0.25, z); R.coluna.add(pl); } } }   /* couro com placas */
+  const T = new THREE.Group(); T.position.set(0, topo + 0.01, -0.02); R.coluna.add(T); const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.36), madeira); T.add(base); const cobre = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.008, 0.44), pano); cobre.position.y = -0.02; T.add(cobre);
+  for (const [x, z] of [[-0.16, -0.17], [0.16, -0.17], [-0.16, 0.17], [0.16, 0.17]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), madeira); p.position.set(x, 0.1, z); T.add(p); const b = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), ouro); b.position.set(x, 0.21, z); T.add(b); }
+  for (const [w, d, x, z] of [[0.34, 0.012, 0, -0.17], [0.34, 0.012, 0, 0.17], [0.012, 0.34, -0.16, 0], [0.012, 0.34, 0.16, 0]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), madeira); r.position.set(x, 0.06, z); T.add(r); const f = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), ouro); f.position.set(x, 0.115, z); T.add(f); }   /* torre: estacas, paredes e friso dourado */
+  for (const sx of [-1, 1]) for (let k = 0; k < 7; k++) { const fr = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.09, 0.02), M(k % 2 ? '#e0b040' : '#8a1c1c')); fr.position.set(sx * 0.215, -0.07, -0.18 + k * 0.06); T.add(fr); }   /* franjas do pano */
+  R._torre = T; }
+if (typeof Nae !== 'undefined' && typeof buildHorse === 'function') Nae.gancho('buildHorse', 'montaria.elefante', function (next, pel, raca) { const R = next(pel, raca); try { if ((CAV.racas[R.raca] || {}).elefante) cavElefante(R); } catch (e) { console.warn('elefante', e); } return R; }, 44126);
+
+/* ================= SERVIDOR ================= */
+const cvVagas = p => cvDe(p).reduce((n, h) => n + ((CVRACA[cvRaca(h)] || {}).vagas || 1), 0);
+/* no trote, quem está na frente cai */
+function cvElTick(now) { const L = cvRec(); if (!L || !S.cvR) return; for (const h of Object.values(L.h)) { if (cvRaca(h) !== 'elefante' || h.est !== 'solto') continue; const r = S.cvR[h.id]; if (!r) continue; if ((r.n | 0) < 2 || !r.rider) { r._ex = r.x; r._ey = r.y; continue; } const q = S.players[r.rider]; if (!q) continue;
+    const mx = r.x - (r._ex == null ? r.x : r._ex), my = r.y - (r._ey == null ? r.y : r._ey), ml = Math.hypot(mx, my); r._ex = r.x; r._ey = r.y; if (ml < 0.01) continue; const ux = mx / ml, uy = my / ml;   /* a frente é para onde ele andou desde o último ciclo */
+    const frente = (x, y) => { const ax = x - r.x, ay = y - r.y, d = Math.hypot(ax, ay); if (d > CVEL.frente || d < 0.2) return false; return (ax * ux + ay * uy) / d > 0.5; };
+    for (const p of Object.values(S.players)) { if (p === q || p.downed || (p.fl || 0) || now < (p._elCd || 0) || !frente(p.x, p.y)) continue; p._elCd = now + CVEL.cd; if (typeof flingPlayer === 'function') flingPlayer(p, r.x, r.y, CVEL.derruba); p.knockUntil = now + 1500; try { damagePlayer(p, rint(CVEL.dano[0], CVEL.dano[1]), null, 0); } catch (e) { } tell(p, '🐘 O elefante te derrubou!'); }
+    for (const m of Object.values(S.monsters || {})) { if (m.dead || now < (m._elCd || 0) || !frente(m.x, m.y)) continue; m._elCd = now + CVEL.cd; const M0 = typeof MON !== 'undefined' && MON[m.type]; if (typeof knockMon === 'function') { if (M0 && (M0.boss || (M0.rad || 0) > 0.8)) { m.stunUntil = Math.max(m.stunUntil || 0, now + 500); } else knockMon(m, r, now); } }
+    for (const n of Object.values(S.npcs || {})) { if (n.dead || n.downed || n.transient || (n.fl || 0) || now < (n._elCd || 0) || !frente(n.x, n.y)) continue; n._elCd = now + CVEL.cd; if (typeof npcDamage === 'function') try { npcDamage(n, rint(CVEL.dano[0], CVEL.dano[1]), q); } catch (e) { } } } }
+if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
+  if (typeof estateTick === 'function') Nae.gancho('estateTick', 'montaria.elefante', function (next, now) { const r = next(now); try { cvElTick(now_()); } catch (e) { if (!S._cvElErr) { S._cvElErr = 1; console.warn('elefante', e); } } return r; }, 44127);
+  /* 2 vagas no Estábulo; sem barda, manta nem sela comum */
+  if (typeof cvMsg === 'function') Nae.gancho('cvMsg', 'montaria.elefante', function (next, p, m) { try { const L = cvRec(), h = m && m.id && L && L.h[m.id];
+      if (m && m.a === 'comprar') { const nova = (CVRACA[m.raca] || {}).vagas || 1; if (cvVagas(p) + nova > CAVJ.max) { tell(p, nova > 1 ? 'O elefante ocupa duas vagas: o seu estábulo não tem lugar.' : 'O estábulo guarda no máximo ' + CAVJ.max + ' cavalos seus (o elefante conta como dois).'); return; } }
+      if (h && cvRaca(h) === 'elefante' && ['barda', 'manta', 'bdp', 'mtp'].includes(m.a)) { tell(p, '🐘 O elefante já vem com a proteção de couro e placas e com a torre: não usa barda nem manta.'); return; } } catch (e) { } return next(p, m); }, 44128);
+  if (typeof a26Msg === 'function') Nae.gancho('a26Msg', 'montaria.elefante', function (next, p, m) { const L = cvRec(), h = L && m && L.h[m.id]; if (h && cvRaca(h) === 'elefante' && (m.a === 'a26equipa' || m.a === 'a26desequipa')) { tell(p, '🐘 O elefante não usa sela nem alforje: leva a torre.'); return true; } return next(p, m); }, 44129);
+  /* a proteção de couro e placas do elefante: 35% menos dano */
+  if (typeof cvFere === 'function') Nae.gancho('cvFere', 'montaria.elefante', function (next, h, parte, dano, ...r) { return next(h, parte, h && cvRaca(h) === 'elefante' ? dano * CVRACA.elefante.protege : dano, ...r); }, 44130); }
+
+/* ================= CLIENTE ================= */
+/* só passo e trote */
+if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
+  if (typeof cavVelTopo === 'function') Nae.gancho('cavVelTopo', 'montaria.elefante', function (next) { let v = next(); try { const o = cavMinhaRaca(); if ((CVRACA[o.raca] || {}).semGalope && v > CAVJ.vel[2] * CVRACA[o.raca].vel) v = CAVJ.vel[2] * CVRACA[o.raca].vel; } catch (e) { } return v; }, 44131);
+  if (typeof cavShift === 'function') Nae.gancho('cavShift', 'montaria.elefante', function (next) { const r = next(); try { if ((CVRACA[cavMinhaRaca().raca] || {}).semGalope && G.cav.nivel > 2) { G.cav.nivel = 2; if (typeof cavHud === 'function') cavHud(); } } catch (e) { } return r; }, 44132); }
+if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.mar_merc) NPC_DIALOG.mar_merc.opts.splice(4, 0, ['🐘 Comprar um elefante de guerra (' + CVR2.elefante.preco.toLocaleString('pt-BR') + ')', { a: 'cvhano', r: 'elefante' }]);
