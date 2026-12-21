@@ -80,7 +80,7 @@ if (typeof PCA !== 'undefined' && typeof povoPecas === 'function') {
     foco_mancocapac: { como: 'wand_arcane', el: 'holy', nome: 'Vara de ouro de Manco Cápac', preco: 90, ic: '🪄', cor: '#d4ac3a', desc: 'Foco de Mago: uma vara de ouro com o sol na ponta. +30% de dano mágico, +35 de mana; elemento Luz (+10 de força). Só se fabrica (madeira nobre e gema, entalhe nível 5).', entalhe: 'Uma base de madeira nobre com uma gema, para a vara de ouro: a Vara de ouro de Manco Cápac.',
       hist: { povo: 'incas', degrau: 'elite', epoca: 'contado até hoje', regiao: RG, frase: 'A vara afundou na terra no lugar onde Cusco seria fundada.', marca: 'Lenda' } } });
   povoLojas({
-    mar_merc: { pc_in_llauto: 2, pc_in_unku: 2, pc_in_franjas: 2, pc_in_ojotas: 3, pc_in_cana: 2, pc_in_xadrez: 2, pc_in_protetores: 2, pc_in_faixasol: 1, pc_in_tunicasol: 1, esc_incapano: 1, foco_conopa: 3, foco_quipu: 2, wp_huaraca: 2, pedra_funda: 60, bala_chumbo: 30 },
+    mar_merc: { pc_in_llauto: 2, pc_in_unku: 2, pc_in_franjas: 2, pc_in_ojotas: 3, pc_in_cana: 2, pc_in_xadrez: 2, pc_in_protetores: 2, pc_in_faixasol: 1, pc_in_tunicasol: 1, esc_incapano: 1, foco_conopa: 3, foco_quipu: 2, wp_huaraca: 2 },
     smith: { wp_champi: 2, wp_chonta: 2, pc_in_penacho: 1, pc_in_placa: 1, pc_in_protetoresf: 1, pc_in_ojotasn: 1, pc_in_punhos: 1 } });
 }
 
