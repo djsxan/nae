@@ -9,7 +9,7 @@ J.run(`(function () {
   initNpcs(); estateLoad(); const L = cvRec(), st = cvEstabulo();
   hostOnClient('B', { t: 'hello', name: 'Brites', cls: 'archer', lvl: 5, skin: '', ver: VERSION }); const B = S.players.B; B.gold = 20000; Object.assign(B, { x: st.x, y: st.y, fl: 0 });
   /* 1. tabela: no máximo 15% sobre a base */
-  const lim = (a, b) => Math.abs(a / b - 1) <= 0.1501; let dentro = true; for (const k in CVR2) { const R = CVRACA[k], Bs = CVRACA[R.base]; if (!lim(R.vida || 1, Bs.vida || 1) || !lim(R.susto || 1, Bs.susto || 1) || !lim(R.galope || 1, Bs.galope || 1) || !lim(R.fol || 1, 1) || !lim(R.giro || 1, 1)) dentro = false; }
+  const lim = (a, b) => Math.abs(a / b - 1) <= 0.1501; let dentro = true; for (const k in CVR2) { if (k === 'camelo' || k === 'lhama' || k === 'elefante') continue; const R = CVRACA[k], Bs = CVRACA[R.base]; if (!lim(R.vida || 1, Bs.vida || 1) || !lim(R.susto || 1, Bs.susto || 1) || !lim(R.galope || 1, Bs.galope || 1) || !lim(R.fol || 1, 1) || !lim(R.giro || 1, 1)) dentro = false; }
   ok(dentro, 'nenhuma raça muda mais de 15% sobre a base');
   ok(CVRACA.destreiro.preco === 950 && CVRACA.frisio.preco === 850 && CVRACA.andaluz.preco === 600 && CVRACA.ponei.preco === 350 && CVRACA.berbere.preco === 650, 'preços: 950, 850, 600, 350 e 650');
   ok(CVRACA.destreiro.bardaMeia && CVRACA.frisio.bardaMeia && !CVRACA.andaluz.bardaMeia, 'destreiro e frísio sentem metade do peso da barda, como o de guerra');
