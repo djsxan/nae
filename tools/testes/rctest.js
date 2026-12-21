@@ -1,5 +1,5 @@
 /* Raças e tralha dos cavalos (v1.359.0): comprar por raça e preço, vida por raça, cavalos antigos viram de sela, manta só para
-   quem jurou uma casa, barda só para Cavaleiro ou nobre, barda tira 35% do dano, sela de guerra existe na selaria, de guerra
+   quem jurou uma casa, barda livre para todos (etapa 8), barda de malha tira 35% do dano, sela de guerra existe na selaria, de guerra
    assusta menos, alforje do de tiro 50% maior, de tiro na carroça não cansa a mais, raça e tralha no que vai para o desenho,
    selvagens de sela ou corredores; no cliente, a leitura da pelagem e a velocidade por raça. */
 const { carregarJogo } = require('../carregar-jogo');
@@ -31,8 +31,8 @@ J.run(`(function () {
   hRec().vow = hRec().vow || {}; hRec().vow[estOwner(B)] = 'draemor'; const g1 = B.gold; cvMsg(B, { a: 'manta', id: hg.id });
   ok(hg.manta === 'draemor' && B.gold === g1 - 40, 'jurado à Draemor, a manta custa 40 e leva a casa');
   cvMsg(B, { a: 'manta', id: hg.id }); ok(!hg.manta && B.gold === g1 - 40, 'tirar a manta é de graça'); cvMsg(B, { a: 'manta', id: hg.id }); ok(hg.manta === 'draemor' && B.gold === g1 - 40, 'vestir de novo é de graça');
-  /* 5. barda: só Cavaleiro ou nobre */
-  ok(!cvPodeBarda({ cls: 'mage', name: 'Zé' }) && cvPodeBarda(B), 'barda: maga sem título não pode, Cavaleiro pode');
+  /* 5. barda: livre para todos (etapa 8); sem degrau, a de malha */
+  ok(cvPodeBarda({ cls: 'mage', name: 'Zé' }) && cvPodeBarda(B), 'barda: qualquer um pode (etapa 8)');
   const g2 = B.gold; cvMsg(B, { a: 'barda', id: hg.id }); ok(hg.barda === 'draemor' && B.gold === g2 - 1500, 'Cavaleiro compra barda por 1.500, com a casa');
   /* 6. o que vai para o desenho */
   hg.sela = 'sela_g'; const cod = String(c26GearCode(hg)); ok(cod === '30.mdraemor.bdraemor', 'código da tralha: sela de guerra, manta e barda (' + cod + ')');
@@ -58,6 +58,6 @@ J.run(`(function () {
   G.cav = { id: 'x', nivel: 3, manca: 4 }; G.cvs = { x: { pel: 'baio:corredor' } }; const vc = cavVelTopo(); G.cvs.x.pel = 'baio'; const vs = cavVelTopo(); G.cvs.x.pel = 'baio:tiro'; const vt = cavVelTopo(); G.cvs.x.pel = 'baio:guerra~0.bdraemor'; const vg = cavVelTopo(); G.cvs.x.pel = 'baio~0.bdraemor'; const vb = cavVelTopo();
   ok(Math.abs(vc - vs * 1.1) < 1e-6, 'corredor: disparada 10% mais rápida (' + vc.toFixed(2) + ' x ' + vs + ')');
   ok(Math.abs(vt - CAVJ.vel[3] * 0.9) < 1e-6, 'de tiro: sem disparada e 10% mais lento (' + vt.toFixed(2) + ')');
-  ok(Math.abs(vg - vs * 0.95) < 1e-6 && Math.abs(vb - vs * 0.92) < 1e-6, 'barda: de sela fica 8% mais lento, o de guerra só os 5% do galope');
+  ok(Math.abs(vg - vs * 0.95 * 0.96) < 1e-6 && Math.abs(vb - vs * 0.92) < 1e-6, 'barda de malha: de sela fica 8% mais lento, o de guerra sente metade (4%) além dos 5% do galope');
   const bad = out.filter(l => l.startsWith('FAIL')); console.log(out.join('\\n')); console.log(bad.length ? '\\n' + bad.length + ' FALHA(S)' : '\\ntudo ok');
 })();`);
