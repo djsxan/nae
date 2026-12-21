@@ -36,7 +36,7 @@ const arrRec = (p, k) => Math.round(ARREM[k].reload * (p && p.cls === 'archer' &
 function arrAvisa(p, k) { Net.toOne(p.id, { t: 'arr', ev: 'eu', k, falta: Math.max(0, Math.round((p.arrR || {})[k] || 0)), tot: arrRec(p, k) }); }
 function arrPede(p, m) { const k = arrNaMao(p), now = now_(); if (!k) return false; const D = ARREM[k];
   if (p.atk || p.carrying || p.lifted || p.grabbed || p.bound || p.bath || p.cav || p.sleep != null || now < (p.stunUntil || 0) || now < (p.knockUntil || 0) || p.arrVai) return false;
-  if ((p.arrR || {})[k] > 0) return false; const mun = arrMun(p, k); if (!mun) { if (now > (p._arrSem || 0)) { p._arrSem = now + 4000; tell(p, 'A funda precisa de pedras ou balas de chumbo.'); } return false; }
+  if ((p.arrR || {})[k] > 0) return false; const mun = arrMun(p, k); if (!mun) { if (now > (p._arrSem || 0)) { p._arrSem = now + 4000; tell(p, D.semMun || 'A funda precisa de pedras ou balas de chumbo.'); } return false; }
   let x = +(m || {}).tx, y = +(m || {}).ty; if (!isFinite(x) || !isFinite(y)) { x = p.x + Math.cos(p.fa || 0) * 6; y = p.y + Math.sin(p.fa || 0) * 6; } p.dir = dirFromVecS(x - p.x, y - p.y); p.lastCombat = now; p.parry = null;
   const corre = !!(D.corre && p.running && p.walking); p.arrVai = { k, mun, x, y, corre, ate: now + D.solta }; anim('p', p, D.anim, x, y, { ms: D.solta + 380 });
   (p.arrR = p.arrR || {})[k] = arrRec(p, k) + D.solta; arrAvisa(p, k); return true; }
@@ -102,11 +102,11 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined' && typeof Nae !=
   G.arr = {}; G.arrPed = {};
   const falta = k => { const R = G.arr[k]; return R && R.falta ? Math.max(0, R.falta - (performance.now() - R.t)) : 0; };
   function arrAlvo() { const me = G.me, A = typeof barAlvo === 'function' ? barAlvo() : null; if (G.mouseS && typeof screenToWorld === 'function') G.mouseW = screenToWorld(G.mouseS[0], G.mouseS[1]); const w = A || G.mouseW || { x: me.x + Math.cos(me.fa || 0) * 5, y: me.y + Math.sin(me.fa || 0) * 5 }; return { tx: +w.x.toFixed(2), ty: +w.y.toFixed(2) }; }
-  function arrMotivo() { const me = G.me, k = arrNaMao(me); if (!k) return ''; if (!arrMun(me, k)) return 'A funda precisa de pedras ou balas de chumbo.'; if (falta(k) > 0) return 'Recarregando.'; return ''; }
+  function arrMotivo() { const me = G.me, k = arrNaMao(me); if (!k) return ''; if (!arrMun(me, k)) return ARREM[k].semMun || 'A funda precisa de pedras ou balas de chumbo.'; if (falta(k) > 0) return 'Recarregando.'; return ''; }
   function arrAperta() { const me = G.me, k = arrNaMao(me); if (!k) return false; const mo = arrMotivo(); if (mo) { if (mo !== 'Recarregando.' && typeof showToast === 'function') showToast(mo); return false; } const w = arrAlvo(); me.fa = Math.atan2(w.ty - me.y, w.tx - me.x); G.faceLock = { x: w.tx, y: w.ty, until: performance.now() + ARREM[k].solta + 400 }; Net.send({ t: 'arr', ...w }); return true; }
   globalThis.arrAperta = arrAperta;
   if (typeof barAcoes === 'function') Nae.gancho('barAcoes', 'arremesso.barra', function (next, b) { const me = G.me, k = b === 1 && arrNaMao(me); if (!k) return next(b); const D = ARREM[k], tec = c => barTecla(c), n = D.mun.reduce((s, m) => s + ((me.inv || {})[m] || 0), 0);
-    return [{ n: 'Arremessar', i: WEAPONS[k].icon, d: 'Lança ' + (k === 'funda' ? 'uma pedra' : 'o ' + D.n.toLowerCase()) + ' no alvo ou no mouse (alcance ' + D.alc + '). Restam ' + n + '.', on: () => arrAperta() },
+    return [{ n: 'Arremessar', i: WEAPONS[k].icon, d: (D.acao || 'Lança ' + (k === 'funda' ? 'uma pedra' : 'o ' + D.n.toLowerCase())) + ' no alvo ou no mouse (alcance ' + D.alc + '). Restam ' + n + '.', on: () => arrAperta() },
       Object.assign({ n: 'Estocada', i: '🔱', d: 'Golpe de perto com o que está na mão.' }, barGolpe('stab')), Object.assign({ n: 'Esquiva', i: '💨', d: 'Sai do caminho (também no C).' }, tec('c')), Object.assign({ n: 'Trocar', i: '⇄', d: 'Passa para a próxima arma que você tem (também no O).' }, tec('o')), BAR_AUTO()]; }, 42360);
   if (typeof barMotivo === 'function') Nae.gancho('barMotivo', 'arremesso.motivo', function (next, a, b) { if (a && a.n === 'Arremessar' && b === 1 && arrNaMao(G.me)) { const m = arrMotivo(); return m === 'Recarregando.' ? '' : m; } return next(a, b); }, 42360);
   Nae.gancho('bowEvent', 'arremesso.eventos', function (next, m, now) {
