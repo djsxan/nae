@@ -49,11 +49,11 @@ const CVR2 = {
 if (typeof CVRACA !== 'undefined') for (const [k, R] of Object.entries(CVR2)) { const B = CVRACA[R.base], o = Object.assign({}, B, R); o.vida = +((B.vida || 1) * (R.vidaK || 1)).toFixed(4); if (R.sustoK) o.susto = (B.susto || 1) * R.sustoK; if (R.galopeK) o.galope = (B.galope || 1) * R.galopeK; CVRACA[k] = o; }
 /* desenho: porte, crina e pelos (CAV.racas, ver buildHorse) */
 if (typeof CAV !== 'undefined' && CAV.racas) Object.assign(CAV.racas, {
-  destreiro: { n: 'Destreiro', esc: 0.98, perna: 1, larg: 1.16, osso: 1.2, cab: 1.04, pesc: 1.04, crina: 1.15, pena: 0.35, arco: 0.16 },
-  frisio: { n: 'Frísio', esc: 0.96, perna: 1, larg: 1.1, osso: 1.15, cab: 1.0, pesc: 1.1, crina: 1.7, pena: 1, arco: 0.22 },
-  andaluz: { n: 'Andaluz', esc: 0.91, perna: 1, larg: 1.04, osso: 1, cab: 0.98, pesc: 1.06, crina: 1.45, pena: 0, arco: 0.24 },
-  ponei: { n: 'Pônei celta', esc: 0.78, perna: 0.88, larg: 1.06, osso: 1.06, cab: 1.06, pesc: 0.94, crina: 0.85, pena: 0.2 },
-  berbere: { n: 'Berbere', esc: 0.88, perna: 1.06, larg: 0.88, osso: 0.88, cab: 0.95, pesc: 1.05, crina: 0.8, pena: 0 } });
+  destreiro: { n: 'Destreiro', esc: 0.98, perna: 1, larg: 1.16, osso: 1.2, cab: 1.04, pesc: 1.04, crina: 1.15, pena: 0.35, arco: 0.16, crinaT: 'tranca' },
+  frisio: { n: 'Frísio', esc: 0.96, perna: 1, larg: 1.1, osso: 1.15, cab: 1.0, pesc: 1.1, crina: 1.4, pena: 1, arco: 0.22, crinaT: 'longa', longa: 1 },
+  andaluz: { n: 'Andaluz', esc: 0.91, perna: 1, larg: 1.04, osso: 1, cab: 0.98, pesc: 1.06, crina: 1.3, pena: 0, arco: 0.24, crinaT: 'longa', longa: 1 },
+  ponei: { n: 'Pônei celta', esc: 0.78, perna: 0.88, larg: 1.06, osso: 1.06, cab: 1.06, pesc: 0.94, crina: 0.9, pena: 0.2, crinaT: 'curta' },
+  berbere: { n: 'Berbere', esc: 0.88, perna: 1.06, larg: 0.88, osso: 0.88, cab: 0.95, pesc: 1.05, crina: 0.8, pena: 0, crinaT: 'curta' } });
 /* fôlego máximo da raça (cvFolMax): o berbere ganha 10% na areia */
 function cvFolRaca(h) { const R = typeof CVRACA !== 'undefined' && CVRACA[cvRaca(h)]; if (!R) return 1; let k = R.fol || 1;
   if (R.folAreia && typeof S !== 'undefined' && S.cvR && typeof WORLD !== 'undefined') { const r = S.cvR[h.id], x = r ? r.x : h.x, y = r ? r.y : h.y, i = Math.round(y) * MAP_W + Math.round(x); if (WORLD.ground && typeof T !== 'undefined' && WORLD.ground[i] === T.SAND) k *= R.folAreia; } return k; }
