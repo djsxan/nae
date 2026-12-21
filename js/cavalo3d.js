@@ -193,6 +193,11 @@ function cavPerna(R, L, f, W, O, corpo, perna) { const N = 18, SUB = 5, K = f
       T.copy(ctrl[a + 1]).sub(ctrl[a]).normalize(); S.crossVectors(F, T).normalize(); if (S.lengthSq() < 0.5) S.set(1, 0, 0); D.crossVectors(T, S).normalize();
       for (let j = 0; j < N; j++) { const an = j / N * Math.PI * 2, cx = Math.cos(an) * rx, cz = Math.sin(an) * rz; pos.set([q.x + S.x * cx + D.x * cz, q.y + S.y * cx + D.y * cz, q.z + S.z * cx + D.z * cz], (i * N + j) * 3); } }
     g.attributes.position.needsUpdate = true; g.computeVertexNormals(); cavFunde(R, g, 1.55); g.computeBoundingSphere(); }); }
+/* cabeças que não são de cavalo: perfil (z, y, rx, ry), focinho encurtado (fz), orelhas */
+const CAV_CAB = {
+  camelo: { fz: 1.02, dy: 0.018, ox: 0.045, oz: -0.04, orx: -0.5, orz: 0.75, perfil: [[-0.06, 0.02, 0.034, 0.042], [-0.03, 0.012, 0.056, 0.066], [0.03, 0.004, 0.056, 0.062], [0.1, -0.008, 0.044, 0.05], [0.17, -0.016, 0.038, 0.044], [0.23, -0.026, 0.041, 0.05], [0.28, -0.042, 0.042, 0.048], [0.31, -0.054, 0.028, 0.032], [0.325, -0.06, 0.01, 0.012]], orelha: [[0, 0, 0.012, 0.007], [0.018, 0.002, 0.013, 0.007], [0.032, 0.002, 0.007, 0.004], [0.04, 0, 0.001, 0.001]] },
+  elefante: { fz: 0.75, dy: 0.0, ox: 0.04, oz: -0.05, orx: -0.3, orz: 0.3, perfil: [[-0.07, 0.04, 0.05, 0.06], [-0.03, 0.04, 0.076, 0.092], [0.04, 0.025, 0.074, 0.088], [0.11, 0.0, 0.062, 0.068], [0.17, -0.016, 0.056, 0.058], [0.215, -0.024, 0.056, 0.056], [0.235, -0.026, 0.04, 0.04]], orelha: [[0, 0, 0.004, 0.004], [0.01, 0, 0.001, 0.001]] },
+  lhama: { fz: 0.76, dy: 0.012, ox: 0.032, oz: -0.03, orx: -0.12, orz: 0.12, perfil: [[-0.06, 0.03, 0.04, 0.05], [-0.025, 0.016, 0.062, 0.072], [0.035, 0.002, 0.058, 0.064], [0.1, -0.01, 0.044, 0.048], [0.16, -0.02, 0.036, 0.04], [0.205, -0.028, 0.033, 0.035], [0.232, -0.034, 0.02, 0.022], [0.243, -0.036, 0.007, 0.008]], orelha: [[0, 0, 0.015, 0.009], [0.035, 0.004, 0.02, 0.011], [0.075, 0.008, 0.017, 0.009], [0.105, 0.004, 0.008, 0.005], [0.118, -0.002, 0.001, 0.001]] } };
 function buildHorse(pel, raca) {
   const sp = String(pel).split(':'); pel = sp[0]; raca = raca || sp[1] || 'sela';
   const B = CAV.racas[raca] || CAV.racas.sela, C = CAV.pelagens[pel] || CAV.pelagens.baio, corpo = cavMat(C.corpo, 'fur'), crina = cavMat(C.crina, 'hair'), crina2 = cavMat(cavTom(C.crina, 0.78), 'hair'), perna = cavMat(C.perna, 'fur'), casco = cavMat('#2a2420', 'leather'), coroa = cavMat(C.perna === C.corpo ? '#3a3028' : C.perna, 'fur'), foc = cavMat(C.focinho, 'skin'), olho = cavMat('#0c0806', 'gem'), brilho = new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), narina = cavMat('#140c08', 'skin');
@@ -215,19 +220,20 @@ function buildHorse(pel, raca) {
   /* cabeça: anéis ao longo de +z (para o focinho); a de tiro tem o perfil romano */
   const cab = cavJunta(pesc2, 0, L2 - 0.02, 0); R.cab = cab; cab.rotation.x = 0.5; const K = B.cab, rom = B.romano ? 0.012 : 0;
   const hd = cavJunta(cab, 0, 0, 0); hd.scale.setScalar(K);
-  cavCasca(hd, [[-0.06, 0.025, 0.04, 0.05], [-0.03, 0.01, 0.068, 0.085], [0.03, -0.005, 0.07, 0.085], [0.09, 0.0 + rom, 0.058, 0.068], [0.16, 0.002 + rom, 0.048, 0.054], [0.22, -0.004, 0.043, 0.048], [0.27, -0.016, 0.047, 0.052], [0.305, -0.024, 0.036, 0.04], [0.322, -0.03, 0.015, 0.018]], corpo, 'z', 26, 3);
-  for (const s of [-1, 1]) { cavBola(hd, 0.05, corpo, s * 0.032, -0.045, 0.03, 0.55, 0.9, 1.15); cavBola(hd, 0.032, foc, s * 0.022, -0.028, 0.285, 0.75, 0.9, 1);
-    cavBola(hd, 0.011, narina, s * 0.03, -0.02, 0.3, 0.6, 1, 1.2); cavBola(hd, 0.022, corpo, s * 0.05, 0.045, 0.045, 0.8, 0.55, 1.1);
+  const CT = CAV_CAB[B.cabT] || null, FZ = CT ? CT.fz : 1;   /* v1.401: camelo e lhama têm cabeça e orelhas próprias */
+  if (CT) cavCasca(hd, CT.perfil, corpo, 'z', 26, 3); else cavCasca(hd, [[-0.06, 0.025, 0.04, 0.05], [-0.03, 0.01, 0.068, 0.085], [0.03, -0.005, 0.07, 0.085], [0.09, 0.0 + rom, 0.058, 0.068], [0.16, 0.002 + rom, 0.048, 0.054], [0.22, -0.004, 0.043, 0.048], [0.27, -0.016, 0.047, 0.052], [0.305, -0.024, 0.036, 0.04], [0.322, -0.03, 0.015, 0.018]], corpo, 'z', 26, 3);
+  for (const s of [-1, 1]) { cavBola(hd, 0.05, corpo, s * 0.032, -0.045, 0.03, 0.55, 0.9, 1.15); cavBola(hd, 0.032, foc, s * 0.022, -0.028 - (CT ? CT.dy : 0), 0.285 * FZ, 0.75, 0.9, 1);
+    cavBola(hd, 0.011, narina, s * 0.03, -0.02 - (CT ? CT.dy : 0), 0.3 * FZ, 0.6, 1, 1.2); cavBola(hd, 0.022, corpo, s * 0.05, 0.045, 0.045, 0.8, 0.55, 1.1);
     cavBola(hd, 0.016, olho, s * 0.058, 0.033, 0.05, 0.7, 1, 1.1); const bb = new THREE.Mesh(new THREE.SphereGeometry(0.004, 6, 4), brilho); bb.position.set(s * 0.069, 0.04, 0.056); hd.add(bb);
-    const or = cavJunta(hd, s * 0.036, 0.075, -0.035); cavCasca(or, [[0, 0, 0.018, 0.012], [0.035, 0.004, 0.02, 0.012], [0.065, 0.006, 0.012, 0.008], [0.085, 0.004, 0.002, 0.002]], corpo, 'y', 12, 2); or.rotation.set(-0.35, 0, -s * 0.22); R['orelha' + (s < 0 ? 'E' : 'D')] = or; }
-  cavBola(hd, 0.02, foc, 0, -0.045, 0.27, 1.2, 0.7, 1.1);
+    const or = cavJunta(hd, s * (CT ? CT.ox : 0.036), 0.075, CT ? CT.oz : -0.035); cavCasca(or, CT ? CT.orelha : [[0, 0, 0.018, 0.012], [0.035, 0.004, 0.02, 0.012], [0.065, 0.006, 0.012, 0.008], [0.085, 0.004, 0.002, 0.002]], corpo, 'y', 12, 2); or.rotation.set(CT ? CT.orx : -0.35, 0, -s * (CT ? CT.orz : 0.22)); R['orelha' + (s < 0 ? 'E' : 'D')] = or; }
+  cavBola(hd, 0.02, foc, 0, -0.045 - (CT ? CT.dy : 0), 0.27 * FZ, 1.2, 0.7, 1.1);
   /* crina: crista grossa e duas camadas de mechas que caem para a direita, as de baixo mais escuras; topete na testa */
-  cavCasca(pesc1, [[-0.11, -0.212, 0.004, 0.004], [-0.07, -0.207, 0.017, 0.019], [0.0, -0.2, 0.026, 0.028], [0.08, -0.19, 0.036, 0.036], [0.2, -0.158 + ar * 0.08, 0.034, 0.033], [L1 + 0.02, -0.124, 0.03, 0.029]], crina, 'y', 10, 3); cavCasca(pesc2, [[-0.03, -0.122, 0.03, 0.029], [L2, -0.092, 0.026, 0.025], [L2 + 0.05, -0.072, 0.01, 0.01]], crina, 'y', 10, 3);
+  if (!B.semCrina) cavCasca(pesc1, [[-0.11, -0.212, 0.004, 0.004], [-0.07, -0.207, 0.017, 0.019], [0.0, -0.2, 0.026, 0.028], [0.08, -0.19, 0.036, 0.036], [0.2, -0.158 + ar * 0.08, 0.034, 0.033], [L1 + 0.02, -0.124, 0.03, 0.029]], crina, 'y', 10, 3); if (!B.semCrina) cavCasca(pesc2, [[-0.03, -0.122, 0.03, 0.029], [L2, -0.092, 0.026, 0.025], [L2 + 0.05, -0.072, 0.01, 0.01]], crina, 'y', 10, 3);
   root.updateMatrixWorld(true); const cm = B.crina;
   { const NE = [], sec = (j, A) => { for (let i = 0; i < A.length - 1; i++) { const a = A[i], b = A[i + 1]; for (let k = 0; k < 3; k++) { const t = k / 3; NE.push({ j, y: a[0] + (b[0] - a[0]) * t, c: a[1] + (b[1] - a[1]) * t, rx: a[2] + (b[2] - a[2]) * t, rz: a[3] + (b[3] - a[3]) * t }); } } };
     sec(pesc1, [[-0.06, -0.02, 0.145 * W, 0.2], [L1 * 0.2, -0.01, 0.13 * W, 0.18], [L1 * 0.52, -0.004 - ar * 0.1, 0.112 * W, 0.155], [L1, -0.002 - ar * 0.1, 0.09 * W, 0.126]]);
     sec(pesc2, [[0, -0.002 - ar * 0.1, 0.09 * W, 0.126], [L2 * 0.38, -0.005 - ar * 0.06, 0.078 * W, 0.108], [L2 * 0.75, -0.008, 0.07 * W, 0.097], [L2 + 0.01, 0.005, 0.066 * W, 0.092]]);
-    cavCrinaRaca(R, NE, raca, C, cm); cavTopete(R, hd, C, cm, raca); }
+    if (!B.semCrina) { cavCrinaRaca(R, NE, raca, C, cm); cavTopete(R, hd, C, cm, raca); } }
   if (C.chifre) { const ch = new THREE.Group(), alt = 0.36, rb = 0.028, mc = cavMat(C.chifre, 'gem'), mf = cavMat(C.friso, 'metal'); ch.position.set(0, 0.065, 0.04); ch.rotation.x = -0.85; hd.add(ch);
     const co = new THREE.Mesh(new THREE.ConeGeometry(rb, alt, 16), mc); co.position.y = alt / 2; co.castShadow = true; ch.add(co);
     for (let k = 0; k < 44; k++) { const u = k / 44, t = u * Math.PI * 2 * 6, r = rb * (1 - u) + 0.0015, b = new THREE.Mesh(new THREE.SphereGeometry(0.0085 * (1 - u * 0.65), 6, 5), mf); b.position.set(Math.cos(t) * r, u * alt, Math.sin(t) * r); ch.add(b); } }
