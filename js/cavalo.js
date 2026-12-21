@@ -73,7 +73,7 @@ function cvTick(now) { const L = cvRec(); if (!L) return; const dt = S.cvT ? Mat
 if (typeof hostOnClient === 'function' && typeof Nae !== 'undefined') Nae.gancho('hostOnClient', 'cavalo.msgs', function (next, from, m) { const p = S.players && S.players[from];
   if (m && m.t === 'cv') { if (p) try { cvMsg(p, m); } catch (e) { console.warn('cavalo', e); } return; }
   if (m && m.t === 'mv' && p && p.cav) { const r = S.cvR[p.cav]; if (r) { const nx = +m.x, ny = +m.y; if (isFinite(nx) && isFinite(ny) && WORLD.bld[tileAt(nx, ny)] >= 0 && !(typeof hdBaiaBi === 'function' && hdBaiaBi(WORLD.bld[tileAt(nx, ny)]))) { cvDesmonta(p, 'Cavalo não entra em prédio: você desceu na porta.'); return next(from, m); }
-      const lim = Math.min(r.exausto ? 2 : 4, cvManca(cvRec().h[p.cav]), cvPuxa(p) ? (typeof c26Max === 'function' ? c26Max() : CVC.max) : 4); r.n = Math.max(0, Math.min(lim, m.cg | 0)); if (m.w && Math.hypot(nx - p.x, ny - p.y) > 0.01) r.dir = dirFromVecS(nx - p.x, ny - p.y); m.sl = 1; } }
+      const lim = Math.min(r.exausto ? 2 : 4, p._bolaCav > now_() ? 3 : 4, cvManca(cvRec().h[p.cav]), cvPuxa(p) ? (typeof c26Max === 'function' ? c26Max() : CVC.max) : 4); r.n = Math.max(0, Math.min(lim, m.cg | 0)); if (m.w && Math.hypot(nx - p.x, ny - p.y) > 0.01) r.dir = dirFromVecS(nx - p.x, ny - p.y); m.sl = 1; } }
   if (m && (m.t === 'sit' || m.t === 'sleep') && p && p.cav) return;
   return next(from, m); }, 35900);
 if (typeof estateTick === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estateTick', 'cavalo.tick', function (next, now) { const r = next(now); try { cvTick(Date.now()); } catch (e) { console.warn('cavalo', e); } return r; }, 35900);
