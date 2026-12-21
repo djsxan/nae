@@ -95,7 +95,7 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
   if (typeof npcAction === 'function') Nae.gancho('npcAction', 'montaria.hano', function (next, p, m) { if (m && m.n === 'mar_merc' && m.a === 'cvhano') { try { cvHano(p, m.r || 'berbere'); } catch (e) { console.warn('hano', e); } return; } return next(p, m); }, 44115);
   /* painel do Estábulo: o que cada cavalo guarda e o que está na mochila */
   if (typeof cvPainel === 'function') Nae.gancho('cvPainel', 'montaria.painel', function (next, p) { const o = Net.toOne; Net.toOne = function (id, msg) { try { if (msg && msg.t === 'cvpainel') { const L = cvRec(); msg.povo = { inv: Object.keys(Object.assign({}, CVBDP, CVMTP)).filter(k => p.inv[k] > 0), nomes: Object.fromEntries(Object.entries(Object.assign({}, CVBDP, CVMTP)).map(([k, B]) => [k, B.n])) };
-        for (const c of msg.h || []) { const h = L.h[c.id]; if (h) { c.bdp = Object.keys((h.tem || {}).bdp || {}); c.mtp = Object.keys((h.tem || {}).mtp || {}); c.bardaK = h.barda; c.mantaK = h.manta; } } } } catch (e) { } return o.call(this, id, msg); }; try { return next(p); } finally { Net.toOne = o; } }, 44116); }
+        for (const c of msg.h || []) { const h = L.h[c.id]; if (h) { c.bdp = Object.keys((h.tem || {}).bdp || {}); c.mtp = Object.keys((h.tem || {}).mtp || {}); c.bardaK = h.barda; c.mantaK = h.manta; } } if (msg.pel) msg.pel = Object.fromEntries(Object.entries(msg.pel).filter(([k]) => !CV_PEL_SO[k])); } } catch (e) { } return o.call(this, id, msg); }; try { return next(p); } finally { Net.toOne = o; } }, 44116); }
 
 /* ================= CLIENTE ================= */
 if (typeof NPC_DIALOG !== 'undefined' && NPC_DIALOG.mar_merc) NPC_DIALOG.mar_merc.opts.splice(1, 0, ['🐴 Comprar um berbere (' + CVR2.berbere.preco + ')', { a: 'cvhano', r: 'berbere' }]);
@@ -207,3 +207,51 @@ function cavPintura(R) { if (typeof THREE === 'undefined' || !R || !R.coluna || 
   const anel = z => R.tronco.reduce((u, v) => Math.abs(v[0] - z) < Math.abs(u[0] - z) ? v : u);
   for (const [z, t, s] of [[0.34, mao2, 0.27], [-0.4, circ, 0.22]]) for (const sx of [-1, 1]) { const q = anel(z), m = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), p = new THREE.Mesh(new THREE.PlaneGeometry(s, s), m); p.position.set(sx * q[2] * 1.01, q[1] + q[3] * 0.25, q[0]); p.rotation.y = sx * Math.PI / 2; R.coluna.add(p); } }
 if (typeof Nae !== 'undefined' && typeof buildHorse === 'function') Nae.gancho('buildHorse', 'montaria.pintura', function (next, pel, raca) { const R = next(pel, raca); try { if ((CAV.racas[R.raca] || {}).pintura) cavPintura(R); } catch (e) { console.warn('pintura', e); } return R; }, 44121);
+
+// ============================================================
+//  ENTREGA 4: CAMELO E LHAMA (v1.400.0)
+//  · Camelo (700, Rustam: estepes e Islã; Índia e Pérsia): monta-se; vida como o de sela, galope 10% mais lento, alforje
+//    50% maior, 15% mais fôlego na areia. O cheiro dele assusta os cavalos a até 6 casas (um sorteio por camelo que
+//    chega, como o susto do monstro). Ciro usou isso contra a cavalaria da Lídia.
+//  · Lhama de carga (250, Hano: Américas): não se monta; leva carga como uma carroça pequena (20 tipos de item, sem
+//    precisar de alforje) e segue o dono a passo, a trote se ficar para trás. Anda solta junto do cavalo de montar.
+// ============================================================
+Object.assign(CVR2, {
+  camelo: { base: 'sela', n: 'Camelo', preco: 700, galopeK: 0.9, folAreia: 1.15, alf: 1.5, assusta: 6, pels: ['camelo'], loja: 'rustam', d: 'monta-se: galope 10% mais lento, alforje 50% maior, 15% mais fôlego na areia; assusta os cavalos a até 6 casas' },
+  lhama: { base: 'sela', n: 'Lhama de carga', preco: 250, vidaK: 0.5, carga: 1, pels: ['lhama'], loja: 'hano', d: 'não se monta: leva 20 tipos de item e segue você a passo' } });
+for (const k of ['camelo', 'lhama']) { const R = CVR2[k], B = CVRACA[R.base], o = Object.assign({}, B, R); o.vida = +((B.vida || 1) * (R.vidaK || 1)).toFixed(4); if (R.galopeK) o.galope = (B.galope || 1) * R.galopeK; CVRACA[k] = o; }
+const CVLH = { cap: 20, perto: 2.2, longe: 6, perde: 18, envio: 1000 };
+if (typeof CAV !== 'undefined') { Object.assign(CAV.pelagens, { camelo: { corpo: '#c49a5e', crina: '#9a7444', perna: '#b88e56', focinho: '#7a5a3a' }, lhama: { corpo: '#e8dcc2', crina: '#d4c4a2', perna: '#dccfb4', focinho: '#4a3a2e' } });
+  Object.assign(CAV.racas, { camelo: { n: 'Camelo', esc: 1.02, perna: 1.32, larg: 0.92, osso: 0.85, cab: 1.05, pesc: 1.45, crina: 0.25, pena: 0, crinaT: 'curta', corcova: 1, arco: -0.25 },
+    lhama: { n: 'Lhama', esc: 0.6, perna: 1.15, larg: 0.85, osso: 0.85, cab: 0.82, pesc: 1.75, crina: 0.2, pena: 0, crinaT: 'curta', fitas: 1, arco: -0.35 } }); }
+if (typeof CV_PEL !== 'undefined') Object.assign(CV_PEL, { camelo: 'Camelo', lhama: 'Lhama' });   /* só para a compra com os mercadores: o Estábulo não mostra essas duas */
+const CV_PEL_SO = { camelo: 'camelo', lhama: 'lhama' };
+Object.assign(CVRH, { camelo: { epoca: 'da Antiguidade ao século XVI', regiao: 'Saara e Oriente Médio', frase: 'O cheiro do camelo assustava os cavalos; Ciro usou isso contra a cavalaria da Lídia.' },
+  lhama: { epoca: 'séculos XV e XVI', regiao: 'Andes', frase: 'Os incas usavam lhamas em grandes caravanas, mas não as montavam.' } });
+CVHANO.americas.push('lhama'); CVRUSTAM.estepes.push('camelo'); CVRUSTAM.sul.push('camelo');
+/* corcova do camelo; fitas nas orelhas e carga nas costas da lhama */
+function cavExtras(R, B) { if (typeof THREE === 'undefined' || !R.coluna || !R.tronco) return; const C = CAV.pelagens[R.pel] || CAV.pelagens.baio, anel = z => R.tronco.reduce((u, v) => Math.abs(v[0] - z) < Math.abs(u[0] - z) ? v : u), M = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.85 : r });
+  if (B.corcova) { const q = anel(-0.08), g = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), typeof cavMat === 'function' ? cavMat(C.corpo, 'fur') : M(C.corpo)); g.scale.set(q[2] * 0.7, 0.2, 0.26); g.position.set(0, q[1] + q[3] * 0.82, q[0] - 0.02); g.castShadow = true; R.coluna.add(g); }
+  if (B.fitas) { const hd = R.cab && R.cab.children[0]; if (hd) [['#d02a5a', -1], ['#2a8ad0', 1]].forEach(([c, sx]) => { for (let k = 0; k < 3; k++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.05, 0.004), M([c, '#e8c020', '#2aa04a'][k])); f.position.set(sx * (0.045 + k * 0.004), 0.06 - k * 0.022, -0.035); f.rotation.z = sx * 0.4; hd.add(f); } });
+    const q = anel(-0.05), saco = M('#8a5a2a'), lista = M('#c8402a'); for (const sx of [-1, 1]) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), saco); s.scale.set(0.07, 0.12, 0.17); s.position.set(sx * q[2] * 1.08, q[1] + q[3] * 0.1, q[0]); s.castShadow = true; R.coluna.add(s); const b = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.3), lista); b.position.set(sx * (q[2] * 1.08 + 0.065), q[1] + q[3] * 0.1, q[0]); R.coluna.add(b); } const t = new THREE.Mesh(new THREE.BoxGeometry(q[2] * 2.1, 0.04, 0.3), M('#c8402a')); t.position.set(0, q[1] + q[3] * 1.02, q[0]); R.coluna.add(t); } }
+if (typeof Nae !== 'undefined' && typeof buildHorse === 'function') Nae.gancho('buildHorse', 'montaria.extras', function (next, pel, raca) { const R = next(pel, raca); try { const B = CAV.racas[R.raca] || {}; if (B.corcova || B.fitas) cavExtras(R, B); } catch (e) { console.warn('extras', e); } return R; }, 44122);
+
+/* ================= SERVIDOR ================= */
+/* a lhama segue o dono (a passo; a trote se ficou para trás; desiste longe demais) e o camelo assusta os cavalos perto */
+function cvCargaTick(now) { const L = cvRec(); if (!L || !S.cvR) return; const dt = Math.min(0.5, Math.max(0, (now - (S._cvLhT || now)) / 1000)); S._cvLhT = now; const cam = [];
+  for (const h of Object.values(L.h)) { if (h.est !== 'solto') continue; const R = CVRACA[cvRaca(h)] || {}, r = S.cvR[h.id]; if (!r) continue; if (R.assusta) cam.push([h, r, R.assusta]);
+    if (!R.carga || h.pasta || (r.st && r.st !== 'ok')) continue; const p = Object.values(S.players).find(q => estOwner(q) === h.dono); if (!p || (p.fl || 0)) { r.n = 0; continue; } r.alvo = null; const d = dist(r.x, r.y, p.x, p.y);
+    if (d > CVLH.perde) { if (!r.perdeu) { r.perdeu = 1; tell(p, '🦙 ' + h.nome + ' ficou para trás. Volte até ela, ou assobie.'); } r.n = 0; continue; } r.perdeu = 0;
+    if (d <= CVLH.perto) { r.n = 0; continue; } const n = d > CVLH.longe ? 2 : 1, sp = Math.min(d - CVLH.perto * 0.8, CAVJ.vel[n] * dt); r.x += (p.x - r.x) / d * sp; r.y += (p.y - r.y) / d * sp; r.dir = dirFromVecS(p.x - r.x, p.y - r.y); r.n = n; h.x = r.x; h.y = r.y; }
+  if (!cam.length) return; for (const h of Object.values(L.h)) { if (h.est !== 'solto') continue; const R = CVRACA[cvRaca(h)] || {}; if (R.assusta || R.carga) continue; const r = S.cvR[h.id]; if (!r) continue; const c = cam.find(([hc, rc, raio]) => dist(r.x, r.y, rc.x, rc.y) <= raio);
+    if (!c) { r.viuCam = null; continue; } if (r.viuCam === c[0].id) continue; r.viuCam = c[0].id; if ((r.sustoCd || 0) > now_()) continue; cvSusto(h, r, c[1].x, c[1].y, 'camelo'); } }
+if (typeof Nae !== 'undefined' && typeof S !== 'undefined') {
+  if (typeof estateTick === 'function') Nae.gancho('estateTick', 'montaria.carga', function (next, now) { const r = next(now); try { cvCargaTick(now_()); } catch (e) { if (!S._cvLhErr) { S._cvLhErr = 1; console.warn('carga', e); } } return r; }, 44123);
+  /* a lhama não se monta; leva a carga sem alforje; o camelo tem alforje 50% maior */
+  if (typeof cvMsg === 'function') Nae.gancho('cvMsg', 'montaria.carga', function (next, p, m) { if (m && m.a === 'comprar' && CV_PEL_SO[m.pel] && m.raca !== CV_PEL_SO[m.pel]) return; try { if (m && m.a === 'assobio') { const L = cvRec(), lh = L && Object.values(L.h).find(h => h.dono === estOwner(p) && h.est === 'solto' && cvSoCarga(h)); if (lh && S.cvR[lh.id]) S.cvR[lh.id].perdeu = 0; } } catch (e) { } return next(p, m); }, 44124);
+  if (typeof a26Msg === 'function') Nae.gancho('a26Msg', 'montaria.carga', function (next, p, m) { const L = cvRec(), h = L && m && L.h[m.id], R = h && CVRACA[cvRaca(h)]; if (!R || (!R.carga && !R.alf) || cvRaca(h) === 'tiro') return next(p, m);
+    if (R.carga) { if (m.a === 'a26equipa' || m.a === 'a26desequipa' || m.a === 'montar') { tell(p, '🦙 A lhama leva a carga dela; não usa alforje nem sela.'); return true; } const v = L26.alf.carga_lhama; L26.alf.carga_lhama = { n: 'Carga da lhama', cap: CVLH.cap, idx: 0 }; const a0 = h.alf; h.alf = 'carga_lhama'; try { return next(p, m); } finally { if (v) L26.alf.carga_lhama = v; else delete L26.alf.carga_lhama; if (h.alf === 'carga_lhama') h.alf = a0 || null; } }
+    const v = {}; for (const k in L26.alf) { v[k] = L26.alf[k].cap; L26.alf[k].cap = Math.round(v[k] * R.alf); } try { return next(p, m); } finally { for (const k in v) L26.alf[k].cap = v[k]; } }, 44125); }
+/* ================= CLIENTE ================= */
+if (typeof NPC_DIALOG !== 'undefined') { if (NPC_DIALOG.mar_merc) NPC_DIALOG.mar_merc.opts.splice(3, 0, ['🦙 Comprar uma lhama de carga (' + CVR2.lhama.preco + ')', { a: 'cvhano', r: 'lhama' }]);
+  if (NPC_DIALOG.rs_merc) NPC_DIALOG.rs_merc.opts.splice(5, 0, ['🐫 Comprar um camelo (' + CVR2.camelo.preco + ')', { a: 'cvrustam', r: 'camelo' }]); }
