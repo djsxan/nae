@@ -24,7 +24,7 @@ J.run(`(function () {
   for (const id in L.h) if (L.h[id].dono === estOwner(B)) delete L.h[id];
   cvRustamVisita = () => 'estepes'; npcAction(B, { n: 'rs_merc', a: 'cvrustam', r: 'arabe' }); const ha = L.h['cv' + L.seq]; ok(ha && ha.raca === 'arabe' && ha.vmax === Math.round(CVF.vmax * CVRACA.arabe.vida), 'nas estepes, o árabe (' + (ha && ha.vmax) + ' de vida)');
   cvRustamVisita = _rv; delete S.npcs.rs_merc;
-  ok(NPC_DIALOG.rs_merc.opts.filter(o => o[1] && o[1].a === 'cvrustam' && o[1].r !== 'camelo').length === 4, 'o Rustam tem as 4 opções de cavalo (fora o camelo)');
+  ok(NPC_DIALOG.rs_merc.opts.filter(o => o[1] && o[1].a === 'cvrustam' && !['camelo', 'elefante'].includes(o[1].r)).length === 4, 'o Rustam tem as 4 opções de cavalo (fora o camelo e o elefante)');
   /* 4. Hano nas Américas */
   const hn = { id: 'mar_merc', kind: 'mar_merc', x: B.x + 1, y: B.y, fl: 0 }; S.npcs.mar_merc = hn; const _hv = cvHanoVisita; cvHanoVisita = () => 'americas'; npcAction(B, { n: 'mar_merc', a: 'cvhano', r: 'planicies' }); const hp = L.h['cv' + L.seq];
   ok(hp && hp.raca === 'planicies' && hp.pel === 'pampa', 'nas Américas, o Hano vende o cavalo das planícies (pampa)'); cvHanoVisita = () => 'norte'; const s1 = L.seq; npcAction(B, { n: 'mar_merc', a: 'cvhano', r: 'planicies' }); ok(L.seq === s1, 'na visita do Nilo, não'); cvHanoVisita = _hv; delete S.npcs.mar_merc;
