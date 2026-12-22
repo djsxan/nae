@@ -29,10 +29,11 @@ if (typeof CVRH !== 'undefined') Object.assign(CVRH, { elefante_selv: { epoca: '
 
 /* ================= SERVIDOR ================= */
 /* onde as manadas vivem: campos abertos, longe da cidade, dos cavalos soltos e uma da outra (igual para todos) */
-function elsLugares() { if (elsLugares.L) return elsLugares.L; const C = [], alto = new Float32Array(MAP_W * MAP_H);
-  for (let i = 0; i < alto.length; i++) { const g = WORLD.ground[i]; alto[i] = WORLD.bld[i] >= 0 || g === T.WATER || g === T.CLIFF || g === T.SWAMP ? 4 : BLOCKING.has(WORLD.obj[i]) ? 1 : g === T.GRASS ? 0 : g === T.FOREST ? 0.15 : 0.5; }
-  const cav = typeof svLugares === 'function' ? svLugares().concat(svLugares.Z || []) : [];
-  for (let y = 34; y < MAP_H - 34; y += 6) for (let x = 34; x < MAP_W - 34; x += 6) { if (!REACH[y * MAP_W + x] || (typeof hdDentro === 'function' && hdDentro(x, y))) continue; let n = 0; for (let b = -10; b <= 14; b++) for (let a = -10; a <= 14; a++) n += alto[(y + b) * MAP_W + x + a]; C.push([x, y, n, Math.hypot(x - CENTER, y - CENTER), cav.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 1e9)]); }
+function elsLugares() { if (elsLugares.L) return elsLugares.L; const C = [], R = 10, cav = typeof svLugares === 'function' ? svLugares().concat(svLugares.Z || []) : [];
+  /* o campo mais limpo: árvore e pedra pesam muito (as copas escondem o bicho), água e construção mais ainda */
+  for (let y = 34; y < MAP_H - 34; y += 4) for (let x = 34; x < MAP_W - 34; x += 4) { if (!REACH[y * MAP_W + x] || (typeof hdDentro === 'function' && hdDentro(x, y))) continue; let n = 0;
+    for (let b = -R; b <= R + 3; b++) for (let a = -R; a <= R + 3; a++) { const k = (y + b) * MAP_W + x + a, g = WORLD.ground[k]; n += WORLD.bld[k] >= 0 || g === T.WATER || g === T.CLIFF || g === T.SWAMP ? 6 : BLOCKING.has(WORLD.obj[k]) ? 3 : (g === T.GRASS ? 0 : 0.3) + (WORLD.obj[k] ? 0.3 : 0); }   /* fora da grama (terra lavrada, areia) e com coisa plantada também pesa */
+    C.push([x, y, n, Math.hypot(x - CENTER, y - CENTER), cav.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), 1e9)]); }
   C.sort((a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1]); let L = [];
   for (const k of [1, 0.75, 0.5, 0.3]) { L = []; for (const c of C) if (L.length < ELS.manadas.length && c[3] >= ELS.longe * k && c[4] >= ELS.cavalos * k && L.every(q => Math.hypot(q[0] - c[0], q[1] - c[1]) > ELS.entre * k)) L.push(c); if (L.length >= ELS.manadas.length) break; }
   return elsLugares.L = L.map(([x, y, n]) => ({ x, y, n })); }
