@@ -12,7 +12,8 @@
 //  Medidas em casas (1 unidade = 1 casa); a origem é o canto noroeste do lote, x para leste e z para o sul.
 // ============================================================
 const COL3 = { a: 19.6, b: 17.6, vaos: 48, ordem: 3.4, atico: 2.0, esp: 0.95, base: 0.35, amb: 2.3, esp2: 0.7, ent: 0.62, pilar: 0.8, ped: 0.55,
-  arena: [9.0, 6.2], podio: 1.5, degraus: 16, topoCavea: 8.6, uv: 0.14,
+  arena: [9.0, 7.0], uv: 0.14, alcapoes: [[-5.1, -2.2], [0, -2.2], [5.1, -2.2], [-5.1, 2.2], [0, 2.2], [5.1, 2.2]],
+  cav: { p3: 0.6, fila: 0.46, sobe: 0.475, p2: 0.6, n: 5, terr: 1.15, bal: 0.175, yPod: 1.6 },
   cor: { trav: '#ddd0b0', corredor: '#a89878', marmore: '#efe9dd', areia: '#d9c08a', tabua: '#6a4a2a', toldo: ['#b8402a', '#ece2c8'], bronze: '#7d6a46', ferro: '#34302b', ouro: '#d4a843', sombra: '#231c14', corda: '#7a6646', rei: ['#7a1a1a', '#d4a843'] } };
 
 /* juntador: cada peça entra já na posição do mundo; no fim vira uma malha por material (com cor por vértice e UV pelo mundo) */
@@ -27,6 +28,8 @@ function colJunta() {
   const une = L => { let n = 0; for (const g of L) n += g.attributes.position.count; const out = new THREE.BufferGeometry();
     for (const [nm, sz] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * sz); let o = 0; for (const g of L) { a.set(g.attributes[nm].array, o); o += g.attributes[nm].array.length; } out.setAttribute(nm, new THREE.BufferAttribute(a, sz)); } return out; };
   return { prep, une, add(mat, geo, M, op) { if (!B.has(mat)) B.set(mat, []); B.get(mat).push(prep(geo, M, op)); },
+    addG(mats, geo, M, op) { const g0 = geo.index ? geo.toNonIndexed() : geo, gs = g0.groups.length ? g0.groups : [{ start: 0, count: g0.attributes.position.count, materialIndex: 0 }];   /* tampa e lados com materiais diferentes */
+      for (const gr of gs) { const sub = new THREE.BufferGeometry(); for (const nm of ['position', 'normal', 'uv']) { const a = g0.attributes[nm]; if (a) sub.setAttribute(nm, new THREE.BufferAttribute(a.array.slice(gr.start * a.itemSize, (gr.start + gr.count) * a.itemSize), a.itemSize)); } this.add(mats[gr.materialIndex] || mats[0], sub, M, op); } },
     monta(o, sombra = true) { let tris = 0; for (const [m, L] of B) { const g = une(L); g.computeBoundingSphere(); tris += g.attributes.position.count / 3; o.add(mk(g, m, sombra && !m.transparent)); } B.clear(); return tris; } };
 }
 /* números romanos e a inscrição, numa textura só (8 × 6 casas de número em cima, a inscrição embaixo) */
@@ -41,6 +44,59 @@ function colTex() {
   x.strokeStyle = 'rgba(62,50,31,0.6)'; x.lineWidth = 6; x.strokeRect(14, 398, 2020, 228); grava('COLISEV · DE · NAE', 1024, 470, 112); grava('PARA A GLÓRIA DA COROA E O POVO DE NAE', 1024, 575, 54);
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return _colTex = t;
 }
+/* altura do chão da arquibancada em cada d (distância para dentro a partir da face interna do segundo anel de arcos) */
+function colPerfil(d) { const C = COL3, V = C.cav, yTop = C.base + 2 * C.ordem, dB = V.p3 + V.n * V.fila, dC = dB + V.p2, dD = dC + V.n * V.fila, yP2 = yTop - 0.4 - V.n * V.sobe;
+  if (d < V.p3) return yTop; if (d < dB) return yTop - 0.4 - Math.floor((d - V.p3) / V.fila) * V.sobe; if (d < dC) return yP2;
+  if (d < dD) return yP2 - (Math.floor((d - dC) / V.fila) + 1) * V.sobe; if (d < dD + V.terr + V.bal) return V.yPod; return 0.05; }
+/* afrescos da parede do pódio: oito cenas de Nae em painéis vermelho-pompeia e ocre, com faixas e grega */
+let _colFresco = null;
+function colFresco() {
+  if (_colFresco) return _colFresco;
+  const PW = 384, H = 256, c = document.createElement('canvas'); c.width = PW * 8; c.height = H; const x = c.getContext('2d'), R = rng(4031);
+  const fundo = ['#8e2a1c', '#b4842f', '#8e2a1c', '#2a221c', '#8e2a1c', '#b4842f', '#8e2a1c', '#2a221c'], tinta = ['#f0e2c0', '#2a1a10', '#f0e2c0', '#e8c070', '#f0e2c0', '#2a1a10', '#f0e2c0', '#e8c070'];
+  const L = (a, b2, c2, d, w) => { x.lineWidth = w || 3; x.beginPath(); x.moveTo(a, b2); x.lineTo(c2, d); x.stroke(); };
+  const pessoa = (px, py, s, dir, arma) => { x.beginPath(); x.arc(px, py - 52 * s, 7 * s, 0, 7); x.fill(); x.beginPath(); x.moveTo(px - 9 * s, py - 44 * s); x.lineTo(px + 9 * s, py - 44 * s); x.lineTo(px + 6 * s, py - 16 * s); x.lineTo(px - 6 * s, py - 16 * s); x.fill();
+    L(px - 4 * s, py - 16 * s, px - 9 * s * dir, py, 4 * s); L(px + 4 * s, py - 16 * s, px + 7 * s * dir, py, 4 * s);
+    if (arma === 'lanca') { L(px + 8 * s * dir, py - 40 * s, px + 30 * s * dir, py - 70 * s, 2.5 * s); x.beginPath(); x.arc(px - 6 * s * dir, py - 32 * s, 9 * s, 0, 7); x.fill(); }
+    else if (arma === 'espada') { L(px + 8 * s * dir, py - 38 * s, px + 26 * s * dir, py - 54 * s, 3 * s); x.beginPath(); x.ellipse(px - 7 * s * dir, py - 30 * s, 6 * s, 11 * s, 0, 0, 7); x.fill(); }
+    else if (arma === 'rede') { L(px + 8 * s * dir, py - 40 * s, px + 24 * s * dir, py - 75 * s, 2 * s); L(px + 18 * s * dir, py - 75 * s, px + 30 * s * dir, py - 75 * s, 2 * s); }
+    else if (arma === 'joelho') { x.clearRect(0, 0, 0, 0); }
+    else if (arma === 'coroa') { x.fillRect(px - 7 * s, py - 64 * s, 14 * s, 4 * s); for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(px + i * 5 * s - 2 * s, py - 64 * s); x.lineTo(px + i * 5 * s, py - 70 * s); x.lineTo(px + i * 5 * s + 2 * s, py - 64 * s); x.fill(); } L(px + 9 * s, py - 40 * s, px + 12 * s, py - 70 * s, 2 * s); } };
+  const cavalo = (px, py, s, dir) => { x.beginPath(); x.ellipse(px, py - 30 * s, 26 * s, 11 * s, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(px + 20 * s * dir, py - 36 * s); x.lineTo(px + 34 * s * dir, py - 56 * s); x.lineTo(px + 42 * s * dir, py - 50 * s); x.lineTo(px + 26 * s * dir, py - 30 * s); x.fill(); for (const lx of [-18, -10, 12, 20]) L(px + lx * s, py - 22 * s, px + (lx + 3 * dir) * s, py, 3.5 * s); L(px - 25 * s * dir, py - 32 * s, px - 36 * s * dir, py - 18 * s, 3 * s); };
+  const leao = (px, py, s, dir) => { x.beginPath(); x.ellipse(px, py - 22 * s, 24 * s, 9 * s, 0, 0, 7); x.fill(); x.beginPath(); x.arc(px + 22 * s * dir, py - 30 * s, 12 * s, 0, 7); x.fill(); for (const lx of [-16, -8, 10, 18]) L(px + lx * s, py - 16 * s, px + (lx + 4 * dir) * s, py, 4 * s); L(px - 22 * s * dir, py - 24 * s, px - 36 * s * dir, py - 36 * s, 2.5 * s); };
+  const elefante = (px, py, s, dir) => { x.beginPath(); x.ellipse(px, py - 34 * s, 30 * s, 20 * s, 0, 0, 7); x.fill(); x.beginPath(); x.arc(px + 30 * s * dir, py - 42 * s, 13 * s, 0, 7); x.fill(); L(px + 40 * s * dir, py - 38 * s, px + 46 * s * dir, py - 8 * s, 6 * s); for (const lx of [-20, -8, 10, 22]) L(px + lx * s, py - 20 * s, px + lx * s, py, 8 * s); x.fillRect(px - 14 * s, py - 72 * s, 28 * s, 18 * s); for (let i = 0; i < 3; i++) x.fillRect(px - 14 * s + i * 11 * s, py - 78 * s, 6 * s, 6 * s); };
+  const dragao = (px, py, s, dir) => { x.beginPath(); x.ellipse(px, py - 40 * s, 34 * s, 12 * s, -0.2 * dir, 0, 7); x.fill(); x.beginPath(); x.moveTo(px - 6 * s, py - 48 * s); x.lineTo(px - 30 * s * dir, py - 110 * s); x.lineTo(px + 14 * s * dir, py - 52 * s); x.fill(); x.beginPath(); x.moveTo(px + 30 * s * dir, py - 46 * s); x.lineTo(px + 52 * s * dir, py - 66 * s); x.lineTo(px + 58 * s * dir, py - 56 * s); x.lineTo(px + 34 * s * dir, py - 38 * s); x.fill();
+    x.beginPath(); x.moveTo(px - 30 * s * dir, py - 40 * s); x.quadraticCurveTo(px - 60 * s * dir, py - 20 * s, px - 80 * s * dir, py - 44 * s); x.lineWidth = 5 * s; x.stroke(); for (const lx of [-14, 14]) L(px + lx * s, py - 32 * s, px + (lx + 4) * s, py - 6 * s, 5 * s);
+    x.save(); x.fillStyle = '#e8a030'; x.beginPath(); x.moveTo(px + 58 * s * dir, py - 58 * s); x.lineTo(px + 100 * s * dir, py - 50 * s); x.lineTo(px + 96 * s * dir, py - 70 * s); x.fill(); x.restore(); };
+  const torre = (px, py, s) => { x.fillRect(px - 18 * s, py - 120 * s, 36 * s, 120 * s); for (let i = 0; i < 4; i++) x.fillRect(px - 18 * s + i * 10 * s, py - 128 * s, 6 * s, 8 * s); x.save(); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(px - 5 * s, py - 90 * s, 10 * s, 14 * s); x.restore(); };
+  const cenas = [
+    () => { for (let i = 0; i < 4; i++) pessoa(70 + i * 34, 220, 1, 1, 'lanca'); for (let i = 0; i < 3; i++) pessoa(250 + i * 36, 220, 1, -1, 'espada'); },   /* a batalha do vale */
+    () => { dragao(150, 200, 1.05, 1); pessoa(290, 222, 1, -1, 'lanca'); pessoa(330, 222, 1, -1, 'espada'); },   /* o dragão de Draemor */
+    () => { leao(110, 220, 1.2, 1); pessoa(250, 222, 1.1, -1, 'lanca'); pessoa(300, 222, 1, -1, 'espada'); },   /* a caça ao leão */
+    () => { elefante(140, 222, 1.1, 1); pessoa(290, 222, 1, -1, 'lanca'); pessoa(330, 222, 1, -1, 'lanca'); },   /* os elefantes de guerra */
+    () => { pessoa(150, 222, 1.25, 1, 'rede'); pessoa(235, 222, 1.25, -1, 'espada'); },   /* gladiadores */
+    () => { torre(90, 225, 1.15); for (let i = 0; i < 4; i++) pessoa(170 + i * 45, 222, 1, -1, i % 2 ? 'espada' : 'lanca'); L(130, 225, 175, 120, 4); L(145, 225, 190, 120, 4); },   /* o cerco */
+    () => { cavalo(110, 222, 1, 1); pessoa(104, 196, 0.8, 1, 'lanca'); cavalo(280, 222, 1, -1); pessoa(286, 196, 0.8, -1, 'lanca'); },   /* a justa */
+    () => { pessoa(192, 226, 1.3, 1, 'coroa'); for (const [px, d] of [[90, 1], [130, 1], [255, -1], [295, -1]]) { x.save(); x.translate(px, 226); x.scale(1, 0.72); x.translate(-px, -226); pessoa(px, 226, 0.95, d, 'espada'); x.restore(); } }   /* a coroação */
+  ];
+  for (let p = 0; p < 8; p++) { x.save(); x.translate(p * PW, 0); x.fillStyle = fundo[p]; x.fillRect(0, 0, PW, H);
+    for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,240,210'},${0.03 + R() * 0.06})`; x.fillRect(R() * PW, R() * H, 1 + R() * 3, 1 + R() * 3); }
+    x.fillStyle = '#16100c'; x.fillRect(0, 0, PW, 22); x.fillRect(0, H - 14, PW, 14); x.fillRect(0, 0, 8, H); x.fillRect(PW - 8, 0, 8, H);
+    x.strokeStyle = '#e8d8b0'; x.lineWidth = 2; for (let k = 0; k < PW; k += 22) { x.beginPath(); x.moveTo(k + 3, 18); x.lineTo(k + 3, 5); x.lineTo(k + 17, 5); x.lineTo(k + 17, 14); x.lineTo(k + 10, 14); x.lineTo(k + 10, 10); x.stroke(); }
+    x.strokeStyle = '#d8c690'; x.strokeRect(14, 28, PW - 28, H - 48);
+    x.fillStyle = tinta[p]; x.strokeStyle = tinta[p]; x.save(); x.beginPath(); x.rect(15, 29, PW - 30, H - 50); x.clip(); cenas[p](); x.restore();
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(230,215,190,${0.1 + R() * 0.25})`; x.beginPath(); x.arc(R() * PW, R() * H, 1 + R() * 4, 0, 7); x.fill(); }   /* reboco descascado */
+    x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return _colFresco = t;
+}
+/* rede de proteção (losangos) e a placa dos portões */
+let _colRede = null, _colPlaca = null;
+function colRede() { if (_colRede) return _colRede; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = 'rgba(200,188,160,1)'; x.lineWidth = 2.2; for (let k = -64; k < 128; k += 16) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 64, 64); x.stroke(); x.beginPath(); x.moveTo(k, 64); x.lineTo(k + 64, 0); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return _colRede = t; }
+function colPlaca() { if (_colPlaca) return _colPlaca; const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#e9e2d2'; x.fillRect(0, 0, 2048, 256);
+  x.font = 'bold 84px "Times New Roman", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [t, y] of [['PORTA · TRIVNFAL', 64], ['PORTA · DOS · MORTOS', 192]]) { x.fillStyle = 'rgba(255,255,255,0.7)'; x.fillText(t, 1026, y + 3); x.fillStyle = '#5a4026'; x.fillText(t, 1024, y); }
+  x.strokeStyle = '#8a7650'; x.lineWidth = 6; x.strokeRect(10, 10, 2028, 108); x.strokeRect(10, 138, 2028, 108);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return _colPlaca = t; }
 function mColiseu(b, night) {
   const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, cor = C.cor, PI = Math.PI, n = C.vaos, oh = C.ordem, J = colJunta();
   const lin = hex => { const q = new THREE.Color(hex).convertSRGBToLinear(); return [q.r, q.g, q.b]; };
@@ -128,7 +184,7 @@ function mColiseu(b, night) {
       /* o corredor por trás: chão, abóbada abatida e o segundo anel de arcos */
       const qi = quadro(k, C.esp / 2 + C.amb + C.esp2 / 2), ow2 = qi.w - 0.85, ys2 = oh - 0.95 - ow2 / 2;
       J.add(corr, paredeArco(qi.w, oh, ow2, ys2, C.esp2), em(qi, 0, y0, 0), PD);
-      if (r < 2 || true) { const alto = r === 2; J.add(escuro, new THREE.BoxGeometry(ow2, alto ? 1.0 : ys2 + ow2 * 0.4, 0.05), em(qi, 0, y0 + (alto ? 0.5 : (ys2 + ow2 * 0.4) / 2), -C.esp2 / 2 - 0.03)); }
+      if (r < 2) { const alto = false; J.add(escuro, new THREE.BoxGeometry(ow2, alto ? 1.0 : ys2 + ow2 * 0.4, 0.05), em(qi, 0, y0 + (alto ? 0.5 : (ys2 + ow2 * 0.4) / 2), -C.esp2 / 2 - 0.03)); }
       { const U = 4, Vn = 8, pos = [], a0 = new THREE.Vector3(-ww / 2, 0, -C.esp / 2).applyMatrix4(q.M), a1 = new THREE.Vector3(ww / 2, 0, -C.esp / 2).applyMatrix4(q.M), b0 = new THREE.Vector3(-qi.w / 2, 0, C.esp2 / 2).applyMatrix4(qi.M), b1 = new THREE.Vector3(qi.w / 2, 0, C.esp2 / 2).applyMatrix4(qi.M);
         const yb = y0 + oh - 0.75, sobe = 0.5, ponto = (u, v, chao) => { const A = a0.clone().lerp(a1, u), Bq = b0.clone().lerp(b1, u), f = chao ? v : (1 - Math.cos(PI * v)) / 2, p = A.lerp(Bq, f); p.y = chao ? y0 + 0.001 : yb + sobe * Math.sin(PI * v); return p; };
         for (const chao of [false, true]) for (let i = 0; i < U; i++) for (let j = 0; j < Vn; j++) { const p00 = ponto(i / U, j / Vn, chao), p10 = ponto((i + 1) / U, j / Vn, chao), p01 = ponto(i / U, (j + 1) / Vn, chao), p11 = ponto((i + 1) / U, (j + 1) / Vn, chao); pos.push(p00, p10, p11, p00, p11, p01); }
@@ -153,13 +209,13 @@ function mColiseu(b, night) {
   }
   /* toldo: cordas dos mastros até o anel do centro; velas listradas com barriga entre as cordas; recolhido (enrolado) sobre o sul */
   { const yo = topoF + 1.95, yi = topoF - 0.7, yr = topoF - 0.95, fo = 0.985, fi = 0.7, fr = 0.47, Pt = (t, f, y) => new THREE.Vector3(cx + Math.cos(t) * C.a * f, y, cz + Math.sin(t) * C.b * f);
-    const tc = k => (T[k] + T[k + 1]) / 2, aberto = t => Math.cos(t - PI / 2) > Math.cos(0.8), linhas = [], c0 = lin(cor.toldo[0]), c1 = lin(cor.toldo[1]), veu = new THREE.Group(); veu.userData.teto = true;
+    const tc = k => (T[k] + T[k + 1]) / 2, aberto = t => Math.cos(t - PI / 2) > Math.cos(0.8), linhas = [], c0 = lin(cor.toldo[0]), c1 = lin(cor.toldo[1]), veu = new THREE.Group(), JV = colJunta(); veu.userData.teto = true; veu.name = 'toldo';
     for (let k = 0; k < n; k++) { const t = tc(k), A = pontaMastro[k], B = Pt(t, fo, yo), Ci = Pt(t, fi, yi), D = Pt(t, fr, yr); linhas.push(A, B, B, Ci, Ci, D); const t2 = tc((k + 1) % n) + (k + 1 === n ? 2 * PI : 0); linhas.push(D, Pt(t2, fr, yr));
-      if (aberto(t) && aberto(t2)) { const g = new THREE.CylinderGeometry(0.09, 0.09, B.distanceTo(Pt(t, 0.84, yo - 0.7)), 7); g.rotateZ(PI / 2); const m = new THREE.Matrix4().lookAt(B, Pt(t, 0.84, yo - 0.7), Y), e = B.clone().add(Pt(t, 0.84, yo - 0.7)).multiplyScalar(0.5); m.setPosition(e); g.rotateY(PI / 2); J.add(pano, g, m, { cor: c1 }); continue; }
+      if (aberto(t) && aberto(t2)) { const g = new THREE.CylinderGeometry(0.09, 0.09, B.distanceTo(Pt(t, 0.84, yo - 0.7)), 7); g.rotateZ(PI / 2); const m = new THREE.Matrix4().lookAt(B, Pt(t, 0.84, yo - 0.7), Y), e = B.clone().add(Pt(t, 0.84, yo - 0.7)).multiplyScalar(0.5); m.setPosition(e); g.rotateY(PI / 2); JV.add(pano, g, m, { cor: c1 }); continue; }
       const U = 5, Vn = 7, pos = [], pp = (u, v) => { const tt = t + (t2 - t) * u, p = Pt(tt, fo + (fi - fo) * v, yo + (yi - yo) * v); p.y -= 0.32 * Math.sin(PI * u) * (0.35 + 0.65 * Math.sin(PI * v)) + 0.15 * Math.sin(PI * v); return p; };
       for (let i = 0; i < U; i++) for (let j = 0; j < Vn; j++) { const a = pp(i / U, j / Vn), b2 = pp((i + 1) / U, j / Vn), c = pp((i + 1) / U, (j + 1) / Vn), d = pp(i / U, (j + 1) / Vn); pos.push(a, b2, c, a, c, d); }
-      const g = new THREE.BufferGeometry().setFromPoints(pos); g.computeVertexNormals(); J.add(pano, g, null, { uv: 0.5, cor: k % 2 ? c1 : c0 }); }
-    const lg = new THREE.BufferGeometry().setFromPoints(linhas); o.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: cor.corda }))); }
+      const g = new THREE.BufferGeometry().setFromPoints(pos); g.computeVertexNormals(); JV.add(pano, g, null, { uv: 0.5, cor: k % 2 ? c1 : c0 }); }
+    const lg = new THREE.BufferGeometry().setFromPoints(linhas); veu.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: cor.corda }))); JV.monta(veu); o.add(veu); }
   /* pórticos das entradas: norte (do rei: brasão com coroa, bandeiras) e sul (inscrição) */
   for (const k of [0, 24]) { const q = quadro(k, 0), y0 = C.base, zf = C.esp / 2, hh = oh - C.ent, col = coluna(hh, 0, true);
     for (const sx of [-1, 1]) { caixa(q, trav, 0.5, 0.12, 0.5, sx * 0.95, y0 + 0.06, zf + 1.3, P); J.add(trav, col, em(q, sx * 0.95, y0 + 0.12, zf + 1.3, 0, 1, (hh - 0.12) / hh, 1), P); }
@@ -176,19 +232,149 @@ function mColiseu(b, night) {
   [4, 8, 16, 20, 28, 32, 40, 44, 12, 36].forEach((k, i) => { const q = quadro(k, 0), cs = casas[i % 5], g = new THREE.PlaneGeometry(1.05, 2.7, 3, 7), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j), yy = p.getY(j); if (yy < -1.3 && Math.abs(x) < 0.2) p.setY(j, yy - 0.3); p.setZ(j, 0.035 * Math.sin(yy * 3 + i)); }
     g.computeVertexNormals(); const a1 = lin(cs.c1), a2 = lin(cs.c2); J.add(pano, g, em(q, 0, topoO - 1.35, C.esp / 2 + 0.3), { cor: (x, yy, z) => { const l = new THREE.Vector3(x, yy, z).applyMatrix4(q.M.clone().invert()); return Math.abs(l.x) < 0.17 ? a2 : a1; } });
     J.add(bronze, new THREE.CylinderGeometry(0.025, 0.025, 1.25, 6).rotateZ(PI / 2), em(q, 0, topoO + 0.02, C.esp / 2 + 0.3)); });
-  /* por dentro (provisório até a etapa do interior): arquibancada, pódio, arena com alçapões e o camarote do rei */
-  const add = (g, m, x, y, z, ry) => { const qq = mk(g, m); qq.position.set(x, y, z); if (ry) qq.rotation.y = ry; o.add(qq); return qq; };
-  const uvs = (g, f) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * f, u.getY(i) * f); u.needsUpdate = true; return g; };
-  const anel = (a0, b0, a1, b1, y0, hh, m) => { const s = new THREE.Shape(); s.absellipse(0, 0, a0, b0, 0, 2 * PI, false, 0); const f = new THREE.Path(); f.absellipse(0, 0, a1, b1, 0, 2 * PI, true, 0); s.holes.push(f);
-    const g = new THREE.ExtrudeGeometry(s, { depth: hh, bevelEnabled: false, curveSegments: 96 }); uvs(g, 0.45); g.rotateX(-PI / 2); return add(g, m, cx, y0, cz); };
-  const disco = (a0, b0, y0, m) => { const s = new THREE.Shape(); s.absellipse(0, 0, a0, b0, 0, 2 * PI, false, 0); const g = new THREE.ShapeGeometry(s, 96); uvs(g, 0.3); g.rotateX(-PI / 2); return add(g, m, cx, y0, cz); };
-  const ai = C.a - C.esp / 2 - C.amb - C.esp2, bi = C.b - C.esp / 2 - C.amb - C.esp2, [ra, rb] = C.arena, nd = C.degraus, a1 = ra + 0.35, b1 = rb + 0.35;
-  anel(C.a - C.esp / 2 + 0.02, C.b - C.esp / 2 + 0.02, ai + 0.02, bi + 0.02, 0, C.base, smat('stoneblock', cor.corredor, { bump: 0.6 }));   /* chão do corredor térreo */
-  for (let i = 0; i < nd; i++) { const f = i / nd, f2 = (i + 1) / nd, hh = C.topoCavea - (C.topoCavea - C.podio - 0.2) * f; anel(ai + (a1 - ai) * f, bi + (b1 - bi) * f, ai + (a1 - ai) * f2 - 0.02, bi + (b1 - bi) * f2 - 0.02, 0, hh, i >= nd - 3 ? [smat('thmarble', cor.marmore, { bump: 0.3 }), smat('thmarble', '#c9c1b2', { bump: 0.3 })] : [assento, espelho]); }
-  anel(ra + 0.35, rb + 0.35, ra, rb, 0, C.podio, smat('thmarble', cor.marmore, { bump: 0.3 })); anel(ra + 0.45, rb + 0.45, ra - 0.05, rb - 0.05, C.podio, 0.12, smat('stoneblock', cor.trav, { bump: 0.6 }));
-  disco(ra, rb, 0.04, areia);
-  for (const [dx, dz] of [[-5, -2.2], [5, -2.2], [-5, 2.2], [5, 2.2], [0, -3.8], [0, 3.8]]) add(new THREE.BoxGeometry(1.2, 0.04, 1.2), tabua, cx + dx, 0.07, cz + dz);
-  for (const [dx, dz, ry] of [[ra + 0.1, 0, PI / 2], [-ra - 0.1, 0, PI / 2], [0, -rb - 0.1, 0], [0, rb + 0.1, 0]]) add(new THREE.BoxGeometry(2.0, C.podio * 0.85, 0.3), escuro, cx + dx, C.podio * 0.43, cz + dz, ry);
-  { const z = cz - rb - 2.0, y = C.podio + 1.7, mr = smat('thmarble', cor.marmore, { bump: 0.3 }); add(new THREE.BoxGeometry(4.8, 0.3, 2.2), mr, cx, y, z); for (const sx of [-2.1, 2.1]) add(new THREE.CylinderGeometry(0.13, 0.13, 2.1, 10), mr, cx + sx, y + 1.15, z + 0.85); add(new THREE.BoxGeometry(5.0, 0.18, 2.5), smat('cloth', cor.rei[0], { bump: 0.3 }), cx, y + 2.25, z); }
+  /* ===================== POR DENTRO (etapa 2) =====================
+     Perfil da arquibancada medido a partir da face interna do segundo anel de arcos (d = 0 lá, cresce para a arena):
+     passeio do alto (no nível do corredor do 3º andar) → 5 fileiras do anel de cima → passeio do meio (praecinctio) → 5 fileiras do
+     anel de baixo → terraço do pódio (bancos dos nobres) → balaustrada → parede do pódio com afrescos → canaleta → arena.
+     colPerfil(d) dá a altura do chão em cada d (o jogo usa na etapa 3 para subir quem anda e senta nos degraus). */
+  const ai = C.a - C.esp / 2 - C.amb - C.esp2, bi = C.b - C.esp / 2 - C.amb - C.esp2, V = C.cav, yTop = C.base + 2 * oh;
+  const dA = V.p3, dB = dA + V.n * V.fila, dC = dB + V.p2, dD = dC + V.n * V.fila, dE = dD + V.terr, dF = dE + V.bal, yP2 = colPerfil(dB + 0.01), yPod = V.yPod;
+  const tcen = k => (T[k] + T[k + 1]) / 2, tb = (T[1] + T[2]) / 2 - 0.05;
+  const faixas = (gaps, d) => { const cuts = gaps.map(([k, wd]) => { let tc = tcen(k); while (tc < tb) tc += 2 * PI; while (tc >= tb + 2 * PI) tc -= 2 * PI; const hh = wd / 2 / (ai - d + bi - d) * 2; return [tc - hh, tc + hh]; }).sort((a, b2) => a[0] - b2[0]);
+    const out = []; let s = tb; for (const [a, b2] of cuts) { if (a > s) out.push([s, a]); s = Math.max(s, b2); } if (s < tb + 2 * PI) out.push([s, tb + 2 * PI]); return out; };
+  const corte = (k, wd, d) => { let tc = tcen(k); const hh = wd / 2 / (ai - d + bi - d) * 2; return [tc - hh, tc + hh]; };
+  const setor = (d0, d1, t0, t1, y0, y1, mats, op) => { const nS = Math.max(2, Math.ceil((t1 - t0) / (2 * PI) * 200)), s = new THREE.Shape();
+    for (let i = 0; i <= nS; i++) { const t = t0 + (t1 - t0) * i / nS; s[i ? 'lineTo' : 'moveTo'](Math.cos(t) * (ai - d0), -Math.sin(t) * (bi - d0)); }
+    for (let i = nS; i >= 0; i--) { const t = t0 + (t1 - t0) * i / nS; s.lineTo(Math.cos(t) * (ai - d1), -Math.sin(t) * (bi - d1)); }
+    const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.005, y1 - y0), bevelEnabled: false }); g.rotateX(-PI / 2); g.translate(cx, y0, cz);
+    if (Array.isArray(mats)) J.addG(mats, g, null, op); else J.add(mats, g, null, op); };
+  const qIn = (t, d) => { const A = ai - d, Bb = bi - d, x = cx + Math.cos(t) * A, z = cz + Math.sin(t) * Bb; let nx = -Math.cos(t) * Bb, nz = -Math.sin(t) * A; const l = Math.hypot(nx, nz); nx /= l; nz /= l;
+    return { M: new THREE.Matrix4().makeBasis(new THREE.Vector3(nz, 0, -nx), Y, new THREE.Vector3(nx, 0, nz)).setPosition(x, 0, z), x, z }; };
+  const pedraIn = (x, y, z) => { const k = pedra(x, y + 3, z); return k; }, PI2 = { uv: 0.28, cor: pedraIn }, PM = { uv: 0.3, cor: (x, y, z) => { const v = 0.93 + 0.07 * rv(x * 0.8 + z * 0.3, y * 0.7); return [v, v, v * 0.98]; } };
+  const areiaV = smat(null, cor.areia, { rough: 1, vc: true }), rede = new THREE.MeshStandardMaterial({ map: colRede(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 }), afresco = new THREE.MeshStandardMaterial({ map: colFresco(), roughness: 0.8 }),
+    letras2 = new THREE.MeshStandardMaterial({ map: colPlaca(), roughness: 0.6 }), pinhoD = smat('oldplank', '#9a7650', { bump: 0.7, side: THREE.DoubleSide });
+  const assentoV = smat('stoneblock', '#e4d9bd', { bump: 0.35, vc: true }), espelhoV = smat('stoneblock', '#9a8a68', { bump: 0.7, vc: true }), marmoreV = smat('thmarble', '#f2ede3', { bump: 0.25, rough: 0.45, vc: true }), marmore2 = smat('thmarble', '#d8d0c0', { bump: 0.25, vc: true }),
+    degrauV = smat('stoneblock', '#efe6cf', { bump: 0.3, vc: true }), carmim = smat('cloth', cor.rei[0], { bump: 0.3, side: THREE.DoubleSide }), azul = smat('cloth', '#26365e', { bump: 0.3, side: THREE.DoubleSide }), marfim = smat(null, '#efe4c8', { rough: 0.35 }),
+    telha = smat('kawara', '#b4643c', { bump: 0.8 }), pinho = smat('oldplank', '#9a7650', { bump: 0.7 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 });
+  /* vãos: vomitórios do anel de baixo (12), do anel de cima (8), portões leste e oeste, camarote do rei (norte) e do magistrado (sul) */
+  const VOM1 = [2, 6, 10, 14, 18, 30, 34, 38, 42], VOM2 = [4, 8, 16, 20, 28, 32, 40, 44], PORT = [12, 36], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8;
+  const gapsII = j => j >= 2 ? VOM2.map(k => [k, WV]) : [];
+  const gapsI = j => [...(j >= 2 ? VOM1.map(k => [k, WV]) : []), ...PORT.map(k => [k, WP]), [24, WREI], [0, WMAG]];
+  const gapsT = [...PORT.map(k => [k, WP]), [24, WREI], [0, WMAG]];
+  /* passeio do alto e passeio do meio (inteiros) */
+  for (const [t0, t1] of faixas([], 0)) { setor(0, dA, t0, t1, 0, yTop, [degrauV, espelhoV], PI2); setor(dB, dC, t0, t1, 0, yP2, [degrauV, espelhoV], PI2); setor(dC - 0.06, dC, t0, t1, yP2 - 0.08, yP2 + 0.03, marmoreV, PM); }
+  /* fileiras: assento claro, frente escura, beirada de mármore; escadinhas radiais nas divisas ímpares; parapeito dos dois lados de cada vão */
+  const fila = (z0, j, gaps, yRow) => { const d0 = z0 + j * V.fila, d1 = d0 + V.fila, dm = (d0 + d1) / 2;
+    for (const [t0, t1] of faixas(gaps, dm)) { setor(d0, d1, t0, t1, 0, yRow, [assentoV, espelhoV], PI2); setor(d1 - 0.06, d1, t0, t1, yRow - 0.09, yRow + 0.025, marmoreV, PM); }
+    for (const [k, wd] of gaps) { const [a, b2] = corte(k, wd, dm), e = 0.14 / (ai - dm); setor(d0, d1, a - e, a, 0, yRow + 0.32, marmore2, PM); setor(d0, d1, b2, b2 + e, 0, yRow + 0.32, marmore2, PM); }
+    for (let k = 1; k < n; k += 2) { if (gaps.some(([g, wd]) => Math.abs(tcen(g) - T[k]) < (wd / 2 + 0.5) / (ai - dm))) continue; const e = 0.2 / (ai - dm); setor(d0, dm, T[k] - e, T[k] + e, yRow, yRow + V.sobe / 2, degrauV, PM); } };
+  for (let j = 0; j < V.n; j++) { fila(dA, j, gapsII(j), yTop - 0.4 - j * V.sobe); fila(dC, j, gapsI(j), yP2 - (j + 1) * V.sobe); }
+  /* chão dos vãos dos vomitórios e as portas (escuras, com batentes e verga de mármore) na frente da fileira de cima do vão */
+  const porta = (t, d, y0, hh, wd) => { const q = qIn(t, d); J.add(escuro, new THREE.BoxGeometry(wd, hh, 0.04), em(q, 0, y0 + hh / 2, 0.02)); caixa(q, marmoreV, wd + 0.3, 0.16, 0.14, 0, y0 + hh + 0.08, 0.06, PM); for (const sx of [-1, 1]) caixa(q, marmoreV, 0.14, hh, 0.1, sx * (wd / 2 + 0.07), y0 + hh / 2, 0.05, PM); };
+  for (const k of VOM1) { const [a, b2] = corte(k, WV, dC + 3 * V.fila); setor(dC + 2 * V.fila, dD, a, b2, 0, yPod, [degrauV, espelhoV], PI2); porta(tcen(k), dC + 2 * V.fila, yPod, 1.1, 0.7); }
+  for (const k of VOM2) { const [a, b2] = corte(k, WV, dA + 3 * V.fila); setor(dA + 2 * V.fila, dB, a, b2, 0, yP2, [degrauV, espelhoV], PI2); porta(tcen(k), dA + 2 * V.fila, yP2, 1.1, 0.7); }
+  /* terraço do pódio com os bancos dos nobres, balaustrada de mármore e a parede do pódio */
+  for (const [t0, t1] of faixas(gapsT, dD + 0.5)) { setor(dD, dE, t0, t1, 0, yPod, [marmoreV, marmore2], PM); setor(dE, dF, t0, t1, 0, yPod + 0.55, [marmoreV, marmore2], PM); setor(dE - 0.03, dF + 0.03, t0, t1, yPod + 0.55, yPod + 0.62, marmoreV, PM);
+    const dm = dD + 0.55, passo = 0.95 / (ai - dm); for (let t = t0 + passo / 2; t < t1 - passo / 3; t += passo) { const q = qIn(t, dm); caixa(q, marmoreV, 0.72, 0.36, 0.4, 0, yPod + 0.18, 0, PM); caixa(q, marmoreV, 0.72, 0.34, 0.07, 0, yPod + 0.52, -0.2, PM); caixa(q, carmim, 0.6, 0.04, 0.32, 0, yPod + 0.38, 0.01); }
+    /* rede de proteção: mastros de bronze, rede e rolos de marfim por cima (as feras não sobem) */
+    const dr = dF - 0.06, pp = 1.4 / (ai - dr); let ant = null; for (let t = t0 + pp / 3; t < t1; t += pp) { const q = qIn(t, dr), p = new THREE.Vector3(0, 0, 0).applyMatrix4(q.M); J.add(bronze, new THREE.CylinderGeometry(0.035, 0.045, 1.1, 7), em(q, 0, yPod + 1.15, 0), { uv: 1, cor: brz });
+      if (ant) { const mid = p.clone().add(ant).multiplyScalar(0.5), len = p.distanceTo(ant), m = new THREE.Matrix4().lookAt(ant, p, Y).setPosition(mid.x, yPod + 1.62, mid.z); J.add(marfim, new THREE.CylinderGeometry(0.06, 0.06, len, 10).rotateX(PI / 2), m);
+        const net = new THREE.PlaneGeometry(len, 0.95); net.rotateY(PI / 2); const m2 = new THREE.Matrix4().lookAt(ant, p, Y).setPosition(mid.x, yPod + 1.1, mid.z); J.add(rede, net, m2, { uv: 2.2 }); } ant = p; } }
+  /* afrescos das batalhas de Nae na parede do pódio (faixa pintada entre a canaleta e o terraço) */
+  for (const [t0, t1] of faixas([...PORT.map(k => [k, WP]), [24, 1.9], [0, 1.9]], dF)) { const N = Math.ceil((t1 - t0) / (2 * PI) * 260), pos = [], uv = [], dd = dF + 0.012;
+    for (let i = 0; i < N; i++) { const ta = t0 + (t1 - t0) * i / N, tb2 = t0 + (t1 - t0) * (i + 1) / N, P0 = [cx + Math.cos(ta) * (ai - dd), cz + Math.sin(ta) * (bi - dd)], P1 = [cx + Math.cos(tb2) * (ai - dd), cz + Math.sin(tb2) * (bi - dd)], u0 = (ta - tb) / (2 * PI) * 3, u1 = (tb2 - tb) / (2 * PI) * 3, y0 = 0.12, y1 = yPod - 0.06;
+      pos.push(P0[0], y0, P0[1], P1[0], y0, P1[1], P1[0], y1, P1[1], P0[0], y0, P0[1], P1[0], y1, P1[1], P0[0], y1, P0[1]); uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); J.add(afresco, g); }
+  /* canaleta de água (euripus) com grelhas, e a arena de areia com marcas de rastelo, manchas e os alçapões com argolas */
+  for (const [t0, t1] of faixas([], dF)) { setor(dF, dF + 0.32, t0, t1, -0.06, 0.02, escuro); for (let t = t0; t < t1; t += 1.6 / (ai - dF)) { const q = qIn(t, dF + 0.16); caixa(q, ferro, 0.5, 0.02, 0.28, 0, 0.03, 0); } }
+  { const A = ai - dF - 0.32, Bb = bi - dF - 0.32, NR = 14, NT = 128, pos = [], col = []; const pt = (i, j) => { const r = i / NR, t = j / NT * 2 * PI; return [cx + Math.cos(t) * A * r, 0.05, cz + Math.sin(t) * Bb * r]; };
+    const cA = (x, z) => { const v = 0.9 + 0.12 * rv(x * 0.5, z * 0.5) + 0.05 * Math.sin((z - cz) * 9) * (rv(x * 0.2, z * 0.2) > 0.5 ? 1 : 0) - (rv(x * 1.3 + 7, z * 1.3) > 0.82 ? 0.12 : 0); return [v, v * 0.97, v * 0.9]; };
+    for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = pt(i, j), b2 = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1); for (const p of [a, c, b2, a, d, c]) { pos.push(...p); col.push(...cA(p[0], p[2])); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); J.add(areiaV, g, null, { uv: 0.6, cor: (x, y, z) => cA(x, z) }); }
+  for (const [dx, dz] of C.alcapoes) { const M = new THREE.Matrix4().makeTranslation(cx + dx, 0, cz + dz); J.add(tabua, new THREE.BoxGeometry(1.2, 0.05, 1.2), M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.07, 0)));
+    for (const [sx, sz, lx, lz] of [[0, -0.62, 1.3, 0.06], [0, 0.62, 1.3, 0.06], [-0.62, 0, 0.06, 1.3], [0.62, 0, 0.06, 1.3]]) J.add(ferro, new THREE.BoxGeometry(lx, 0.07, lz), M.clone().multiply(new THREE.Matrix4().makeTranslation(sx, 0.075, sz)));
+    J.add(ferro, new THREE.TorusGeometry(0.09, 0.018, 6, 12).rotateX(PI / 2), M.clone().multiply(new THREE.Matrix4().makeTranslation(0.35, 0.1, 0))); }
+  /* portões leste (Triunfal) e oeste (dos Mortos): túnel por baixo do anel de baixo, ponte por cima, portal em arco com portas de madeira e ferro e o nome */
+  for (const k of PORT) { const [a, b2] = corte(k, WP, (dC + dF) / 2), e = 0.3 / (ai - dD); setor(dC, dF, a - e, a, 0, 3.9, [assentoV, espelhoV], PI2); setor(dC, dF, b2, b2 + e, 0, 3.9, [assentoV, espelhoV], PI2); setor(dC, dF, a, b2, 3.55, 3.9, [degrauV, espelhoV], PI2); setor(dF - 0.15, dF, a - e, b2 + e, 3.9, 4.45, marmoreV, PM);
+    setor(dC, dC + 0.03, a, b2, 0, 3.55, escuro); setor(dC, dF, a, b2, -0.02, 0.05, smat('stoneblock', '#7c6e54', { bump: 0.6 }));
+    const q = qIn(tcen(k), dF); J.add(marmoreV, paredeArco(3.3, 3.9, 2.3, 2.3, 0.36), em(q, 0, 0, 0.12), PM); J.add(marmoreV, arquivolta(1.15, 1.33, 0.06), em(q, 0, 2.3, 0.3), PM); caixa(q, marmoreV, 0.24, 0.36, 0.12, 0, 3.55, 0.33, PM);
+    for (const sx of [-1, 1]) { J.add(madeira, new THREE.BoxGeometry(1.12, 2.25, 0.09), em(q, sx * 0.57, 1.15, 0.04)); for (const yy of [0.35, 1.15, 1.95]) caixa(q, ferro, 1.1, 0.07, 0.03, sx * 0.57, yy, 0.1); J.add(ferro, new THREE.TorusGeometry(0.1, 0.02, 6, 12), em(q, sx * 0.18, 1.1, 0.11)); }
+    { const g = new THREE.PlaneGeometry(2.2, 0.3), uv = g.attributes.uv, row = k === 36 ? 0 : 1; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), (row === 0 ? 0.5 : 0) + uv.getY(i) * 0.5); J.add(letras2, g, em(q, 0, 3.48, 0.31)); } }
+  /* camarotes: do rei ao norte (vão 24) e do magistrado ao sul (vão 0), com portinha da arena embaixo */
+  for (const [k, wd, rei] of [[24, WREI, true], [0, WMAG, false]]) { const [a, b2] = corte(k, wd, (dC + dF) / 2), yp = 2.65, q = qIn(tcen(k), (dC + dF) / 2 + 0.2), half = wd / 2 - 0.2, fundo = (dF - dC) / 2 + 0.2;
+    setor(dC, dF, a, b2, 0, yp - 0.3, [marmore2, marmore2], PM); caixa(q, marmoreV, wd - 0.2, 0.3, dF - dC + 0.5, 0, yp - 0.15, 0.25, PM);
+    caixa(q, rei ? carmim : azul, wd - 0.8, 0.02, dF - dC - 0.4, 0, yp + 0.01, 0.1);
+    for (const sx of [-1, 1]) caixa(q, marmoreV, 0.14, 0.62, dF - dC, sx * (half + 0.03), yp + 0.31, 0.25, PM);
+    caixa(q, marmoreV, wd - 0.3, 0.62, 0.14, 0, yp + 0.31, fundo + 0.15, PM); caixa(q, rei ? ouro : bronze, wd - 0.25, 0.05, 0.2, 0, yp + 0.64, fundo + 0.15, rei ? undefined : { uv: 1, cor: brz });
+    const hc = 2.5, cc = coluna(hc, 2, true); for (const sx of [-1, 1]) for (const zz of [fundo - 0.05, -fundo + 0.45]) J.add(marmoreV, cc, em(q, sx * (half - 0.12), yp, zz), PM);
+    const yr = yp + hc; caixa(q, marmoreV, wd, 0.36, dF - dC + 0.6, 0, yr + 0.18, 0.25, PM); caixa(q, marmoreV, wd + 0.1, 0.1, dF - dC + 0.75, 0, yr + 0.41, 0.28, PM);
+    { const s = new THREE.Shape(); s.moveTo(-wd / 2, 0); s.lineTo(wd / 2, 0); s.lineTo(0, 0.75); s.lineTo(-wd / 2, 0); const g = new THREE.ExtrudeGeometry(s, { depth: dF - dC + 0.55, bevelEnabled: false }); J.add(marmoreV, g, em(q, 0, yr + 0.46, -(dF - dC) / 2), PM);
+      const tl = new THREE.PlaneGeometry(wd / 2 * 1.16, dF - dC + 0.6); for (const sx of [-1, 1]) { const m = em(q, sx * wd / 4, yr + 0.46 + 0.4, 0.25); m.multiply(new THREE.Matrix4().makeRotationZ(sx * -Math.atan2(0.75, wd / 2))); m.multiply(new THREE.Matrix4().makeRotationX(-PI / 2)); J.add(telha, tl, m); } }
+    caixa(q, rei ? carmim : azul, wd - 0.4, 0.03, dF - dC, 0, yr - 0.03, 0.25);   /* dossel */
+    for (const sx of [-1, 1]) { const g = new THREE.PlaneGeometry(0.7, hc - 0.4, 2, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 * Math.sin(p.getY(i) * 4 + sx)); g.computeVertexNormals(); J.add(rei ? carmim : azul, g, em(q, sx * (half - 0.5), yp + hc / 2 + 0.15, fundo + 0.05)); }
+    if (rei) { caixa(q, ouro, 0.8, 0.5, 0.6, 0, yp + 0.25, -0.35); caixa(q, ouro, 0.8, 1.2, 0.12, 0, yp + 0.95, -0.66); caixa(q, carmim, 0.66, 0.08, 0.5, 0, yp + 0.54, -0.33); caixa(q, carmim, 0.62, 0.8, 0.04, 0, yp + 0.95, -0.59);
+      J.add(ouro, new THREE.CylinderGeometry(0.2, 0.17, 0.14, 14, 1, true), em(q, 0, yp + 1.65, -0.66)); for (let i = 0; i < 5; i++) J.add(ouro, new THREE.ConeGeometry(0.035, 0.12, 5), em(q, -0.14 + i * 0.07, yp + 1.78, -0.6));
+      for (const sx of [-1, 1]) { caixa(q, bronze, 0.5, 0.4, 0.45, sx * 1.15, yp + 0.2, -0.2, { uv: 1, cor: brz }); caixa(q, bronze, 0.5, 0.7, 0.08, sx * 1.15, yp + 0.6, -0.42, { uv: 1, cor: brz }); }
+      const d0 = new THREE.CylinderGeometry(0.32, 0.32, 0.06, 24); d0.rotateX(PI / 2); J.add(ouro, d0, em(q, 0, yr + 0.85, fundo + 0.33)); }
+    else { caixa(q, madeira, 1.2, 0.08, 0.6, 0, yp + 0.6, -0.2); for (const sx of [-1, 1]) { caixa(q, bronze, 0.45, 0.4, 0.42, sx * 0.85, yp + 0.2, -0.3, { uv: 1, cor: brz }); caixa(q, bronze, 0.45, 0.6, 0.07, sx * 0.85, yp + 0.55, -0.5, { uv: 1, cor: brz }); } }
+    const qd = qIn(tcen(k), dF); J.add(escuro, new THREE.BoxGeometry(1.6, 1.35, 0.05), em(qd, 0, 0.73, 0.02)); caixa(qd, marmoreV, 2.0, 0.2, 0.18, 0, 1.5, 0.08, PM); for (const sx of [-1, 1]) caixa(qd, marmoreV, 0.2, 1.4, 0.16, sx * 0.9, 0.7, 0.07, PM); for (let x = -0.7; x <= 0.71; x += 0.14) J.add(ferro, new THREE.CylinderGeometry(0.015, 0.015, 1.32, 5), em(qd, x, 0.72, 0.06)); }
+  /* braseiros no terraço (acesos à noite) */
+  for (let k = 3; k < n; k += 6) { if (PORT.some(p => Math.abs(p - k) < 2) || Math.abs(k - 24) < 3 || k < 2 || k > 46) continue; const q = qIn(tcen(k), dE - 0.3);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * 2 * PI; J.add(bronze, new THREE.CylinderGeometry(0.02, 0.02, 0.72, 5).rotateZ(0.18 * (i ? 1 : 1)), em(q, Math.cos(a) * 0.13, yPod + 0.36, Math.sin(a) * 0.13, -a), { uv: 1, cor: brz }); }
+    J.add(bronze, new THREE.LatheGeometry([V2(0.04, 0), V2(0.2, 0.06), V2(0.25, 0.2), V2(0.22, 0.22)], 14), em(q, 0, yPod + 0.7, 0), { uv: 1, cor: brz }); J.add(escuro, new THREE.CylinderGeometry(0.21, 0.21, 0.04, 14), em(q, 0, yPod + 0.88, 0));
+    if (night) J.add(fogo, new THREE.ConeGeometry(0.16, 0.42, 9), em(q, 0, yPod + 1.1, 0)); }
+  /* galeria do alto: colunata coríntia sobre o segundo anel, telhado de telhas, e os bancos de madeira do povo no terraço do 3º andar */
+  for (let k = 0; k < n; k++) { const q2 = quadro(k, C.esp / 2 + C.amb + C.esp2 / 2), q1 = quadro(k, 0), yb = topoO;
+    { const pos = [], a0 = new THREE.Vector3(-q1.w / 2, 0, -C.esp / 2).applyMatrix4(q1.M), a1 = new THREE.Vector3(q1.w / 2, 0, -C.esp / 2).applyMatrix4(q1.M), b0 = new THREE.Vector3(-q2.w / 2, 0, -C.esp2 / 2).applyMatrix4(q2.M), b1 = new THREE.Vector3(q2.w / 2, 0, -C.esp2 / 2).applyMatrix4(q2.M);
+      const P = (u, v, y) => { const p = a0.clone().lerp(a1, u).lerp(b0.clone().lerp(b1, u), v); p.y = y; return p; }; for (const [v0, v1, y] of [[0, 1, yb + 0.02]]) pos.push(P(0, v0, y), P(1, v0, y), P(1, v1, y), P(0, v0, y), P(1, v1, y), P(0, v1, y));
+      for (let s = 0; s < 3; s++) { const v0 = s / 4, v1 = (s + 1) / 4, y = yb + 0.3 * (3 - s); pos.push(P(0, v0, y), P(1, v0, y), P(1, v1, y), P(0, v0, y), P(1, v1, y), P(0, v1, y), P(0, v1, y), P(1, v1, y), P(1, v1, y - 0.3), P(0, v1, y), P(1, v1, y - 0.3), P(0, v1, y - 0.3)); }
+      const g = new THREE.BufferGeometry().setFromPoints(pos); g.computeVertexNormals(); J.add(pinhoD, g, null, { uv: 0.5 });
+      const r0 = P(0, 0, yb + C.atico - 0.05), r1 = P(1, 0, yb + C.atico - 0.05), r2 = P(1, 1.08, yb + 1.85), r3 = P(0, 1.08, yb + 1.85) }
+    J.add(marmoreV, coluna(1.75, 2, true), em(q2, -q2.w / 2, yb, -C.esp2 / 2 + 0.12), PM); caixa(q2, marmoreV, q2.w + 0.04, 0.18, 0.34, 0, yb + 1.78, -C.esp2 / 2 + 0.12, PM); }
   o.userData.tris = J.monta(o);
   return o; }
+/* o hipogeu (subsolo da arena): corredor central de leste a oeste com rampas até os portões, seis elevadores com cabrestante embaixo dos
+   alçapões, jaulas das feras ao norte, celas dos gladiadores e a sala das armadilhas ao sul, e o corredor curvo de serviço por trás.
+   Sem teto (o jogo mostra o andar em corte). Mesma origem do Coliseu: canto noroeste do lote. */
+function mColiseuSub(b) {
+  const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, PI = Math.PI, J = colJunta(), Y = new THREE.Vector3(0, 1, 0);
+  const pedra = smat('stoneblock', '#a49478', { bump: 0.7, vc: true }), chao = smat('stoneblock', '#7c6e58', { bump: 0.5, vc: true }), madeira = smat('oldplank', '#7a5a3a', { bump: 0.9 }), ferro = smat(null, C.cor.ferro, { metal: 0.6, rough: 0.55 }),
+    palha = smat(null, '#b8964a', { rough: 1, vc: true }), corda = smat(null, '#8a7450', { rough: 1 }), escuro = smat(null, C.cor.sombra, { rough: 1 }), bronze = smat(null, C.cor.bronze, { metal: 0.7, rough: 0.45 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 }), pano = smat('cloth', '#7a6a50', { bump: 0.4 });
+  const hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, sujo = (x, y, z) => { const v = 0.7 + 0.3 * hs(Math.floor(x * 2), Math.floor(z * 2 + y)) - (y < -2.9 ? 0.15 : 0); return [v, v * 0.97, v * 0.92]; };
+  const P = { uv: 0.16, cor: sujo }, Y0 = -3.4, HH = 3.4, A = C.arena[0] - 0.2, B = C.arena[1] - 0.2;
+  const M = (x, y, z, ry) => new THREE.Matrix4().compose(new THREE.Vector3(cx + x, y, cz + z), new THREE.Quaternion().setFromAxisAngle(Y, ry || 0), new THREE.Vector3(1, 1, 1));
+  const cx3 = (mat, sx, sy, sz, x, y, z, ry, op) => J.add(mat, new THREE.BoxGeometry(sx, sy, sz), M(x, y, z, ry), op);
+  /* chão e a parede curva de fora */
+  { const s = new THREE.Shape(); s.absellipse(0, 0, A + 0.4, B + 0.4, 0, 2 * PI, false, 0); const g = new THREE.ShapeGeometry(s, 96); g.rotateX(-PI / 2); g.translate(cx, Y0, cz); J.add(chao, g, null, P);
+    const s2 = new THREE.Shape(); s2.absellipse(0, 0, A + 0.4, B + 0.4, 0, 2 * PI, false, 0); const f = new THREE.Path(); f.absellipse(0, 0, A, B, 0, 2 * PI, true, 0); s2.holes.push(f); const g2 = new THREE.ExtrudeGeometry(s2, { depth: HH, bevelEnabled: false, curveSegments: 96 }); g2.rotateX(-PI / 2); g2.translate(cx, Y0, cz); J.add(pedra, g2, null, P); }
+  /* paredes com arcos de um vão (1,7 de largura) virado para o corredor central */
+  const vao = (larg, alt, ow, ys, esp) => { const s = new THREE.Shape(); s.moveTo(-larg / 2, 0); s.lineTo(larg / 2, 0); s.lineTo(larg / 2, alt); s.lineTo(-larg / 2, alt); s.lineTo(-larg / 2, 0); const f = new THREE.Path(); f.moveTo(-ow / 2, 0.02); f.lineTo(ow / 2, 0.02); f.lineTo(ow / 2, ys); f.absarc(0, ys, ow / 2, 0, PI, false); f.lineTo(-ow / 2, 0.02); s.holes.push(f);
+    const g = new THREE.ExtrudeGeometry(s, { depth: esp, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -esp / 2); return g; };
+  const BAYS = [-6.8, -5.1, -3.4, -1.7, 0, 1.7, 3.4, 5.1, 6.8], LIFT = [-5.1, 0, 5.1], zc = 0.9, zb = 3.2;
+  for (const sz of [-1, 1]) {
+    for (const x of BAYS) { const lift = LIFT.includes(x); J.add(pedra, vao(1.7, HH, lift ? 1.3 : 0.95, lift ? 2.2 : 1.5, 0.3), M(x, Y0, sz * zc, sz > 0 ? 0 : PI), P); }
+    for (let i = 0; i <= BAYS.length; i++) { const x = -7.65 + i * 1.7; cx3(pedra, 0.25, HH, zb - zc, x, Y0 + HH / 2, sz * (zc + zb) / 2, 0, P); }
+    cx3(pedra, 15.6, HH, 0.3, 0, Y0 + HH / 2, sz * zb, 0, P);
+    for (const x of BAYS) { if (LIFT.includes(x)) continue; const zm = sz * (zc + zb) / 2;
+      if (sz < 0) { /* jaula: grades na boca do arco, palha, cocho e argola com corrente */ for (let k = -0.4; k <= 0.41; k += 0.115) J.add(ferro, new THREE.CylinderGeometry(0.02, 0.02, 1.95, 5), M(x + k, Y0 + 0.98, sz * zc + sz * 0.2)); cx3(ferro, 1.0, 0.05, 0.05, x, Y0 + 1.9, sz * zc + sz * 0.2);
+        cx3(palha, 1.4, 0.04, 2.4, x, Y0 + 0.02, zm, 0, { cor: sujo }); cx3(madeira, 0.9, 0.22, 0.3, x, Y0 + 0.11, sz * (zb - 0.35)); J.add(ferro, new THREE.TorusGeometry(0.08, 0.02, 6, 10), M(x + 0.4, Y0 + 1.0, sz * (zb - 0.17))); }
+      else if (x < 3) { /* cela de gladiador: porta de tábuas, catre, balde, escudo e lança na parede */ cx3(madeira, 0.9, 1.45, 0.07, x, Y0 + 0.75, sz * zc + 0.2); for (const yy of [0.3, 1.2]) cx3(ferro, 0.9, 0.05, 0.03, x, Y0 + yy, sz * zc + 0.25);
+        cx3(madeira, 0.55, 0.3, 1.5, x - 0.35, Y0 + 0.15, zm + 0.3); cx3(pano, 0.5, 0.06, 1.3, x - 0.35, Y0 + 0.33, zm + 0.35); J.add(madeira, new THREE.CylinderGeometry(0.12, 0.1, 0.25, 10), M(x + 0.45, Y0 + 0.13, zm + 0.8));
+        const e = new THREE.CylinderGeometry(0.25, 0.25, 0.04, 16); e.rotateX(PI / 2); J.add(bronze, e, M(x + 0.2, Y0 + 1.4, sz * (zb - 0.18))); J.add(madeira, new THREE.CylinderGeometry(0.02, 0.02, 1.8, 5), M(x + 0.55, Y0 + 1.2, sz * (zb - 0.2), 0)); }
+    }
+    /* sala das armadilhas (sul, nos dois últimos vãos): engrenagens, carretéis de corda, contrapesos e alavancas */
+    if (sz > 0) { for (const [x, r] of [[3.4, 0.55], [6.8, 0.45]]) { const g = new THREE.CylinderGeometry(r, r, 0.12, 24); g.rotateX(PI / 2); J.add(madeira, g, M(x, Y0 + 1.3, zc + 1.2)); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; cx3(madeira, 0.1, 0.14, 0.12, x + Math.cos(a) * (r + 0.05), Y0 + 1.3 + Math.sin(a) * (r + 0.05), zc + 1.2, 0); }
+        const ax = new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8); ax.rotateX(PI / 2); J.add(ferro, ax, M(x, Y0 + 1.3, zc + 1.5)); const car = new THREE.CylinderGeometry(0.2, 0.2, 0.5, 14); car.rotateX(PI / 2); J.add(corda, car, M(x, Y0 + 1.3, zc + 1.85));
+        cx3(pedra, 0.4, 0.4, 0.4, x + 0.5, Y0 + 0.5, zc + 1.95); J.add(corda, new THREE.CylinderGeometry(0.015, 0.015, 0.85, 4), M(x + 0.5, Y0 + 1.12, zc + 1.95)); const al = new THREE.BoxGeometry(0.06, 1.0, 0.06); al.rotateZ(0.4); J.add(madeira, al, M(x - 0.5, Y0 + 0.5, zc + 0.7)); } }
+    /* elevadores: quatro postes, viga em cima, plataforma com grade no meio da subida, cordas, e o cabrestante no corredor de trás */
+    for (const x of LIFT) { const z = sz * 2.2; for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) cx3(madeira, 0.11, HH, 0.11, x + dx, Y0 + HH / 2, z + dz);
+      for (const dz of [-0.6, 0.6]) cx3(madeira, 1.35, 0.12, 0.12, x, -0.1, z + dz); cx3(madeira, 1.1, 0.08, 1.1, x, Y0 + 1.6, z); for (const dz of [-0.52, 0.52]) cx3(madeira, 1.1, 0.4, 0.04, x, Y0 + 1.84, z + dz);
+      for (const dx of [-0.4, 0.4]) J.add(corda, new THREE.CylinderGeometry(0.015, 0.015, 1.7, 4), M(x + dx, Y0 + 2.5, z));
+      const zcap = sz * (zb + 0.75); J.add(madeira, new THREE.CylinderGeometry(0.24, 0.28, 1.0, 12), M(x, Y0 + 0.5, zcap)); for (const r of [0, PI / 2]) cx3(madeira, 1.4, 0.07, 0.07, x, Y0 + 0.85, zcap, r); J.add(corda, new THREE.CylinderGeometry(0.02, 0.02, 1.4, 4).rotateX(PI / 2 - 0.5 * sz), M(x, Y0 + 1.3, sz * (zb + 0.1))); }
+  }
+  /* corredor central: chão de lajes, rampas de leste e oeste até os portões (por baixo da arquibancada), tochas nas paredes */
+  cx3(chao, 15.4, 0.03, 1.8, 0, Y0 + 0.015, 0, 0, P);
+  for (const sx of [-1, 1]) { const L = 4.2, g = new THREE.BoxGeometry(L, 0.25, 1.8); g.rotateZ(sx * Math.atan2(HH, L)); J.add(chao, g, M(sx * (7.65 + L / 2 - 0.2), Y0 + HH / 2 - 0.1, 0), P); for (const sz of [-1, 1]) cx3(pedra, L + 0.6, HH + 0.2, 0.3, sx * (7.65 + L / 2), Y0 + HH / 2, sz * 1.05, 0, P); }
+  for (const x of [-6, -2.6, 2.6, 6]) for (const sz of [-1, 1]) { const z = sz * (zc - 0.2); J.add(madeira, new THREE.CylinderGeometry(0.03, 0.04, 0.35, 6), M(x, Y0 + 2.2, z)); J.add(fogo, new THREE.ConeGeometry(0.07, 0.2, 7), M(x, Y0 + 2.48, z)); }
+  J.monta(o, true); return o;
+}
