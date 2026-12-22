@@ -5,7 +5,7 @@ J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn(
 J.run(`(function () {
   const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t);
   Net.toOne = () => { }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
-  initNpcs(); estateLoad();
+  initNpcs(); estateLoad(); S.vjPausa = 1; if (typeof vjRec === 'function') for (const g of Object.values(vjRec().g)) vjTira(g);   /* sem viajantes: a patrulha da estrada batia no lutador do teste (muralha norte nova) */
   const passo = n => { for (let k = 0; k < n; k++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { } } try { hostTick(); } catch (e) { } } };
   let X = 0, Y = 0; for (let r = 6; r < 40 && !X; r++) for (let a = 0; a < 16 && !X; a++) { const x = Math.round(CENTER + 95 + Math.cos(a / 16 * 6.283) * r), y = Math.round(CENTER + Math.sin(a / 16 * 6.283) * r); if (REACH[y * MAP_W + x] && monStand(x, y) && monStand(x + 2, y) && monStand(x, y + 2) && !inSafe(x, y)) { X = x; Y = y; } }
   ok(X > 0, 'achou um campo aberto fora da cidade (' + X + ',' + Y + ')');
