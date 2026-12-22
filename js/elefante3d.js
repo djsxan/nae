@@ -14,8 +14,8 @@ const ELF = {
     orelha: [[0, 0.12], [0.08, 0.15], [0.18, 0.13], [0.26, 0.06], [0.28, -0.04], [0.24, -0.13], [0.16, -0.2], [0.1, -0.26], [0.05, -0.22], [0, -0.12]], orelhaY: 0.0 },
   africano: { esc: 1.38, pele: '#5e5650', placa: '#9a7440', placa2: '#82602f', placaMt: 0.55, presa: 0.4, torre: 0,
     corpo: [[-0.67, 0.84, 0.64, 0.055], [-0.63, 0.9, 0.53, 0.16], [-0.56, 0.95, 0.49, 0.2], [-0.45, 0.97, 0.48, 0.22], [-0.3, 0.965, 0.47, 0.235], [-0.15, 0.95, 0.46, 0.24], [0.0, 0.945, 0.46, 0.24], [0.15, 0.955, 0.47, 0.235], [0.3, 0.98, 0.5, 0.23], [0.42, 0.985, 0.53, 0.215], [0.52, 0.96, 0.57, 0.19], [0.6, 0.91, 0.61, 0.15], [0.66, 0.86, 0.67, 0.08]],
-    orelha: [[0, 0.2], [0.15, 0.27], [0.32, 0.24], [0.45, 0.1], [0.47, -0.1], [0.4, -0.27], [0.25, -0.38], [0.13, -0.43], [0.05, -0.31], [0, -0.16]], orelhaY: 0.07 } };
-const ELY0 = 0.72, ELN = [0, 0.88, 0.5];   /* altura da coluna; pivô do pescoço (no modelo) */
+    orelha: [[0, 0.2], [0.15, 0.27], [0.32, 0.24], [0.45, 0.1], [0.47, -0.1], [0.4, -0.27], [0.25, -0.38], [0.13, -0.43], [0.05, -0.31], [0, -0.16]], orelhaY: 0.09 } };
+const ELOR = 0.5, ELY0 = 0.72, ELN = [0, 0.88, 0.5];   /* altura da coluna; pivô do pescoço (no modelo) */
 const ELG = { parado: { d: 1, s: 0, a: 0, b: 0, r: 0 }, passo: { d: 0.7, s: 0.32, a: 0.07, b: 0.01, r: 0.02 }, trote: { d: 0.56, s: 0.46, a: 0.1, b: 0.018, r: 0.032 }, galope: { d: 0.5, s: 0.52, a: 0.12, b: 0.022, r: 0.036 }, disparada: { d: 0.5, s: 0.52, a: 0.12, b: 0.022, r: 0.036 } };
 const ELPE = [[-1, 1, 0.25], [1, 1, 0.75], [-1, 0, 0], [1, 0, 0.5]];   /* FE, FD, TE, TD: lado, frente, fase do andar lateral */
 
@@ -65,7 +65,7 @@ function elBuild(pel, raca) { const B = CAV.racas[raca] || {}, E = ELF[B.tipo] |
   /* orelhas: pivô na borda da frente; espessura com borda redonda, concha, borda ondulada, dobra em cima (Índia),
      veias por fora e manchas claras na borda (despigmentação do elefante asiático); abanam */
   const peleV = M(C.focinho || '#4a4440', 0.9), mancha = M('#a88c80', 0.9);
-  for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.17, -0.02 + E.orelhaY, 0.14); hd.add(piv); const O = E.orelha, cvO = new THREE.CatmullRomCurve3(O.map(([u, v]) => new THREE.Vector3(u, v, 0)), true), CP = cvO.getPoints(64).slice(0, -1), sh = new THREE.Shape(CP.map(p => new THREE.Vector2(Math.max(0, p.x), p.y)));
+  for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.19, -0.02 + E.orelhaY, 0.14); hd.add(piv); const O = E.orelha, cvO = new THREE.CatmullRomCurve3(O.map(([u, v]) => new THREE.Vector3(u, v, 0)), true), CP = cvO.getPoints(64).slice(0, -1), sh = new THREE.Shape(CP.map(p => new THREE.Vector2(Math.max(0, p.x), p.y)));
     const vT = Math.max(...O.map(o => o[1])), vB = Math.min(...O.map(o => o[1])), uM = Math.max(...O.map(o => o[0])), asi = R.elef === 'asiatico',
       dobra = (u, v) => asi && v > vT - 0.06 ? Math.pow((v - (vT - 0.06)) / 0.06, 2) : 0,
       cx = (u, v) => 0.015 * u + 0.05 * u * u + 0.007 * Math.sin(v * 38 + u * 9) * Math.min(1, u / uM * 1.4) + 0.035 * dobra(u, v),   /* concha, ondas na borda e a dobra de cima */
@@ -86,8 +86,8 @@ function elBuild(pel, raca) { const B = CAV.racas[raca] || {}, E = ELF[B.tipo] |
   { let pai = new THREE.Group(); pai.position.set(0, 0.14, -0.65); pai.rotation.x = 0.35; col.add(pai); for (let k = 0; k < 4; k++) { R.tail.push(pai); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02 - k * 0.003, 0.023 - k * 0.003, 0.1, 8), pele); c.position.y = -0.05; pai.add(c); const j = new THREE.Mesh(new THREE.SphereGeometry(0.02 - k * 0.003, 8, 6), pele); pai.add(j); const nx = new THREE.Group(); nx.position.y = -0.1; nx.rotation.x = 0.05; pai.add(nx); pai = nx; }
     const tf = M('#2a2624', 0.95); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.08, 4), tf); c.position.set(Math.cos(a) * 0.008, -0.03, Math.sin(a) * 0.008); c.rotation.set(Math.PI + Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3); pai.add(c); } }
   /* pernas: âncora na coluna, joelho calculado, pé redondo sempre reto no chão */
-  for (const [lado, f] of ELPE) { const anc = V(lado * 0.15, (f ? 0.78 : 0.8) - ELY0, f ? 0.38 : -0.42), L1 = f ? 0.46 : 0.4, L2 = f ? 0.25 : 0.33, pe0 = V(lado * 0.17, 0.1, f ? 0.4 : -0.44);
-    const tubo = elTubo(root, peleF, f ? [0.1, 0.14, 0.12, 0.098, 0.097, 0.113, 0.129].map((v, k) => k > 4 ? v * 1.06 : v) : [0.11, 0.16, 0.135, 0.106, 0.097, 0.113, 0.129]);
+  for (const [lado, f] of ELPE) { const anc = V(lado * (f ? 0.13 : 0.15), (f ? 0.78 : 0.8) - ELY0, f ? 0.38 : -0.42), L1 = f ? 0.46 : 0.4, L2 = f ? 0.25 : 0.33, pe0 = V(lado * 0.17, 0.1, f ? 0.4 : -0.44);
+    const tubo = elTubo(root, peleF, f ? [0.09, 0.12, 0.112, 0.098, 0.097, 0.113, 0.129].map((v, k) => k > 4 ? v * 1.06 : v) : [0.11, 0.16, 0.135, 0.106, 0.097, 0.113, 0.129]);
     const pe = new THREE.Group(); root.add(pe); const fk = f ? 1.06 : 1; const pd = new THREE.Mesh(new THREE.CylinderGeometry(0.118 * fk, 0.112 * fk, 0.012, 24), escura); pd.position.y = 0.006;   /* sola: o pé é o fim do tubo da perna */ pd.castShadow = true; pd.receiveShadow = true; pe.add(pd);
     for (const [y, rr, inc, a0] of [[0.052, 0.1235, 0.05, 0.3], [0.08, 0.1175, -0.07, 2.1]]) { const rg = new THREE.Mesh(new THREE.TorusGeometry(rr * fk, 0.0018, 4, 26, Math.PI * 1.3), escuraP); rg.rotation.set(Math.PI / 2 + inc, 0, a0); rg.position.y = y; pe.add(rg); }   /* dobras de pele no tornozelo */
     const nu = f ? 5 : 4; for (let k = 0; k < nu; k++) { const a = (k - (nu - 1) / 2) * 0.36, u = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), unha); u.scale.set(1, 1.1, 0.4); u.position.set(Math.sin(a) * 0.12 * fk, 0.004, Math.cos(a) * 0.12 * fk); u.rotation.y = a; pe.add(u); }   /* unhas em meia-lua na borda */
@@ -156,8 +156,8 @@ function elPose(R, nome, t, opt) { opt = opt || {}; const A = (CAV.andaduras || 
   /* cabeça: sobe e desce com o passo; parada, olha um pouco em volta */
   R.pesc1.rotation.set((anda ? 0.035 * Math.sin(W * ph * 2) : 0.02 * Math.sin(t * 0.6)) - 0.18 * up, anda ? 0.04 * Math.sin(W * ph) : 0.06 * Math.sin(t * 0.3), 0); R.pesc2.rotation.set(0, 0, 0); R.cab.rotation.set(0, 0, 0);
   /* orelhas: abanam devagar parada; no trote abrem */
-  const ab = anda ? (nome === 'passo' ? 0.12 : 0.35) + 0.1 * Math.sin(W * ph * 2) : 0.1 + 0.18 * Math.max(0, Math.sin(t * 1.7)) * Math.max(0, Math.sin(t * 0.37)), ab2 = ab + 0.7 * up;
-  if (R.orelhaE) R.orelhaE.rotation.set(0, (0.12 + ab2), 0); if (R.orelhaD) R.orelhaD.rotation.set(0, -(0.12 + ab2 + (anda ? 0 : 0.05 * Math.sin(t * 2.1))), 0);
+  const ab = anda ? (nome === 'passo' ? 0.05 : 0.22) + 0.05 * (1 + Math.sin(W * ph * 2)) : 0.02 + 0.16 * Math.max(0, Math.sin(t * 1.7)) * Math.max(0, Math.sin(t * 0.37)), ab2 = ab + 0.7 * up;
+  if (R.orelhaE) R.orelhaE.rotation.set(0, ELOR + ab2, 0); if (R.orelhaD) R.orelhaD.rotation.set(0, -(ELOR + ab2 + (anda ? 0 : 0.05 * Math.max(0, Math.sin(t * 2.1)))), 0);   /* nunca fecha menos que ELOR: não encosta no ombro nem na pata */
   /* tromba: pendurada com a ponta enrolada; balança no passo; erguida quando barre */
   const cv = [], NT = R._tromba.NT; for (let k = 0; k < NT; k++) cv.push(up ? 0.05 + 0.28 * up : (k > NT - 4 ? 0.22 : 0.004));
   const a0 = up ? 0.3 + 0.9 * up : 0.08 + (anda ? 0.1 * Math.sin(W * ph - 0.6) : 0.06 * Math.sin(t * 0.9)), lado = anda ? 0.16 * Math.sin(W * ph - 1.2) : 0.1 * Math.sin(t * 0.55);
@@ -169,7 +169,7 @@ function elPose(R, nome, t, opt) { opt = opt || {}; const A = (CAV.andaduras || 
 /* queda: tomba para o lado da perna ferida, apoiado nos pés desse lado */
 function elQueda(R, t, opt) { opt = opt || {}; elPose(R, 'parado', 0); const lado = (opt.perna | 0) % 2 ? 1 : -1, p0 = Math.min(1, Math.max(0, t / 1.5)), p = p0 * p0 * (3 - 2 * p0), th = -lado * 1.3 * p, px = lado * 0.22 * R.esc;
   R.root.rotation.set(0, R.root.rotation.y, th); R.root.position.x += px - px * Math.cos(th); R.root.position.y += -px * Math.sin(th) - 0.02 * p;
-  if (R.orelhaE) R.orelhaE.rotation.y = 0.05; if (R.orelhaD) R.orelhaD.rotation.y = -0.05; elTromba(R, 0.5 * p, Array(R._tromba.NT).fill(0.06 * p), 0); R.root.updateMatrixWorld(true); return R; }
+  if (R.orelhaE) R.orelhaE.rotation.y = ELOR; if (R.orelhaD) R.orelhaD.rotation.y = -ELOR; elTromba(R, 0.5 * p, Array(R._tromba.NT).fill(0.06 * p), 0); R.root.updateMatrixWorld(true); return R; }
 
 /* o elefante entra no lugar do cavalo em todas as funções que montam e animam o bicho */
 if (typeof Nae !== 'undefined' && typeof buildHorse === 'function') {
