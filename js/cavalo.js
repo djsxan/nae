@@ -56,6 +56,7 @@ function cvTick(now) { const L = cvRec(); if (!L) return; const dt = S.cvT ? Mat
   for (const h of Object.values(L.h)) { if (h.est !== 'solto') continue; const r = cvRt(h); cvMigra(h); cvEstado(h, r, now_()); if (r.st && r.st !== 'ok') { r.n = 0; continue; } if (h.vida < h.vmax) h.vida = Math.min(h.vmax, h.vida + 0.05 * dt); const q = r.rider && S.players[r.rider];
     if (r.rider && (!q || q.cav !== h.id || q.downed || (q.fl || 0))) { if (q && q.cav === h.id) cvDesmonta(q); r.rider = null; r.n = 0; }
     if (q) { r.x = q.x; r.y = q.y; }
+    else if (typeof elsPasso === 'function' && elsPasso(h, r, dt, now)) { /* js/elefantes.js: manada solta, fúria e pânico */ }
     else if (r.alvo) { const a = S.players[r.alvo]; if (!a || (a.fl || 0)) r.alvo = null; else { const dd = dist(r.x, r.y, a.x, a.y); if (dd < 1.6) { r.alvo = null; r.n = 0; } else { const sp = Math.min(dd, CAVJ.vel[dd > 8 ? 3 : 2] * dt); r.x += (a.x - r.x) / dd * sp; r.y += (a.y - r.y) / dd * sp; r.dir = dirFromVecS(a.x - r.x, a.y - r.y); r.n = dd > 8 ? 3 : 2; } } }
     else if (h.pasta && !r.foge) cvPasta(h, r, dt, now);
     else if (r.foge) { const dd = dist(r.x, r.y, r.foge.x, r.foge.y); if (dd < 0.3) { r.foge = null; r.n = 0; } else { const sp = Math.min(dd, CAVJ.vel[2] * dt); r.x += (r.foge.x - r.x) / dd * sp; r.y += (r.foge.y - r.y) / dd * sp; r.dir = dirFromVecS(r.foge.x - r.x, r.foge.y - r.y); r.n = 2; } }
