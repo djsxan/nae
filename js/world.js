@@ -128,7 +128,7 @@ function zoneOf(x, y) {
 }
 
 // ---------- cidade de Nae (coordenadas relativas ao centro) ----------
-const NORTH_EXT = 14;   /* a muralha norte avançou mais 12 casas (Prancheta 25/11) e mais 2 (Prancheta 28/11) */
+const NORTH_EXT = 46;   /* a muralha norte avançou mais 12 casas (Prancheta 25/11), mais 2 (Prancheta 28/11) e mais 32 (Prancheta 22/12: o Coliseu e o parque) */
 const SOUTH_EXT = 4;   /* a muralha sul desceu 4 casas (Prancheta 25/11, 16h) */
 const CASTLE = { x0: C - 36, y0: C - 36 - NORTH_EXT, x1: C + 37, y1: C + 37 + SOUTH_EXT };   /* muralha maior (Prancheta 24/11 e 25/11) */
 const CASTLE_OLD = { x0: C - 32, y0: C - 32, x1: C + 33, y1: C + 33 };   /* contorno antigo: o sorteio das casas e a vila do oeste continuam usando, para os prédios não mudarem */   // muralha externa (o sorteio da cidade usa este contorno)
@@ -2146,6 +2146,50 @@ function generateWorld() {
     { const FX = C + 80, FY = C - 13;   /* 30/11: o pavilhão desceu e ficou 7x5; o campo desce junto */ GPLAN.field.forEach((r, yy) => [...r].forEach((ch, xx) => { const x = FX + xx, y = FY + yy, i = idx(x, y); if (!inb(x, y) || bld[i] >= 0) return; obj[i] = O.NONE; rdir[i] = 0; ground[i] = ch === 'l' ? T.FLOORSTONE : ch === 'D' ? T.COBBLE : T.GRASS; if (ch === '+') obj[i] = O.FENCE; else if (ch === 'G') obj[i] = O.ARCHTARGET; else if (ch === 'B') { obj[i] = O.BENCH; seats.push({ x, y, dir: 1, h: 0.45, bi: -1 }); } })); }   /* Campo dos Arqueiros (planta aprovada 28/11) */   /* átrio romano: chafariz e estátuas */
     for (const [x, y] of [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1]]) put(x, y, O.LAMP);
     for (const x of [C + 44, C + 52]) put(x, cy, O.FLOWERBED); }
+  if (!TEST3D) { /* Parque do Norte (Prancheta 22/12): a muralha norte subiu 32 casas; o terreno novo vira um grande parque em três partes
+       (o Bosque a oeste da estrada do portão, o Jardim das Fontes no meio e o Prado a leste) e o terreno do Coliseu fica reservado */
+    const solidO = o => o === O.WALL || o === O.PART || o === O.TOWER || o === O.GATE, Y0 = CASTLE.y0 + 1, Y1 = CASTLE.y0 + 31, R = ((sd) => () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; })(2212);
+    const livre = (x, y) => inb(x, y) && bld[idx(x, y)] < 0 && !solidO(obj[idx(x, y)]);
+    const chao = (x, y, g) => { if (!livre(x, y)) return; const i = idx(x, y); ground[i] = g; obj[i] = O.NONE; rdir[i] = 0; };
+    const poe = (x, y, o, dir) => { if (!livre(x, y)) return false; const i = idx(x, y); if (ground[i] === T.WATER || ground[i] === T.SHALLOW || ground[i] === T.DIRT || ground[i] === T.COBBLE || ground[i] === T.FLOORSTONE) { if (o !== O.BENCH && o !== O.LAMP && o !== O.LILY && o !== O.REEDS && o !== O.STATUE && o !== O.FOUNTAIN) return false; } if (obj[i] !== O.NONE) return false; obj[i] = o; if (o === O.BENCH) seats.push({ x, y, dir: dir == null ? 7 : dir, h: 0.45, bi: -1 }); return true; };
+    const PQ = { y0: Y0, y1: Y1, bosque: [CASTLE.x0 + 1, C - 2], jardim: [C + 3, C + 24], coliseu: [C + 26, C + 54, Y0, Y0 + 25], prado: [C + 55, CITY_X1 - 1] };
+    /* 1. tudo grama; a estrada do portão norte continua de pedra */
+    for (let y = Y0; y <= Y1 + 2; y++) for (let x = CASTLE.x0 + 1; x <= CITY_X1 - 1; x++) { if (!livre(x, y)) continue; const i = idx(x, y); if (x >= C - 1 && x <= C + 2) { ground[i] = T.COBBLE; obj[i] = O.NONE; rdir[i] = 2; continue; } ground[i] = T.GRASS; obj[i] = O.NONE; rdir[i] = 0; }
+    /* 2. a alameda de terra batida que corre junto da muralha e a do sul, que liga o parque às ruas da cidade */
+    for (let x = CASTLE.x0 + 1; x <= CITY_X1 - 1; x++) { if (x >= C - 1 && x <= C + 2) continue; chao(x, Y0 + 1, T.DIRT); chao(x, Y1, T.DIRT); chao(x, Y1 + 1, T.DIRT); }
+    for (let y = Y0 + 1; y <= Y1 + 1; y++) for (const x of [CASTLE.x0 + 2, CITY_X1 - 2, C + 25]) chao(x, y, T.DIRT);
+    /* 3. o Bosque: lago com salgueiros, caminho em curva, árvores em grupos */
+    { const [a, b] = PQ.bosque, lx = a + 12, ly = Y0 + 15, rx = 6.5, ry = 4.5;
+      for (let y = ly - 6; y <= ly + 6; y++) for (let x = lx - 9; x <= lx + 9; x++) { const d = ((x - lx) / rx) ** 2 + ((y - ly) / ry) ** 2 + (R() - 0.5) * 0.12; if (d < 1) chao(x, y, d < 0.62 ? T.WATER : T.SHALLOW); else if (d < 1.35) chao(x, y, T.SAND); }
+      for (let k = 0; k < 9; k++) { const t = R() * 6.283, x = Math.round(lx + Math.cos(t) * (rx - 1.5)), y = Math.round(ly + Math.sin(t) * (ry - 1.2)); if (ground[idx(x, y)] === T.WATER) poe(x, y, O.LILY); }
+      for (let k = 0; k < 14; k++) { const t = R() * 6.283, x = Math.round(lx + Math.cos(t) * (rx + 0.3)), y = Math.round(ly + Math.sin(t) * (ry + 0.3)); poe(x, y, O.REEDS); }
+      for (const t of [0.4, 1.9, 3.3, 4.6, 5.6]) poe(Math.round(lx + Math.cos(t) * (rx + 2.2)), Math.round(ly + Math.sin(t) * (ry + 2)), O.WILLOW);
+      /* caminho em curva: da alameda sul até a do norte, contornando o lago pelo leste */
+      for (let y = Y0 + 1; y <= Y1; y++) { const x = Math.round(lx + rx + 4 + Math.sin((y - Y0) / 4.5) * 2.2); chao(x, y, T.DIRT); chao(x + 1, y, T.DIRT); if (y % 6 === 2) { poe(x - 1, y, O.BENCH, 6); } if (y % 8 === 5) poe(x + 2, y, O.LAMP); }
+      /* píer de tábuas no lago e bancos virados para a água */
+      for (let x = lx + 3; x <= lx + rx + 3; x++) { const i = idx(x, ly); if (livre(x, ly)) { ground[i] = T.BRIDGE; obj[i] = O.NONE; } }
+      for (const [x, y] of [[lx - 3, ly - ry - 2], [lx + 2, ly - ry - 2], [lx - 3, ly + ry + 2], [lx + 2, ly + ry + 2]]) { chao(x, y, T.DIRT); poe(x, y, O.BENCH, y < ly ? 2 : 6); }
+      /* grupos de árvores e moitas, sem fechar a vista do lago */
+      const AR = [O.OAK, O.OAK, O.BIRCH, O.TREE, O.OAK, O.BIRCH]; for (let k = 0; k < 420; k++) { const x = a + 1 + Math.floor(R() * (b - a - 1)), y = Y0 + 2 + Math.floor(R() * (Y1 - Y0 - 3)), dl = ((x - lx) / (rx + 3)) ** 2 + ((y - ly) / (ry + 3)) ** 2, grupo = Math.sin(x * 0.5) * Math.cos(y * 0.45) > 0.15; if (dl < 1 || ground[idx(x, y)] !== T.GRASS) continue; const r = R(); if (grupo && r < 0.3) poe(x, y, AR[Math.floor(R() * AR.length)]); else if (r < 0.035) poe(x, y, AR[Math.floor(R() * AR.length)]); else if (r < 0.06) poe(x, y, O.BUSH); else if (r < 0.1) poe(x, y, O.FERN); else if (r < 0.16) poe(x, y, O.FLOWER); else if (r < 0.19) poe(x, y, O.TALLGRASS); } }
+    /* 4. o Jardim das Fontes: jardim formal, simétrico, com a fonte grande no meio e canteiros em cruz */
+    { const [a, b] = PQ.jardim, cx = Math.round((a + b) / 2), cy = Y0 + 15;
+      for (let y = Y0 + 2; y <= Y1 - 1; y++) chao(cx, y, T.FLOORSTONE); for (let x = a; x <= b; x++) chao(x, cy, T.FLOORSTONE);
+      for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) if (Math.abs(x - cx) + Math.abs(y - cy) <= 4) chao(x, y, (x + y) % 2 ? T.FLOORSTONE : T.COBBLE);
+      poe(cx, cy, O.FOUNTAIN); for (const [dx, dy, d] of [[-3, 0, 4], [3, 0, 0], [0, -3, 2], [0, 3, 6]]) poe(cx + dx, cy + dy, O.BENCH, d);
+      for (const yy of [Y0 + 5, Y1 - 4]) { poe(cx - 2, yy, O.STATUE); poe(cx + 2, yy, O.STATUE); }
+      for (let y = Y0 + 3; y <= Y1 - 2; y++) for (let x = a + 1; x <= b - 1; x++) { if (Math.abs(x - cx) <= 1 || Math.abs(y - cy) <= 1 || (Math.abs(x - cx) <= 4 && Math.abs(y - cy) <= 4)) continue; const bx = (x - a) % 5, by = (y - Y0) % 5; if (bx === 0 || by === 0) continue; if (bx === 2 && by === 2) poe(x, y, O.FLOWERBED); else if ((bx === 1 || bx === 3) && (by === 1 || by === 3)) poe(x, y, O.BUSH); else poe(x, y, O.FLOWER);   /* canteiros de flores com moitas nos cantos, separados por grama */ }
+      for (let y = Y0 + 2; y <= Y1 - 1; y += 4) { poe(a, y, O.BIRCH); poe(b, y, O.BIRCH); }
+      for (const [x, y] of [[cx - 1, Y0 + 2], [cx + 1, Y0 + 2], [cx - 1, Y1 - 1], [cx + 1, Y1 - 1], [a + 1, cy - 1], [b - 1, cy + 1]]) poe(x, y, O.LAMP); }
+    /* 5. o terreno do Coliseu: chão batido reservado, com a praça de pedra na frente da porta (sul) */
+    { const [a, b, c0, c1] = PQ.coliseu; for (let y = c0; y <= c1; y++) for (let x = a; x <= b; x++) chao(x, y, Math.sin(x * 0.7) + Math.cos(y * 0.9) + R() * 0.8 > 1.4 ? T.GRASS : T.DIRT); for (let y = c1 + 1; y <= Y1 + 1; y++) for (let x = a; x <= b; x++) chao(x, y, (x + y) % 2 ? T.FLOORSTONE : T.COBBLE); for (const x of [a, b]) for (const y of [c1 + 1, Y1 + 1]) poe(x, y, O.LAMP); }
+    /* 6. o Prado: gramado aberto, árvores soltas, flores do campo, mesas de piquenique e um poço */
+    { const [a, b] = PQ.prado, cx = Math.round((a + b) / 2), cy = Y0 + 14;
+      for (let k = 0; k < 2; k++) for (let y = Y0 + 2; y <= Y1 - 1; y++) { const x = Math.round(a + 6 + k * 20 + Math.sin((y + k * 7) / 5) * 2.5); chao(x, y, T.DIRT); }
+      for (let x = a + 1; x <= b - 1; x++) chao(x, cy + Math.round(Math.sin(x / 6) * 1.5), T.DIRT);
+      poe(cx, cy - 4, O.WELL); for (const [x, y] of [[a + 10, Y0 + 6], [a + 25, Y0 + 9], [a + 14, Y1 - 6], [a + 29, Y1 - 5]]) { if (poe(x, y, O.TABLE)) { poe(x - 1, y, O.STOOL); poe(x + 1, y, O.STOOL); } }
+      for (let k = 0; k < 140; k++) { const x = a + 1 + Math.floor(R() * (b - a - 1)), y = Y0 + 2 + Math.floor(R() * (Y1 - Y0 - 3)); if (ground[idx(x, y)] !== T.GRASS) continue; const r = R(), ilha = Math.hypot(x - (a + 18), y - (Y0 + 20)) < 4 || Math.hypot(x - (b - 5), y - (Y0 + 5)) < 3.5; if (ilha && r < 0.45) poe(x, y, R() < 0.5 ? O.OAK : O.BIRCH); else if (r < 0.03) poe(x, y, R() < 0.6 ? O.OAK : O.BIRCH); else if (r < 0.2) poe(x, y, O.FLOWER); else if (r < 0.26) poe(x, y, O.TALLGRASS); else if (r < 0.29) poe(x, y, O.BUSH); }
+      for (const [x, y] of [[a + 6, Y0 + 3], [a + 26, Y0 + 3], [a + 6, Y1 - 2], [a + 26, Y1 - 2]]) poe(x, y, O.LAMP); }
+  }
   for (const b of BUILDINGS) { if (!b.lot || b.hdSub) continue; const [dx, dy] = doorTile(b);   /* o lote vazio por último: as passagens de decoração do bairro limpam e enfeitam a área */
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const i = idx(x, y), edge = x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1; ground[i] = (x * 7 + y * 3) % 5 ? T.DIRT : T.GRASS; obj[i] = edge && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1 && (x === dx || y === dy)) ? O.LOWWALL : O.NONE; rdir[i] = 0; } }
   if (!TEST3D) { /* árvores da cidade (Prancheta 25/11, 20h31): nenhuma árvore a menos de 2 casas de um prédio (a copa entra na fachada) nem na frente de uma porta */
