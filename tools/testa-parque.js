@@ -13,8 +13,8 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     await E(() => { const me = S.players[G.myId]; if (typeof tvOn === 'function' && tvOn(me)) tvFim(me, 1); G.devTime = 'day'; G.zoomUser = true; S.vjPausa = 1; if (typeof vjRec === 'function') for (const g of Object.values(vjRec().g)) vjTira(g);
       const st = document.createElement('style'); st.textContent = 'body.semui > *:not(canvas) { opacity: 0 !important; }'; document.head.appendChild(st); document.body.classList.add('semui');
       window.leva = (x, y) => { const q = S.players[G.myId]; Object.assign(q, { x, y, z: 0, fl: 0, fb: -1 }); G.path = null; Object.assign(G.me, { x, y, rx: x, ry: y, z: 0, fl: 0, fb: -1 }); }; });
-    const C = 384, y0 = await E(() => CASTLE.y0); ok(y0 === 302, 'muralha norte em y ' + y0);
-    const lugares = [['bosque', 362, 312, 1.6], ['lago', 366, 316, 2.4], ['jardim', 398, 320, 1.8], ['fonte', 398, 322, 2.8], ['coliseu', 424, 322, 1.6], ['prado', 457, 318, 1.6], ['portao', 386, 310, 1.8], ['muralha', 410, 309, 1.25], ['visao', 412, 330, 1.0]];
+    const C = 384, y0 = await E(() => CASTLE.y0); ok(y0 === 291, 'muralha norte em y ' + y0);
+    const lugares = [['bosque', 360, 306, 1.6], ['lago', 364, 314, 2.4], ['jardim', 398, 312, 1.8], ['fonte', 398, 315, 2.8], ['coliseu', 430, 318, 1.3], ['prado', 463, 312, 1.6], ['portao', 386, 299, 1.8], ['muralha', 420, 298, 1.25], ['visao', 425, 326, 0.9]];
     for (const [n, x, y, sc] of lugares) { await E(([x, y, sc]) => { leva(x, y); SCALE = sc; }, [x, y, sc]); await W(n === 'bosque' ? 9000 : 5500); await foto(n); }
     ok(await E(() => !!G.me && !G.me.downed), 'andou pelo parque sem erro');
   } catch (e) { ok(false, e.stack); }

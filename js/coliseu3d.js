@@ -1,15 +1,15 @@
 // ============================================================
-//  COLISEU DE NAE (protótipo da fachada, Prancheta 22/12) — 29 × 26 casas, oval, porta do público ao sul.
+//  COLISEU DE NAE (protótipo da fachada, Prancheta 22/12) — 41 × 37 casas (o dobro da área do primeiro desenho, pedido do dono 22/12), oval, porta do público ao sul.
 //  Referência: o Anfiteatro Flávio (Roma, 80 d.C.): três ordens de arcos (toscana, jônica e coríntia) com meias-colunas,
 //  um ático fechado com janelinhas e pilastras, e os mastros do toldo (velarium) no alto. Travertino claro.
 //  Por dentro: o anel do corredor (ambulatório), a arquibancada em degraus descendo até o pódio de mármore e a arena de
 //  areia com os seis alçapões. Sem teto: quem está dentro vê o céu.
 //  Medidas em casas (1 unidade = 1 casa); a origem é o canto noroeste do lote, x para leste e z para o sul.
 // ============================================================
-const COL3 = { a: 14.3, b: 12.8, vaos: 40, ordem: 2.5, atico: 1.5, esp: 0.75, arena: [8.1, 6.1], podio: 1.1, degraus: 12, topoCavea: 7.2,
+const COL3 = { a: 20.2, b: 18.1, vaos: 48, ordem: 3.4, atico: 2.0, esp: 0.95, arena: [11.4, 8.6], podio: 1.5, degraus: 16, topoCavea: 10.0, miolo: 1.5,
   cor: { trav: '#d9cba8', travE: '#b8a880', trav2: '#cfbf98', marmore: '#ece6da', areia: '#d9c08a', tabua: '#6a4a2a', toldo: ['#b8402a', '#e8dcc0'], bronze: '#8a6a3a', sombra: '#2a2218' } };
 function mColiseu(b, night) {
-  const o = grp(), w = b ? b.w : 29, h = b ? b.h : 26, cx = w / 2, cz = h / 2, C = COL3, cor = C.cor, PI = Math.PI;
+  const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, cor = C.cor, PI = Math.PI;
   const trav = smat('stoneblock', cor.trav, { bump: 0.9 }), travE = smat('stoneblock', cor.travE, { bump: 1.0 }), trav2 = smat('stoneblock', cor.trav2, { bump: 0.7 }), marmore = smat('thmarble', cor.marmore, { bump: 0.3, rough: 0.5 }),
     areia = smat(null, cor.areia, { rough: 1 }), tabua = smat('oldplank', cor.tabua, { bump: 1.1 }), bronze = smat(null, cor.bronze, { metal: 0.6, rough: 0.4 }), escuro = smat(null, cor.sombra, { rough: 1 }), assento = smat('stoneblock', '#e6dcc2', { bump: 0.4 }), espelho = smat('stoneblock', '#8f7f5e', { bump: 0.9 }), pano = [smat('cloth', cor.toldo[0], { bump: 0.3, side: THREE.DoubleSide }), smat('cloth', cor.toldo[1], { bump: 0.3, side: THREE.DoubleSide })];
   const uvs = (g, f) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * f, u.getY(i) * f); u.needsUpdate = true; return g; };
@@ -43,13 +43,13 @@ function mColiseu(b, night) {
     const g = new THREE.BufferGeometry(), A = P(t0, 1, topoFach + 1.7), B = P(t1, 1, topoFach + 1.7), C2 = P(t1, 0.7, topoFach - 0.2), D = P(t0, 0.7, topoFach - 0.2); g.setFromPoints([A, B, C2, A, C2, D]); g.computeVertexNormals(); const q = new THREE.Mesh(g, pano[(k / 2) % 2]); q.castShadow = true; o.add(q); }
   /* por dentro: piso do ambulatório, o topo da arquibancada, os degraus e o pódio */
   const ai = C.a - C.esp / 2 - 0.05, bi = C.b - C.esp / 2 - 0.05, [ra, rb] = C.arena;
-  anel(ai, bi, ai - 1.1, bi - 1.1, 0.0, topoFach - C.atico - 0.25, marmore);   /* o miolo dos corredores, por trás da fachada */
-  const nd = C.degraus, a0 = ai - 1.1, b0 = bi - 1.1, a1 = ra + 0.35, b1 = rb + 0.35;
+  anel(ai, bi, ai - C.miolo, bi - C.miolo, 0.0, topoFach - C.atico - 0.25, marmore);   /* o miolo dos corredores, por trás da fachada */
+  const nd = C.degraus, a0 = ai - C.miolo, b0 = bi - C.miolo, a1 = ra + 0.35, b1 = rb + 0.35;
   for (let i = 0; i < nd; i++) { const f = i / nd, f2 = (i + 1) / nd, hh = C.topoCavea - (C.topoCavea - C.podio - 0.2) * f; anel(a0 + (a1 - a0) * f, b0 + (b1 - b0) * f, a0 + (a1 - a0) * f2 - 0.02, b0 + (b1 - b0) * f2 - 0.02, 0, hh, i >= nd - 3 ? [marmore, smat('thmarble', '#c9c1b2', { bump: 0.3 })] : [assento, espelho]); }
   anel(ra + 0.35, rb + 0.35, ra, rb, 0, C.podio, marmore); anel(ra + 0.45, rb + 0.45, ra - 0.05, rb - 0.05, C.podio, 0.12, trav2);
   disco(ra, rb, 0.04, areia);
-  for (const [dx, dz] of [[-4.5, -2], [4.5, -2], [-4.5, 2], [4.5, 2], [0, -3.5], [0, 3.5]]) add(new THREE.BoxGeometry(1, 0.04, 1), tabua, cx + dx, 0.07, cz + dz);   /* os alçapões */
-  for (const [dx, dz, ry] of [[ra + 0.1, 0, PI / 2], [-ra - 0.1, 0, PI / 2], [0, -rb - 0.1, 0], [0, rb + 0.1, 0]]) add(new THREE.BoxGeometry(1.6, C.podio * 0.85, 0.3), escuro, cx + dx, C.podio * 0.43, cz + dz, ry);   /* as portas da arena no pódio */
+  for (const [dx, dz] of [[-6.4, -2.8], [6.4, -2.8], [-6.4, 2.8], [6.4, 2.8], [0, -5], [0, 5]]) add(new THREE.BoxGeometry(1.3, 0.04, 1.3), tabua, cx + dx, 0.07, cz + dz);   /* os alçapões */
+  for (const [dx, dz, ry] of [[ra + 0.1, 0, PI / 2], [-ra - 0.1, 0, PI / 2], [0, -rb - 0.1, 0], [0, rb + 0.1, 0]]) add(new THREE.BoxGeometry(2.0, C.podio * 0.85, 0.3), escuro, cx + dx, C.podio * 0.43, cz + dz, ry);   /* as portas da arena no pódio */
   /* o camarote do rei (norte) */
-  { const z = cz - rb - 1.6, y = C.podio + 1.2; add(new THREE.BoxGeometry(3.4, 0.25, 1.6), marmore, cx, y, z); for (const sx of [-1.5, 1.5]) add(new THREE.CylinderGeometry(0.1, 0.1, 1.5, 8), marmore, cx + sx, y + 0.85, z + 0.6); add(new THREE.BoxGeometry(3.6, 0.15, 1.8), pano[0], cx, y + 1.65, z); }
+  { const z = cz - rb - 2.2, y = C.podio + 1.7; add(new THREE.BoxGeometry(4.8, 0.3, 2.2), marmore, cx, y, z); for (const sx of [-2.1, 2.1]) add(new THREE.CylinderGeometry(0.13, 0.13, 2.1, 8), marmore, cx + sx, y + 1.15, z + 0.85); add(new THREE.BoxGeometry(5.0, 0.18, 2.5), pano[0], cx, y + 2.25, z); }
   return o; }
