@@ -211,10 +211,12 @@ function mColiseu(b, night, pecas) {
       if (r < 2) { const alto = false; J.add(escuro, new THREE.BoxGeometry(ow2, alto ? 1.0 : ys2 + ow2 * 0.4, 0.05), em(qi, 0, y0 + (alto ? 0.5 : (ys2 + ow2 * 0.4) / 2), -C.esp2 / 2 - 0.03)); }
       { const U = 4, Vn = 8, pos = [], a0 = new THREE.Vector3(-ww / 2, 0, -C.esp / 2).applyMatrix4(q.M), a1 = new THREE.Vector3(ww / 2, 0, -C.esp / 2).applyMatrix4(q.M), b0 = new THREE.Vector3(-qi.w / 2, 0, C.esp2 / 2).applyMatrix4(qi.M), b1 = new THREE.Vector3(qi.w / 2, 0, C.esp2 / 2).applyMatrix4(qi.M);
         const yb = y0 + oh - 0.75, sobe = 0.5, ponto = (u, v, chao) => { const A = a0.clone().lerp(a1, u), Bq = b0.clone().lerp(b1, u), f = chao ? v : (1 - Math.cos(PI * v)) / 2, p = A.lerp(Bq, f); p.y = chao ? y0 + 0.001 : yb + sobe * Math.sin(PI * v); return p; };
-        for (const chao of [false, true]) for (let i = 0; i < U; i++) for (let j = 0; j < Vn; j++) { const p00 = ponto(i / U, j / Vn, chao), p10 = ponto((i + 1) / U, j / Vn, chao), p01 = ponto(i / U, (j + 1) / Vn, chao), p11 = ponto((i + 1) / U, (j + 1) / Vn, chao); pos.push(p00, p10, p11, p00, p11, p01); }
+        for (const chao of [false, true]) if (!(chao ? r > 0 && C.esc[r - 1].includes(k) : C.esc[r] && C.esc[r].includes(k))) for (let i = 0; i < U; i++) for (let j = 0; j < Vn; j++) { const p00 = ponto(i / U, j / Vn, chao), p10 = ponto((i + 1) / U, j / Vn, chao), p01 = ponto(i / U, (j + 1) / Vn, chao), p11 = ponto((i + 1) / U, (j + 1) / Vn, chao); pos.push(p00, p10, p11, p00, p11, p01); }
         const g = new THREE.BufferGeometry().setFromPoints(pos); g.computeVertexNormals(); J.add(corr, g, null, PD);
         /* as paredes de cima da abóbada até o piso de cima (tímpanos) */
-        J.add(corr, new THREE.BoxGeometry(ww, 0.75, 0.06), em(q, 0, y0 + oh - 0.375, -C.esp / 2 - 0.03), PD); }
+        J.add(corr, new THREE.BoxGeometry(ww, 0.75, 0.06), em(q, 0, y0 + oh - 0.375, -C.esp / 2 - 0.03), PD);
+        if (C.esc[r] && C.esc[r].includes(k)) { const da = C.esp / 2 + C.amb / 2, NS = 12; for (let i = 0; i < NS; i++) { const t = T[k] + (i + 0.5) / NS * (T[k + 1] - T[k]), tx = -Math.sin(t) * (C.a - da), tz = Math.cos(t) * (C.b - da), hh = (i + 1) * oh / NS, len = Math.hypot(tx, tz) * (T[k + 1] - T[k]) / NS + 0.03;   /* escada do corredor: sobe ao longo do vão até o andar de cima */
+          J.add(corr, new THREE.BoxGeometry(len, hh, C.amb * 0.62), new THREE.Matrix4().makeRotationY(Math.atan2(-tz, tx)).setPosition(cx + Math.cos(t) * (C.a - da), y0 + hh / 2, cz + Math.sin(t) * (C.b - da)), PD); } } }
     }
     /* ático: parede com janela (vãos ímpares) ou escudo de bronze (pares), pilastras coríntias, consolas e o mastro do toldo */
     J.add(trav, paredeArco(ww, C.atico, 0, 0, C.esp, k % 2 ? [0.44, 0.62, 1.12] : null), em(q, 0, topoO, 0), P);
@@ -355,8 +357,8 @@ function mColiseu(b, night, pecas) {
   /* galeria do alto: colunata coríntia sobre o segundo anel, telhado de telhas, e os bancos de madeira do povo no terraço do 3º andar */
   for (let k = 0; k < n; k++) { const q2 = quadro(k, C.esp / 2 + C.amb + C.esp2 / 2), q1 = quadro(k, 0), yb = topoO;
     { const pos = [], a0 = new THREE.Vector3(-q1.w / 2, 0, -C.esp / 2).applyMatrix4(q1.M), a1 = new THREE.Vector3(q1.w / 2, 0, -C.esp / 2).applyMatrix4(q1.M), b0 = new THREE.Vector3(-q2.w / 2, 0, -C.esp2 / 2).applyMatrix4(q2.M), b1 = new THREE.Vector3(q2.w / 2, 0, -C.esp2 / 2).applyMatrix4(q2.M);
-      const P = (u, v, y) => { const p = a0.clone().lerp(a1, u).lerp(b0.clone().lerp(b1, u), v); p.y = y; return p; }; for (const [v0, v1, y] of [[0, 1, yb + 0.02]]) pos.push(P(0, v0, y), P(1, v0, y), P(1, v1, y), P(0, v0, y), P(1, v1, y), P(0, v1, y));
-      for (let s = 0; s < 3; s++) { const v0 = s / 4, v1 = (s + 1) / 4, y = yb + 0.3 * (3 - s); pos.push(P(0, v0, y), P(1, v0, y), P(1, v1, y), P(0, v0, y), P(1, v1, y), P(0, v1, y), P(0, v1, y), P(1, v1, y), P(1, v1, y - 0.3), P(0, v1, y), P(1, v1, y - 0.3), P(0, v1, y - 0.3)); }
+      const P = (u, v, y) => { const p = a0.clone().lerp(a1, u).lerp(b0.clone().lerp(b1, u), v); p.y = y; return p; }; if (!C.esc[2].includes(k)) for (const [v0, v1, y] of [[0, 1, yb + 0.02]]) pos.push(P(0, v0, y), P(1, v0, y), P(1, v1, y), P(0, v0, y), P(1, v1, y), P(0, v1, y));
+      if (!C.esc[2].includes(k)) for (let s = 0; s < 3; s++) { const v0 = s / 4, v1 = (s + 1) / 4, y = yb + 0.3 * (3 - s); pos.push(P(0, v0, y), P(1, v0, y), P(1, v1, y), P(0, v0, y), P(1, v1, y), P(0, v1, y), P(0, v1, y), P(1, v1, y), P(1, v1, y - 0.3), P(0, v1, y), P(1, v1, y - 0.3), P(0, v1, y - 0.3)); }
       const g = new THREE.BufferGeometry().setFromPoints(pos); g.computeVertexNormals(); J.add(pinhoD, g, null, { uv: 0.5 });
       const r0 = P(0, 0, yb + C.atico - 0.05), r1 = P(1, 0, yb + C.atico - 0.05), r2 = P(1, 1.08, yb + 1.85), r3 = P(0, 1.08, yb + 1.85) }
     J.add(marmoreV, coluna(1.75, 2, true), em(q2, -q2.w / 2, yb, -C.esp2 / 2 + 0.12), PM); caixa(q2, marmoreV, q2.w + 0.04, 0.18, 0.34, 0, yb + 1.78, -C.esp2 / 2 + 0.12, PM); }

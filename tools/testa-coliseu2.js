@@ -29,6 +29,12 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     console.log('norte alto', await poe(25, 0.3, 1.3, 'norte-alto'));
     console.log('leste fileira', await poe(38, 5.1, 1.4, 'leste-baixo'));
     console.log('sul alto', await poe(1, 0.3, 1.3, 'sul-alto'));
+    const esc = await E(() => { const G0 = colGeo(), T = colVaosT(), L = colLote(), d = G0.dFachI + 1.0, e = { x: 0, y: 0, fl: 0, fb: -1 }; let px = null, py = null, pf = 0, bloq = null; const marcos = [];
+      for (let i = 0; i <= 200; i++) { const t = (T[2] + T[3]) / 2 + i / 200 * ((T[4] + T[5]) / 2 - (T[2] + T[3]) / 2), x = L.x0 - 0.5 + 20.5 + Math.cos(t) * (G0.ai - d), y = L.y0 - 0.5 + 18.5 + Math.sin(t) * (G0.bi - d);
+        if (px != null && !colPode(x, y, e.fl, 0.2)) { bloq = i; break; } e.x = x; e.y = y; if (px != null) colNivel(e, px, py, pf); px = x; py = y; pf = e.fl; const m = e.fl + ':' + colAlturaW(x, y, e.fl).toFixed(2); if (!marcos.length || marcos[marcos.length - 1].split(':')[0] !== m.split(':')[0]) marcos.push(m); }
+      return { fim: e.fl + ' ' + colAlturaW(e.x, e.y, e.fl).toFixed(2), bloq, marcos: marcos.join(' > ') }; });
+    console.log('escada', JSON.stringify(esc)); ok(esc.fim === '1 3.75' && esc.bloq == null, 'a escada do corredor sobe do térreo ao 2º andar');
+    console.log('na escada', await poe(3, -1.8, 1.8, 'escada'));
     const ns = await E(() => ({ n: COLI.s1 - COLI.s0, fl1: WORLD.seats.slice(COLI.s0, COLI.s1).filter(q => q.fl === 1).length, fl2: WORLD.seats.slice(COLI.s0, COLI.s1).filter(q => q.fl === 2).length }));
     console.log('assentos', JSON.stringify(ns)); ok(ns.n > 600 && ns.fl1 > 200 && ns.fl2 > 200, 'assentos nas fileiras dos dois anéis e no terraço: ' + ns.n);
     /* sentar: perto do assento mais próximo de um ponto do anel de baixo ao norte */
