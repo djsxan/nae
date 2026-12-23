@@ -8,7 +8,7 @@
    corpo pela Porta dos Mortos. O vencedor sai pela Porta Triunfal e sobe de degrau com as vitórias; quem morre dá lugar a um
    novato no plantel.
    ============================================================ */
-const COLG = { lutas: 3, graus: ['Novato', 'Gladiador', 'Veterano', 'Campeão', 'Primus Palus'], sobe: [2, 4, 7, 11], plantel: 12, intervalo: 6000, entra: 4500, maxLuta: 45000,
+const COLG = { lutas: 3, graus: ['Novato', 'Gladiador', 'Veterano', 'Campeão', 'Primus Palus'], sobe: [2, 4, 7, 11], plantel: 12, intervalo: 6000, entra: 9000, maxLuta: 45000,
   estilos: {
     mu: { n: 'Múrmilo', arma: 'gladio', esc: 5, pc: { cabeca: 'pc_gl_murmilo', tronco: 'pc_gl_balteus', pernas: 'pc_gl_faixas', pes: 'pc_gl_ocrea', maos: 'pc_gl_manica' }, golpes: ['atk_slashR', 'atk_stab', 'atk_slashL'], vel: 1.35, bloq: 0.3 },
     tr: { n: 'Trácio', arma: 'sica', esc: 30, pc: { cabeca: 'pc_gl_grifo', tronco: 'pc_gl_balteus', pernas: 'pc_gl_faixas', pes: 'pc_gl_ocreas', maos: 'pc_gl_manica' }, golpes: ['atk_slashL', 'atk_slashR', 'atk_slashL'], vel: 1.1, bloq: 0.18 },
@@ -24,12 +24,12 @@ function colGladNovo(R, grau) { const ks = Object.keys(COLG.estilos), usados = n
   const g = { gid: ++R.seq, nome, est: ks[Math.floor(Math.random() * ks.length)], grau: grau || 0, vit: grau ? COLG.sobe[grau - 1] || 0 : 0, der: 0, vivo: true, ferido: 0, fama: 0 }; R.glad.push(g); return g; }
 function colPlantel() { const R = colRec(); if (!R) return null; if (!R.glad.length) for (const gr of [0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]) colGladNovo(R, gr);
   while (R.glad.filter(g => g.vivo).length < COLG.plantel) colGladNovo(R, 0); if (R.glad.length > 60) R.glad = R.glad.filter(g => g.vivo).concat(R.glad.filter(g => !g.vivo).slice(-20)); return R; }
-function colCentro() { const L = colLote(); return [L.x0 - 0.5 + 20.5, L.y0 - 0.5 + 18.5]; }
+function colCentro() { const L = colLote(); return [L.x0 - 0.5 + COL3.cx, L.y0 - 0.5 + COL3.cz]; }
 function colPreside() { const k = S.npcs.k_king; if (k && k.colAt && k.colAt.fase === 'sentado') return k; const h = S.npcs.k_hand; if (h && h.colAt && h.colAt.fase === 'sentado') return h; return null; }
 /* escolhe os dois da próxima luta: graus vizinhos, os mais fortes no fim do programa */
 function colEscolhe(n) { const R = colPlantel(), ok = R.glad.filter(g => g.vivo && !(g.ferido > 0)), alvo = n === COLG.lutas - 1 ? 4 : n === 0 ? 0 : 2; if (ok.length < 2) return null;
   ok.sort((a, b) => Math.abs(a.grau - alvo) - Math.abs(b.grau - alvo) || Math.random() - 0.5); const a = ok[0], b = ok.slice(1).find(g => Math.abs(g.grau - a.grau) <= 1 && g.est !== a.est) || ok[1]; return [a, b]; }
-function colGladNpc(g, lado) { const [cx, cz] = colCentro(), x = cx + lado * 8.3, y = cz, id = 'glad_' + g.gid, E = COLG.estilos[g.est], mx = 240 + g.grau * 70;
+function colGladNpc(g, lado) { const [cx, cz] = colCentro(), x = cx + lado * (COL3.arena[0] - 0.7), y = cz, id = 'glad_' + g.gid, E = COLG.estilos[g.est], mx = 240 + g.grau * 70;
   const n = { id, kind: 'gl_' + g.est, name: g.nome + ', ' + E.n.toLowerCase() + ' (' + COLG.graus[g.grau] + ')', transient: true, x, y, z: 0, fl: 0, fb: -1, hp: mx, maxHp: mx, downed: null, dead: false, dir: lado > 0 ? 6 : 2, colAt: { fase: 'arena' }, colGlad: { gid: g.gid, lado, fav: 0, prox: 0, preso: 0 } };
   S.npcs[id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); return n; }
 function colAnuncia(txt) { const [cx, cz] = colCentro(); near(cx, cz, { t: 'colAnun', txt }, 45); if (typeof sys === 'function') sys('Arena: ' + txt); }
@@ -39,7 +39,7 @@ function colLutaComeca(now, n) { const par = colEscolhe(n); if (!par) return fal
 const colAnim = (n, a, ms, extra) => near(n.x, n.y, Object.assign({ t: 'anim', w: 'n', id: n.id, a, ms }, extra || {}), 45);
 function colPasso(n, tx, ty, v, dt) { const d = Math.hypot(tx - n.x, ty - n.y); if (d < 0.05) { n.walk = false; return true; } const s = Math.min(d, v * dt); n.x += (tx - n.x) / d * s; n.y += (ty - n.y) / d * s; n.dir = dirFromVecS(tx - n.x, ty - n.y); n.walk = true; return d <= v * dt; }
 function colLutaTick(now, dt) { const Lu = S.colLuta; if (!Lu) return; const a = Lu.A, b = Lu.B, R = colRec(), N = id => id === a.id ? a : b; const [cx, cz] = colCentro();   /* os lutadores ficam guardados na luta: o morto pode sair da lista de NPCs antes do fim */
-  if (Lu.fase === 'entra') { colPasso(a, cx + 1.6, cz, 1.6, dt); colPasso(b, cx - 1.6, cz, 1.6, dt); if (now >= Lu.t) { const P = colPreside(); for (const q of [a, b]) { q.walk = false; colAnim(q, 'salute', 1600, P ? { tx: P.x, ty: P.y } : { tx: cx, ty: cz - 10 }); } Lu.fase = 'saudacao'; Lu.t = now + 1800; } return; }
+  if (Lu.fase === 'entra') { colPasso(a, cx + 1.6, cz, 2.2, dt); colPasso(b, cx - 1.6, cz, 2.2, dt);   /* v1.405: arena maior, andam mais depressa e têm 9 s para chegar ao centro */ if (now >= Lu.t) { const P = colPreside(); for (const q of [a, b]) { q.walk = false; colAnim(q, 'salute', 1600, P ? { tx: P.x, ty: P.y } : { tx: cx, ty: cz - 10 }); } Lu.fase = 'saudacao'; Lu.t = now + 1800; } return; }
   if (Lu.fase === 'saudacao') { if (now >= Lu.t) { Lu.fase = 'luta'; Lu.t0l = now; colAnuncia('Que comece a luta!'); } return; }
   if (Lu.fase === 'luta') { for (const [q, o] of [[a, b], [b, a]]) colLutador(q, o, now, dt, cx, cz);
     const caiu = [a, b].find(q => q.hp <= q.maxHp * 0.12) || (now - Lu.t0l > COLG.maxLuta ? (a.hp / a.maxHp < b.hp / b.maxHp ? a : b) : null);
@@ -62,7 +62,7 @@ function colLutaTick(now, dt) { const Lu = S.colLuta; if (!Lu) return; const a =
     R.hist.push({ dia: typeof calDia === 'function' ? calDia().cd : 0, v: gv && gv.nome, p: gp && gp.nome, poupa: !!Lu.poupa }); if (R.hist.length > 40) R.hist.shift(); if (typeof estateSave === 'function') estateSave(); return; }
   if (Lu.fase === 'execucao') { if (now < Lu.t) return; const caiu = N(Lu.perdedor), gp = R.glad.find(g => g.gid === caiu.colGlad.gid); caiu.dead = true; caiu.hp = 0; caiu.kneel = 0; if (gp) { gp.vivo = false; R.mortos++; }
     near(caiu.x, caiu.y, { t: 'blood', x: caiu.x, y: caiu.y, n: 14 }, 45); colGritos(0); Lu.fase = 'sai'; Lu.t = now + 6000; return; }
-  if (Lu.fase === 'sai') { const caiu = N(Lu.perdedor), ven = N(Lu.vencedor); colPasso(ven, cx + 8.6, cz, 1.4, dt); if (!caiu.dead) colPasso(caiu, cx - 8.6, cz, 0.7, dt);
+  if (Lu.fase === 'sai') { const caiu = N(Lu.perdedor), ven = N(Lu.vencedor); colPasso(ven, cx + (COL3.arena[0] - 0.4), cz, 2.4, dt); if (!caiu.dead) colPasso(caiu, cx - 8.6, cz, 0.7, dt);
     if (now < Lu.t) return; if (caiu.dead) colAnuncia('Os servos levam ' + caiu.name.split(',')[0] + ' pela Porta dos Mortos.');
     for (const q of [caiu, ven]) if (q && S.npcs[q.id] === q) { if (typeof visGone === 'function') visGone(q); else delete S.npcs[q.id]; }
     S.colLuta = null; S.colEv && (S.colEv.lutas = (S.colEv.lutas || 0) + 1, S.colEv.proxLuta = now + COLG.intervalo); }
@@ -104,7 +104,7 @@ if (typeof clientOnServer === 'function') Nae.gancho('clientOnServer', 'coliseu.
    o painel (10, 25, 50 ou 100 de ouro, uma aposta por luta) e, durante a luta, o placar com a vida dos dois e quanto se apostou
    em cada um. Quem acerta recebe na hora em que o vencedor é conhecido.
    ============================================================ */
-const COLA = { aberta: 15000, valores: [10, 25, 50, 100], casa: 0.9, raio: 30 };
+const COLA = { aberta: 15000, valores: [10, 25, 50, 100], casa: 0.9, raio: 42 };
 function colForca(g) { const E = COLG.estilos[g.est] || {}; return g.grau + Math.min(3, g.vit * 0.08) + (E.bloq || 0); }
 function colCotas(ga, gb) { const pA = 1 / (1 + Math.exp(-(colForca(ga) - colForca(gb)) * 0.9)), m = p => Math.max(1.1, Math.round(COLA.casa / p * 10) / 10); return { pA, ma: m(pA), mb: m(1 - pA) }; }
 function colApSend(Lu, fim) { const [cx, cz] = colCentro(), A = Lu.A, B = Lu.B, R = colRec(), ga = R.glad.find(g => g.gid === Lu.ga), gb = R.glad.find(g => g.gid === Lu.gb), hp = e => Math.max(0, Math.round((e.hp - e.maxHp * 0.12) / (e.maxHp * 0.88) * 100));

@@ -8,7 +8,7 @@
       (o elefante selvagem, com 50% a mais de vida). Entra pela Porta Triunfal, persegue o caçador mais perto e pisoteia.
    5) ELEFANTE DOMADO: no Estábulo dá para ARMÁ-LO PARA A GUERRA (torre e placas: vira o elefante de guerra da raça dele) ou
       comprar o ARREIO DE CARGA, que só ele usa: seis tipos de material pesado (tora, madeira, tábua, minério, pedra). */
-const COLJ = { tigre: { ouro: 50, fama: 16 }, chefe: { vidaK: 1.5, vel: 3.3, pisa: [24, 38], pisaR: 1.8, pisaCd: 2400, ouro: 150, fama: 40, mais: 90000, a: 7.4, b: 5.4 }, rudisFavor: 10,
+const COLJ = { tigre: { ouro: 50, fama: 16 }, chefe: { vidaK: 1.5, vel: 3.3, pisa: [24, 38], pisaR: 1.8, pisaCd: 2400, ouro: 150, fama: 40, mais: 90000, get a() { return COL3.arena[0] - 1.6; }, get b() { return COL3.arena[1] - 1.6; } }, rudisFavor: 10,
   armar: { elefante_selv: 2000, elefante_af_selv: 1600 }, arreio: { k: 'arreio_el', preco: 300, cap: 6, so: ['log', 'hardwood', 'firewood', 'tabua', 'ore', 'lote_pedra', 'pedra_funda'] } };
 function colTemRudis(p) { const R = typeof colRec === 'function' ? colRec() : null; return !!(R && R.rudis && p && R.rudis.dono === (typeof estOwner === 'function' ? estOwner(p) : p.name)); }
 

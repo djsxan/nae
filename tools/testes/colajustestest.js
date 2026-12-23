@@ -12,7 +12,7 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   S.colGrandesForca = 0; S.colForca = 2; passo(15); ok(!!S.colEv, 'dia de jogos');
   /* ---- 1) um contrato por dia ---- */
   const FA = colFicha(A); hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCt', g: 0 }); ok(A.gold === 9000 - 20 && S.colFila.length === 1 && FA.ctEv === S.colEv.t0, 'primeiro contrato do dia: assinado');
-  Object.assign(A, { x: cx, y: cz + 13 }); for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'pl' && S.colLuta.fase === 'luta'); i++) passo(1); const L1 = S.colLuta; ok(L1 && L1.tipo === 'pl', 'a luta do contrato começou');
+  Object.assign(A, { x: cx, y: cz + COL3.arena[1] + 6 }); for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'pl' && S.colLuta.fase === 'luta'); i++) passo(1); const L1 = S.colLuta; ok(L1 && L1.tipo === 'pl', 'a luta do contrato começou');
   for (let i = 0; i < 40 && L1.fase === 'luta'; i++) { npcDamage(L1.B, 40, A); passo(1); } for (let i = 0; i < 600 && S.colLuta; i++) passo(1); ok(FA.vit === 1, 'venceu o Novato');
   noLan(A); const g1 = A.gold; hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCt', g: 0 }); ok(A.gold === g1 && !S.colFila.length, 'segundo contrato no mesmo dia: recusado');
   hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCaca' }); ok(S.colFila.some(c => c.tipo === 'caca'), 'a caçada não entra no limite'); S.colFila.length = 0; A.gold += 30;
@@ -21,18 +21,18 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   /* ---- 2) o Rudis ---- */
   const fav = p => courtState(p).favor; colVenceuPrimus(A); ok(A.inv.wp_rudis === 1 && fav(A) === 10 && colTemRudis(A), 'Rudis: +10 de favor da coroa');
   FA.grau = 4; hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCt', g: 3 }); ok(A.gold === 9000 && S.colFila.length === 1 && S.colFila[0].pago === 0, 'com o Rudis não paga a inscrição (250 devolvidos)'); S.colFila.length = 0; FA.ctEv = 0;
-  env.length = 0; Object.assign(A, { x: cx, y: cz + 13 }); passo(15); ok(anun(/saúda Ana/), 'a arena saúda quem leva o Rudis'); env.length = 0; passo(30); ok(!anun(/saúda Ana/), 'só uma vez por dia de jogos');
+  env.length = 0; Object.assign(A, { x: cx, y: cz + COL3.arena[1] + 6 }); passo(15); ok(anun(/saúda Ana/), 'a arena saúda quem leva o Rudis'); env.length = 0; passo(30); ok(!anun(/saúda Ana/), 'só uma vez por dia de jogos');
   colVenceuPrimus(B); ok(fav(A) === 0 && fav(B) === 10 && !A.inv.wp_rudis && !colTemRudis(A), 'o Rudis muda de dono: o favor vai junto');
   noLan(A); hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCt', g: 0 }); ok(A.gold === 9000 - 20, 'sem o Rudis volta a pagar'); S.colFila.length = 0; FA.ctEv = 0;
   /* ---- 3 e 4) caçada de Grandes Jogos: leão, depois o elefante ---- */
   ok(MON.tigre && MON.tigre.hp < MON.leao.hp && MON.tigre.speed > MON.leao.speed && MON_TYPES.includes('tigre'), 'tigre: menos vida e mais rápido que o leão');
-  const caca = () => { noLan(A); hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCaca' }); Object.assign(A, { x: cx, y: cz + 13 }); for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'caca' && S.colLuta.fase === 'luta'); i++) passo(1); return S.colLuta; };
+  const caca = () => { noLan(A); hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colCaca' }); Object.assign(A, { x: cx, y: cz + COL3.arena[1] + 6 }); for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'caca' && S.colLuta.fase === 'luta'); i++) passo(1); return S.colLuta; };
   const limpa = L => { for (const m of colFeras(L)) delete S.monsters[m.id]; }, ate = (L, f) => { for (let i = 0; i < 80 && !f(); i++) { limpa(L); A.hp = A.maxHp; passo(1); } };
   S.colGrandesForca = 1; let L = caca(); ok(L && L.tipo === 'caca' && L.onda === 0, 'caçada nos Grandes Jogos'); ate(L, () => L.onda === 2); const t3 = colFeras(L).map(m => m.type); ok(t3.includes('leao'), 'terceira onda da primeira caçada: o leão (' + t3.join(',') + ')');
   env.length = 0; ate(L, () => L.onda === 3); const h = colChefeH(L); ok(h && h.colChefe && cvEhEl(h) && L.fase === 'luta', 'quarta onda: o elefante da arena entra'); ok(anun(/ELEFANTE/), 'o arauto anuncia o elefante');
   const base = Math.round(h.vmax / COLJ.chefe.vidaK); ok(h.vida === h.vmax && h.vmax > base * 1.4, 'com 50% a mais de vida (' + h.vmax + ' contra ' + base + ')');
   const r = cvRt(h); Object.assign(A, { x: cx - 5, y: cz, hp: A.maxHp }); const d0 = Math.hypot(A.x - r.x, A.y - r.y); passo(10); A.x = cx - 5; A.y = cz; const d1 = Math.hypot(A.x - r.x, A.y - r.y); ok(d1 < d0 - 2, 'ele vem para cima do caçador (' + d0.toFixed(1) + ' → ' + d1.toFixed(1) + ')');
-  let dentro = true, hp0 = A.maxHp; A.maxHp = A.hp = 5000; for (let i = 0; i < 60; i++) { A.x = cx - 5; A.y = cz; passo(1); if (((r.x - cx) / 7.5) ** 2 + ((r.y - cz) / 5.5) ** 2 > 1.02) dentro = false; } ok(A.hp < 5000, 'pisoteia quem alcança (' + (5000 - A.hp) + ' de dano)'); ok(dentro, 'não sai da areia'); ok(L.fase === 'luta' && colChefeVivo(L), 'a caçada só acaba quando ele cai');
+  let dentro = true, hp0 = A.maxHp; A.maxHp = A.hp = 5000; for (let i = 0; i < 60; i++) { A.x = cx - 5; A.y = cz; passo(1); if (((r.x - cx) / (COLJ.chefe.a + 0.1)) ** 2 + ((r.y - cz) / (COLJ.chefe.b + 0.1)) ** 2 > 1.02) dentro = false; } ok(A.hp < 5000, 'pisoteia quem alcança (' + (5000 - A.hp) + ' de dano)'); ok(dentro, 'não sai da areia'); ok(L.fase === 'luta' && colChefeVivo(L), 'a caçada só acaba quando ele cai');
   const gA = A.gold, fA = FA.fama; for (let i = 0; i < 400 && !h.abatido; i++) { try { cvFere(h, 'corpo', 400, 'golpe', A); } catch (e) { erro = erro || e.stack; } A.x = cx - 6; A.y = cz + 3; passo(1); }
   ok(h.abatido, 'o elefante cai'); for (let i = 0; i < 20 && S.colLuta && S.colLuta.fase === 'luta'; i++) passo(1); ok(A.gold === gA + 150 * 2 + 40 * 2 && FA.fama === fA + 40 + 15, 'paga 150 em dobro (mais os 40 da caçada em dobro) e 40 de fama (' + (A.gold - gA) + ', ' + (FA.fama - fA) + ')');
   ok(!A.inv.marfim, 'sem marfim: o elefante é da casa'); for (let i = 0; i < 200 && S.colLuta; i++) passo(1); passo(60); ok(!cvRec().h[h.id], 'o corpo é retirado'); A.maxHp = hp0;

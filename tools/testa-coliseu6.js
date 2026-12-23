@@ -22,7 +22,7 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     await E(() => document.body.classList.remove('semui'));
     const fase = () => E(() => S.colLuta ? S.colLuta.tipo + ':' + S.colLuta.fase : 'nada');
     const esperaF = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (f(await fase())) return true; await W(250); } return false; };
-    await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId]; leva(n.x - 1, n.y); me.gold = 2000; G.me.gold = 2000; npcAction(me, { n: 'col_lan', a: 'colCt', g: 0 }); const [cx, cz] = colCentro(); leva(cx, cz + 12.5); SCALE = 1.5; });
+    await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId]; leva(n.x - 1, n.y); me.gold = 2000; G.me.gold = 2000; npcAction(me, { n: 'col_lan', a: 'colCt', g: 0 }); const [cx, cz] = colCentro(); leva(cx, cz + COL3.arena[1] + 5.5); SCALE = 1.5; });
     ok(await esperaF(f => f === 'pl:luta', 240000), 'a sua luta começou'); await E(() => { const me = S.players[G.myId]; me.maxHp = me.hp = 20000; });
     ok(await espera(() => G.colLam && G.colLam.f === 'aviso', 20), 'o cliente recebe o aviso da lâmina'); await W(1200); await foto('aviso');
     ok(await espera(() => G.colLam && G.colLam.f === 'gira', 20), 'a lâmina gira'); await W(2500); await foto('gira'); await W(1700); await foto('gira2');

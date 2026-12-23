@@ -3,7 +3,7 @@
    luta (contrato, desafio entre jogadores ou caçada). Ciclo: aviso (o eixo brilha e as lâminas sobem, 2 s), gira (14 s),
    parada (9 s). Quem estiver na linha das lâminas leva 18 (no máximo uma vez a cada 1,2 s); feras também. Gladiadores da
    casa conhecem o ritmo e pulam por cima. Fora do Coliseu e no subsolo a lâmina não aparece. */
-const COLL = { r: 3.1, hub: 0.55, larg: 0.42, w: 1.6, aviso: 2000, gira: 14000, para: 9000, dano: 18, cd: 1200, mult: 2 };
+const COLL = { r: 5.2, hub: 0.55, larg: 0.42, w: 1.6, aviso: 2000, gira: 14000, para: 9000, dano: 18, cd: 1200, mult: 2 };
 function colGrandes() { if (S.colGrandesForca != null) return !!S.colGrandesForca; return !!(S.colEv && S.colEv.grandes); }
 function colMult() { return colGrandes() ? COLL.mult : 1; }
 function colLamEnvia(L) { const [cx, cz] = colCentro(); near(cx, cz, { t: 'colLam', f: L ? L.f : 'off', a: L ? +L.a.toFixed(3) : 0, w: COLL.w, x: cx, y: cz, r: COLL.r, av: COLL.aviso }, 45); }

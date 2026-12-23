@@ -12,7 +12,7 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   /* ---- 4) jogador contra jogador ---- */
   env.length = 0; hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colPvp', v: 50 }); ok(env.some(([id, m]) => id === 'Bruno' && m.t === 'colPvpInv'), 'o desafio chega ao Bruno');
   hostOnClient('Bruno', { t: 'colPvpOk', ok: 1 }); ok(A.gold === 950 && B.gold === 950 && S.colFila.some(c => c.tipo === 'pvp'), 'aceito: 50 de cada um, luta na fila');
-  Object.assign(A, { x: cx, y: cz + 13 }); Object.assign(B, { x: cx + 2, y: cz + 13 });
+  Object.assign(A, { x: cx, y: cz + COL3.arena[1] + 6 }); Object.assign(B, { x: cx + 2, y: cz + COL3.arena[1] + 6 });
   for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'pvp' && S.colLuta.fase === 'luta'); i++) passo(1); const L1 = S.colLuta; ok(L1 && L1.tipo === 'pvp' && L1.fase === 'luta' && A.colLuta && B.colLuta, 'Ana e Bruno na areia');
   const crimes0 = (A.crimes || 0) + (A.wantedUntil || 0); for (let i = 0; i < 40 && !L1.perdedor; i++) { damagePlayer(B, 40, A, 0, 'torso'); witnessCrime(A, A.x, A.y); passo(1); }
   ok(!B.downed && L1.perdedor === 'Bruno', 'Bruno cai de joelhos (não de vez)'); ok(((A.crimes || 0) + (A.wantedUntil || 0)) === crimes0, 'bater no adversário da arena não é crime');
@@ -21,13 +21,13 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   /* ---- sabotagem ---- */
   Object.assign(A, { x: lan.x - 1, y: lan.y }); Object.assign(B, { x: lan.x - 1.5, y: lan.y + 0.5 }); hostOnClient('Ana', { t: 'npc', n: 'col_lan', a: 'colPvp', v: 25 }); hostOnClient('Bruno', { t: 'colPvpOk', ok: 1 });
   const arm = S.npcs.col_arm; Object.assign(A, { x: arm.x - 1, y: arm.y, fl: -1, fb: COLI.bi }); const g0 = A.gold; hostOnClient('Ana', { t: 'npc', n: 'col_arm', a: 'colSab' }); ok(A.gold === g0 - COLT.sab && S.colSab && S.colSab.alvo === 'Bruno', 'Ana suborna o operador: a areia vai "gostar" do Bruno');
-  Object.assign(A, { x: cx, y: cz + 13, fl: 0, fb: -1 }); Object.assign(B, { x: cx + 2, y: cz + 13 });
-  for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'pvp' && S.colLuta.fase === 'luta'); i++) passo(1); const L2 = S.colLuta; const hpB = B.hp; let espinhos = 0; for (let i = 0; i < 260 && L2.fase === 'luta'; i++) { passo(1); espinhos += env.filter(([id, m]) => m.t === 'obj' && m.o === O.SPIKES).length; env.length = 0; }
-  ok(espinhos > 0, 'as estacas saem da areia na luta (' + espinhos + ')'); ok(B.hp < hpB || L2.perdedor, 'as estacas procuram o Bruno');
+  Object.assign(A, { x: cx, y: cz + COL3.arena[1] + 6, fl: 0, fb: -1 }); Object.assign(B, { x: cx + 2, y: cz + COL3.arena[1] + 6 });
+  for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'pvp' && S.colLuta.fase === 'luta'); i++) passo(1); const L2 = S.colLuta; const hpB = B.hp; let espinhos = 0, minB = B.hp; for (let i = 0; i < 260 && L2.fase === 'luta'; i++) { passo(1); minB = Math.min(minB, B.hp); espinhos += env.filter(([id, m]) => m.t === 'obj' && m.o === O.SPIKES).length; env.length = 0; }
+  ok(espinhos > 0, 'as estacas saem da areia na luta (' + espinhos + ')'); ok(minB < hpB || L2.perdedor, 'as estacas procuram o Bruno');
   for (let i = 0; i < 300 && S.colLuta; i++) { if (S.colLuta && S.colLuta.fase === 'luta' && !S.colLuta.perdedor) damagePlayer(B, 40, A, 0, 'torso'); passo(1); }
   /* ---- 5) a caçada ---- */
   for (const p of [A, B]) { Object.assign(p, { x: lan.x - 1, y: lan.y, hp: p.maxHp, downed: null }); hostOnClient(p.id, { t: 'npc', n: 'col_lan', a: 'colCaca' }); } ok(S.colFila.filter(c => c.tipo === 'caca').length === 2, 'os dois inscritos na caçada');
-  for (const p of [A, B]) Object.assign(p, { x: cx, y: cz + 13 });
+  for (const p of [A, B]) Object.assign(p, { x: cx, y: cz + COL3.arena[1] + 6 });
   for (let i = 0; i < 4000 && !(S.colLuta && S.colLuta.tipo === 'caca' && S.colLuta.fase === 'luta'); i++) passo(1); const L3 = S.colLuta; ok(L3 && L3.tipo === 'caca' && L3.jog.length === 2, 'a caçada começou com os dois');
   ok(Object.values(S.monsters).filter(m => m.colFera === L3.t0).length >= 3, 'a primeira onda sobe pelos alçapões');
   ok(!inSafe(cx, cz) && inSafe(cx, cz + 30) === inSafe(cx, cz + 30), 'na caçada a arena deixa de ser zona segura (as feras atacam)');

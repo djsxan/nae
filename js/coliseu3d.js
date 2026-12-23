@@ -11,12 +11,14 @@
 //  As peças iguais de todos os arcos são juntadas numa malha só por material (colJunta), para poucas chamadas de desenho.
 //  Medidas em casas (1 unidade = 1 casa); a origem é o canto noroeste do lote, x para leste e z para o sul.
 // ============================================================
-const COL3 = { a: 19.6, b: 17.6, vaos: 48, ordem: 3.4, atico: 2.0, esp: 0.95, base: 0.35, amb: 2.3, esp2: 0.7, ent: 0.62, pilar: 0.8, ped: 0.55,
-  arena: [9.0, 7.0], uv: 0.14, alcapoes: [[-5.1, -2.2], [0, -2.2], [5.1, -2.2], [-5.1, 2.2], [0, 2.2], [5.1, 2.2]],
-  vom1: [2, 6, 10, 14, 18, 30, 34, 38, 42], vom2: [4, 8, 16, 20, 28, 32, 40, 44], esc: [[3, 15, 27, 39], [9, 21, 33, 45], [7, 19, 31, 43]],   /* vomitórios dos anéis de baixo e de cima; escadas dos corredores (do andar f para f+1) */
-  cav: { p3: 0.6, fila: 0.46, sobe: 0.475, p2: 0.6, n: 5, terr: 1.15, bal: 0.175, yPod: 1.6 },
+const COL3 = { a: 30.1, b: 27.1, cx: 31, cz: 28, lw: 62, lh: 56, vaos: 72, q: 18,   /* v1.405: 62 × 56 casas (1,5 vez); q = vãos por quadrante: vão 0 = sul, q = oeste, 2q = norte, 3q = leste */
+  ordem: 3.4, atico: 2.0, esp: 0.95, base: 0.35, amb: 2.3, esp2: 0.7, ent: 0.62, pilar: 0.8, ped: 0.55,
+  arena: [18.58, 15.58], uv: 0.14, lifts: [-10.2, -5.1, 0, 5.1, 10.2], alcapoes: [], hipo: { xe: 17, zc: 0.9, zb: 3.2 },   /* hipogeu: vãos de 1,7 de −xe a +xe; elevadores em lifts */
+  vom1: [3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69], vom2: [6, 12, 24, 30, 42, 48, 60, 66], esc: [[4, 22, 40, 58], [13, 31, 49, 67], [10, 28, 46, 64]],   /* vomitórios dos anéis de baixo e de cima; escadas dos corredores (do andar f para f+1) */
+  cav: { p3: 0.6, fila: 0.46, sobe: 0.4, p2: 0.6, n: 6, terr: 1.15, bal: 0.175, yPod: 1.6 },
   cor: { trav: '#ddd0b0', corredor: '#a89878', marmore: '#efe9dd', areia: '#d9c08a', tabua: '#6a4a2a', toldo: ['#b8402a', '#ece2c8'], bronze: '#7d6a46', ferro: '#34302b', ouro: '#d4a843', sombra: '#231c14', corda: '#7a6646', rei: ['#7a1a1a', '#d4a843'] } };
 
+COL3.alcapoes = [].concat(...[-2.2, 2.2].map(z => COL3.lifts.map(x => [x, z])));   /* um alçapão em cima de cada elevador do hipogeu */
 /* juntador: cada peça entra já na posição do mundo; no fim vira uma malha por material (com cor por vértice e UV pelo mundo) */
 function colJunta(classif) {
   const B = new Map(), PB = new Map(), branco = [1, 1, 1]; let forcada = null;   /* forcada: peça inteira (camarote, portão) */
@@ -111,12 +113,12 @@ function colVaosT() { if (_colT) return _colT; const C = COL3, n = C.vaos, PI = 
 function colGeo() { if (_colG) return _colG; const C = COL3, V = C.cav, ai = C.a - C.esp / 2 - C.amb - C.esp2, bi = C.b - C.esp / 2 - C.amb - C.esp2, dA = V.p3, dB = dA + V.n * V.fila, dC = dB + V.p2, dD = dC + V.n * V.fila, dE = dD + V.terr, dF = dE + V.bal;
   return _colG = { ai, bi, dA, dB, dC, dD, dE, dF, dFach: -(C.esp + C.amb + C.esp2), dFachI: -(C.amb + C.esp2), dAnel2: -C.esp2 }; }
 /* d: distância para dentro a partir da face interna do 2º anel de arcos (negativo = corredores e fachada); X, Z em coordenadas do lote */
-function colDL(X, Z) { const G = colGeo(), dx = X - 20.5, dz = Z - 18.5, q = Math.sqrt((dx / G.ai) ** 2 + (dz / G.bi) ** 2); if (q < 0.25) return 99; let d = (1 - q) * (G.ai + G.bi) / 2;
+function colDL(X, Z) { const G = colGeo(), dx = X - COL3.cx, dz = Z - COL3.cz, q = Math.sqrt((dx / G.ai) ** 2 + (dz / G.bi) ** 2); if (q < 0.25) return 99; let d = (1 - q) * (G.ai + G.bi) / 2;
   for (let i = 0; i < 8; i++) { const A = G.ai - d, B = G.bi - d; if (A < 0.4 || B < 0.4) return 99; const f = (dx / A) ** 2 + (dz / B) ** 2 - 1, fp = 2 * dx * dx / (A * A * A) + 2 * dz * dz / (B * B * B); if (fp < 1e-9) break; const nd = d - f / fp; if (Math.abs(nd - d) < 1e-4) return nd; d = nd; } return d; }
-function colTL(X, Z, d) { const G = colGeo(); return Math.atan2((Z - 18.5) / Math.max(0.4, G.bi - d), (X - 20.5) / Math.max(0.4, G.ai - d)); }
+function colTL(X, Z, d) { const G = colGeo(); return Math.atan2((Z - COL3.cz) / Math.max(0.4, G.bi - d), (X - COL3.cx) / Math.max(0.4, G.ai - d)); }
 function colVao(t) { const T = colVaosT(), P2 = 2 * Math.PI; let u = t; while (u < T[0]) u += P2; while (u >= T[0] + P2) u -= P2; let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= u) lo = m; else hi = m; } return lo; }
 /* em que peça (foto) cada triângulo vai: camada (fachada em 4 alturas, corredores em 3, galeria, passeio, fileiras, pódio) e setor */
-const COL_SETORES = 16;
+const COL_SETORES = 24;
 function colPecaDe(X, Y, Z) { const G = colGeo(), C = COL3, V = C.cav, d = colDL(X, Z); if (d > G.dF + 0.4) return 'A';
   const s = Math.floor(colVao(colTL(X, Z, Math.min(d, G.dF))) / (C.vaos / COL_SETORES)), hb = Y < C.base + C.ordem ? 0 : Y < C.base + 2 * C.ordem ? 1 : Y < C.base + 3 * C.ordem - 0.05 ? 2 : 3; let L;
   if (d < G.dFachI) L = 'F' + hb; else if (d < 0) L = hb === 3 ? 'G' : 'C' + hb; else if (d < G.dA) L = 'W'; else if (d < G.dB) L = 'S' + Math.min(V.n - 1, Math.floor((d - G.dA) / V.fila)); else if (d < G.dC) L = 'P';
@@ -124,7 +126,7 @@ function colPecaDe(X, Y, Z) { const G = colGeo(), C = COL3, V = C.cav, d = colDL
   return L + '.' + s; }
 function colPecaToldo(X, Y, Z) { return 'V.' + Math.floor(colVao(colTL(X, Z, 0)) / (COL3.vaos / COL_SETORES)); }
 function mColiseu(b, night, pecas) {
-  const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, cor = C.cor, PI = Math.PI, n = C.vaos, oh = C.ordem, J = colJunta(pecas ? colPecaDe : null);
+  const o = grp(), w = b ? b.w : COL3.lw, h = b ? b.h : COL3.lh, cx = w / 2, cz = h / 2, C = COL3, cor = C.cor, PI = Math.PI, n = C.vaos, oh = C.ordem, J = colJunta(pecas ? colPecaDe : null);
   const lin = hex => { const q = new THREE.Color(hex).convertSRGBToLinear(); return [q.r, q.g, q.b]; };
   /* materiais */
   const trav = smat('stoneblock', cor.trav, { bump: 0.45, vc: true }), corr = smat('stoneblock', cor.corredor, { bump: 0.6, vc: true, side: THREE.DoubleSide }), marmore = smat('thmarble', cor.marmore, { bump: 0.3, rough: 0.5, vc: true }),
@@ -181,7 +183,7 @@ function mColiseu(b, night, pecas) {
   /* entablamento: arquitrave de três faixas, friso, cornija com dentículos (só na frente) */
   const entabl = (q, y, ww, mat, op, dent) => { const fr = C.esp / 2; for (const [dy, hh, pr] of [[0, 0.07, 0.03], [0.07, 0.08, 0.05], [0.15, 0.09, 0.07], [0.24, 0.18, 0.02], [0.42, 0.04, 0.06], [0.46, 0.04, 0.1], [0.5, 0.08, 0.2], [0.58, 0.04, 0.24]]) caixa(q, mat, ww + 0.06, hh, 0.3 + pr, 0, y + dy + hh / 2, fr - 0.15 + pr / 2, op);
     if (dent) for (let x = -ww / 2 + 0.06; x < ww / 2; x += 0.13) caixa(q, mat, 0.06, 0.04, 0.06, x, y + 0.48, fr + 0.13, op); };
-  const topoO = C.base + 3 * oh, topoF = topoO + C.atico, eixos = [0, 12, 24, 36], ehEixo = k => eixos.includes(k);
+  const topoO = C.base + 3 * oh, topoF = topoO + C.atico, eixos = [0, C.q, 2 * C.q, 3 * C.q], ehEixo = k => eixos.includes(k);
   const casas = typeof HOUSES !== 'undefined' ? HOUSES : [{ c1: '#1b2a3a', c2: '#d9dde2' }, { c1: '#5a1712', c2: '#e8b44a' }, { c1: '#33295a', c2: '#c9c2e8' }, { c1: '#21492f', c2: '#e4dcc0' }, { c1: '#4a3a22', c2: '#e8a33c' }];
   const pontaMastro = [];
   let numero = 0;
@@ -206,7 +208,7 @@ function mColiseu(b, night, pecas) {
       } else { /* parapeito e estátua */ caixa(q, trav, ow + 0.02, C.ped, 0.32, 0, y0 + C.ped / 2, 0.05, P); caixa(q, trav, ow + 0.08, 0.06, 0.4, 0, y0 + C.ped + 0.03, 0.05, P);
         J.add((k + r) % 2 ? bronze : marmore, estatua, em(q, 0, y0 + C.ped + 0.06, 0.05, 0, 0.95), (k + r) % 2 ? { uv: 1, cor: brz } : { uv: 1 }); }
       /* o corredor por trás: chão, abóbada abatida e o segundo anel de arcos */
-      const qi = quadro(k, C.esp / 2 + C.amb + C.esp2 / 2), ow2 = qi.w - (r === 0 && [0, 12, 24, 36].includes(k) ? 0.3 : 0.85), ys2 = oh - 0.95 - ow2 / 2;
+      const qi = quadro(k, C.esp / 2 + C.amb + C.esp2 / 2), ow2 = qi.w - (r === 0 && eixos.includes(k) ? 0.3 : 0.85), ys2 = oh - 0.95 - ow2 / 2;
       J.add(corr, paredeArco(qi.w, oh, ow2, ys2, C.esp2), em(qi, 0, y0, 0), PD);
       if (r < 2) { const alto = false; J.add(escuro, new THREE.BoxGeometry(ow2, alto ? 1.0 : ys2 + ow2 * 0.4, 0.05), em(qi, 0, y0 + (alto ? 0.5 : (ys2 + ow2 * 0.4) / 2), -C.esp2 / 2 - 0.03)); }
       { const U = 4, Vn = 8, pos = [], a0 = new THREE.Vector3(-ww / 2, 0, -C.esp / 2).applyMatrix4(q.M), a1 = new THREE.Vector3(ww / 2, 0, -C.esp / 2).applyMatrix4(q.M), b0 = new THREE.Vector3(-qi.w / 2, 0, C.esp2 / 2).applyMatrix4(qi.M), b1 = new THREE.Vector3(qi.w / 2, 0, C.esp2 / 2).applyMatrix4(qi.M);
@@ -284,10 +286,10 @@ function mColiseu(b, night, pecas) {
     degrauV = smat('stoneblock', '#efe6cf', { bump: 0.3, vc: true }), carmim = smat('cloth', cor.rei[0], { bump: 0.3, side: THREE.DoubleSide }), azul = smat('cloth', '#26365e', { bump: 0.3, side: THREE.DoubleSide }), marfim = smat(null, '#efe4c8', { rough: 0.35 }),
     telha = smat('kawara', '#b4643c', { bump: 0.8 }), pinho = smat('oldplank', '#9a7650', { bump: 0.7 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 });
   /* vãos: vomitórios do anel de baixo (12), do anel de cima (8), portões leste e oeste, camarote do rei (norte) e do magistrado (sul) */
-  const VOM1 = C.vom1, VOM2 = C.vom2, PORT = [12, 36], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8;
+  const VOM1 = C.vom1, VOM2 = C.vom2, PORT = [C.q, 3 * C.q], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8;
   const gapsII = j => j >= 2 ? VOM2.map(k => [k, WV]) : [];
-  const gapsI = j => [...(j >= 2 ? VOM1.map(k => [k, WV]) : []), ...PORT.map(k => [k, WP]), [24, WREI], [0, WMAG]];
-  const gapsT = [...PORT.map(k => [k, WP]), [24, WREI], [0, WMAG]];
+  const gapsI = j => [...(j >= 2 ? VOM1.map(k => [k, WV]) : []), ...PORT.map(k => [k, WP]), [2 * C.q, WREI], [0, WMAG]];
+  const gapsT = [...PORT.map(k => [k, WP]), [2 * C.q, WREI], [0, WMAG]];
   /* passeio do alto e passeio do meio; nos portões leste e oeste o túnel passa por baixo (a pedra começa em 3,55) */
   const gPORT = PORT.map(k => [k, WP]), YT = 3.55;
   for (const [t0, t1] of faixas(gPORT, dA / 2)) setor(0, dA, t0, t1, 0, yTop, [degrauV, espelhoV], PI2);
@@ -312,7 +314,7 @@ function mColiseu(b, night, pecas) {
       if (ant) { const mid = p.clone().add(ant).multiplyScalar(0.5), len = p.distanceTo(ant), m = new THREE.Matrix4().lookAt(ant, p, Y).setPosition(mid.x, yPod + 1.62, mid.z); J.add(marfim, new THREE.CylinderGeometry(0.06, 0.06, len, 10).rotateX(PI / 2), m);
         const net = new THREE.PlaneGeometry(len, 0.95); net.rotateY(PI / 2); const m2 = new THREE.Matrix4().lookAt(ant, p, Y).setPosition(mid.x, yPod + 1.1, mid.z); J.add(rede, net, m2, { uv: 2.2 }); } ant = p; } }
   /* afrescos das batalhas de Nae na parede do pódio (faixa pintada entre a canaleta e o terraço) */
-  for (const [t0, t1] of faixas([...PORT.map(k => [k, WP]), [24, 1.9], [0, 1.9]], dF)) { const N = Math.ceil((t1 - t0) / (2 * PI) * 260), pos = [], uv = [], dd = dF + 0.012;
+  for (const [t0, t1] of faixas([...PORT.map(k => [k, WP]), [2 * C.q, 1.9], [0, 1.9]], dF)) { const N = Math.ceil((t1 - t0) / (2 * PI) * 260), pos = [], uv = [], dd = dF + 0.012;
     for (let i = 0; i < N; i++) { const ta = t0 + (t1 - t0) * i / N, tb2 = t0 + (t1 - t0) * (i + 1) / N, P0 = [cx + Math.cos(ta) * (ai - dd), cz + Math.sin(ta) * (bi - dd)], P1 = [cx + Math.cos(tb2) * (ai - dd), cz + Math.sin(tb2) * (bi - dd)], u0 = (ta - tb) / (2 * PI) * 3, u1 = (tb2 - tb) / (2 * PI) * 3, y0 = 0.12, y1 = yPod - 0.06;
       pos.push(P0[0], y0, P0[1], P1[0], y0, P1[1], P1[0], y1, P1[1], P0[0], y0, P0[1], P1[0], y1, P1[1], P0[0], y1, P0[1]); uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); J.add(afresco, g); }
@@ -330,9 +332,9 @@ function mColiseu(b, night, pecas) {
     setor(-0.05, dF, a, b2, -0.02, 0.05, smat('stoneblock', '#7c6e54', { bump: 0.6 }));
     J.forca('Q.' + k); const q = qIn(tcen(k), dF); J.add(marmoreV, paredeArco(3.3, 3.9, 2.3, 2.3, 0.36), em(q, 0, 0, 0.12), PM); J.add(marmoreV, arquivolta(1.15, 1.33, 0.06), em(q, 0, 2.3, 0.3), PM); caixa(q, marmoreV, 0.24, 0.36, 0.12, 0, 3.55, 0.33, PM);
     for (const sx of [-1, 1]) { J.add(madeira, new THREE.BoxGeometry(1.12, 2.25, 0.09), em(q, sx * 0.57, 1.15, 0.04)); for (const yy of [0.35, 1.15, 1.95]) caixa(q, ferro, 1.1, 0.07, 0.03, sx * 0.57, yy, 0.1); J.add(ferro, new THREE.TorusGeometry(0.1, 0.02, 6, 12), em(q, sx * 0.18, 1.1, 0.11)); }
-    { const g = new THREE.PlaneGeometry(2.2, 0.3), uv = g.attributes.uv, row = k === 36 ? 0 : 1; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), (row === 0 ? 0.5 : 0) + uv.getY(i) * 0.5); J.add(letras2, g, em(q, 0, 3.48, 0.31)); } J.forca(null); }
+    { const g = new THREE.PlaneGeometry(2.2, 0.3), uv = g.attributes.uv, row = k === 3 * C.q ? 0 : 1; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), (row === 0 ? 0.5 : 0) + uv.getY(i) * 0.5); J.add(letras2, g, em(q, 0, 3.48, 0.31)); } J.forca(null); }
   /* camarotes: do rei ao norte (vão 24) e do magistrado ao sul (vão 0), com portinha da arena embaixo */
-  for (const [k, wd, rei] of [[24, WREI, true], [0, WMAG, false]]) { J.forca('R.' + k); const [a, b2] = corte(k, wd, (dC + dF) / 2), yp = 2.65, q = qIn(tcen(k), (dC + dF) / 2 + 0.2), half = wd / 2 - 0.2, fundo = (dF - dC) / 2 + 0.2;
+  for (const [k, wd, rei] of [[2 * C.q, WREI, true], [0, WMAG, false]]) { J.forca('R.' + k); const [a, b2] = corte(k, wd, (dC + dF) / 2), yp = 2.65, q = qIn(tcen(k), (dC + dF) / 2 + 0.2), half = wd / 2 - 0.2, fundo = (dF - dC) / 2 + 0.2;
     setor(dC, dF, a, b2, 0, yp - 0.3, [marmore2, marmore2], PM); caixa(q, marmoreV, wd - 0.2, 0.3, dF - dC + 0.5, 0, yp - 0.15, 0.25, PM);
     caixa(q, rei ? carmim : azul, wd - 0.8, 0.02, dF - dC - 0.4, 0, yp + 0.01, 0.1);
     for (const sx of [-1, 1]) caixa(q, marmoreV, 0.14, 0.62, dF - dC, sx * (half + 0.03), yp + 0.31, 0.25, PM);
@@ -350,7 +352,7 @@ function mColiseu(b, night, pecas) {
     else { caixa(q, madeira, 1.2, 0.08, 0.6, 0, yp + 0.6, -0.2); for (const sx of [-1, 1]) { caixa(q, bronze, 0.45, 0.4, 0.42, sx * 0.85, yp + 0.2, -0.3, { uv: 1, cor: brz }); caixa(q, bronze, 0.45, 0.6, 0.07, sx * 0.85, yp + 0.55, -0.5, { uv: 1, cor: brz }); } }
     const qd = qIn(tcen(k), dF); J.add(escuro, new THREE.BoxGeometry(1.6, 1.35, 0.05), em(qd, 0, 0.73, 0.02)); caixa(qd, marmoreV, 2.0, 0.2, 0.18, 0, 1.5, 0.08, PM); for (const sx of [-1, 1]) caixa(qd, marmoreV, 0.2, 1.4, 0.16, sx * 0.9, 0.7, 0.07, PM); for (let x = -0.7; x <= 0.71; x += 0.14) J.add(ferro, new THREE.CylinderGeometry(0.015, 0.015, 1.32, 5), em(qd, x, 0.72, 0.06)); J.forca(null); }
   /* braseiros no terraço (acesos à noite) */
-  for (let k = 3; k < n; k += 6) { if (PORT.some(p => Math.abs(p - k) < 2) || Math.abs(k - 24) < 3 || k < 2 || k > 46) continue; const q = qIn(tcen(k), dE - 0.3);
+  for (let k = 3; k < n; k += 6) { if (PORT.some(p => Math.abs(p - k) < 2) || Math.abs(k - 2 * C.q) < 3 || k < 2 || k > n - 2) continue; const q = qIn(tcen(k), dE - 0.3);
     for (let i = 0; i < 3; i++) { const a = i / 3 * 2 * PI; J.add(bronze, new THREE.CylinderGeometry(0.02, 0.02, 0.72, 5).rotateZ(0.18 * (i ? 1 : 1)), em(q, Math.cos(a) * 0.13, yPod + 0.36, Math.sin(a) * 0.13, -a), { uv: 1, cor: brz }); }
     J.add(bronze, new THREE.LatheGeometry([V2(0.04, 0), V2(0.2, 0.06), V2(0.25, 0.2), V2(0.22, 0.22)], 14), em(q, 0, yPod + 0.7, 0), { uv: 1, cor: brz }); J.add(escuro, new THREE.CylinderGeometry(0.21, 0.21, 0.04, 14), em(q, 0, yPod + 0.88, 0));
     if (night) J.add(fogo, new THREE.ConeGeometry(0.16, 0.42, 9), em(q, 0, yPod + 1.1, 0)); }
@@ -369,7 +371,7 @@ function mColiseu(b, night, pecas) {
    alçapões, jaulas das feras ao norte, celas dos gladiadores e a sala das armadilhas ao sul, e o corredor curvo de serviço por trás.
    Sem teto (o jogo mostra o andar em corte). Mesma origem do Coliseu: canto noroeste do lote. */
 function mColiseuSub(b, pecas) {
-  const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, PI = Math.PI, J = colJunta(pecas ? (X, Yy, Z) => Yy < -3.3 && Yy > -3.45 ? 'HF' : 'H.' + Math.floor((X - 20.5) + (Z - 18.5)) : null), Y = new THREE.Vector3(0, 1, 0);
+  const o = grp(), w = b ? b.w : COL3.lw, h = b ? b.h : COL3.lh, cx = w / 2, cz = h / 2, C = COL3, PI = Math.PI, J = colJunta(pecas ? (X, Yy, Z) => Yy < -3.3 && Yy > -3.45 ? 'HF' : 'H.' + Math.floor((X - COL3.cx) + (Z - COL3.cz)) : null), Y = new THREE.Vector3(0, 1, 0);
   const pedra = smat('stoneblock', '#a49478', { bump: 0.7, vc: true }), chao = smat('stoneblock', '#7c6e58', { bump: 0.5, vc: true }), madeira = smat('oldplank', '#7a5a3a', { bump: 0.9 }), ferro = smat(null, C.cor.ferro, { metal: 0.6, rough: 0.55 }),
     palha = smat(null, '#b8964a', { rough: 1, vc: true }), corda = smat(null, '#8a7450', { rough: 1 }), escuro = smat(null, C.cor.sombra, { rough: 1 }), bronze = smat(null, C.cor.bronze, { metal: 0.7, rough: 0.45 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 }), pano = smat('cloth', '#7a6a50', { bump: 0.4 });
   const hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, sujo = (x, y, z) => { const v = 0.7 + 0.3 * hs(Math.floor(x * 2), Math.floor(z * 2 + y)) - (y < -2.9 ? 0.15 : 0); return [v, v * 0.97, v * 0.92]; };
@@ -382,20 +384,20 @@ function mColiseuSub(b, pecas) {
   /* paredes com arcos de um vão (1,7 de largura) virado para o corredor central */
   const vao = (larg, alt, ow, ys, esp) => { const s = new THREE.Shape(); s.moveTo(-larg / 2, 0); s.lineTo(larg / 2, 0); s.lineTo(larg / 2, alt); s.lineTo(-larg / 2, alt); s.lineTo(-larg / 2, 0); const f = new THREE.Path(); f.moveTo(-ow / 2, 0.02); f.lineTo(ow / 2, 0.02); f.lineTo(ow / 2, ys); f.absarc(0, ys, ow / 2, 0, PI, false); f.lineTo(-ow / 2, 0.02); s.holes.push(f);
     const g = new THREE.ExtrudeGeometry(s, { depth: esp, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -esp / 2); return g; };
-  const BAYS = [-6.8, -5.1, -3.4, -1.7, 0, 1.7, 3.4, 5.1, 6.8], LIFT = [-5.1, 0, 5.1], zc = 0.9, zb = 3.2;
+  const XE = C.hipo.xe, BAYS = [], LIFT = C.lifts, zc = C.hipo.zc, zb = C.hipo.zb, ehLift = x => LIFT.some(l => Math.abs(l - x) < 0.01); for (let x = -XE; x <= XE + 0.01; x += 1.7) BAYS.push(Math.round(x * 100) / 100);
   for (const sz of [-1, 1]) {
-    for (const x of BAYS) { const lift = LIFT.includes(x); J.add(pedra, vao(1.7, HH, lift ? 1.3 : 0.95, lift ? 2.2 : 1.5, 0.3), M(x, Y0, sz * zc, sz > 0 ? 0 : PI), P); }
-    for (let i = 0; i <= BAYS.length; i++) { const x = -7.65 + i * 1.7; cx3(pedra, 0.25, HH, zb - zc, x, Y0 + HH / 2, sz * (zc + zb) / 2, 0, P); }
-    { let x0 = -7.8; for (const lx of [...LIFT, 99]) { const x1 = Math.min(7.8, lx - 0.45); if (x1 > x0) cx3(pedra, x1 - x0, HH, 0.3, (x0 + x1) / 2, Y0 + HH / 2, sz * zb, 0, P); x0 = lx + 0.45; } }   /* parede de trás com a porta de cada elevador */
-    for (const x of BAYS) { if (LIFT.includes(x)) continue; const zm = sz * (zc + zb) / 2;
+    for (const x of BAYS) { const lift = ehLift(x); J.add(pedra, vao(1.7, HH, lift ? 1.3 : 0.95, lift ? 2.2 : 1.5, 0.3), M(x, Y0, sz * zc, sz > 0 ? 0 : PI), P); }
+    for (let i = 0; i <= BAYS.length; i++) { const x = -(XE + 0.85) + i * 1.7; cx3(pedra, 0.25, HH, zb - zc, x, Y0 + HH / 2, sz * (zc + zb) / 2, 0, P); }
+    { let x0 = -(XE + 1); for (const lx of [...LIFT, 99]) { const x1 = Math.min(XE + 1, lx - 0.45); if (x1 > x0) cx3(pedra, x1 - x0, HH, 0.3, (x0 + x1) / 2, Y0 + HH / 2, sz * zb, 0, P); x0 = lx + 0.45; } }   /* parede de trás com a porta de cada elevador */
+    for (const x of BAYS) { if (ehLift(x)) continue; const zm = sz * (zc + zb) / 2;
       if (sz < 0) { /* jaula: grades na boca do arco, palha, cocho e argola com corrente */ for (let k = -0.4; k <= 0.41; k += 0.115) J.add(ferro, new THREE.CylinderGeometry(0.02, 0.02, 1.95, 5), M(x + k, Y0 + 0.98, sz * zc + sz * 0.2)); cx3(ferro, 1.0, 0.05, 0.05, x, Y0 + 1.9, sz * zc + sz * 0.2);
         cx3(palha, 1.4, 0.04, 2.4, x, Y0 + 0.02, zm, 0, { cor: sujo }); cx3(madeira, 0.9, 0.22, 0.3, x, Y0 + 0.11, sz * (zb - 0.35)); J.add(ferro, new THREE.TorusGeometry(0.08, 0.02, 6, 10), M(x + 0.4, Y0 + 1.0, sz * (zb - 0.17))); }
-      else if (x < 3) { /* cela de gladiador: porta de tábuas, catre, balde, escudo e lança na parede */ cx3(madeira, 0.9, 1.45, 0.07, x, Y0 + 0.75, sz * zc + 0.2); for (const yy of [0.3, 1.2]) cx3(ferro, 0.9, 0.05, 0.03, x, Y0 + yy, sz * zc + 0.25);
+      else if (x < XE - 3.8) { /* cela de gladiador: porta de tábuas, catre, balde, escudo e lança na parede */ cx3(madeira, 0.9, 1.45, 0.07, x, Y0 + 0.75, sz * zc + 0.2); for (const yy of [0.3, 1.2]) cx3(ferro, 0.9, 0.05, 0.03, x, Y0 + yy, sz * zc + 0.25);
         cx3(madeira, 0.55, 0.3, 1.5, x - 0.35, Y0 + 0.15, zm + 0.3); cx3(pano, 0.5, 0.06, 1.3, x - 0.35, Y0 + 0.33, zm + 0.35); J.add(madeira, new THREE.CylinderGeometry(0.12, 0.1, 0.25, 10), M(x + 0.45, Y0 + 0.13, zm + 0.8));
         const e = new THREE.CylinderGeometry(0.25, 0.25, 0.04, 16); e.rotateX(PI / 2); J.add(bronze, e, M(x + 0.2, Y0 + 1.4, sz * (zb - 0.18))); J.add(madeira, new THREE.CylinderGeometry(0.02, 0.02, 1.8, 5), M(x + 0.55, Y0 + 1.2, sz * (zb - 0.2), 0)); }
     }
     /* sala das armadilhas (sul, nos dois últimos vãos): engrenagens, carretéis de corda, contrapesos e alavancas */
-    if (sz > 0) { for (const [x, r] of [[3.4, 0.55], [6.8, 0.45]]) { const g = new THREE.CylinderGeometry(r, r, 0.12, 24); g.rotateX(PI / 2); J.add(madeira, g, M(x, Y0 + 1.3, zc + 1.2)); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; cx3(madeira, 0.1, 0.14, 0.12, x + Math.cos(a) * (r + 0.05), Y0 + 1.3 + Math.sin(a) * (r + 0.05), zc + 1.2, 0); }
+    if (sz > 0) { for (const [x, r] of [[XE - 3.4, 0.55], [XE, 0.45]]) { const g = new THREE.CylinderGeometry(r, r, 0.12, 24); g.rotateX(PI / 2); J.add(madeira, g, M(x, Y0 + 1.3, zc + 1.2)); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; cx3(madeira, 0.1, 0.14, 0.12, x + Math.cos(a) * (r + 0.05), Y0 + 1.3 + Math.sin(a) * (r + 0.05), zc + 1.2, 0); }
         const ax = new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8); ax.rotateX(PI / 2); J.add(ferro, ax, M(x, Y0 + 1.3, zc + 1.5)); const car = new THREE.CylinderGeometry(0.2, 0.2, 0.5, 14); car.rotateX(PI / 2); J.add(corda, car, M(x, Y0 + 1.3, zc + 1.85));
         cx3(pedra, 0.4, 0.4, 0.4, x + 0.5, Y0 + 0.5, zc + 1.95); J.add(corda, new THREE.CylinderGeometry(0.015, 0.015, 0.85, 4), M(x + 0.5, Y0 + 1.12, zc + 1.95)); const al = new THREE.BoxGeometry(0.06, 1.0, 0.06); al.rotateZ(0.4); J.add(madeira, al, M(x - 0.5, Y0 + 0.5, zc + 0.7)); } }
     /* elevadores: quatro postes, viga em cima, plataforma com grade no meio da subida, cordas, e o cabrestante no corredor de trás */
@@ -405,11 +407,11 @@ function mColiseuSub(b, pecas) {
       const zcap = sz * (zb + 0.75); J.add(madeira, new THREE.CylinderGeometry(0.24, 0.28, 1.0, 12), M(x, Y0 + 0.5, zcap)); for (const r of [0, PI / 2]) cx3(madeira, 1.4, 0.07, 0.07, x, Y0 + 0.85, zcap, r); J.add(corda, new THREE.CylinderGeometry(0.02, 0.02, 1.4, 4).rotateX(PI / 2 - 0.5 * sz), M(x, Y0 + 1.3, sz * (zb + 0.1))); }
   }
   /* corredor central: chão de lajes, rampas de leste e oeste até os portões (por baixo da arquibancada), tochas nas paredes */
-  cx3(chao, 15.4, 0.03, 1.8, 0, Y0 + 0.015, 0, 0, P);
-  for (const sx of [-1, 1]) { const L = 4.2, g = new THREE.BoxGeometry(L, 0.25, 1.8); g.rotateZ(sx * Math.atan2(HH, L)); J.add(chao, g, M(sx * (7.65 + L / 2 - 0.2), Y0 + HH / 2 - 0.1, 0), P); for (const sz of [-1, 1]) cx3(pedra, L + 0.6, HH + 0.2, 0.3, sx * (7.65 + L / 2), Y0 + HH / 2, sz * 1.05, 0, P); }
-  for (const x of [-6, -2.6, 2.6, 6]) for (const sz of [-1, 1]) { const z = sz * (zc - 0.2); J.add(madeira, new THREE.CylinderGeometry(0.03, 0.04, 0.35, 6), M(x, Y0 + 2.2, z)); J.add(fogo, new THREE.ConeGeometry(0.07, 0.2, 7), M(x, Y0 + 2.48, z)); }
+  cx3(chao, 2 * XE + 1.8, 0.03, 1.8, 0, Y0 + 0.015, 0, 0, P);
+  for (const sx of [-1, 1]) { const L = 4.2, g = new THREE.BoxGeometry(L, 0.25, 1.8); g.rotateZ(sx * Math.atan2(HH, L)); J.add(chao, g, M(sx * (XE + 0.85 + L / 2 - 0.2), Y0 + HH / 2 - 0.1, 0), P); for (const sz of [-1, 1]) cx3(pedra, L + 0.6, HH + 0.2, 0.3, sx * (XE + 0.85 + L / 2), Y0 + HH / 2, sz * 1.05, 0, P); }
+  for (const x of BAYS.filter((q, i) => i % 2 === 1 && !ehLift(q))) for (const sz of [-1, 1]) { const z = sz * (zc - 0.2); J.add(madeira, new THREE.CylinderGeometry(0.03, 0.04, 0.35, 6), M(x, Y0 + 2.2, z)); J.add(fogo, new THREE.ConeGeometry(0.07, 0.2, 7), M(x, Y0 + 2.48, z)); }
   /* rampas norte e sul: do segundo anel de arcos (por baixo dos camarotes) até o corredor curvo do subsolo */
-  for (const sz of [-1, 1]) { const z0 = 6.4, z1 = C.b - C.esp / 2 - C.amb - C.esp2 + C.esp2, L0 = z1 - z0, g = new THREE.BoxGeometry(1.1, 0.2, Math.hypot(L0, 3.75)); g.rotateX(-sz * Math.atan2(3.75, L0)); J.add(chao, g, M(0, (Y0 + C.base) / 2 - 0.1, sz * (z0 + z1) / 2), P);
+  for (const sz of [-1, 1]) { const z0 = B - 0.4, z1 = C.b - C.esp / 2 - C.amb - C.esp2 + C.esp2, L0 = z1 - z0, g = new THREE.BoxGeometry(1.1, 0.2, Math.hypot(L0, 3.75)); g.rotateX(-sz * Math.atan2(3.75, L0)); J.add(chao, g, M(0, (Y0 + C.base) / 2 - 0.1, sz * (z0 + z1) / 2), P);
     for (const sx of [-1, 1]) cx3(pedra, 0.25, HH + 0.6, L0, sx * 0.68, Y0 + (HH + 0.6) / 2, sz * (z0 + z1) / 2, 0, P); }
   if (pecas) return J.monta(null);
   J.monta(o, true); return o;

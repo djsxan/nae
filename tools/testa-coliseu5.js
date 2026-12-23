@@ -24,12 +24,12 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     const esperaF = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (f(await fase())) return true; await W(250); } return false; };
     /* o lanista: assina um contrato de Novato e vai para a arquibancada sul */
     await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId]; leva(n.x - 1, n.y); me.gold = 2000; G.me.gold = 2000; }); await W(3000); await foto('lanista');
-    await E(() => { const me = S.players[G.myId]; npcAction(me, { n: 'col_lan', a: 'colCt', g: 0 }); const [cx, cz] = colCentro(); leva(cx, cz + 12.5); SCALE = 1.5; });
+    await E(() => { const me = S.players[G.myId]; npcAction(me, { n: 'col_lan', a: 'colCt', g: 0 }); const [cx, cz] = colCentro(); leva(cx, cz + COL3.arena[1] + 5.5); SCALE = 1.5; });
     ok(await esperaF(f => f === 'pl:luta', 240000), 'a sua luta começou'); await W(3500); await foto('contrato');
     await E(() => { const L = S.colLuta, me = S.players[G.myId]; for (let i = 0; i < 6; i++) npcDamage(L.B, 30, me); }); await W(1500); await foto('contrato2');
     await E(() => { const L = S.colLuta, me = S.players[G.myId]; for (let i = 0; i < 20 && L.B.hp > L.B.maxHp * 0.12; i++) npcDamage(L.B, 40, me); });
     ok(await esperaF(f => f === 'pl:decide' || f === 'pl:execucao' || f === 'pl:sai', 30000), 'venceu o gladiador'); await W(800); await foto('vitoria');
-    await esperaF(f => f === 'nada', 30000); await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId], [cx, cz] = colCentro(); Object.assign(me, { x: n.x - 1, y: n.y, fl: 0, fb: -1 }); npcAction(me, { n: 'col_lan', a: 'colCaca' }); leva(cx, cz + 12.5); });
+    await esperaF(f => f === 'nada', 30000); await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId], [cx, cz] = colCentro(); Object.assign(me, { x: n.x - 1, y: n.y, fl: 0, fb: -1 }); npcAction(me, { n: 'col_lan', a: 'colCaca' }); leva(cx, cz + COL3.arena[1] + 5.5); });
     ok(await esperaF(f => f === 'caca:luta', 120000), 'a caçada começou'); await W(2500); await foto('cacada');
     await E(() => { const L = S.colLuta; L.onda = 1; for (const m of Object.values(S.monsters)) if (m.colFera === L.t0) delete S.monsters[m.id]; }); await W(5000); await foto('leao');
     ok(await E(() => Object.values(S.monsters).some(m => m.type === 'leao')), 'o leão está na arena');

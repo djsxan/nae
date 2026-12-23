@@ -22,7 +22,7 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     await E(() => document.body.classList.remove('semui'));
     const fase = () => E(() => S.colLuta ? S.colLuta.tipo + ':' + S.colLuta.fase : 'nada');
     const esperaF = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (f(await fase())) return true; await W(250); } return false; };
-    await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId], [cx, cz] = colCentro(); leva(n.x - 1, n.y); me.gold = 5000; colRec().feraAlt = true; npcAction(me, { n: 'col_lan', a: 'colCaca' }); leva(cx, cz + 12.5); SCALE = 1.5; });
+    await E(() => { const n = S.npcs.col_lan, me = S.players[G.myId], [cx, cz] = colCentro(); leva(n.x - 1, n.y); me.gold = 5000; colRec().feraAlt = true; npcAction(me, { n: 'col_lan', a: 'colCaca' }); leva(cx, cz + COL3.arena[1] + 5.5); SCALE = 1.5; });
     ok(await esperaF(f => f === 'caca:luta', 240000), 'a caçada começou'); await E(() => { const me = S.players[G.myId]; me.maxHp = me.hp = 30000; });
     const limpa = () => E(() => { const L = S.colLuta; for (const m of Object.values(S.monsters)) if (m.colFera === L.t0) delete S.monsters[m.id]; });
     for (let k = 0; k < 40 && !(await E(() => S.colLuta && S.colLuta.onda === 2)); k++) { await limpa(); await W(700); }
