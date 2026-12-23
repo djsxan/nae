@@ -5,7 +5,7 @@ const { carregarJogo } = require('../carregar-jogo');
 const J = carregarJogo();
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn(...a) { process.stdout.write('AVISO ' + a.join(' ') + '\n'); }, error(...a) { process.stdout.write('FAIL console.error ' + a.join(' ') + '\n'); }, info() { }, debug() { } };
 J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t); try {
-  const env = []; Net.toOne = (id, m) => env.push([id, m]); Net.toAll = m => env.push(['*', m]); Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } initNpcs(); estateLoad();
+  const env = []; Net.toOne = (id, m) => env.push([id, m]); Net.toAll = m => env.push(['*', m]); Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } initNpcs(); estateLoad(); S.colSemLimite = 1;   /* o limite de um contrato por dia tem teste próprio (colajustestest) */
   let erro = null; const passo = n => { for (let k = 0; k < n; k++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { erro = erro || e.stack; } } try { hostTick(); } catch (e) { erro = erro || e.stack; } } };
   passo(20); const lan = S.npcs.col_lan; ok(lan && lan.kind === 'lanista', 'o lanista está na entrada leste do Coliseu');
   hostOnClient('Kael', { t: 'hello', name: 'Kael', cls: 'knight', lvl: 20, voc: 1, skin: '', uid: 'Kael123', ver: VERSION }); passo(5); const K = S.players.Kael; Object.assign(K, { x: lan.x - 1, y: lan.y, gold: 1000 });

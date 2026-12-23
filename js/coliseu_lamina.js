@@ -17,7 +17,7 @@ function colLamina(Lu, now, dt) {
   const ux = Math.cos(L.a), uy = Math.sin(L.a);
   for (const q of colLamAlvos(Lu)) { const dx = q.x - cx, dy = q.y - cz, d = Math.hypot(dx, dy); if (d < COLL.hub * 0.5 || d > COLL.r + 0.25) continue;
     if (Math.abs(dx * uy - dy * ux) > COLL.larg) continue; const k = q.id; if (now - (L.hit[k] || 0) < COLL.cd) continue; L.hit[k] = now;
-    if (S.players[q.id]) damagePlayer(q, COLL.dano, { id: 'arena', x: cx, y: cz, name: 'A lâmina giratória' }); else { q.hp -= COLL.dano; if (q.hp <= 0 && typeof killMonster === 'function') killMonster(q, null, 0); }
+    if (S.players[q.id]) damagePlayer(q, COLL.dano, { id: 'arena', x: cx, y: cz, name: 'A lâmina giratória' }); else { q.hp -= COLL.dano; if (q.hp <= 0) { const cac = Lu.jog ? Lu.jog.map(id => S.players[id]).filter(c => c && !Lu.fora.includes(c.id)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0] : null; if (cac && typeof killMonster === 'function') killMonster(q, cac, 0); else { delete S.monsters[q.id]; near(q.x, q.y, { t: 'mdie', id: q.id, d: 0 }, 45); } } }   /* a fera morta pela lâmina conta para o caçador mais perto (killMonster sem jogador quebrava) */
     sfx(q.x, q.y, 'Lâmina!', '#ff7050', 0); if (typeof colGritos === 'function') colGritos(0.6); }
 }
 function colLamAlvos(Lu) { const P = Lu.tipo === 'caca' ? Lu.jog.filter(id => !Lu.fora.includes(id)).map(id => S.players[id]) : Lu.tipo === 'pvp' ? [Lu.A, Lu.B] : [Lu.A];

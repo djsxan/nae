@@ -880,7 +880,7 @@ function monSprite3D(type, f, atk, dir, hurt = -1, ak = null, lost = 0) {
       return shoot3D(R, dir, 0);
     }
     let C = _rigs.get('crt:' + type);
-    if (!C) { const base = (MON[type] && MON[type].base) || type; C = buildCreature(base); scaryCreature(base, C); if (MON[type] && MON[type].cs) C.root.scale.setScalar(MON[type].cs); _rigs.set('crt:' + type, C); }
+    if (!C) { const base = (MON[type] && MON[type].base) || type; C = buildCreature((MON[type] && MON[type].modelo) || base); scaryCreature(base, C);   /* modelo: desenho próprio de quem herda o comportamento de outro bicho (leão e tigre da arena) */ if (MON[type] && MON[type].cs) C.root.scale.setScalar(MON[type].cs); _rigs.set('crt:' + type, C); }
     const ph = f / 8 * Math.PI * 2, lunge = atk >= 0 ? Math.sin(atk / 7 * Math.PI) : 0;
     C.legs.forEach((j, i) => { j.rotation.x = Math.sin(ph + (i % 2 ? Math.PI : 0) + (i >= 2 ? Math.PI : 0)) * (f >= 0 && atk < 0 ? 0.5 : 0.05); });
     C.body.position.z = lunge * 0.18;
