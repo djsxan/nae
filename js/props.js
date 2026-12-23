@@ -400,6 +400,7 @@ function buildingSprite(b, night) {
       jail: { wall: '#7c786e', roof: '#3a3c42', tex: 'stone', roofTex: 'slate', trim: '#1e1a16' },
       barracks: { wall: '#928c80', roof: '#5a3a30', tex: 'stone', roofTex: 'shingle', trim: '#2a1e14' },
       stairtower: { wall: '#a29c90', roof: '#3e4a66', tex: 'stone', roofTex: 'shingle', trim: '#2a1e14' },
+      ludus: { wall: '#ddd0b0', roof: '#a8502e', tex: 'stone', roofTex: 'shingle', trim: '#7d6a46' },
       castle: { wall: '#b4ad9c', roof: '#3e4a66', tex: 'stone', roofTex: 'shingle', trim: '#c9a24a' },
       stable: { wall: '#8a6a44', roof: '#5a5048', tex: 'wood', roofTex: 'slate', trim: '#3a2410' },
       bank: { wall: '#efe9dc', roof: '#4a5262', tex: 'stone', roofTex: 'slate', trim: '#c9a24a' },

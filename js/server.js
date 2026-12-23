@@ -1450,7 +1450,7 @@ function trainMsg(p, m) {
   if (Object.values(S.players).some(q => q !== p && q.train && q.train.i === best) || Object.values(S.npcs).some(n => n.dojoDummy === best)) { tell(p, 'Esse boneco está ocupado.'); return; }
   const d = DUMMIES[best];
   if (d.priv) { const AP = PROPS_BY['ap' + d.apt], r = AP && estateLoad().r[AP.id]; if (!(AP.suite && SUITE_OPEN) && (!r || r.owner !== estOwner(p))) { tell(p, 'Esse boneco é particular da suíte.'); return; } }
-  else if (!dojoPaid(p)) return; if (!free) { p.x = d.fx; p.y = d.fy; }
+  else if (d.ludus) { /* os postes do Ludus são de graça (js/coliseu_ludus.js) */ } else if (!dojoPaid(p)) return; if (!free) { p.x = d.fx; p.y = d.fy; }
   if (!free && p.cls === 'archer' && !p.sheathed && !(d.fl || 0)) { const ux = d.fx - d.x, uy = d.fy - d.y, ul = Math.hypot(ux, uy) || 1; for (const k of [3, 2.5, 2]) { const x = d.x + ux / ul * k, y = d.y + uy / ul * k; if (npcStand(x, y, 0.25) && WORLD.bld[tileAt(x, y)] === WORLD.bld[tileAt(d.x, d.y)]) { p.x = x; p.y = y; break; } } }   /* arqueiro: recua alguns passos para atirar */ p.sit = null; p.dir = dirFromVecS(d.x - d.fx, d.y - d.fy); p.train = { i: best, t0: now_(), next: now_() + 900, rest: false, x: p.x, y: p.y, hits: 0, gain: 0 };
   if (!free) Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: 0, fl: p.fl || 0, fb: p.fb ?? -1 }); Net.toOne(p.id, { t: 'train', on: 1, i: best, free: free ? 1 : 0 });
   const wk = trainKind(p, d); tell(p, (wk === 'bow' ? 'Flechas no boneco' : wk === 'fist' ? (d.t === 'makiwara' ? 'Socos no makiwara' : 'Socos e chutes no mokujin') : 'Golpes de ' + USE[wk].name.toLowerCase() + ' no boneco') + ': o personagem treina sem parar e descansa quando cansa. Ande para parar.' + (p.cls === 'mage' ? ' (O mago não aprende com os bonecos.)' : ''));

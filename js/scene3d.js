@@ -1437,6 +1437,7 @@ const BSTYLE = {
   fruithouse: { wall: '#f0cf6a', roof: '#a8402a', tex: 'plaster', roofTex: 'shingle', trim: '#5a3418' },
   jail: { wall: '#7c786e', roof: '#3a3c42', tex: 'brick', roofTex: 'slate', trim: '#1e1a16' },
   stairtower: { wall: '#a29c90', roof: '#3e4a66', tex: 'brick', roofTex: 'slate', trim: '#2a1e14' },
+  ludus: { wall: '#ddd0b0', roof: '#a8502e', tex: 'stoneblock', roofTex: 'shingle', trim: '#7d6a46' },   /* travertino e telha de barro, como o Coliseu */
 };
 // variações de casas e lojas (cores de reboco, telhados e madeira)
 const HVAR = [
