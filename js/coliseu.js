@@ -183,3 +183,5 @@ Nae.gancho('stairSpec', 'coliseu.sem-escada', function (next, b, f) { if (b && b
 /* nem planta interna de prédio (móveis, paredes finas): o Coliseu é desenhado e andado pelas regras deste arquivo */
 const COL_PLANTA = { F: [], walls: [], seats: [], beds: [] };
 Nae.gancho('interiorLayout', 'coliseu.sem-planta', function (next, b, fl) { if (b && b.coliseu) return COL_PLANTA; return next(b, fl); }, 46020);
+/* o Coliseu não tem foto de interior de prédio comum (ele é desenhado em peças) */
+if (typeof interiorSprite === 'function') Nae.gancho('interiorSprite', 'coliseu.sem-interior', function (next, b, fl) { if (b && b.coliseu) return null; return next(b, fl); }, 46020);
