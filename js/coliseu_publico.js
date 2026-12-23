@@ -13,6 +13,7 @@ function colJogosAgora() { if (S.colForca != null) return !!S.colForca; if (type
 function colFaseJogos() { if (S.colForca === 2) return true; if (typeof calHora !== 'function') return false; const h = calHora(); return h >= COLP.comeca; }
 /* em que grupo o NPC está (e se pode ir) */
 function colGrupo(n) {
+  if (n.id === 'col_lan' || n.kind === 'lanista') return null;   /* o lanista trabalha nos jogos: não larga o posto para assistir (v1.406: em alguns dias ele ia para a arquibancada) */
   if (n.dead || n.downed || n.entOf || n.fight || n.flee || n.crowd || n.emp || n.seg || n.cch != null || n.vj || n.collector || n.bizWorker || n.bard || n.assist || n.dragBy || n.gripBy || n.carrying || n.mission || n.job) return null;
   if (n.kind === 'guard' || (typeof CROWD_SKIP !== 'undefined' && CROWD_SKIP.has(n.kind)) || (typeof CROWD_SKIP !== 'undefined' && CROWD_SKIP.has(n.id))) return null;
   if (n.court === 'house' || n.court === 'housekid' || n.court === 'royalkid') return 'nobre';
