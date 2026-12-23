@@ -125,3 +125,29 @@ if (typeof npcTick === 'function') Nae.gancho('npcTick', 'coliseu.patio', functi
 if (typeof npcAction === 'function') Nae.gancho('npcAction', 'coliseu.doctore', function (next, p, m) { if (m && m.n === COLD.doc.id) { if (m.a === 'coluVer') { coluManda(p, 'doctore'); return; } if (m.a === 'coluTreino') { coluTreinoComeca(p); return; } } return next(p, m); }, 46118);
 if (typeof NPC_DIALOG !== 'undefined') NPC_DIALOG.col_doc = { greet: 'Cassius Varro, doctore do Ludus. Aqui se aprende a ficar de pé. Os postes são de graça: chegue perto de um e treine o quanto quiser.', opts: [['🤺 Treino de luta com um novato, no círculo', { a: 'coluTreino' }], ['🗡 Ver os meus gladiadores e o treino deles', { a: 'coluVer' }], ['❓ Como funciona o Ludus?', { local: 'Nos quatro postes você treina a perícia da arma sem pagar, como nos bonecos do Dojô. No círculo, fora dos dias de jogos, um novato da casa luta com você: sem prêmio, sem fama, sem risco. Os seus gladiadores moram nas celas e treinam aqui: cada dia sem jogos dá 1% de vida a mais na próxima luta, até 10%. Comprar e inscrever é com o lanista, na entrada leste do Coliseu.' }]] };
 if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function' && typeof tone === 'function') { NPC_LOOKS.col_doc = () => Object.assign(heroLook('knight', 'iron', '#8a6a44'), { body: tone('#8a6a44'), body2: tone('#5a4630'), accent: tone('#b08a3e'), trim: tone('#3a2c1c'), cape: false, head: 'none', hair: tone('#8a8a86'), beard: tone('#8a8a86'), skin: tone('#a8744c') }); if (typeof NPC_CLS !== 'undefined') NPC_CLS.col_doc = 'knight'; }
+/* ---------------- O PÁTIO DO LUDUS EM PEÇAS (cliente) ----------------
+   O muro, o portão e tudo o que fica no pátio saem do modelo próprio (mLudus('patio')) e são desenhados como o Coliseu: cada
+   peça é uma foto pequena, cortada em faixas de 32 px, cada faixa na sua profundidade. O chão de areia e o círculo vão por
+   baixo de tudo. As peças se formam juntando o que está perto (quadros de 2 x 2 casas). O que fica na frente de você e te
+   cobre vira silhueta. */
+const LUDI = { esc: 1 };
+function ludPrepara() { if (LUDI.meta || LUDI.erro || typeof mLudus !== 'function') return;
+  try { const day = typeof G !== 'undefined' && G.dayNight && G.dayNight.night, M = mLudus('patio', false), grupos = new Map(); M.updateMatrixWorld(true);
+    const caixa = new THREE.Box3(), cen = new THREE.Vector3(), tam = new THREE.Vector3();
+    for (const q of M.children.slice()) { caixa.setFromObject(q); caixa.getCenter(cen); caixa.getSize(tam); const chao = tam.y < 0.03 && caixa.max.y < 0.06, k = chao ? 'chao' : Math.floor(cen.x / 2) + '.' + Math.floor(cen.z / 2); let g = grupos.get(k); if (!g) { g = new THREE.Group(); grupos.set(k, g); } g.add(q); }
+    const meta = []; for (const [k, g] of grupos) { const cols = new Map(); g.updateMatrixWorld(true); const v = new THREE.Vector3(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const c = Math.floor(v.x - v.z), dd = v.x + v.z, w = cols.get(c); if (w === undefined) cols.set(c, [dd, dd]); else { if (dd > w[0]) w[0] = dd; if (dd < w[1]) w[1] = dd; } } });
+      meta.push({ k, chao: k === 'chao', g, cols: [...cols], foto: null, its: {} }); if (typeof S3 !== 'undefined' && S3.pin) S3.pin.add('lud|' + k); }
+    LUDI.meta = meta; } catch (e) { LUDI.erro = e; console.warn('ludus', e); } }
+function ludFoto(P) { if (P.foto) return P.foto; if ((LUDI.vez || 0) >= 3) return null; const e0 = S3.escalaTmp, b0 = S3.budget; S3.escalaTmp = LUDI.esc; S3.budget = 1e9; LUDI.vez = (LUDI.vez || 0) + 1;
+  try { const s = scen3('lud|' + P.k, () => P.g); if (s) { P.foto = s; P.g = null; } return s; } finally { S3.escalaTmp = e0; S3.budget = b0; } }
+function ludItens(items, ox, oy, vw, vh) { if (typeof S3 === 'undefined' || !S3.ok || typeof LUDUS === 'undefined' || typeof MAP_W === 'undefined' || MAP_W < 768 || typeof colFaixa !== 'function') return;
+  const lx = CENTER + LUDUS.dx, ly = CASTLE.y0 + LUDUS.dy, p = iso(lx - 0.5, ly - 0.5), sx = p.sx + ox, sy = p.sy + oy; LUDI.vez = 0;
+  if (sx < -900 || sx > vw + 900 || sy < -500 || sy > vh + 900) return; ludPrepara(); if (!LUDI.meta) return; LUDI.sx = sx; LUDI.sy = sy;
+  const me = G.me, base = lx + ly - 1, meD = me ? me.rx + me.ry : 0; let cMe = -1e9, mx = 0, my = 0; if (me) { const q = iso(me.rx, me.ry); cMe = Math.floor((me.rx - (lx - 0.5)) - (me.ry - (ly - 0.5))); mx = q.sx + ox; my = q.sy + oy - 20; }
+  const dentro = !!me && me.rx > lx - 1 && me.rx < lx + LUDUS.w && me.ry > ly - 1 && me.ry < ly + LUDUS.h && !(me.fl || 0);
+  const cobre1 = (s, px, py) => { const fx = px - (sx - s.ax), fy = py - (sy - s.ay); if (fx < 0 || fy < 0 || fx >= s.w || fy >= s.h) return false; const m = maskOf(s); return m.a[Math.floor(fy / 2) * m.w + Math.floor(fx / 2)] > 60; };
+  for (const P of LUDI.meta) { const s = ludFoto(P); if (!s) continue;
+    for (const [c, [dd]] of P.cols) { const x0c = sx + c * 32; if (x0c < -40 || x0c > vw + 40) continue; const d = P.chao ? -1e9 + 2 : base + dd;
+      let al = 1; if (!P.chao && me && d > meD && Math.abs(c - cMe) <= 1) { const px = Math.min(Math.max(mx, sx + c * 32 + 2), sx + c * 32 + 30); if (cobre1(s, px, my + 14) || cobre1(s, px, my - 4) || cobre1(s, px, my - 26)) al = dentro ? 0.3 : 0.45; }
+      const it = P.its[c] || (P.its[c] = { k: 0, P, c, fig(ctx) { colFaixa(ctx, this.P.foto, LUDI.sx, LUDI.sy, this.c, this.al); } }); it.d = d; it.al = al; items.push(it); } } }
+if (typeof colItens === 'function') Nae.gancho('colItens', 'ludus.patio', function (next, items, ox, oy, vw, vh) { const r = next(items, ox, oy, vw, vh); try { ludItens(items, ox, oy, vw, vh); } catch (e) { if (!LUDI.avisou) { LUDI.avisou = 1; console.warn('ludItens', e); } } return r; }, 46119);

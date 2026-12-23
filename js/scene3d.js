@@ -2068,6 +2068,7 @@ function mBuilding(b, night) {
   if (b.deco === 'machiya') return mMachiya(b, night);
   if (b.deco === 'greenhouse') return mGreenhouse(b, night);
   if (b.deco === 'cairo') return mCairo(b, night);
+  if (b.kind === 'ludus' && typeof mLudusAla === 'function') return mLudusAla(b, night);   /* js/ludus3d.js */
   if (b.kind === 'stairtower') return mStairTower(b, false);
   const w = b.w, h = b.h, { H, RH } = bldDims(b), o = grp(), R = rng(b.x * 31 + b.y * 7), seed = b.x * 0.37 + b.y;
   const st = styleOf(b);
@@ -2482,7 +2483,7 @@ function mInterior(b, fl = 0) {
   // janelas de verdade (moldura, 4 vidros, travessas e parapeito) nas paredes inteiras
   const frameM = smat('wood', '#4a2f17'), glassW = smat(null, '#9fb4c0', { emissive: '#6a7a84', ei: 0.35, rough: 0.15, metal: 0.2 });
   /* janelas de dentro no estilo de cada prédio (antes era a mesma janela de casa em todo lugar) */
-  const WSTY = (b.kind === 'temple' || (b.kind === 'school' && fl >= 0)) ? 'stained' : (b.kind === 'castle' || b.kind === 'bank' || b.deco === 'seat' || b.kind === 'manor' || b.deco === 'club') ? 'arch' : (b.kind === 'jail' || b.kind === 'barracks' || fl < 0) ? 'slit' : (b.kind === 'tavern' || b.kind === 'stable' || b.kind === 'workshop' || b.kind === 'hotel' || b.kind === 'fruithouse') ? 'shutter' : (b.deco === 'velvet') ? 'drape' : (b.kind === 'shop' || b.kind === 'boutique' || b.office) ? 'leaded' : 'shutter';
+  const WSTY = (b.kind === 'temple' || (b.kind === 'school' && fl >= 0)) ? 'stained' : (b.kind === 'castle' || b.kind === 'bank' || b.deco === 'seat' || b.kind === 'manor' || b.deco === 'club') ? 'arch' : (b.kind === 'jail' || b.kind === 'barracks' || b.kind === 'ludus' || fl < 0) ? 'slit' : (b.kind === 'tavern' || b.kind === 'stable' || b.kind === 'workshop' || b.kind === 'hotel' || b.kind === 'fruithouse') ? 'shutter' : (b.deco === 'velvet') ? 'drape' : (b.kind === 'shop' || b.kind === 'boutique' || b.office) ? 'leaded' : 'shutter';
   const stoneSill = smat('stoneblock', '#b8ae9a', { bump: 0.8 }), ironW = smat(null, '#2a2622', { metal: 0.8, rough: 0.5 }), leadW = smat(null, '#2a2a2e', { metal: 0.6, rough: 0.5 });
   const win = (x, z, ry) => { if (b.deco === 'greenhouse' || b.deco === 'machiya' || b.deco === 'thermae' || b.deco === 'velvet' || subRocha(b) || (b.baia && b.baia.aburaya)) return;   /* 15/12: na Casa de Banhos, sem janelinhas por dentro (o dono pediu) */   /* termas: a luz vem de cima; estufa: paredes de vidro */
     const G2 = grp(), Bx = (ww, hh, dd, xx, yy, zz, m) => G2.add(mk(new THREE.BoxGeometry(ww, hh, dd).translate(xx, yy, zz), m)), y = Math.min(hw * 0.58, 1.5);
@@ -2516,7 +2517,8 @@ function mInterior(b, fl = 0) {
   // luz quente no meio do cômodo
   { const LC = typeof LUZ !== 'undefined' && LUZ.v && typeof luzProfile === 'function' ? luzProfile(b).c.split(',').map(Number) : null, pl = new THREE.PointLight(LC ? (LC[0] << 16) | (LC[1] << 8) | LC[2] : 0xffd09a, LC ? [0, 0.5, 0.42, 0.34][LUZ.v] : 0.55, Math.max(w, h) * 1.2); pl.position.set(w / 2, 1.6, h / 2); o.add(pl); }   /* luz geral do cômodo: na cor do tipo de prédio (iluminação nova) */
   if (b.deco === 'thermae' && fl === 0 && typeof thermaeInterior === 'function') thermaeInterior(o, b, { w, h, hw, t, knee });
-  if (b.deco === 'velvet' && typeof velvetInterior === 'function') velvetInterior(o, b, fl, { w, h, hw, t, knee });   /* Casa de Veludo: madeira e seda nas paredes, lanternas e luzes de cada ambiente (js/veludo3d.js) */
+  if (b.deco === 'velvet' && typeof velvetInterior === 'function') velvetInterior(o, b, fl, { w, h, hw, t, knee });
+  if (b.kind === 'ludus' && typeof ludusInterior === 'function') ludusInterior(o, b, fl, { w, h, hw, t, knee });   /* Ludus: palha, grades, correntes e a tralha de cada sala (js/ludus3d.js) */   /* Casa de Veludo: madeira e seda nas paredes, lanternas e luzes de cada ambiente (js/veludo3d.js) */
   // ---- luzes e detalhes ----
   if (b.deco !== 'machiya' && b.deco !== 'thermae' && !RND && !(b.deco === 'velvet' && fl >= 0) && !subRocha(b)) {   /* a gruta não tem arandela, quadro nem lamparina de casa */
     const iron = smat(null, '#2a2622', { metal: 0.8, rough: 0.5 }), flameM = smat(null, '#ffd27a', { emissive: '#ff9a30', ei: 2.6 }), wax = smat(null, '#efe4c8', { rough: 0.6 });

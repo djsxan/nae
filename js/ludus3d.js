@@ -98,7 +98,7 @@ function mLudus(parte, night) {
       const g = new THREE.CircleGeometry(0.55, 14); g.rotateX(-PI / 2); const q = mk(g, M.areia2, false); q.position.set(x, 0.022, z); o.add(q); }
     /* cabide de armas de treino: espadas de madeira, um tridente e escudos encostados */
     for (const z of [8.5, 9.5].slice(0, 0)) { }
-    { const x = 1.05, z0 = 5.6; cx(M.madeiraV, 0.08, 1.25, 0.08, x, 0.625, z0); cx(M.madeiraV, 0.08, 1.25, 0.08, x, 0.625, z0 + 1.5); cx(M.madeira, 0.07, 0.07, 1.6, x, 1.12, z0 + 0.75); cx(M.madeira, 0.07, 0.07, 1.6, x, 0.42, z0 + 0.75);
+    { const x = 1.05, z0 = 5.2; cx(M.madeiraV, 0.08, 1.25, 0.08, x, 0.625, z0); cx(M.madeiraV, 0.08, 1.25, 0.08, x, 0.625, z0 + 1.5); cx(M.madeira, 0.07, 0.07, 1.6, x, 1.12, z0 + 0.75); cx(M.madeira, 0.07, 0.07, 1.6, x, 0.42, z0 + 0.75);
       for (let k = 0; k < 6; k++) { const z = z0 + 0.15 + k * 0.24; cx(M.madeira, 0.035, 0.95 + (k % 2) * 0.1, 0.06, x + 0.08, 0.62, z, 0, 0, 0.1); cx(M.madeiraV, 0.04, 0.03, 0.2, x + 0.11, 0.28, z); }
       ci(M.madeiraV, 0.02, 0.02, 1.7, x + 0.14, 0.86, z0 + 1.62, 5, 0, 0.12); for (const d of [-0.07, 0, 0.07]) ci(M.ferro, 0.01, 0.006, 0.26, x + 0.25, 1.78, z0 + 1.62 + d, 4, 0, 0.12);
       for (const [dz, r] of [[1.95, 0.34], [2.5, 0.3]]) { const e = mk(new THREE.CylinderGeometry(r, r, 0.05, 14), dz < 2 ? M.madeira : M.couro); e.rotation.z = PI / 2 - 0.25; e.position.set(x + 0.02, r, z0 + dz); o.add(e); const u = mk(new THREE.SphereGeometry(0.07, 8, 6), M.ferro); u.position.set(x + 0.07, r, z0 + dz); o.add(u); } }
@@ -106,7 +106,7 @@ function mLudus(parte, night) {
     { const x = 8.35, z = 10.2; cx(M.madeiraV, 0.5, 0.36, 1.5, x, 0.2, z, 0, 0, 0, 1); cx(smat(null, '#3e5a66', { rough: 0.25, metal: 0.1 }), 0.38, 0.02, 1.38, x, 0.35, z); for (const dz of [-0.6, 0.6]) cx(M.madeira, 0.56, 0.42, 0.07, x, 0.21, z + dz);
       for (const [bx, bz] of [[7.75, 9.5], [7.9, 11.15]]) { ci(M.madeira, 0.13, 0.1, 0.24, bx, 0.12, bz, 9); ci(M.ferro, 0.135, 0.135, 0.02, bx, 0.2, bz, 9); } }
     /* poste das correntes: argolas, duas correntes penduradas e os grilhões no chão */
-    { const x = 7.6, z = 13.0 - 0.75; ci(M.madeiraV, 0.1, 0.12, 2.0, x, 1.0, z, 8); cx(M.madeiraV, 0.8, 0.09, 0.09, x, 1.82, z, 0.5); for (const s of [-1, 1]) { const ax = x + s * 0.32 * Math.cos(0.5), az = z - s * 0.32 * Math.sin(0.5); for (let k = 0; k < 7; k++) { const e = mk(new THREE.TorusGeometry(0.035, 0.011, 5, 8), k % 3 ? M.ferro : M.ferrugem); e.position.set(ax, 1.74 - k * 0.062, az); e.rotation.y = k % 2 ? PI / 2 : 0; o.add(e); } const g = mk(new THREE.TorusGeometry(0.06, 0.016, 6, 10), M.ferro); g.position.set(ax, 1.25, az); o.add(g); }
+    { const x = 7.5, z = 12.5; ci(M.madeiraV, 0.1, 0.12, 2.0, x, 1.0, z, 8); cx(M.madeiraV, 0.8, 0.09, 0.09, x, 1.82, z, 0.5); for (const s of [-1, 1]) { const ax = x + s * 0.32 * Math.cos(0.5), az = z - s * 0.32 * Math.sin(0.5); for (let k = 0; k < 7; k++) { const e = mk(new THREE.TorusGeometry(0.035, 0.011, 5, 8), k % 3 ? M.ferro : M.ferrugem); e.position.set(ax, 1.74 - k * 0.062, az); e.rotation.y = k % 2 ? PI / 2 : 0; o.add(e); } const g = mk(new THREE.TorusGeometry(0.06, 0.016, 6, 10), M.ferro); g.position.set(ax, 1.25, az); o.add(g); }
       for (let k = 0; k < 9; k++) { const e = mk(new THREE.TorusGeometry(0.035, 0.011, 5, 8), M.ferrugem); e.rotation.x = PI / 2; e.position.set(x + 0.2 + k * 0.055, 0.03, z + 0.25 + Math.sin(k) * 0.05); o.add(e); } }
     /* carroça-jaula perto do portão: caixa de barrotes sobre duas rodas, o varal no chão */
     { const x = 2.15, z = 12.15, ry = 0.35, g0 = grp(); const add = (mat, sx, sy, sz, px, py, pz, rz) => { const q = mk(new THREE.BoxGeometry(sx, sy, sz), mat); q.position.set(px, py, pz); if (rz) q.rotation.z = rz; g0.add(q); };
@@ -116,9 +116,9 @@ function mLudus(parte, night) {
     /* braseiros de ferro, fardos de palha, sacos de areia e bancos de tábua */
     for (const [x, z] of [[8.5, 5.5], [8.5, 12.4]]) { for (let k = 0; k < 3; k++) ci(M.ferro, 0.016, 0.016, 0.7, x + Math.cos(k * 2.1) * 0.16, 0.34, z + Math.sin(k * 2.1) * 0.16, 4, Math.sin(k * 2.1) * 0.25, -Math.cos(k * 2.1) * 0.25); const b = mk(new THREE.CylinderGeometry(0.24, 0.13, 0.2, 10, 1, true), M.ferro); b.material.side = THREE.DoubleSide; b.position.set(x, 0.74, z); o.add(b); ci(night ? M.fogo : M.brasa, 0.2, 0.14, 0.08, x, 0.78, z, 10); }
     fardo(8.6, 0, 6.6, 0.2); fardo(8.55, 0.36, 6.65, -0.15); fardo(8.45, 0, 7.3, 1.5); for (const [x, z, ry] of [[1.3, 11.2, 0.3], [1.15, 11.75, -0.4], [1.5, 11.5, 1.2]]) { const q = mk(new THREE.SphereGeometry(0.24, 10, 7), M.lona); q.scale.set(1.25, 0.6, 0.85); q.position.set(x, 0.14, z); q.rotation.y = ry; o.add(q); }
-    for (const [x, z, ry] of [[3.5, 5.45, 0], [7.2, 12.55, 0]]) { cx(M.madeira, 1.25, 0.06, 0.3, x, 0.42, z, ry, 0, 0, 1); for (const d of [-0.5, 0.5]) cx(M.madeiraV, 0.07, 0.42, 0.26, x + d, 0.21, z, ry); }
+    for (const [x, z, ry] of [[3.5, 5.45, 0], [6.0, 12.55, 0]]) { cx(M.madeira, 1.25, 0.06, 0.3, x, 0.42, z, ry, 0, 0, 1); for (const d of [-0.5, 0.5]) cx(M.madeiraV, 0.07, 0.42, 0.26, x + d, 0.21, z, ry); }
     /* a vela grande de sombra no lado leste: lona listrada entre quatro paus tortos, com cordas de amarra */
-    { const p = [[6.3, 2.55, 7.4], [9.25, 2.9, 7.3], [9.25, 2.75, 10.8], [6.4, 2.35, 10.7]]; pano(M.lonaA, p, 8); for (const [x, y, z] of p) { ci(M.madeiraV, 0.05, 0.065, y + 0.2, x, (y + 0.2) / 2, z, 6, (R() - 0.5) * 0.08, (R() - 0.5) * 0.08); } corda(6.3, 2.55, 7.4, 5.6, 0.05, 6.9); corda(6.4, 2.35, 10.7, 5.7, 0.05, 11.2); }
+    { const p = [[7.8, 2.2, 7.4], [9.3, 2.75, 7.3], [9.3, 2.7, 10.7], [7.8, 2.1, 10.6]]; pano(M.lonaA, p, 8); for (const [x, y, z] of p) { ci(M.madeiraV, 0.05, 0.065, y + 0.2, x, (y + 0.2) / 2, z, 6, (R() - 0.5) * 0.08, (R() - 0.5) * 0.08); } corda(7.8, 2.2, 7.4, 7.45, 0.05, 6.95); corda(7.8, 2.1, 10.6, 7.45, 0.05, 11.05); }
   }
   /* ---------- bloco das celas (norte): caixa de adobe, teto chato com platibanda, vigas para fora, grades e toldo ---------- */
   const bloco = (z0, hh, frenteSul) => { const x0 = L.alaX, w = L.alaW, d = L.alaD, zf = frenteSul ? z0 + d : z0, sg = frenteSul ? 1 : -1;
@@ -131,8 +131,8 @@ function mLudus(parte, night) {
     const vaos = [[1.0, 'g'], [2.9, 'g'], [5.0, 'p'], [6.1, 'g'], [7.0, 'g']];
     cx(M.adobe, B.w, 0.5, 0.3, B.x0 + B.w / 2, hh - 0.25, zf - 0.15, 0, 0, 0, 0.42);   /* verga corrida */
     { const lim = [0, 0.35, 1.65, 2.15, 3.65, 4.55, 5.45, 5.65, 6.55, 6.6, 7.4, 8]; }
-    const cheios = [[0, 0.3], [1.7, 2.2], [3.6, 4.5], [5.5, 5.65], [6.55, 6.6], [7.45, 8]]; for (const [a, b] of cheios) cx(M.adobe, b - a, hh - 0.5, 0.3, B.x0 + (a + b) / 2, (hh - 0.5) / 2, zf - 0.15, 0, 0, 0, 0.42);
-    for (const [a, b, tipo] of [[0.3, 1.7, 'g'], [2.2, 3.6, 'g'], [4.5, 5.5, 'p'], [5.65, 6.55, 'g'], [6.6, 7.45, 'g']]) { const xm = B.x0 + (a + b) / 2, lw = b - a; cx(M.escuro, lw, hh - 0.5, 0.05, xm, (hh - 0.5) / 2, zf - 0.32);
+    const cheios = [[0, 0.3], [1.7, 2.2], [3.6, 4.0], [5.0, 5.5], [6.5, 6.8], [7.6, 8]]; for (const [a, b] of cheios) cx(M.adobe, b - a, hh - 0.5, 0.3, B.x0 + (a + b) / 2, (hh - 0.5) / 2, zf - 0.15, 0, 0, 0, 0.42);
+    for (const [a, b, tipo] of [[0.3, 1.7, 'g'], [2.2, 3.6, 'g'], [4.0, 5.0, 'p'], [5.5, 6.5, 'g'], [6.8, 7.6, 'g']]) { const xm = B.x0 + (a + b) / 2, lw = b - a; cx(M.escuro, lw, hh - 0.5, 0.05, xm, (hh - 0.5) / 2, zf - 0.32);
       if (tipo === 'g') { grade(xm, 0.3, zf - 0.1, lw - 0.06, hh - 0.86, true); cx(M.adobe2, lw, 0.3, 0.34, xm, 0.15, zf - 0.13, 0, 0, 0, 0.42); cx(M.palha, lw - 0.1, 0.05, 0.5, xm, 0.32, zf - 0.42); cx(M.madeiraV, lw + 0.1, 0.1, 0.36, xm, hh - 0.53, zf - 0.14); }
       else { for (let k = 0; k < 4; k++) cx(k % 2 ? M.madeira : M.madeiraV, 0.235, hh - 0.62, 0.06, xm - 0.36 + k * 0.24, (hh - 0.62) / 2, zf - 0.08, 0, 0, 0, 1); for (const yy of [0.35, 1.3]) cx(M.ferro, lw - 0.04, 0.07, 0.02, xm, yy, zf - 0.04); const a2 = mk(new THREE.TorusGeometry(0.06, 0.014, 5, 10), M.ferro); a2.position.set(xm + 0.3, 0.95, zf - 0.03); o.add(a2); cx(M.madeiraV, lw + 0.14, 0.12, 0.36, xm, hh - 0.56, zf - 0.14); } }
     /* o toldo: lona remendada presa na platibanda e em paus tortos; embaixo, banco, ânforas e uma tigela */
@@ -145,15 +145,15 @@ function mLudus(parte, night) {
       for (let k = 0; k < 5; k++) { const g = new THREE.PlaneGeometry(0.34 + R() * 0.2, 0.4 + R() * 0.3); const q = mk(g, [M.lona, M.pano, M.panoA, M.lona, M.couro][k]); q.position.set(B.x0 + 4.0 + k * 0.62, y + 0.98, L.celasZ + 3.2); q.rotation.y = (R() - 0.5) * 0.3; o.add(q); }
       anfora(B.x0 + 6.9, L.celasZ + 1.0, 0.9); anfora(B.x0 + 7.2, L.celasZ + 1.25, 0.7);
       { const lx = B.x0 + B.w + 0.02, lz = L.celasZ + 3.0; for (const d of [-0.2, 0.2]) cx(M.madeiraV, 0.05, hh + 0.9, 0.05, lx + 0.25, (hh + 0.9) / 2 - 0.05, lz + d, 0, 0, 0.22); for (let k = 0; k < 8; k++) cx(M.madeira, 0.04, 0.04, 0.44, lx + 0.56 - k * 0.075, 0.3 + k * 0.34, lz, 0, 0, 0.22); } }
-    tocha(B.x0 + 4.25, 1.35, zf + 0.02); tocha(B.x0 + 5.9, 1.35, zf + 0.02); }
+    tocha(B.x0 + 3.8, 1.35, zf + 0.02); tocha(B.x0 + 5.25, 1.35, zf + 0.02); }
   /* ---------- bloco de serviço (sul): cozinha com chaminé, armaria gradeada, a porta do dono; no teto, o palanque ---------- */
   if (P('servico')) { const hh = L.hServ, B = bloco(L.servZ, hh, false), zf = B.zf;   /* a frente olha para o norte (o pátio) */
     cx(M.adobe, B.w, 0.55, 0.3, B.x0 + B.w / 2, hh - 0.275, zf + 0.15, 0, 0, 0, 0.42);
-    for (const [a, b] of [[0, 0.5], [1.45, 2.6], [3.5, 3.55], [4.45, 5.75], [6.75, 8]]) cx(M.adobe, b - a, hh - 0.55, 0.3, B.x0 + (a + b) / 2, (hh - 0.55) / 2, zf + 0.15, 0, 0, 0, 0.42);
+    for (const [a, b] of [[0, 0.5], [1.45, 1.85], [2.75, 3.05], [3.95, 5.75], [6.75, 8]]) cx(M.adobe, b - a, hh - 0.55, 0.3, B.x0 + (a + b) / 2, (hh - 0.55) / 2, zf + 0.15, 0, 0, 0, 0.42);
     /* vão da cozinha (aberto, com balcão), janela gradeada da armaria, porta do meio (tábuas) e a porta do dono com cortina */
     { const xm = B.x0 + 0.975; cx(M.escuro, 0.95, hh - 0.55, 0.05, xm, (hh - 0.55) / 2, zf + 0.33); cx(M.adobe2, 0.95, 0.85, 0.36, xm, 0.425, zf + 0.14, 0, 0, 0, 0.42); cx(M.madeiraV, 1.15, 0.07, 0.6, xm, 0.89, zf + 0.02); for (const [dx, k] of [[-0.3, 0.5], [0.05, 0.42], [0.32, 0.5]]) anfora(xm + dx, zf - 0.02 - 0.0, k); for (const q of o.children.slice(-3)) q.position.y = 0.93; }
-    { const xm = B.x0 + 3.05; cx(M.escuro, 0.9, 0.9, 0.05, xm, 1.35, zf + 0.33); cx(M.adobe, 0.9, 0.9, 0.3, xm, 0.45, zf + 0.15, 0, 0, 0, 0.42); grade(xm, 0.9, zf + 0.1, 0.86, 0.9, true); cx(M.madeiraV, 1.05, 0.1, 0.36, xm, 1.86, zf + 0.14); cx(M.madeiraV, 1.0, 0.07, 0.4, xm, 0.9, zf + 0.12); }
-    { const xm = B.x0 + 4.0; cx(M.escuro, 0.9, hh - 0.55, 0.05, xm, (hh - 0.55) / 2, zf + 0.33); for (let k = 0; k < 4; k++) cx(k % 2 ? M.madeira : M.madeiraV, 0.215, hh - 0.66, 0.06, xm - 0.33 + k * 0.22, (hh - 0.66) / 2, zf + 0.08, 0, 0, 0, 1); for (const yy of [0.35, 1.4]) cx(M.ferro, 0.86, 0.07, 0.02, xm, yy, zf + 0.04); }
+    { const xm = B.x0 + 2.3; cx(M.escuro, 0.9, 0.9, 0.05, xm, 1.35, zf + 0.33); cx(M.adobe, 0.9, 0.9, 0.3, xm, 0.45, zf + 0.15, 0, 0, 0, 0.42); grade(xm, 0.9, zf + 0.1, 0.86, 0.9, true); cx(M.madeiraV, 1.05, 0.1, 0.36, xm, 1.86, zf + 0.14); cx(M.madeiraV, 1.0, 0.07, 0.4, xm, 0.9, zf + 0.12); }
+    { const xm = B.x0 + 3.5; cx(M.escuro, 0.9, hh - 0.55, 0.05, xm, (hh - 0.55) / 2, zf + 0.33); for (let k = 0; k < 4; k++) cx(k % 2 ? M.madeira : M.madeiraV, 0.215, hh - 0.66, 0.06, xm - 0.33 + k * 0.22, (hh - 0.66) / 2, zf + 0.08, 0, 0, 0, 1); for (const yy of [0.35, 1.4]) cx(M.ferro, 0.86, 0.07, 0.02, xm, yy, zf + 0.04); }
     { const xm = B.x0 + 6.25; cx(M.escuro, 1.0, hh - 0.55, 0.05, xm, (hh - 0.55) / 2, zf + 0.33); const g = new THREE.PlaneGeometry(0.98, hh - 0.75, 6, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.06 * Math.sin(p.getX(i) * 9) * (0.4 + (hh / 2 - p.getY(i)) * 0.3)); g.computeVertexNormals(); const q = mk(g, M.pano); q.position.set(xm, (hh - 0.75) / 2 + 0.08, zf + 0.06); q.rotation.y = PI; o.add(q); ci(M.madeiraV, 0.03, 0.03, 1.15, xm, hh - 0.6, zf + 0.04, 6, 0, PI / 2);
       const mu = mk(new THREE.PlaneGeometry(1.2, 0.9), M.mural); mu.position.set(B.x0 + 7.35, 1.15, zf - 0.012); mu.rotation.y = PI; o.add(mu); }   /* o mural descascado ao lado da porta do dono */
     /* chaminé da cozinha e a pilha de lenha */
@@ -168,6 +168,40 @@ function mLudus(parte, night) {
       { const g = new THREE.PlaneGeometry(0.5, 1.0, 3, 5); const q = mk(g, M.pano); q.position.set(x1 - 0.02, y + 1.55, z0 + 0.1); q.rotation.y = PI / 2; o.add(q); }
       /* escada de madeira encostada no lado leste do bloco, subindo do pátio até o teto */
       { const ex = B.x0 + B.w + 0.45, n = 9, zb = zf - 1.9, zt = L.servZ + 0.9; for (let k = 0; k < n; k++) { const u = (k + 0.5) / n; cx(k % 2 ? M.madeira : M.madeiraV, 0.62, 0.05, 0.3, ex, 0.12 + u * (y + 0.1), zb + u * (zt - zb), 0, 0, 0, 1); } for (const s of [-0.3, 0.3]) { const l = Math.hypot(zt - zb, y + 0.2); cx(M.madeiraV, 0.06, 0.1, l, ex + s, (y + 0.2) / 2, (zb + zt) / 2, 0, -Math.atan2(y + 0.2, zt - zb)); } for (const [u, hp] of [[0.35, 1.0], [0.75, 2.0]]) cx(M.madeiraV, 0.08, hp, 0.08, ex + 0.3, hp / 2, zb + u * (zt - zb)); } }
-    tocha(B.x0 + 3.62, 1.4, zf - 0.02); tocha(B.x0 + 5.6, 1.4, zf - 0.02); for (const [dx, s] of [[2.2, 1.0], [1.95, 0.75]]) anfora(B.x0 + dx, zf - 0.35, s); fardo(B.x0 + 5.1, 0, zf - 0.4, 0.1); }
+    tocha(B.x0 + 2.9, 1.4, zf - 0.02); tocha(B.x0 + 5.6, 1.4, zf - 0.02); for (const [dx, s] of [[4.6, 1.0], [4.9, 0.75]]) anfora(B.x0 + dx, zf - 0.35, s); fardo(B.x0 + 5.2, 0, zf - 0.4, 0.1); }
   return o;
+}
+
+/* um bloco no quadro dos prédios (origem no canto, frente em z = h): o das celas olha para o sul; o de serviço olha para o norte e é girado */
+function mLudusAla(b, night) { const L = LUD3, g = mLudus(b.ludus === 2 ? 'servico' : 'celas', night), o = grp(g); if (b.ludus === 2) { g.rotation.y = Math.PI; g.position.set(L.alaX + L.alaW, 0, L.servZ + L.alaD); } else g.position.set(-L.alaX, 0, -L.celasZ); return o; }
+if (typeof INT_MATS !== 'undefined') { INT_MATS.wall.adobe = [null, '#b58d58', 0]; INT_MATS.floor.terra = [null, '#a88a5c', 0]; }
+
+/* o interior dos dois blocos, no quadro do prédio (u de 0 a w, v de 0 = fundo a h = lado da porta): o que o molde comum não põe.
+   Celas: palha no chão, a grade de ferro de cada cela aberta para dentro, argola e corrente na parede do fundo, balde e tigela.
+   Serviço: panelas e réstias na cozinha; espadas de madeira, tridente, escudos e elmos na armaria; tapete, balança e rolos na sala do dono. */
+function ludusInterior(o, b, fl, K) { if (fl !== 0) return; const M = ludMats(), PI = Math.PI, R = rng(b.ludus * 911 + 7), HH = Math.min(K.hw, 1.55);
+  const B = (mat, sx, sy, sz, x, y, z, ry, rz) => { const q = mk(new THREE.BoxGeometry(sx, sy, sz), mat); q.position.set(x, y, z); if (ry) q.rotation.y = ry; if (rz) q.rotation.z = rz; o.add(q); return q; };
+  const C = (mat, r0, r1, hh, x, y, z, seg, rx, rz) => { const q = mk(new THREE.CylinderGeometry(r0, r1, hh, seg || 7), mat); q.position.set(x, y, z); if (rx) q.rotation.x = rx; if (rz) q.rotation.z = rz; o.add(q); return q; };
+  const corrente = (x, y, z, n, dx) => { for (let k = 0; k < n; k++) { const e = mk(new THREE.TorusGeometry(0.03, 0.009, 5, 8), k % 3 ? M.ferro : M.ferrugem); e.position.set(x + (dx || 0) * k, y - k * 0.052, z); e.rotation.y = k % 2 ? PI / 2 : 0; o.add(e); } };
+  if (b.ludus === 1) { for (let k = 0; k < 4; k++) { const u0 = 2 * k;
+      { const q = B(M.palha, 1.5, 0.035, 1.9, u0 + 1.05, 0.05, 1.45, (R() - 0.5) * 0.2); const q2 = B(M.palha, 0.7, 0.05, 0.8, u0 + 1.4, 0.07, 2.2, R()); }   /* palha espalhada */
+      const ar = mk(new THREE.TorusGeometry(0.07, 0.016, 6, 10), M.ferro); ar.position.set(u0 + 1.5, 1.05, 0.06); o.add(ar); corrente(u0 + 1.5, 0.98, 0.09, 9, 0.004); const gr = mk(new THREE.TorusGeometry(0.055, 0.014, 6, 10), M.ferrugem); gr.rotation.x = PI / 2; gr.position.set(u0 + 1.55, 0.06, 0.32); o.add(gr);   /* argola, corrente e o grilhão no chão */
+      C(M.madeira, 0.11, 0.09, 0.2, u0 + 1.72, 0.1, 2.6, 9); C(M.ceramica, 0.1, 0.05, 0.05, u0 + 1.2, 0.045, 2.55, 9);   /* balde e tigela */
+      /* a grade da cela: folha de barras girada para dentro, presa no batente */
+      { const g = grp(), larg = 0.92; for (let i = 0; i <= 6; i++) { const q = mk(new THREE.CylinderGeometry(0.018, 0.018, HH - 0.12, 5), i % 3 === 1 ? M.ferrugem : M.ferro); q.position.set(i / 6 * larg, (HH - 0.12) / 2 + 0.04, 0); g.add(q); } for (const yy of [0.16, HH * 0.55, HH - 0.14]) { const q = mk(new THREE.BoxGeometry(larg + 0.04, 0.04, 0.04), M.ferro); q.position.set(larg / 2, yy, 0); g.add(q); }
+        g.position.set(u0 + 1.02, 0, 2.96); g.rotation.y = 1.25; o.add(g); B(M.madeiraV, 0.08, HH, 0.1, u0 + 1.0, HH / 2, 3.0); }
+      for (let q = 0; q < 3; q++) B(M.escuro, 0.012, 0.11, 0.004, 0.35 + u0 + q * 0.035, 0.95, 0.012); }   /* dias riscados */
+    B(M.madeiraV, 0.9, 0.05, 0.22, 2.6, 0.36, 3.82); for (const d of [-0.36, 0.36]) B(M.madeiraV, 0.06, 0.36, 0.2, 2.6 + d, 0.18, 3.82);   /* banco do carcereiro no corredor */
+    for (const u of [0.5, 6.4]) { C(M.madeiraV, 0.02, 0.02, 0.5, u, 1.3, 3.9, 5, 0, 0.3); } }
+  else { /* cozinha (u 0–3): panelas penduradas e réstias; armaria (u 3–5); sala do dono (u 5–8) */
+    for (const [u, r] of [[0.5, 0.13], [0.95, 0.1], [1.4, 0.15]]) { C(M.ferro, 0.008, 0.008, 0.3, u, 1.42, 0.14, 4); const q = mk(new THREE.SphereGeometry(r, 10, 7, 0, PI * 2, PI / 2, PI / 2), M.ferro); q.position.set(u, 1.26, 0.14); o.add(q); }
+    for (const u of [2.1, 2.4]) for (let k = 0; k < 5; k++) { const q = mk(new THREE.SphereGeometry(0.045, 6, 5), k % 2 ? M.osso : M.ceramica); q.position.set(u, 1.42 - k * 0.075, 0.1); o.add(q); }
+    B(M.palha, 0.5, 0.3, 0.36, 2.55, 0.15, 2.5, 0.3); B(M.lona, 0.42, 0.26, 0.32, 0.4, 0.13, 2.55, -0.2);
+    for (let k = 0; k < 5; k++) { B(M.madeira, 0.035, 0.9, 0.05, 3.3 + k * 0.17, 0.75, 0.1, 0, 0.06); B(M.madeiraV, 0.04, 0.03, 0.16, 3.3 + k * 0.17, 0.42, 0.11); }   /* espadas de madeira na parede */
+    C(M.madeiraV, 0.018, 0.018, 1.55, 4.35, 0.8, 0.1, 5, 0, 0.08); for (const d of [-0.06, 0, 0.06]) C(M.ferro, 0.009, 0.005, 0.22, 4.4 + d, 1.64, 0.1, 4);   /* tridente */
+    for (const [u, v, r, m] of [[3.35, 2.5, 0.3, M.madeira], [3.8, 2.6, 0.26, M.couro]]) { const q = mk(new THREE.CylinderGeometry(r, r, 0.05, 14), m); q.rotation.x = PI / 2 - 0.3; q.position.set(u, r, v); o.add(q); const um = mk(new THREE.SphereGeometry(0.06, 8, 6), M.ferro); um.position.set(u, r, v - 0.04); o.add(um); }
+    for (const u of [4.45, 4.75]) { const q = mk(new THREE.SphereGeometry(0.13, 10, 8, 0, PI * 2, 0, PI * 0.62), M.ferro); q.position.set(u, 0.14 + 0.9, 2.45); o.add(q); B(M.ferro, 0.3, 0.02, 0.3, u, 0.96, 2.45); B(M.madeiraV, 0.04, 0.9, 0.04, u, 0.45, 2.45); }   /* elmos em tocos */
+    B(M.pano, 1.5, 0.012, 1.1, 6.5, 0.045, 1.7, 0.08); { const u = 7.4, v = 2.3; C(M.madeiraV, 0.02, 0.03, 0.55, u, 0.275, v, 6); B(M.ferro, 0.5, 0.02, 0.02, u, 0.55, v); for (const d of [-0.23, 0.23]) { C(M.corda, 0.006, 0.006, 0.2, u + d, 0.45, v, 4); C(M.ferro, 0.09, 0.07, 0.03, u + d, 0.34, v, 10); } }   /* tapete e a balança de pesar o ouro */
+    for (let k = 0; k < 4; k++) C(M.lona, 0.03, 0.03, 0.34, 5.3 + k * 0.09, 1.02, 0.2, 7, PI / 2);   /* rolos na estante */
+    { const g = new THREE.PlaneGeometry(0.9, HH - 0.2, 5, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 * Math.sin(p.getX(i) * 8)); g.computeVertexNormals(); const q = mk(g, M.pano); q.position.set(5.5, (HH - 0.2) / 2 + 0.05, 3.02); o.add(q); } }
 }
