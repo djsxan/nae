@@ -1093,6 +1093,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     for (let c = cA; c <= cB; c++) items.push({ d: c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c), k: 4, b, bi, sp, col: c, al, first: c === cA, sx: bx, sy: by });
     if (b.door === 'S' || b.door === 'E' || !b.door) { const f = doorOpenF(bi, b, now); if (f > 0.03) { const D = doorGeo(b), pc = iso(D.cx, D.cy), c = Math.floor((pc.sx + ox - bx) / 32); items.push({ d: (c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c)) + 0.01, k: 7, b, f, D, al }); } }
   });
+  if (typeof colItens === 'function') colItens(items, ox, oy, vw, vh);   /* Coliseu (etapa 3): o prédio em peças, cada uma na sua profundidade */
   // perto de uma porta: já prepara o interior (sem engasgo ao entrar)
   if (me && (me.z || 0) < 0.5 && inB < 0) { /* interiores: montar um custa de dezenas a centenas de ms; andando, só a porta logo à frente; parado, os de perto, um por vez */
     const PB = G.preB || (G.preB = { x: me.rx, y: me.ry, still: performance.now(), done: new Set() }), tn = performance.now(), mvx = me.rx - PB.x, mvy = me.ry - PB.y, moving = Math.hypot(mvx, mvy) > 0.01; PB.x = me.rx; PB.y = me.ry; if (moving) PB.still = tn;
