@@ -14,7 +14,8 @@
 const COL3 = { a: 30.1, b: 27.1, cx: 31, cz: 28, lw: 62, lh: 56, vaos: 72, q: 18,   /* v1.405: 62 × 56 casas (1,5 vez); q = vãos por quadrante: vão 0 = sul, q = oeste, 2q = norte, 3q = leste */
   ordem: 3.4, atico: 2.0, esp: 0.95, base: 0.35, amb: 2.3, esp2: 0.7, ent: 0.62, pilar: 0.8, ped: 0.55,
   arena: [18.58, 15.58], uv: 0.14, lifts: [-10.2, -5.1, 0, 5.1, 10.2], alcapoes: [], hipo: { xe: 17, zc: 0.9, zb: 3.2 },   /* hipogeu: vãos de 1,7 de −xe a +xe; elevadores em lifts */
-  vom1: [3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69], vom2: [6, 12, 24, 30, 42, 48, 60, 66], esc: [[4, 22, 40, 58], [13, 31, 49, 67], [10, 28, 46, 64]],   /* vomitórios dos anéis de baixo e de cima; escadas dos corredores (do andar f para f+1) */
+  vom1: [9, 15, 21, 27, 45, 51, 57, 63, 69], casas: [[33, 0], [39, 1], [30, 2], [42, 3], [3, 4]], casaF: 3, casaY: 2.35, casaW: 3.0,   /* casas: [vão, índice em HOUSES]; o camarote ocupa as fileiras casaF.. do anel de baixo e o terraço, com o piso em casaY */
+  vom2: [6, 12, 24, 30, 42, 48, 60, 66], esc: [[4, 22, 40, 58], [13, 31, 49, 67], [10, 28, 46, 64]],   /* vomitórios dos anéis de baixo e de cima; escadas dos corredores (do andar f para f+1) */
   cav: { p3: 0.6, fila: 0.46, sobe: 0.4, p2: 0.6, n: 6, terr: 1.15, bal: 0.175, yPod: 1.6 },
   cor: { trav: '#ddd0b0', corredor: '#a89878', marmore: '#efe9dd', areia: '#d9c08a', tabua: '#6a4a2a', toldo: ['#b8402a', '#ece2c8'], bronze: '#7d6a46', ferro: '#34302b', ouro: '#d4a843', sombra: '#231c14', corda: '#7a6646', rei: ['#7a1a1a', '#d4a843'] } };
 
@@ -286,10 +287,10 @@ function mColiseu(b, night, pecas) {
     degrauV = smat('stoneblock', '#efe6cf', { bump: 0.3, vc: true }), carmim = smat('cloth', cor.rei[0], { bump: 0.3, side: THREE.DoubleSide }), azul = smat('cloth', '#26365e', { bump: 0.3, side: THREE.DoubleSide }), marfim = smat(null, '#efe4c8', { rough: 0.35 }),
     telha = smat('kawara', '#b4643c', { bump: 0.8 }), pinho = smat('oldplank', '#9a7650', { bump: 0.7 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 });
   /* vãos: vomitórios do anel de baixo (12), do anel de cima (8), portões leste e oeste, camarote do rei (norte) e do magistrado (sul) */
-  const VOM1 = C.vom1, VOM2 = C.vom2, PORT = [C.q, 3 * C.q], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8;
+  const VOM1 = C.vom1, VOM2 = C.vom2, PORT = [C.q, 3 * C.q], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8, WCASA = C.casaW, gCASA = C.casas.map(c => [c[0], WCASA]);
   const gapsII = j => j >= 2 ? VOM2.map(k => [k, WV]) : [];
-  const gapsI = j => [...(j >= 2 ? VOM1.map(k => [k, WV]) : []), ...PORT.map(k => [k, WP]), [2 * C.q, WREI], [0, WMAG]];
-  const gapsT = [...PORT.map(k => [k, WP]), [2 * C.q, WREI], [0, WMAG]];
+  const gapsI = j => [...(j >= 2 ? VOM1.map(k => [k, WV]) : []), ...PORT.map(k => [k, WP]), [2 * C.q, WREI], [0, WMAG], ...(j >= C.casaF ? gCASA : [])];
+  const gapsT = [...PORT.map(k => [k, WP]), [2 * C.q, WREI], [0, WMAG], ...gCASA];
   /* passeio do alto e passeio do meio; nos portões leste e oeste o túnel passa por baixo (a pedra começa em 3,55) */
   const gPORT = PORT.map(k => [k, WP]), YT = 3.55;
   for (const [t0, t1] of faixas(gPORT, dA / 2)) setor(0, dA, t0, t1, 0, yTop, [degrauV, espelhoV], PI2);
@@ -352,7 +353,27 @@ function mColiseu(b, night, pecas) {
     else { caixa(q, madeira, 1.2, 0.08, 0.6, 0, yp + 0.6, -0.2); for (const sx of [-1, 1]) { caixa(q, bronze, 0.45, 0.4, 0.42, sx * 0.85, yp + 0.2, -0.3, { uv: 1, cor: brz }); caixa(q, bronze, 0.45, 0.6, 0.07, sx * 0.85, yp + 0.55, -0.5, { uv: 1, cor: brz }); } }
     const qd = qIn(tcen(k), dF); J.add(escuro, new THREE.BoxGeometry(1.6, 1.35, 0.05), em(qd, 0, 0.73, 0.02)); caixa(qd, marmoreV, 2.0, 0.2, 0.18, 0, 1.5, 0.08, PM); for (const sx of [-1, 1]) caixa(qd, marmoreV, 0.2, 1.4, 0.16, sx * 0.9, 0.7, 0.07, PM); for (let x = -0.7; x <= 0.71; x += 0.14) J.add(ferro, new THREE.CylinderGeometry(0.015, 0.015, 1.32, 5), em(qd, x, 0.72, 0.06)); J.forca(null); }
   /* braseiros no terraço (acesos à noite) */
-  for (let k = 3; k < n; k += 6) { if (PORT.some(p => Math.abs(p - k) < 2) || Math.abs(k - 2 * C.q) < 3 || k < 2 || k > n - 2) continue; const q = qIn(tcen(k), dE - 0.3);
+  /* camarotes das cinco casas nobres (v1.405): no pódio e nas três fileiras de baixo, dois de cada lado do camarote do rei e um ao
+     lado do magistrado. Mais baixos e mais simples que o real: sem frontão nem telhado, com toldo, cortinas, tapete e estandarte
+     nas cores da casa e o brasão (disco) na cor do metal dela. Só o do rei fica no eixo norte, com dossel carmim e o disco de ouro. */
+  { const HS = typeof HOUSES !== 'undefined' ? HOUSES : [], ypC = C.casaY, dH = dC + C.casaF * V.fila, hcC = 1.9;
+    C.casas.forEach(([k, hi]) => { const H = HS[hi] || { c1: '#444444', c2: '#cccccc' }, pano = smat('cloth', H.c1, { bump: 0.4 }), metal = smat(null, H.c2, { metal: 0.55, rough: 0.45 }); J.forca('R.' + k);
+      const wd = WCASA, [a, b2] = corte(k, wd, (dH + dF) / 2), q = qIn(tcen(k), (dH + dF) / 2 + 0.1), half = wd / 2 - 0.15, prof = dF - dH, fundo = prof / 2;
+      setor(dH, dF, a, b2, 0, ypC - 0.3, [marmore2, marmore2], PM); caixa(q, marmoreV, wd - 0.1, 0.3, prof + 0.3, 0, ypC - 0.15, 0.1, PM);
+      caixa(q, pano, wd - 0.7, 0.02, prof - 0.5, 0, ypC + 0.01, 0);   /* tapete */
+      caixa(q, marmoreV, wd - 0.2, 0.55, 0.12, 0, ypC + 0.275, fundo - 0.02, PM); caixa(q, metal, wd - 0.2, 0.04, 0.16, 0, ypC + 0.57, fundo - 0.02);   /* parapeito da frente com o friso de metal */
+      for (const sx of [-1, 1]) caixa(q, marmoreV, 0.12, 0.55, prof * 0.45, sx * (half + 0.02), ypC + 0.275, fundo - prof * 0.225, PM);   /* muretas laterais só na metade da frente: entra-se pelos lados, da fileira */
+      const cc = coluna(hcC, 2, true); for (const sx of [-1, 1]) for (const zz of [fundo - 0.1, -fundo + 0.1]) J.add(marmoreV, cc, em(q, sx * (half - 0.1), ypC, zz), PM);
+      const yr = ypC + hcC; caixa(q, marmoreV, wd, 0.2, prof + 0.25, 0, yr + 0.1, 0, PM); caixa(q, metal, wd + 0.06, 0.05, prof + 0.32, 0, yr + 0.22, 0);
+      { const g = new THREE.BoxGeometry(wd - 0.1, 0.04, prof + 0.6); g.rotateX(0.16); J.add(pano, g, em(q, 0, yr + 0.42, 0.1)); }   /* toldo de pano, caído para a arena */
+      for (const sx of [-1, 1]) caixa(q, pano, 0.5, hcC - 0.3, 0.05, sx * (half - 0.38), ypC + hcC / 2 + 0.1, fundo - 0.06);   /* cortinas */
+      /* estandarte pendurado na parede do pódio, com o brasão */
+      caixa(q, pano, 0.95, 1.3, 0.04, 0, ypC - 0.78, fundo + 0.2); caixa(q, metal, 1.05, 0.05, 0.06, 0, ypC - 0.12, fundo + 0.2);
+      { const d0 = new THREE.CylinderGeometry(0.27, 0.27, 0.05, 20); d0.rotateX(PI / 2); J.add(metal, d0, em(q, 0, ypC - 0.7, fundo + 0.24)); const d1 = new THREE.CylinderGeometry(0.24, 0.24, 0.05, 20); d1.rotateX(PI / 2); J.add(metal, d1, em(q, 0, yr + 0.5, fundo + 0.2)); }
+      /* a cadeira do lorde no meio e uma de cada lado */
+      for (const [sx, alto] of [[0, 0.75], [-0.95, 0.55], [0.95, 0.55]]) { caixa(q, pinho, 0.5, 0.4, 0.45, sx, ypC + 0.2, -0.35); caixa(q, pinho, 0.5, alto, 0.08, sx, ypC + 0.4 + alto / 2, -0.58); caixa(q, pano, 0.42, 0.05, 0.38, sx, ypC + 0.42, -0.33); }
+      J.forca(null); }); }
+  for (let k = 3; k < n; k += 6) { if (PORT.some(p => Math.abs(p - k) < 2) || Math.abs(k - 2 * C.q) < 4 || C.casas.some(c => c[0] === k) || k < 2 || k > n - 2) continue; const q = qIn(tcen(k), dE - 0.3);
     for (let i = 0; i < 3; i++) { const a = i / 3 * 2 * PI; J.add(bronze, new THREE.CylinderGeometry(0.02, 0.02, 0.72, 5).rotateZ(0.18 * (i ? 1 : 1)), em(q, Math.cos(a) * 0.13, yPod + 0.36, Math.sin(a) * 0.13, -a), { uv: 1, cor: brz }); }
     J.add(bronze, new THREE.LatheGeometry([V2(0.04, 0), V2(0.2, 0.06), V2(0.25, 0.2), V2(0.22, 0.22)], 14), em(q, 0, yPod + 0.7, 0), { uv: 1, cor: brz }); J.add(escuro, new THREE.CylinderGeometry(0.21, 0.21, 0.04, 14), em(q, 0, yPod + 0.88, 0));
     if (night) J.add(fogo, new THREE.ConeGeometry(0.16, 0.42, 9), em(q, 0, yPod + 1.1, 0)); }

@@ -18,7 +18,7 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   const ks = new Set(sent.map(n => n.colAt.k)); ok(ks.size === sent.length && sent.every(n => S.seatTaken[n.colAt.k] === n.id), 'cada um no seu lugar, reservado');
   ok(sent.every(n => { const s = WORLD.seats[n.colAt.k]; return n.x === s.x && n.y === s.y && n.fl === s.fl && n.fb === COLI.bi && (n.sitting || n.colTorAte); }), 'posição, andar e prédio do lugar; sentados (ou de pé torcendo)');
   const grupos = {}; for (const n of sent) grupos[n.colAt.g] = (grupos[n.colAt.g] || 0) + 1; out.push('     grupos: ' + JSON.stringify(grupos));
-  const nob = sent.filter(n => n.colAt.g === 'nobre'); ok(nob.length >= 5 && nob.every(n => Math.abs(WORLD.seats[n.colAt.k].col - COL3.cav.yPod) < 0.05), 'nobres no terraço do pódio (' + nob.length + ')');
+  const nob = sent.filter(n => n.colAt.g === 'nobre'); ok(nob.length >= 5 && nob.every(n => WORLD.seats[n.colAt.k].casa ? WORLD.seats[n.colAt.k].casa === n.house : Math.abs(WORLD.seats[n.colAt.k].col - COL3.cav.yPod) < 0.05), 'nobres no camarote da casa ou no terraço do pódio (' + nob.length + ')');
   ok((grupos.morador || 0) + (grupos.outro || 0) > 25 && grupos.escola > 8, 'moradores, trabalhadores e a Escola na arquibancada');
   const rei = sent.filter(n => n.colAt.g === 'rei'); ok(rei.length >= 2 && rei.some(n => COLI.cam.rei.includes(n.colAt.k)), 'a família real no camarote do rei (' + rei.map(n => n.court).join(', ') + ')');
   const L = colLote(); ok(sent.filter(n => n.y < L.y0 - 0.5 + 18.5).length > sent.length * 0.55, 'o lado norte (que a câmera vê) enche primeiro');

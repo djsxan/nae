@@ -119,13 +119,14 @@ function colSupL(X, Z) {
     for (let f = 0; f < 3; f++) { if (E[f].includes(k)) { const h = b0 + (f + fr) * oh; out.push({ fl: h < b0 + (f + 0.5) * oh ? f : f + 1, h }); } else if (!(f > 0 && E[f - 1].includes(k))) out.push({ fl: f, h: b0 + f * oh }); }
     if (!E[2].includes(k)) { const v = (d - G.dFachI) / (G.dAnel2 - G.dFachI); out.push({ fl: 3, h: b0 + 3 * oh + (v < 0.75 ? 0.3 * (3 - Math.floor(v * 4)) : 0.02) }); }
     return out; }
-  const vom1 = C.vom1.includes(k) && off < 0.42, vom2 = C.vom2.includes(k) && off < 0.42, portao = (k === C.q || k === 3 * C.q) && off < 1.1, caixa = (k === 2 * C.q && off < 2.4) || (k === 0 && off < 1.8), f2d = G.dA + 2 * V.fila, f1d = G.dC + 2 * V.fila, yP2 = colPerfil(G.dB + 0.01);
+  const vom1 = C.vom1.includes(k) && off < 0.42, vom2 = C.vom2.includes(k) && off < 0.42, portao = (k === C.q || k === 3 * C.q) && off < 1.1, caixa = (k === 2 * C.q && off < 2.4) || (k === 0 && off < 1.8), casaB = d >= G.dC + C.casaF * V.fila - 0.02 ? C.casas.find(c => Math.abs(u - (T[c[0]] + T[c[0] + 1]) / 2) * (G.ai - d + G.bi - d) / 2 < C.casaW / 2 - 0.1) : null,   /* o camarote é mais largo que um vão: mede-se pelo centro dele */ f2d = G.dA + 2 * V.fila, f1d = G.dC + 2 * V.fila, yP2 = colPerfil(G.dB + 0.01);
   if (d < 0) { if (k % C.q === 0 && off < 0.95) out.push({ fl: 0, h: b0 }); if (vom1) out.push({ fl: 0, h: b0 }); if (vom2) out.push({ fl: 1, h: b0 + oh }); if (off < 0.45) out.push({ fl: 2, h: b0 + 2 * oh }); return out; }
   if ((k === 0 || k === 2 * C.q) && off < 0.55 && d <= H.rampaFim) { const h = colRampa(d); out.push({ fl: h > -1.5 ? 0 : -1, h }); }   /* rampas norte e sul para o subsolo, por baixo dos camarotes */
   if (vom1 && d < f1d) out.push({ fl: 0, h: b0 + (V.yPod - b0) * Math.max(0, d / f1d) });   /* túnel do vomitório de baixo: sobe do corredor até o terraço */
   if (portao) out.push({ fl: 0, h: 0.05 });   /* túnel do portão */
   if (d < G.dB) { if (vom2 && d >= f2d) out.push({ fl: 1, h: yP2 }); else { out.push({ fl: 2, h: colPerfil(d) }); if (vom2) out.push({ fl: 1, h: b0 + oh + (yP2 - b0 - oh) * Math.max(0, d / f2d) }); } }
-  else if (d < G.dE) { if (caixa && d >= G.dC) out.push({ fl: 1, h: 2.65 }); else if (vom1 && d >= f1d) out.push({ fl: 1, h: V.yPod }); else if (portao && d >= G.dC) out.push({ fl: 1, h: 3.9 }); else out.push({ fl: 1, h: colPerfil(d) }); }
+  else if (d < G.dE) { if (casaB) out.push({ fl: 1, h: C.casaY, casa: casaB[1] }); else if (caixa && d >= G.dC) out.push({ fl: 1, h: 2.65 }); else if (vom1 && d >= f1d) out.push({ fl: 1, h: V.yPod }); else if (portao && d >= G.dC) out.push({ fl: 1, h: 3.9 }); else out.push({ fl: 1, h: colPerfil(d) }); }
+  else if (casaB && d < G.dF + 0.2) out.push({ fl: 1, h: C.casaY, casa: casaB[1] });
   else if (caixa && d < G.dF + 0.5) out.push({ fl: 1, h: 2.65 });   /* a frente do camarote, por cima da balaustrada */
   return out;
 }
@@ -157,11 +158,14 @@ function colNivelMeu() { const me = typeof G !== 'undefined' && G.me; if (!me ||
   fileiras.push(G0.dD + 0.75);   /* bancos do terraço */
   for (const d of fileiras) { const per = Math.PI * (3 * ((G0.ai - d) + (G0.bi - d)) - Math.sqrt((3 * (G0.ai - d) + (G0.bi - d)) * ((G0.ai - d) + 3 * (G0.bi - d)))), n = Math.floor(per / 0.66);
     for (let i = 0; i < n; i++) { const t = T[0] + (i + 0.5) / n * P2, X = COL3.cx + Math.cos(t) * (G0.ai - d), Z = COL3.cz + Math.sin(t) * (G0.bi - d), S = colSupL(X, Z); if (!S || !S.length) continue;
-      const s = S.reduce((a, b) => a.h > b.h ? a : b); if (s.fl === 0) continue; const ref = colSupL(COL3.cx + Math.cos(t) * (G0.ai - d + 0.3), COL3.cz + Math.sin(t) * (G0.bi - d + 0.3)); if (!ref || !ref.length || Math.abs(ref.reduce((a, b) => a.h > b.h ? a : b).h - s.h - (d > G0.dD ? 0 : V.sobe)) > 0.05) continue;   /* só onde há a fileira de cima de verdade (fora dos vãos) */
-      const x = X0 + X, y = Z0 + Z; WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + COL3.cx - x, Z0 + COL3.cz - y), h: 0.3, bi: COLI.bi, fl: s.fl, col: s.h }); } }
+      const s = S.reduce((a, b) => a.h > b.h ? a : b); if (s.fl === 0 || s.casa != null) continue; const ref = colSupL(COL3.cx + Math.cos(t) * (G0.ai - d + 0.3), COL3.cz + Math.sin(t) * (G0.bi - d + 0.3)); if (!ref || !ref.length || Math.abs(ref.reduce((a, b) => a.h > b.h ? a : b).h - s.h - (d > G0.dD ? 0 : V.sobe)) > 0.05) continue;   /* só onde há a fileira de cima de verdade (fora dos vãos) */
+      const x = X0 + X, y = Z0 + Z; WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + COL3.cx - x, Z0 + COL3.cz - y), h: 0.3, bi: COLI.bi, fl: s.fl, col: s.h, terr: d > G0.dD ? 1 : undefined }); } }
   /* camarotes: o trono e duas cadeiras no do rei (norte), duas cadeiras no do magistrado (sul) */
   const box = (k, lx, lz) => { const t = (T[k] + T[k + 1]) / 2, d = (G0.dC + G0.dF) / 2 + 0.2, A = G0.ai - d, B = G0.bi - d, X = COL3.cx + Math.cos(t) * A, Z = COL3.cz + Math.sin(t) * B; let nx = -Math.cos(t) * B, nz = -Math.sin(t) * A; const l = Math.hypot(nx, nz); nx /= l; nz /= l; return [X0 + X + nz * lx + nx * lz, Z0 + Z - nx * lx + nz * lz]; };
   COLI.cam = { rei: [], mag: [] }; for (const [k, lista, pts] of [[2 * COL3.q, 'rei', [[0, -0.3], [-1.15, -0.15], [1.15, -0.15]]], [0, 'mag', [[-0.85, -0.25], [0.85, -0.25]]]]) for (const [lx, lz] of pts) { const [x, y] = box(k, lx, lz); COLI.cam[lista].push(WORLD.seats.length); WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + COL3.cx - x, Z0 + COL3.cz - y), h: 0.3, bi: COLI.bi, fl: 1, col: 2.65 }); }
+  /* camarotes das casas: a cadeira do lorde e uma de cada lado */
+  COLI.cam.casas = {}; { const dm = (G0.dC + COL3.casaF * V.fila + G0.dF) / 2 + 0.1; COL3.casas.forEach(([k, hi]) => { const id = typeof HOUSES !== 'undefined' && HOUSES[hi] ? HOUSES[hi].id : 'casa' + hi, t = (T[k] + T[k + 1]) / 2, A = G0.ai - dm, B = G0.bi - dm, X = COL3.cx + Math.cos(t) * A, Z = COL3.cz + Math.sin(t) * B; let nx = -Math.cos(t) * B, nz = -Math.sin(t) * A; const l = Math.hypot(nx, nz); nx /= l; nz /= l; COLI.cam.casas[id] = [];
+      for (const lx of [0, -0.95, 0.95]) { const x = X0 + X + nz * lx - nx * 0.33, y = Z0 + Z - nx * lx - nz * 0.33; COLI.cam.casas[id].push(WORLD.seats.length); WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + COL3.cx - x, Z0 + COL3.cz - y), h: 0.3, bi: COLI.bi, fl: 1, col: COL3.casaY, casa: id }); } }); }
   COLI.s1 = WORLD.seats.length;
 })();
 /* clique: o mouse mira a altura de cada fileira (o assento desenhado está acima do chão da tela) */

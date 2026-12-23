@@ -30,17 +30,17 @@ const colOrdemG = q => ({ rei: 0, conselho: 1, nobre: 2 })[q.g] ?? 3 + (q.n.cour
 const colHash = (s, d) => { let h = 2166136261 ^ d; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
 /* lugares por ordem: o lado norte primeiro (é o que a câmera vê); nobres no terraço perto do camarote; Veludo no anel de baixo; Baía e visitantes no de cima */
 function colLugares() { if (COLI.lugares) return COLI.lugares; const L = colLote(), cx = L.x0 - 0.5 + COL3.cx, cz = L.y0 - 0.5 + COL3.cz, Y = COL3.cav.yPod, todos = [];
-  for (let k = COLI.s0; k < COLI.s1; k++) { const s = WORLD.seats[k], dx = s.x - cx, dz = s.y - cz; todos.push({ k, terr: Math.abs(s.col - Y) < 0.05, anel: s.fl, nota: -dz + Math.abs(dx) * 0.15, rei: Math.hypot(dx, dz + COL3.arena[1] + 5) }); }
+  for (let k = COLI.s0; k < COLI.s1; k++) { const s = WORLD.seats[k], dx = s.x - cx, dz = s.y - cz; if (s.casa) continue; todos.push({ k, terr: Math.abs(s.col - Y) < 0.05, anel: s.fl, nota: -dz + Math.abs(dx) * 0.15, rei: Math.hypot(dx, dz + COL3.arena[1] + 5) }); }
   const ord = (f, g) => todos.filter(f).sort(g).map(q => q.k), porNota = (a, b) => b.nota - a.nota;
   const cam = COLI.cam || {};
-  return COLI.lugares = { rei: cam.rei || [], conselho: cam.mag || [], escola: ord(q => q.anel === 2, porNota), nobre: ord(q => q.terr, (a, b) => a.rei - b.rei), veludo: ord(q => !q.terr && q.anel === 1, porNota), baia: ord(q => q.anel === 2, porNota), visitante: ord(q => q.anel === 2, porNota), geral: ord(q => !q.terr, porNota) }; }
+  return COLI.lugares = { casas: cam.casas || {}, rei: cam.rei || [], conselho: cam.mag || [], escola: ord(q => q.anel === 2, porNota), nobre: ord(q => q.terr, (a, b) => a.rei - b.rei), veludo: ord(q => !q.terr && q.anel === 1, porNota), baia: ord(q => q.anel === 2, porNota), visitante: ord(q => q.anel === 2, porNota), geral: ord(q => !q.terr, porNota) }; }
 function colEntradas() { if (COLI.ents) return COLI.ents; const G0 = colGeo(), T = colVaosT(), L = colLote(), out = []; for (const k of [0, COL3.q, 2 * COL3.q, 3 * COL3.q]) { const tc = (T[k] + T[k + 1]) / 2, d = G0.dFach - 1.2; out.push([L.x0 - 0.5 + COL3.cx + Math.cos(tc) * (G0.ai - d), L.y0 - 0.5 + COL3.cz + Math.sin(tc) * (G0.bi - d)]); } return COLI.ents = out; }
 const colVisto = (x, y) => Object.values(S.players).some(p => Math.abs(p.x - x) < VIEW_RADIUS + 10 && Math.abs(p.y - y) < VIEW_RADIUS + 10);
 function colComeca(now) {
   const dia = typeof calDia === 'function' ? calDia().cd : 0, Lg = colLugares(), usado = new Set(Object.keys(S.seatTaken || {}).map(Number)), ids = []; S.seatTaken = S.seatTaken || {};
   const pega = (lista) => { for (const k of lista) if (!usado.has(k) && !S.seatTaken[k]) { usado.add(k); return k; } return null; };
   const cand = Object.values(S.npcs).map(n => ({ n, g: colGrupo(n) })).filter(q => q.g && colHash(q.n.id, dia) < COLP.vai[q.g]).sort((a, b) => colOrdemG(a) - colOrdemG(b) || colHash(a.n.id, dia + 7) - colHash(b.n.id, dia + 7));
-  for (const { n, g } of cand) { if (ids.length >= COLP.max) break; const k = pega(Lg[g] || []) ?? (g === 'rei' || g === 'conselho' ? pega(Lg.nobre) : null) ?? pega(Lg.geral); if (k == null) break;
+  for (const { n, g } of cand) { if (ids.length >= COLP.max) break; const k = (g === 'nobre' && n.house && Lg.casas[n.house] ? pega(Lg.casas[n.house]) : null) ?? pega(Lg[g] || []) ?? (g === 'rei' || g === 'conselho' ? pega(Lg.nobre) : null) ?? pega(Lg.geral); if (k == null) break;
     const E = colEntradas(), ent = E.reduce((a, b) => Math.hypot(b[0] - n.x, b[1] - n.y) < Math.hypot(a[0] - n.x, a[1] - n.y) ? b : a);
     if (typeof seatFree === 'function' && n.seatK != null) seatFree(n); n.colAt = { k, g, fase: 'vai', ent, t: now + Math.random() * 40000, t0: now, x0: n.x, y0: n.y, fl0: n.fl || 0, fb0: n.fb ?? -1 }; ids.push(n.id); }
   S.colEv = { t0: now, ids, torT: 0 }; if (typeof sys === 'function') sys('Dia de jogos: o povo de Nae vai ao Coliseu (' + ids.length + ' pessoas).');

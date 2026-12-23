@@ -27,6 +27,13 @@ if (typeof npcTick === 'function') Nae.gancho('npcTick', 'coliseu.rudissauda', f
     for (const p of Object.values(S.players)) { if (p._colSaud === E.t0 || p.colLuta || !colTemRudis(p) || !colDentro(p.x, p.y)) continue; p._colSaud = E.t0; colAnuncia('A arena saúda ' + p.name + ', que leva o Rudis!'); if (typeof colGritos === 'function') colGritos(0.95); } }
   return next(now, dt); }, 46093);
 
+/* lugares reservados (v1.405): o camarote de cada casa é da família e de quem jurou lealdade a ela com favor 50 ou mais; o terraço
+   do pódio é dos nobres, de quem leva o Rudis, de quem tem título da Coroa e de quem tem favor 50 com alguma casa */
+function colPodeSentar(p, st) { if (!st || st.bi !== COLI.bi || p.dev) return true; const k = estOwner(p), H = typeof hRec === 'function' ? hRec() : null, fav = H && H.favor[k] || {};
+  if (st.casa) { const h = typeof HOUSE_BY !== 'undefined' && HOUSE_BY[st.casa]; if (H && H.vow[k] === st.casa && (fav[st.casa] || 0) >= 50) return true; tell(p, 'Este é o camarote da ' + (h ? h.n : 'casa') + ': só a família e quem jurou lealdade a ela, com favor 50 ou mais.'); return false; }
+  if (st.terr) { if (colTemRudis(p) || (typeof crownRec === 'function' && (crownRec().title[k] | 0) >= 1) || Object.values(fav).some(v => v >= 50)) return true; tell(p, 'O terraço do pódio é dos nobres. Senta aqui quem leva o Rudis, quem tem título da Coroa ou favor 50 com uma das casas. As fileiras de cima são livres.'); return false; }
+  return true; }
+if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'coliseu.lugares', function (next, from, m) { if (m && m.t === 'sit' && m.on && m.s != null && COLI.s0 != null) { const k = m.s | 0, p = S.players && S.players[from]; if (p && k >= COLI.s0 && k < COLI.s1 && !colPodeSentar(p, WORLD.seats[k])) return; } return next(from, m); }, 46103);
 /* ---------------- 3: o tigre ---------------- */
 if (typeof MON !== 'undefined' && !MON.tigre) { MON.tigre = { name: 'Tigre da Arena', hp: 170, dmg: [11, 20], xp: 100, gold: [0, 0], speed: 3.8, atk: 950, aggro: 12, beh: 'pred', base: 'wolf', modelo: 'tigre' }; if (typeof MON_TYPES !== 'undefined' && !MON_TYPES.includes('tigre')) MON_TYPES.push('tigre'); }
 if (typeof COLH !== 'undefined') COLH.abate.tigre = [COLJ.tigre.ouro, COLJ.tigre.fama];
