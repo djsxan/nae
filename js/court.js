@@ -69,7 +69,7 @@ function courtTick(now) {
   const dd = estDay(); if (C.day !== dd) { C.day = dd; C.hp = Math.max(5, C.hp - (1 + Math.floor(Math.random() * 3))); C.bad = Math.random() < (100 - C.hp) / 120 ? 1 : 0; estateSave();   /* a doença do rei piora com os dias */
     if (C.bad) sys('O Rei Edric amanheceu fraco demais para receber. A Mão do Rei preside as audiências hoje.');
     for (const q of Object.values(S.players)) { const k = crownKey(q); if ((C.title[k] | 0) >= 3 && C.paid[k] !== dd) { C.paid[k] = dd; q.gold = (q.gold || 0) + 60; sendStat(q); tell(q, 'Renda de Lorde: +60 de ouro da coroa.'); } } }
-  for (const def of COURT) { const n = courtSpawn(def); if (!n || n.dead) continue; if (n.downed) continue;
+  for (const def of COURT) { const n = courtSpawn(def); if (!n || n.dead) continue; if (n.downed || n.colAt) continue;   /* nos jogos do Coliseu: sentado no camarote */
     const T = courtWorld(courtPost(def, now), n, now); if (!T) continue; const at = courtMove(n, T, dt);
     n.sitting = !!(at && T.sit != null); if (n.sitting) n.dir = T.sit;
     if (at && !T.walk && !n.sitting && Math.random() < 0.004) n.dir = (n.dir + (Math.random() < 0.5 ? 1 : 7)) % 8; }

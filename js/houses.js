@@ -50,7 +50,7 @@ function hMove(n, T, dt) { const bi = BUILDINGS.indexOf(hSeatB(n.house)), d = di
 function housesTick(now) {
   if (!S.estate || !HOUSES.length || !hSeatB('valcarne') || now - (S.hT || 0) < 200) return; const dt = Math.min(0.4, (now - (S.hT || now)) / 1000) || 0.2; S.hT = now; const H = hRec();
   hSpawnAll(); if (H.day !== estDay()) { const first = !H.day; H.day = estDay(); if (!first) hDaily(); }
-  for (const n of Object.values(S.npcs)) { if (n.court !== 'house' || n.dead || n.downed) continue; const i = +n.id.split('_')[2], T = hPost(HROLES[i], n); if (T) hMove(n, T, dt); }
+  for (const n of Object.values(S.npcs)) { if (n.court !== 'house' || n.dead || n.downed || n.colAt) continue; const i = +n.id.split('_')[2], T = hPost(HROLES[i], n); if (T) hMove(n, T, dt); }
 }
 function hTaskOffer(p, id) { const d = estDay(), L = [{ mon: 'bandit', n: 4, g: 60, f: 8 }, { mon: 'wolf', n: 5, g: 50, f: 6 }, { mon: 'goblin', n: 5, g: 55, f: 7 }, { mon: 'skeleton', n: 5, g: 90, f: 10 }, { mon: 'orc', n: 3, g: 110, f: 12 }]; return L[(d * 3 + id.length + p.name.length) % L.length]; }
 if (typeof killMonster === 'function') { const _kmH = killMonster; killMonster = function (m, p) { try { if (p && S.estate && S.estate.houses) { const t = hRec().task[estOwner(p)]; if (t && t.mon === m.type && t.got < t.n) { t.got++; tell(p, 'Tarefa da ' + HOUSE_BY[t.h].n + ': ' + t.got + '/' + t.n + '.' + (t.got >= t.n ? ' Volte ao casarão.' : '')); estateSave(); } } } catch (e) { } return _kmH.apply(this, arguments); }; }

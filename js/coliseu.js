@@ -38,7 +38,7 @@ function colPrepara() {
   try { const M = mColiseu({ w: 41, h: 37 }, false, true), meta = [];
     const ajuste = k => k[0] === 'G' ? -1.2 : 0, chao = k => /^[SI]\d/.test(k) || 'WPT'.includes(k[0]);   /* pisos (passeios, fileiras, terraço): entram pela borda de trás, quem pisa neles fica por cima */
     for (const [mapa, tipoV] of [[M.pecas, false], [M.toldo, true]]) for (const [k, g] of mapa) { const cols = new Map(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const c = Math.floor(p[i] - p[i + 2]), dd = p[i] + p[i + 2], v = cols.get(c); if (v === undefined) cols.set(c, [dd, dd]); else { if (dd > v[0]) v[0] = dd; if (dd < v[1]) v[1] = dd; } } });
-      meta.push({ k, tipo: tipoV ? 'V' : k === 'A' ? 'A' : k[0], chao: !tipoV && chao(k), g, cols: [...cols], dd: ajuste(k), foto: null }); S3.pin.add('col|' + k); }
+      meta.push({ k, dmax: Math.max(...[...cols.values()].map(v => v[0])), dmin: Math.min(...[...cols.values()].map(v => v[1])), tipo: tipoV ? 'V' : k === 'A' ? 'A' : k[0], chao: !tipoV && chao(k), hb: /^[FC]\d/.test(k) ? +k[1] : k[0] === 'G' ? 3 : null, g, cols: [...cols], dd: ajuste(k), foto: null }); S3.pin.add('col|' + k); }
     COLI.meta = meta; COLI.ms = Math.round(performance.now() - t0); } catch (e) { COLI.erro = e; console.warn('coliseu', e); } }
 function colFoto(P) { if (P.foto) return P.foto; const e0 = S3.escalaTmp; S3.escalaTmp = COLI.esc; try { const s = scen3('col|' + P.k, () => P.g); if (s) { P.foto = s; P.g = null; } return s; } finally { S3.escalaTmp = e0; } }
 function colItens(items, ox, oy, vw, vh) {
@@ -46,15 +46,28 @@ function colItens(items, ox, oy, vw, vh) {
   const L = colLote(), p = iso(L.x0 - 0.5, L.y0 - 0.5), sx = p.sx + ox, sy = p.sy + oy;
   if (sx < -1500 || sx > vw + 1500 || sy < -700 || sy > vh + 1300) { colNivelMeu(); return; }
   colNivelMeu(); colPrepara(); if (!COLI.meta) return; const baixo = !!(G.me && G.me.fl === -1 && G.me.fb === COLI.bi); if (baixo) colPreparaSub();
-  const me = G.me, dentro = !!(me && colDentro(me.rx, me.ry)), meD = me ? me.rx + me.ry : 0, base = L.x0 + L.y0 - 1;
+  COLI.sx = sx; COLI.sy = sy; const longe = !G.me || Math.hypot(G.me.rx - (L.x0 + 20), G.me.ry - (L.y0 + 18)) > 26;
+  const me = G.me, dentro = !!(me && colDentro(me.rx, me.ry)), meD = me ? me.rx + me.ry : 0, base = L.x0 + L.y0 - 1; let corr = -9; if (me && dentro) { const [X, Z] = colLocal(me.rx, me.ry), dm = colDL(X, Z); if (dm < 0 && (me.fl || 0) >= 0 && (me.fl || 0) <= 3) corr = me.fl || 0; }   /* corr: o andar do corredor em que você está */
+  let nIt = 0;
   let cMe = 0, mx = -1e9, my = -1e9; if (me) { const [X, Z] = colLocal(me.rx, me.ry), q = iso(me.rx, me.ry); cMe = Math.floor(X - Z); mx = q.sx + ox; my = q.sy + oy - 20; }
   if (me) { const h = colAlturaE(me); if (h) my -= h * HV; }
   const cobre1 = (s, px, py) => { const lx = px - (sx - s.ax), ly = py - (sy - s.ay); if (lx < 0 || ly < 0 || lx >= s.w || ly >= s.h) return false; const m = maskOf(s); return m.a[Math.floor(ly / 2) * m.w + Math.floor(lx / 2)] > 60; }, cobre = (s, c) => { const px = Math.min(Math.max(mx, sx + c * 32 + 2), sx + c * 32 + 30); return cobre1(s, px, my + 14) || cobre1(s, px, my - 4) || cobre1(s, px, my - 26) || cobre1(s, px, my - 60); };
-  for (const P of (baixo && COLI.metaSub ? COLI.metaSub : COLI.meta)) { if (P.tipo === 'V' && dentro) continue;   /* dentro: o toldo some */ if (P.tipo === 'A' && baixo) continue;   /* no subsolo só se desenha o subsolo */ const s = colFoto(P); if (!s) continue;
+  if (baixo) items.push({ d: 1e9, k: 9, fig: ctx => colEscuroSub(ctx, sx, sy) });
+  for (const P of (baixo && COLI.metaSub ? COLI.metaSub : COLI.meta)) { if (P.tipo === 'V' && dentro) continue;   /* dentro: o toldo some */ if (P.tipo === 'A' && baixo) continue;   /* no subsolo só se desenha o subsolo */ if (longe && P.tipo !== 'A' && P.tipo !== 'H') { const s = colFoto(P); if (!s) continue; const it = P.itL || (P.itL = { k: 0, P, fig(ctx) { const s2 = this.P.foto; ctx.imageSmoothingEnabled = true; ctx.drawImage(s2.c, COLI.sx - s2.ax, COLI.sy - s2.ay, s2.w, s2.h); } }); it.d = P.chao ? base + P.dmin + 0.05 : base + P.dmax + P.dd; items.push(it); nIt++; continue; }   /* de longe: a peça inteira de uma vez */
+    const s = colFoto(P); if (!s) continue;
     for (const [c, [dd, dmin]] of P.cols) { const d = P.tipo === 'A' ? -1e9 : P.k === 'HF' ? -1e9 + 1 : P.chao ? base + dmin + 0.05 : base + dd + P.dd, x0c = sx + c * 32; if (x0c < -40 || x0c > vw + 40) continue;
-      const frente = d > meD, al = !frente || P.tipo === 'A' ? 1 : dentro ? (P.tipo === 'V' ? 0.16 : Math.abs(c - cMe) <= 2 && cobre(s, c) ? 0.2 : 1) : Math.abs(c - cMe) <= 1 && cobre(s, c) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
-      items.push({ d, k: 0, fig: ctx => colFaixa(ctx, s, sx, sy, c, al) }); } }
+      if (corr >= 0 && P.hb != null && P.hb > corr && Math.abs(c - cMe) <= 4) continue;   /* no corredor: os andares de cima, perto de você, somem */
+      nIt++; const frente = d > meD, al = !frente || P.tipo === 'A' ? 1 : dentro ? (P.tipo === 'V' ? 0.16 : Math.abs(c - cMe) <= 2 && cobre(s, c) ? 0.2 : 1) : Math.abs(c - cMe) <= 1 && cobre(s, c) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
+      const its = P.its || (P.its = {}), it = its[c] || (its[c] = { k: 0, P, c, fig(ctx) { colFaixa(ctx, this.P.foto, COLI.sx, COLI.sy, this.c, this.al); } }); it.d = d; it.al = al; items.push(it); } }
+  COLI.nItens = nIt;
 }
+function colEscuroSub(ctx, sx, sy) { const H = COL_HIPO, P = [], pr = (X, Y, Z) => P.push([sx + (X - Z) * HTW, sy + (X + Z) * HTH - Y * HV]);
+  for (let i = 0; i < 64; i++) { const t = i / 64 * 2 * Math.PI, X = 20.5 + Math.cos(t) * (H.A + 0.5), Z = 18.5 + Math.sin(t) * (H.B + 0.5); pr(X, 0, Z); pr(X, H.y, Z); }
+  for (const s of [-1, 1]) for (const dx of [-0.9, 0.9]) for (const z of [6, 15]) for (const Y of [H.y, 0.6]) pr(20.5 + dx, Y, 18.5 + s * z);
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];   /* casca convexa */
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const hull = lo.slice(0, -1).concat(up.slice(0, -1)); ctx.save(); ctx.beginPath(); ctx.rect(sx - 6000, sy - 6000, 12000, 12000); hull.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = 'rgba(6,4,2,0.82)'; ctx.fill('evenodd'); ctx.restore(); }
 function colFaixa(ctx, s, sx, sy, c, al) { const kp = s.c.width / s.w, sx0 = (s.ax + c * 32) * kp, x0 = Math.max(0, sx0), x1 = Math.min(s.c.width, sx0 + 32.6 * kp); if (x1 <= x0) return;
   if (al < 1) ctx.globalAlpha = al; ctx.imageSmoothingEnabled = true; ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, sx - s.ax + x0 / kp, sy - s.ay, (x1 - x0) / kp, s.h); if (al < 1) ctx.globalAlpha = 1; }
 /* ============================================================
@@ -106,7 +119,8 @@ function colSupL(X, Z) {
   if (vom1 && d < f1d) out.push({ fl: 0, h: b0 + (V.yPod - b0) * Math.max(0, d / f1d) });   /* túnel do vomitório de baixo: sobe do corredor até o terraço */
   if (portao) out.push({ fl: 0, h: 0.05 });   /* túnel do portão */
   if (d < G.dB) { if (vom2 && d >= f2d) out.push({ fl: 1, h: yP2 }); else { out.push({ fl: 2, h: colPerfil(d) }); if (vom2) out.push({ fl: 1, h: b0 + oh + (yP2 - b0 - oh) * Math.max(0, d / f2d) }); } }
-  else if (d < G.dE) { if (caixa && d >= G.dC) { } else if (vom1 && d >= f1d) out.push({ fl: 1, h: V.yPod }); else if (portao && d >= G.dC) out.push({ fl: 1, h: 3.9 }); else out.push({ fl: 1, h: colPerfil(d) }); }
+  else if (d < G.dE) { if (caixa && d >= G.dC) out.push({ fl: 1, h: 2.65 }); else if (vom1 && d >= f1d) out.push({ fl: 1, h: V.yPod }); else if (portao && d >= G.dC) out.push({ fl: 1, h: 3.9 }); else out.push({ fl: 1, h: colPerfil(d) }); }
+  else if (caixa && d < G.dF + 0.5) out.push({ fl: 1, h: 2.65 });   /* a frente do camarote, por cima da balaustrada */
   return out;
 }
 /* pode ficar em (x, y) perto do andar fl? (aceita o andar vizinho: a troca de andar acontece depois do passo) */
@@ -139,6 +153,9 @@ function colNivelMeu() { const me = typeof G !== 'undefined' && G.me; if (!me ||
     for (let i = 0; i < n; i++) { const t = T[0] + (i + 0.5) / n * P2, X = 20.5 + Math.cos(t) * (G0.ai - d), Z = 18.5 + Math.sin(t) * (G0.bi - d), S = colSupL(X, Z); if (!S || !S.length) continue;
       const s = S.reduce((a, b) => a.h > b.h ? a : b); if (s.fl === 0) continue; const ref = colSupL(20.5 + Math.cos(t) * (G0.ai - d + 0.3), 18.5 + Math.sin(t) * (G0.bi - d + 0.3)); if (!ref || !ref.length || Math.abs(ref.reduce((a, b) => a.h > b.h ? a : b).h - s.h - (d > G0.dD ? 0 : V.sobe)) > 0.05) continue;   /* só onde há a fileira de cima de verdade (fora dos vãos) */
       const x = X0 + X, y = Z0 + Z; WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + 20.5 - x, Z0 + 18.5 - y), h: 0.3, bi: COLI.bi, fl: s.fl, col: s.h }); } }
+  /* camarotes: o trono e duas cadeiras no do rei (norte), duas cadeiras no do magistrado (sul) */
+  const box = (k, lx, lz) => { const t = (T[k] + T[k + 1]) / 2, d = (G0.dC + G0.dF) / 2 + 0.2, A = G0.ai - d, B = G0.bi - d, X = 20.5 + Math.cos(t) * A, Z = 18.5 + Math.sin(t) * B; let nx = -Math.cos(t) * B, nz = -Math.sin(t) * A; const l = Math.hypot(nx, nz); nx /= l; nz /= l; return [X0 + X + nz * lx + nx * lz, Z0 + Z - nx * lx + nz * lz]; };
+  COLI.cam = { rei: [], mag: [] }; for (const [k, lista, pts] of [[24, 'rei', [[0, -0.3], [-1.15, -0.15], [1.15, -0.15]]], [0, 'mag', [[-0.85, -0.25], [0.85, -0.25]]]]) for (const [lx, lz] of pts) { const [x, y] = box(k, lx, lz); COLI.cam[lista].push(WORLD.seats.length); WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + 20.5 - x, Z0 + 18.5 - y), h: 0.3, bi: COLI.bi, fl: 1, col: 2.65 }); }
   COLI.s1 = WORLD.seats.length;
 })();
 /* clique: o mouse mira a altura de cada fileira (o assento desenhado está acima do chão da tela) */

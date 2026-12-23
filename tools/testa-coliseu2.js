@@ -50,6 +50,12 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
       let k = -1, bd = 9; for (let i = COLI.s0; i < COLI.s1; i++) { const q = WORLD.seats[i], dd = Math.hypot(q.x - x, q.y - y); if (dd < bd) { bd = dd; k = i; } } const st = WORLD.seats[k]; leva(st.x + 0.3, st.y + 0.3); const me = G.me, p = S.players[G.myId]; for (const q of [me, p]) { q.fl = st.fl; q.fb = COLI.bi; } COLI.prev = null; sitDown(k); return k; });
     await W(800); const ss = await E(() => ({ sit: S.players[G.myId].sit, fl: G.me.fl, h: colAlturaE(G.me) })); console.log('sentado', JSON.stringify(ss)); ok(ss.sit === 'c', 'sentou no degrau (servidor aceitou)');
     await E(() => { SCALE = 1.9; }); await W(1500); await foto('sentado');
+    /* desempenho: pixels das fotos, itens por quadro, tempo de quadro (na arena, na arquibancada, longe) */
+    const quadro = () => E(() => new Promise(res => { const t = []; let a = performance.now(), n = 0; const f = () => { const b = performance.now(); t.push(b - a); a = b; if (++n < 90) requestAnimationFrame(f); else { t.sort((x, y) => x - y); res({ med: +t[45].toFixed(1), p90: +t[81].toFixed(1), itens: COLI.nItens }); } }; requestAnimationFrame(f); }));
+    const vai = (x, y, fl) => E(([x, y, fl]) => { if (typeof sitUp === 'function') { try { sitUp(); } catch (e) { } } leva(x, y); for (const q of [G.me, S.players[G.myId]]) { q.sit = null; q.fl = fl; q.fb = fl ? COLI.bi : -1; } COLI.prev = null; SCALE = 1.3; }, [x, y, fl]);
+    const px = await E(() => { let n = 0; for (const P of COLI.meta.concat(COLI.metaSub || [])) if (P.foto) n += P.foto.c.width * P.foto.c.height; return Math.round(n / 1e6) + ' MP'; });
+    await vai(430, 312, 0); await W(1500); const qa = await quadro(); await vai(430, 300.5, 1); await W(1500); const qb = await quadro(); await vai(380, 330, 0); await W(2500); const qc = await quadro();
+    console.log('desempenho', JSON.stringify({ px, arena: qa, arquibancada: qb, longe: qc }));
     ok(await E(() => !!G.me && !G.me.downed), 'sem erro');
   } catch (e) { ok(false, e.stack); }
   console.log('erros:', JSON.stringify(Object.keys(errs).filter(k => !/Tracking Prevention|PeerJS/.test(k)))); console.log(ruim ? ruim + ' FAIL' : 'tudo ok'); await b.close().catch(() => { }); ed.kill(); await W(1500); try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (e) { } process.exit(0); })();

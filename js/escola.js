@@ -82,7 +82,7 @@ function escCaminho(f, x0, y0, x1, y1) { const K = (x, y) => x + ',' + y, de = {
   if (!(K(x1, y1) in de)) return null; const P = []; let c = [x1, y1]; while (c) { P.unshift(c); c = de[K(c[0], c[1])]; } return P; }
 function escAlunos(now) { const bi = escBi(), b = BUILDINGS[bi]; if (!b) return; const dt = Math.min(1, (now - (S.escAlT || now)) / 1000); S.escAlT = now;
   const perto = Object.values(S.players).some(p => Math.abs(p.x - (b.x + 8)) < 34 && Math.abs(p.y - (b.y + 6)) < 30), esc = stairSpec(b, 0), [ex, ey] = bLocal(b, esc.entry[0], esc.entry[1]);
-  for (const n of Object.values(S.npcs)) { if (n.escAl == null || n.dead || n.downed) continue; const [f, X, Y, senta, ox, oy] = escLugar(n.escAl), [tx, ty] = escXY(X, Y), fl = n.fl || 0, la = fl === f && Math.abs(n.x - tx) < 0.05 && Math.abs(n.y - ty) < 0.05;
+  for (const n of Object.values(S.npcs)) { if (n.escAl == null || n.dead || n.downed || n.colAt) continue; const [f, X, Y, senta, ox, oy] = escLugar(n.escAl), [tx, ty] = escXY(X, Y), fl = n.fl || 0, la = fl === f && Math.abs(n.x - tx) < 0.05 && Math.abs(n.y - ty) < 0.05;
     if (la) { if (n.walking) n.walking = false; n.sitting = senta ? true : undefined; n.dir = dirFromVecS(ox, oy); n.escP = null; continue; }
     if (!perto) { Object.assign(n, { x: tx, y: ty, fl: f, fb: f ? bi : -1, walking: false, escP: null }); continue; }
     n.sitting = undefined; const gx = fl === f ? tx : ex, gy = fl === f ? ty : ey, key = fl + ':' + gx + ',' + gy;

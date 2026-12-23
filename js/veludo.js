@@ -53,7 +53,7 @@ function secRandom(p, pref) { const L = secList(p), all = []; for (const h of HO
 function velSpawn() { const h = empHour(), show = h >= VL_SHOW[0] && h < VL_SHOW[1];
   for (const T of VEL_STAFF) { const b = velB(T.b), n = S.npcs[T.id], on = !T.show || show; if (!b) continue;
     if (on && !n) { const [x, y] = localToWorld(b, T.at[0], T.at[1]), v = { id: T.id, kind: T.kind, name: T.name, transient: true, court: 'praz', x, y, z: 0, fl: 0, fb: -1, hp: 300, maxHp: 300, downed: null, dead: false, dir: 0 }; S.npcs[v.id] = v; Net.toAll({ t: 'vspawn', v: visPublic(v) }); }
-    else if (!on && n) visGone(n); } return show; }
+    else if (!on && n && !n.colAt) visGone(n); } return show; }
 function velTick(now) {
   if (!S.estate || now - (S.velT || 0) < 500) return; S.velT = now; const show = velSpawn(), R = velRec(), day = estDay();
   if (show && now - (S.velDance || 0) > 3000) { S.velDance = now; for (const id of ['vl_d1', 'vl_d2']) { const n = S.npcs[id]; if (n) near(n.x, n.y, { t: 'anim', w: 'n', id, a: 'dance', ms: 3200 }); } }
@@ -468,7 +468,7 @@ function vlInside(p) { const b = velB('velvet'); if (!b) return false; const fl 
 { const W = function () { const h = empHour(), show = h >= VL_SHOW[0] && h < VL_SHOW[1];
   for (const T of VEL_STAFF) { if (T.serp || T.crier) continue; const b = velB(T.b); if (!b) continue; const bi = BUILDINGS.indexOf(b), n = S.npcs[T.id], on = !T.show || show, P = vlPost(T), fl = P.fl || 0, [x, y] = localToWorld(b, P.at[0], P.at[1]);
     if (on && !n) { const v = { id: T.id, kind: T.kind, name: T.name, transient: true, court: 'praz', x, y, z: 0, fl, fb: fl ? bi : -1, hp: 300, maxHp: 300, downed: null, dead: false, dir: P.dir || 0, sitting: P.sit ? 1 : 0, vlCap: T.cap ? 1 : 0 }; S.npcs[v.id] = v; Net.toAll({ t: 'vspawn', v: visPublic(v) }); }
-    else if (on && n && !n.downed && !n.dead && !n.dragBy && ((n.fl || 0) !== fl || Math.abs(n.x - x) > 0.05 || Math.abs(n.y - y) > 0.05)) { n.x = x; n.y = y; n.fl = fl; n.fb = fl ? bi : -1; n.sitting = P.sit ? 1 : 0; }
+    else if (on && n && !n.downed && !n.dead && !n.dragBy && !n.colAt && ((n.fl || 0) !== fl || Math.abs(n.x - x) > 0.05 || Math.abs(n.y - y) > 0.05)) { n.x = x; n.y = y; n.fl = fl; n.fb = fl ? bi : -1; n.sitting = P.sit ? 1 : 0; }
     else if (!on && n) visGone(n); }
   vlGuestsSpawn(); return show; }; Nae.gancho('velSpawn', 'veludo.velSpawn-veludo2', function (next, ...a) { return W.apply(this, a); }, 7500); }
 { const W = function (p, id) { const n = S.npcs[id]; if (!n || n.downed || n.dead) return null; if ((p.fl || 0) !== (n.fl || 0) || ((n.fl || 0) && p.fb !== n.fb)) return null; return dist(p.x, p.y, n.x, n.y) <= 4 ? n : null; }; Nae.gancho('velStaffNear', 'veludo.velStaffNear-veludo2', function (next, ...a) { return W.apply(this, a); }, 7500); }
@@ -975,7 +975,7 @@ function vl5SmokeNext(n, T, now) { const b = velB('velvet'), dc = doorCol(b) + 0
 function vl5Tick(now) { const b = velB('velvet'); if (!b) return; S.vl5 = S.vl5 || {}; S.vl5Claim = S.vl5Claim || {}; const dt = Math.min(0.5, (now - (S.vl5T || now)) / 1000); S.vl5T = now; const decide = now - (S.vl5D || 0) >= 900; if (decide) S.vl5D = now;
   /* quem recebeu a oferta: aceitou (próxima moça em 1 a 2 min) ou recusou/deixou passar (outra vem em 3 a 5 min) */
   for (const g in S.vl5Off || {}) { if (S.vlOffer && S.vlOffer[g]) continue; const p = S.players[S.vl5Off[g].who]; if (p) p._vl5Next = now + vl5R(S.vlTable && S.vlTable[g] && S.vlTable[g].who === p.id ? VL5.nextAfterYes : VL5.offerCd); delete S.vl5Off[g]; if (p && S.vl5Claim[p.id] === g) delete S.vl5Claim[p.id]; }
-  for (const T of VEL_STAFF) { if (T.b !== 'velvet') continue; const n = S.npcs[T.id]; let L = S.vl5[T.id];
+  for (const T of VEL_STAFF) { if (T.b !== 'velvet' || (S.npcs[T.id] && S.npcs[T.id].colAt)) continue; const n = S.npcs[T.id]; let L = S.vl5[T.id];   /* nos jogos do Coliseu: lá */
     if (!n || n.dead || n.downed || n.dragBy) { if (L) vl5Drop(T.id); continue; }
     if (!vl5Free(T.id, now)) { if (L) { delete S.vl5[T.id]; n.walk = false; } continue; }
     const girl = T.menu === 'comp', dancer = T.show && /^vl_d/.test(T.id), cap = T.cap, fl = n.fl || 0;

@@ -81,7 +81,7 @@ function lnNpcs(dt) { const L = lnRec();
     if (hid === 'crown' && sucRec().king === 'rk:' + k.id) return; let n = S.npcs[id]; const T = lnSpot(hid, k, i); if (!T) return;
     if (n && n.kind !== kind) { visGone(n); n = null; }   /* cresceu: o NPC volta adulto */
     if (!n) { n = { id, kind, name: lnTitle(k, hid) + (adult ? '' : ' (' + lnAge(k) + ' anos)'), transient: true, court: hid === 'crown' ? 'royalkid' : 'housekid', house: hid, x: T.x, y: T.y, z: 0, fl: T.fl, fb: T.fl ? bi : -1, hp: 150, maxHp: 150, downed: null, dead: false, dir: 0 }; S.npcs[id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); return; }
-    if (n.dead || n.downed) return; if ((n.fl || 0) !== T.fl || dist(n.x, n.y, T.x, T.y) > 14) { n.x = T.x; n.y = T.y; n.fl = T.fl; n.fb = T.fl ? bi : -1; n.walk = false; } else if (dist(n.x, n.y, T.x, T.y) > 0.2) { const d = dist(n.x, n.y, T.x, T.y), s = Math.min(d, 1.2 * dt); n.x += (T.x - n.x) / d * s; n.y += (T.y - n.y) / d * s; n.dir = dirFromVecS(T.x - n.x, T.y - n.y); n.walk = true; } else n.walk = false; }); } }
+    if (n.dead || n.downed || n.colAt) return; if ((n.fl || 0) !== T.fl || dist(n.x, n.y, T.x, T.y) > 14) { n.x = T.x; n.y = T.y; n.fl = T.fl; n.fb = T.fl ? bi : -1; n.walk = false; } else if (dist(n.x, n.y, T.x, T.y) > 0.2) { const d = dist(n.x, n.y, T.x, T.y), s = Math.min(d, 1.2 * dt); n.x += (T.x - n.x) / d * s; n.y += (T.y - n.y) / d * s; n.dir = dirFromVecS(T.x - n.x, T.y - n.y); n.walk = true; } else n.walk = false; }); } }
 function lnTick(now) { if (!S.estate || !castleB() || now - (S.lnT || 0) < 300) return; const dt = Math.min(0.5, (now - (S.lnT || now)) / 1000) || 0.3; S.lnT = now; const L = lnRec();
   if (L.day !== estDay()) { const first = !L.day; L.day = estDay(); if (!first) lnDaily(); }
   lnNpcs(dt); }
