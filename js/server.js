@@ -428,7 +428,7 @@ function hostOnClient(from, m) {
       if (p.burnUntil > now) { p.burnUntil -= 3000; if (p.burnUntil <= now + 400) extinguish(p, 'Você rola no chão e apaga o fogo.'); else near(p.x, p.y, { t: 'burn', id: p.id, ms: p.burnUntil - now }); }
       break; }
     case 'kick': playerKick(p, +m.a || 0, now_()); break;
-    case 'duel': p.duel = !!m.on; break;
+    case 'duel': if (m.a) duelMsg(p, m); break;   /* 23/12: convite, aceite e aposta do duelo do Dojô (antes um segundo case 'duel' mais abaixo nunca era alcançado); o antigo modo duelo das opções, escondido, não liga mais p.duel, que agora só marca quem está num duelo de verdade */
     case 'aim': if (['head', 'torso', 'legs'].includes(m.z)) p.aim = m.z; break;
     case 'band': bandage(p); break;
     case 'use': useItem(p, String(m.k)); break;
@@ -509,7 +509,6 @@ function hostOnClient(from, m) {
     case 'julg': if (typeof jgMsg === 'function') jgMsg(p, m); break;
     case 'linha': if (typeof lnMsg === 'function') lnMsg(p, m); break;
     case 'casar': if (typeof mrMsg === 'function') mrMsg(p, m); break;
-    case 'duel': duelMsg(p, m); break;
     case 'hipthrow': hipThrow(p); break;
     case 'train': trainMsg(p, m); break;
     case 'auto': if (m.ppl != null) pplMsg(p, m); else autoMsg(p, m); break;
