@@ -7,7 +7,7 @@ function carregarJogo(opt = {}) {
 let order = [...fs.readFileSync('index.html', 'utf8').matchAll(/src="js\/([^"?]+)/g)].map(m => m[1]);
 if (opt.swap) { const [a, b] = opt.swap.split(','), i = order.indexOf(a), j = order.indexOf(b); order[i] = b; order[j] = a; }
 /* sorteio fixo (mulberry32) */
-let seed = 12345; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let seed = +(process.env.SEMENTE || 12345); const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const M = Object.create(null); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = rnd;
 /* objeto "qualquer coisa" para APIs de navegador */
 const any = new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === Symbol.iterator ? function* () { } : k === 'length' ? 0 : any, apply: () => any, construct: () => any, set: () => true, has: () => false });
