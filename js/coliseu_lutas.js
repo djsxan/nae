@@ -23,14 +23,14 @@ function colRec() { const E = S.estate; if (!E) return null; const R = E.col || 
 function colGladNovo(R, grau) { const ks = Object.keys(COLG.estilos), usados = new Set(R.glad.filter(g => g.vivo).map(g => g.nome)), livre = COLG.nomes.filter(n => !usados.has(n)), nome = livre.length ? livre[Math.floor(Math.random() * livre.length)] : 'Recruta ' + (R.seq + 1);
   const g = { gid: ++R.seq, nome, est: ks[Math.floor(Math.random() * ks.length)], grau: grau || 0, vit: grau ? COLG.sobe[grau - 1] || 0 : 0, der: 0, vivo: true, ferido: 0, fama: 0 }; R.glad.push(g); return g; }
 function colPlantel() { const R = colRec(); if (!R) return null; if (!R.glad.length) for (const gr of [0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4]) colGladNovo(R, gr);
-  while (R.glad.filter(g => g.vivo).length < COLG.plantel) colGladNovo(R, 0); if (R.glad.length > 60) R.glad = R.glad.filter(g => g.vivo).concat(R.glad.filter(g => !g.vivo).slice(-20)); return R; }
+  while (R.glad.filter(g => g.vivo && !g.dono).length < COLG.plantel) colGladNovo(R, 0);   /* os gladiadores dos jogadores não contam no plantel da casa */ if (R.glad.length > 60) R.glad = R.glad.filter(g => g.vivo).concat(R.glad.filter(g => !g.vivo).slice(-20)); return R; }
 function colCentro() { const L = colLote(); return [L.x0 - 0.5 + COL3.cx, L.y0 - 0.5 + COL3.cz]; }
 function colPreside() { const k = S.npcs.k_king; if (k && k.colAt && k.colAt.fase === 'sentado') return k; const h = S.npcs.k_hand; if (h && h.colAt && h.colAt.fase === 'sentado') return h; return null; }
 /* escolhe os dois da próxima luta: graus vizinhos, os mais fortes no fim do programa */
-function colEscolhe(n) { const R = colPlantel(), ok = R.glad.filter(g => g.vivo && !(g.ferido > 0)), alvo = n === COLG.lutas - 1 ? 4 : n === 0 ? 0 : 2; if (ok.length < 2) return null;
+function colEscolhe(n) { const R = colPlantel(), ok = R.glad.filter(g => g.vivo && !g.dono && !(g.ferido > 0)), alvo = n === COLG.lutas - 1 ? 4 : n === 0 ? 0 : 2; if (ok.length < 2) return null;
   ok.sort((a, b) => Math.abs(a.grau - alvo) - Math.abs(b.grau - alvo) || Math.random() - 0.5); const a = ok[0], b = ok.slice(1).find(g => Math.abs(g.grau - a.grau) <= 1 && g.est !== a.est) || ok[1]; return [a, b]; }
 function colGladNpc(g, lado) { const [cx, cz] = colCentro(), x = cx + lado * (COL3.arena[0] - 0.7), y = cz, id = 'glad_' + g.gid, E = COLG.estilos[g.est], mx = 240 + g.grau * 70;
-  const n = { id, kind: 'gl_' + g.est, name: g.nome + ', ' + E.n.toLowerCase() + ' (' + COLG.graus[g.grau] + ')', transient: true, x, y, z: 0, fl: 0, fb: -1, hp: mx, maxHp: mx, downed: null, dead: false, dir: lado > 0 ? 6 : 2, colAt: { fase: 'arena' }, colGlad: { gid: g.gid, lado, fav: 0, prox: 0, preso: 0 } };
+  const n = { id, kind: 'gl_' + g.est, name: g.nome + ', ' + E.n.toLowerCase() + ' (' + COLG.graus[g.grau] + ')' + (g.casa && typeof HOUSE_BY !== 'undefined' && HOUSE_BY[g.casa] ? ', campeão da ' + HOUSE_BY[g.casa].n : g.dono && g.donoNome ? ', de ' + g.donoNome : ''), transient: true, x, y, z: 0, fl: 0, fb: -1, hp: mx, maxHp: mx, downed: null, dead: false, dir: lado > 0 ? 6 : 2, colAt: { fase: 'arena' }, colGlad: { gid: g.gid, lado, fav: 0, prox: 0, preso: 0 } };
   S.npcs[id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); return n; }
 function colAnuncia(txt) { const [cx, cz] = colCentro(); near(cx, cz, { t: 'colAnun', txt }, 45); if (typeof sys === 'function') sys('Arena: ' + txt); }
 function colLutaComeca(now, n) { const par = colEscolhe(n); if (!par) return false; const [ga, gb] = par, a = colGladNpc(ga, 1), b = colGladNpc(gb, -1);
@@ -62,7 +62,7 @@ function colLutaTick(now, dt) { const Lu = S.colLuta; if (!Lu) return; const a =
     R.hist.push({ dia: typeof calDia === 'function' ? calDia().cd : 0, v: gv && gv.nome, p: gp && gp.nome, poupa: !!Lu.poupa }); if (R.hist.length > 40) R.hist.shift(); if (typeof estateSave === 'function') estateSave(); return; }
   if (Lu.fase === 'execucao') { if (now < Lu.t) return; const caiu = N(Lu.perdedor), gp = R.glad.find(g => g.gid === caiu.colGlad.gid); caiu.dead = true; caiu.hp = 0; caiu.kneel = 0; if (gp) { gp.vivo = false; R.mortos++; }
     near(caiu.x, caiu.y, { t: 'blood', x: caiu.x, y: caiu.y, n: 14 }, 45); colGritos(0); Lu.fase = 'sai'; Lu.t = now + 6000; return; }
-  if (Lu.fase === 'sai') { const caiu = N(Lu.perdedor), ven = N(Lu.vencedor); colPasso(ven, cx + (COL3.arena[0] - 0.4), cz, 2.4, dt); if (!caiu.dead) colPasso(caiu, cx - 8.6, cz, 0.7, dt);
+  if (Lu.fase === 'sai') { const caiu = N(Lu.perdedor), ven = N(Lu.vencedor); colPasso(ven, cx + (COL3.arena[0] - 0.4), cz, 2.4, dt); if (!caiu.dead) colPasso(caiu, cx - (COL3.arena[0] - 0.4), cz, 1.6, dt);
     if (now < Lu.t) return; if (caiu.dead) colAnuncia('Os servos levam ' + caiu.name.split(',')[0] + ' pela Porta dos Mortos.');
     for (const q of [caiu, ven]) if (q && S.npcs[q.id] === q) { if (typeof visGone === 'function') visGone(q); else delete S.npcs[q.id]; }
     S.colLuta = null; S.colEv && (S.colEv.lutas = (S.colEv.lutas || 0) + 1, S.colEv.proxLuta = now + COLG.intervalo); }
