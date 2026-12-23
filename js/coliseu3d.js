@@ -368,8 +368,8 @@ function mColiseu(b, night, pecas) {
 /* o hipogeu (subsolo da arena): corredor central de leste a oeste com rampas até os portões, seis elevadores com cabrestante embaixo dos
    alçapões, jaulas das feras ao norte, celas dos gladiadores e a sala das armadilhas ao sul, e o corredor curvo de serviço por trás.
    Sem teto (o jogo mostra o andar em corte). Mesma origem do Coliseu: canto noroeste do lote. */
-function mColiseuSub(b) {
-  const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, PI = Math.PI, J = colJunta(), Y = new THREE.Vector3(0, 1, 0);
+function mColiseuSub(b, pecas) {
+  const o = grp(), w = b ? b.w : 41, h = b ? b.h : 37, cx = w / 2, cz = h / 2, C = COL3, PI = Math.PI, J = colJunta(pecas ? (X, Yy, Z) => Yy < -3.3 && Yy > -3.45 ? 'HF' : 'H.' + Math.floor((X - 20.5) + (Z - 18.5)) : null), Y = new THREE.Vector3(0, 1, 0);
   const pedra = smat('stoneblock', '#a49478', { bump: 0.7, vc: true }), chao = smat('stoneblock', '#7c6e58', { bump: 0.5, vc: true }), madeira = smat('oldplank', '#7a5a3a', { bump: 0.9 }), ferro = smat(null, C.cor.ferro, { metal: 0.6, rough: 0.55 }),
     palha = smat(null, '#b8964a', { rough: 1, vc: true }), corda = smat(null, '#8a7450', { rough: 1 }), escuro = smat(null, C.cor.sombra, { rough: 1 }), bronze = smat(null, C.cor.bronze, { metal: 0.7, rough: 0.45 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 }), pano = smat('cloth', '#7a6a50', { bump: 0.4 });
   const hs = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, sujo = (x, y, z) => { const v = 0.7 + 0.3 * hs(Math.floor(x * 2), Math.floor(z * 2 + y)) - (y < -2.9 ? 0.15 : 0); return [v, v * 0.97, v * 0.92]; };
@@ -386,7 +386,7 @@ function mColiseuSub(b) {
   for (const sz of [-1, 1]) {
     for (const x of BAYS) { const lift = LIFT.includes(x); J.add(pedra, vao(1.7, HH, lift ? 1.3 : 0.95, lift ? 2.2 : 1.5, 0.3), M(x, Y0, sz * zc, sz > 0 ? 0 : PI), P); }
     for (let i = 0; i <= BAYS.length; i++) { const x = -7.65 + i * 1.7; cx3(pedra, 0.25, HH, zb - zc, x, Y0 + HH / 2, sz * (zc + zb) / 2, 0, P); }
-    cx3(pedra, 15.6, HH, 0.3, 0, Y0 + HH / 2, sz * zb, 0, P);
+    { let x0 = -7.8; for (const lx of [...LIFT, 99]) { const x1 = Math.min(7.8, lx - 0.45); if (x1 > x0) cx3(pedra, x1 - x0, HH, 0.3, (x0 + x1) / 2, Y0 + HH / 2, sz * zb, 0, P); x0 = lx + 0.45; } }   /* parede de trás com a porta de cada elevador */
     for (const x of BAYS) { if (LIFT.includes(x)) continue; const zm = sz * (zc + zb) / 2;
       if (sz < 0) { /* jaula: grades na boca do arco, palha, cocho e argola com corrente */ for (let k = -0.4; k <= 0.41; k += 0.115) J.add(ferro, new THREE.CylinderGeometry(0.02, 0.02, 1.95, 5), M(x + k, Y0 + 0.98, sz * zc + sz * 0.2)); cx3(ferro, 1.0, 0.05, 0.05, x, Y0 + 1.9, sz * zc + sz * 0.2);
         cx3(palha, 1.4, 0.04, 2.4, x, Y0 + 0.02, zm, 0, { cor: sujo }); cx3(madeira, 0.9, 0.22, 0.3, x, Y0 + 0.11, sz * (zb - 0.35)); J.add(ferro, new THREE.TorusGeometry(0.08, 0.02, 6, 10), M(x + 0.4, Y0 + 1.0, sz * (zb - 0.17))); }
@@ -408,5 +408,9 @@ function mColiseuSub(b) {
   cx3(chao, 15.4, 0.03, 1.8, 0, Y0 + 0.015, 0, 0, P);
   for (const sx of [-1, 1]) { const L = 4.2, g = new THREE.BoxGeometry(L, 0.25, 1.8); g.rotateZ(sx * Math.atan2(HH, L)); J.add(chao, g, M(sx * (7.65 + L / 2 - 0.2), Y0 + HH / 2 - 0.1, 0), P); for (const sz of [-1, 1]) cx3(pedra, L + 0.6, HH + 0.2, 0.3, sx * (7.65 + L / 2), Y0 + HH / 2, sz * 1.05, 0, P); }
   for (const x of [-6, -2.6, 2.6, 6]) for (const sz of [-1, 1]) { const z = sz * (zc - 0.2); J.add(madeira, new THREE.CylinderGeometry(0.03, 0.04, 0.35, 6), M(x, Y0 + 2.2, z)); J.add(fogo, new THREE.ConeGeometry(0.07, 0.2, 7), M(x, Y0 + 2.48, z)); }
+  /* rampas norte e sul: do segundo anel de arcos (por baixo dos camarotes) até o corredor curvo do subsolo */
+  for (const sz of [-1, 1]) { const z0 = 6.4, z1 = C.b - C.esp / 2 - C.amb - C.esp2 + C.esp2, L0 = z1 - z0, g = new THREE.BoxGeometry(1.1, 0.2, Math.hypot(L0, 3.75)); g.rotateX(-sz * Math.atan2(3.75, L0)); J.add(chao, g, M(0, (Y0 + C.base) / 2 - 0.1, sz * (z0 + z1) / 2), P);
+    for (const sx of [-1, 1]) cx3(pedra, 0.25, HH + 0.6, L0, sx * 0.68, Y0 + (HH + 0.6) / 2, sz * (z0 + z1) / 2, 0, P); }
+  if (pecas) return J.monta(null);
   J.monta(o, true); return o;
 }

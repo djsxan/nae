@@ -1049,7 +1049,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   const myFl = me ? (me.fl || 0) : 0, inB0 = (q => q >= 0 && BUILDINGS[q] && BUILDINGS[q].coliseu ? -1 : q)(me && (me.z || 0) < 0.5 ? (myFl !== 0 ? me.fb : bldAt(me.rx, me.ry)) : -1);   /* Coliseu: não é interior (céu aberto, em peças) */
   const flRaise = (b, f) => f !== 0 ? f * (bldDims(b).H / floorsOf(b)) * HV : 0;
   const addEnt = (e, kind) => {
-    if (!e.visible) return;
+    if (!e.visible || (typeof colOculto === 'function' && colOculto(e))) return;   /* Coliseu: subsolo x arena */
     const p = iso(e.rx, e.ry), sx = p.sx + ox, sy = p.sy + oy - (e.z || 0) * FLOOR_PX;
     if (sx < -100 || sx > vw + 100 || sy < -40 || sy > vh + 200 + (e.fl ? e.fl * 90 : 0)) return;   /* andar alto: a altura do andar só entra depois */
     const efl = e.fl || 0, ebi = (e.z || 0) < 0.5 ? (e === G.me && G.climbing ? G.climbing.bi : efl !== 0 ? (e.fb ?? bldAt(e.rx, e.ry)) : bldAt(e.rx, e.ry)) : -1;   // subindo a escada (até a externa, do lado de fora): altura do prédio da escada

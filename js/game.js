@@ -459,7 +459,7 @@ function updateLocal(now, dt) {
     const fl = me.fl || 0, bi = fl !== 0 ? me.fb : bldAt(me.x, me.y), b = BUILDINGS[bi];
     if (b && b.hd && fl === 0 && typeof hd9PoraoBi === 'function' && G.hdAlas && G.hdAlas.porao) { const pb = hd9PoraoBi(), s = pb >= 0 ? stairWorld(BUILDINGS[pb], -1) : null; if (s && Math.hypot(me.x - s.trig[0], me.y - s.trig[1]) < 0.42) { const [pts, md] = climbPts(s, false, me); startClimb(now, pb, 0, -1, pts, s.entry, true, md); } }   /* v1.247: alçapão da sala da Herdade */
     if (!G.climbing && fl === 0 && !b && typeof subBocas === 'function') for (const gb of subBocas()) { const s = stairWorld(BUILDINGS[gb], -1); if (s && Math.hypot(me.x - s.trig[0], me.y - s.trig[1]) < (typeof GRUTA !== 'undefined' ? GRUTA.boca : 0.95)) { const [pts, md] = climbPts(s, false, me); startClimb(now, gb, 0, -1, pts, s.entry, true, md); break; } }   /* v1.303: andar até a boca de pedra da Baía desce para a gruta da Mãe Candeia */
-    if (!G.climbing && b && b.kind !== 'stairtower' && !escadaDupla(b, bi, fl, me, now)) {
+    if (!G.climbing && b && b.kind !== 'stairtower' && !b.coliseu && !escadaDupla(b, bi, fl, me, now)) {   /* Coliseu: as escadas dele são rampas (js/coliseu.js) */
       const nF = floorsOf(b);
       if (fl < nF - 1) { const s = stairWorld(b, fl); if (s.kind !== 'ext' && !s.lift && Math.hypot(me.x - s.L[0], me.y - s.L[1]) < 0.42) { const [pts, md] = climbPts(s, true, me); startClimb(now, bi, fl, fl + 1, pts, s.arrive, false, md); } }
       if (!G.climbing && fl > minFl(b)) { const s = stairWorld(b, fl - 1); if (!s.lift && Math.hypot(me.x - s.trig[0], me.y - s.trig[1]) < 0.42) { const [pts, md] = climbPts(s, false, me); startClimb(now, bi, fl, fl - 1, pts, s.entry, true, md); } }
