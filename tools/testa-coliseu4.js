@@ -19,10 +19,11 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     ok(await E(() => S.colEv && S.colEv.ids.length > 80), 'dia de jogos com público');
     await E(() => { leva(430, 302.2); }); for (let k = 0; k < 60; k++) { if (await E(() => COLI.meta && COLI.meta.every(P => P.foto))) break; await W(500); }
     await E(() => { leva(430, 302.2); for (const q of [G.me, S.players[G.myId]]) { q.fl = 1; q.fb = COLI.bi; } COLI.prev = null; SCALE = 1.55; });
+    await E(() => document.body.classList.remove('semui'));
     const fase = () => E(() => S.colLuta ? S.colLuta.fase : (S.colEv ? 'entre:' + (S.colEv.lutas || 0) : 'nada'));
     const esperaF = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (f(await fase())) return true; await W(250); } return false; };
     const tirou = {};
-    for (const [nome, cond] of [['entrada', f => f === 'entra'], ['saudacao', f => f === 'saudacao'], ['luta', f => f === 'luta'], ['clemencia', f => f === 'missio'], ['polegar', f => f === 'decide'], ['fim', f => f === 'sai']]) { const ok1 = await esperaF(cond, 90000); if (!ok1) continue; if (nome === 'luta') await W(4000); if (nome === 'polegar') await W(500); await E(() => { const L = S.colLuta; if (L && L.A) { G.camAt = null; } }); await foto(nome); tirou[nome] = 1; }
+    for (const [nome, cond] of [['apostas', f => f === 'apostas'], ['entrada', f => f === 'entra'], ['saudacao', f => f === 'saudacao'], ['luta', f => f === 'luta'], ['clemencia', f => f === 'missio'], ['polegar', f => f === 'decide'], ['fim', f => f === 'sai']]) { const ok1 = await esperaF(cond, 90000); if (!ok1) continue; if (nome === 'luta') await W(4000); if (nome === 'polegar') await W(500); await E(() => { const L = S.colLuta; if (L && L.A) { G.camAt = null; } }); await foto(nome); tirou[nome] = 1; }
     console.log('fotos', JSON.stringify(tirou)); ok(Object.keys(tirou).length >= 5, 'fotos das fases da luta');
     ok(await E(() => !!G.me && !G.me.downed), 'sem erro');
   } catch (e) { ok(false, e.stack); }
