@@ -13,6 +13,7 @@
 // ============================================================
 const COL3 = { a: 19.6, b: 17.6, vaos: 48, ordem: 3.4, atico: 2.0, esp: 0.95, base: 0.35, amb: 2.3, esp2: 0.7, ent: 0.62, pilar: 0.8, ped: 0.55,
   arena: [9.0, 7.0], uv: 0.14, alcapoes: [[-5.1, -2.2], [0, -2.2], [5.1, -2.2], [-5.1, 2.2], [0, 2.2], [5.1, 2.2]],
+  vom1: [2, 6, 10, 14, 18, 30, 34, 38, 42], vom2: [4, 8, 16, 20, 28, 32, 40, 44], esc: [[3, 15, 27, 39], [9, 21, 33, 45], [7, 19, 31, 43]],   /* vomitórios dos anéis de baixo e de cima; escadas dos corredores (do andar f para f+1) */
   cav: { p3: 0.6, fila: 0.46, sobe: 0.475, p2: 0.6, n: 5, terr: 1.15, bal: 0.175, yPod: 1.6 },
   cor: { trav: '#ddd0b0', corredor: '#a89878', marmore: '#efe9dd', areia: '#d9c08a', tabua: '#6a4a2a', toldo: ['#b8402a', '#ece2c8'], bronze: '#7d6a46', ferro: '#34302b', ouro: '#d4a843', sombra: '#231c14', corda: '#7a6646', rei: ['#7a1a1a', '#d4a843'] } };
 
@@ -281,7 +282,7 @@ function mColiseu(b, night, pecas) {
     degrauV = smat('stoneblock', '#efe6cf', { bump: 0.3, vc: true }), carmim = smat('cloth', cor.rei[0], { bump: 0.3, side: THREE.DoubleSide }), azul = smat('cloth', '#26365e', { bump: 0.3, side: THREE.DoubleSide }), marfim = smat(null, '#efe4c8', { rough: 0.35 }),
     telha = smat('kawara', '#b4643c', { bump: 0.8 }), pinho = smat('oldplank', '#9a7650', { bump: 0.7 }), fogo = smat(null, '#ffb040', { emissive: '#ff8a20', ei: 2.4 });
   /* vãos: vomitórios do anel de baixo (12), do anel de cima (8), portões leste e oeste, camarote do rei (norte) e do magistrado (sul) */
-  const VOM1 = [2, 6, 10, 14, 18, 30, 34, 38, 42], VOM2 = [4, 8, 16, 20, 28, 32, 40, 44], PORT = [12, 36], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8;
+  const VOM1 = C.vom1, VOM2 = C.vom2, PORT = [12, 36], WV = 1.0, WP = 2.5, WREI = 5.0, WMAG = 3.8;
   const gapsII = j => j >= 2 ? VOM2.map(k => [k, WV]) : [];
   const gapsI = j => [...(j >= 2 ? VOM1.map(k => [k, WV]) : []), ...PORT.map(k => [k, WP]), [24, WREI], [0, WMAG]];
   const gapsT = [...PORT.map(k => [k, WP]), [24, WREI], [0, WMAG]];

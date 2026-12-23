@@ -1262,7 +1262,7 @@ function quadro() {
     { // câmera acompanha a altura do andar (e a subida na escada), como um elevador curto
       const me = G.me, c = G.climbing, bi = c ? c.bi : ((me.fl || 0) !== 0 ? me.fb : -1), b = bi != null && bi >= 0 ? BUILDINGS[bi] : null;
       const per = b && typeof bldDims === 'function' && typeof HV !== 'undefined' ? (bldDims(b).H / floorsOf(b)) * HV : 0;
-      const tgt = b ? ((me.fl || 0) + (me.lift || 0)) * per / FLOOR_PX : 0;   // altura em andares: o andar atual + quanto já subiu nos degraus
+      const cH = typeof colAlturaE === 'function' && !c ? colAlturaE(me) : null, tgt = cH != null ? cH * HV / FLOOR_PX : b ? ((me.fl || 0) + (me.lift || 0)) * per / FLOOR_PX : 0;   /* Coliseu: a altura do degrau */   // altura em andares: o andar atual + quanto já subiu nos degraus
       G.camLift = G.camLift == null ? tgt : G.camLift + (tgt - G.camLift) * Math.min(1, dt / 0.11);
       cam = { x: G.me.rx, y: G.me.ry, z: G.me.z + G.camLift };
       if (G.dev && G.camAt) cam = { x: G.camAt[0], y: G.camAt[1], z: 0 };   /* só para fotos de teste */

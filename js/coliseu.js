@@ -36,23 +36,87 @@ Nae.gancho('canStand', 'coliseu.chao', function (next, x, y, z = 0, r = 0.28) { 
 function colPrepara() {
   if (COLI.meta || COLI.erro) return; const t0 = performance.now();
   try { const M = mColiseu({ w: 41, h: 37 }, false, true), meta = [];
-    const ajuste = k => k === 'A' ? 0 : /^[SI]\d/.test(k) || k[0] === 'W' || k[0] === 'P' || k[0] === 'T' ? -0.35 : k[0] === 'G' ? -1.2 : 0;
+    const ajuste = k => k[0] === 'G' ? -1.2 : 0, chao = k => /^[SI]\d/.test(k) || 'WPT'.includes(k[0]);   /* pisos (passeios, fileiras, terraço): entram pela borda de trás, quem pisa neles fica por cima */
     for (const [mapa, tipoV] of [[M.pecas, false], [M.toldo, true]]) for (const [k, g] of mapa) { const cols = new Map(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const c = Math.floor(p[i] - p[i + 2]), dd = p[i] + p[i + 2], v = cols.get(c); if (v === undefined) cols.set(c, [dd, dd]); else { if (dd > v[0]) v[0] = dd; if (dd < v[1]) v[1] = dd; } } });
-      meta.push({ k, tipo: tipoV ? 'V' : k === 'A' ? 'A' : k[0], g, cols: [...cols], dd: ajuste(k), foto: null }); S3.pin.add('col|' + k); }
+      meta.push({ k, tipo: tipoV ? 'V' : k === 'A' ? 'A' : k[0], chao: !tipoV && chao(k), g, cols: [...cols], dd: ajuste(k), foto: null }); S3.pin.add('col|' + k); }
     COLI.meta = meta; COLI.ms = Math.round(performance.now() - t0); } catch (e) { COLI.erro = e; console.warn('coliseu', e); } }
 function colFoto(P) { if (P.foto) return P.foto; const e0 = S3.escalaTmp; S3.escalaTmp = COLI.esc; try { const s = scen3('col|' + P.k, () => P.g); if (s) { P.foto = s; P.g = null; } return s; } finally { S3.escalaTmp = e0; } }
 function colItens(items, ox, oy, vw, vh) {
   if (typeof S3 === 'undefined' || !S3.ok || typeof mColiseu !== 'function') return;
   const L = colLote(), p = iso(L.x0 - 0.5, L.y0 - 0.5), sx = p.sx + ox, sy = p.sy + oy;
-  if (sx < -1500 || sx > vw + 1500 || sy < -700 || sy > vh + 1300) return;
-  colPrepara(); if (!COLI.meta) return;
+  if (sx < -1500 || sx > vw + 1500 || sy < -700 || sy > vh + 1300) { colNivelMeu(); return; }
+  colNivelMeu(); colPrepara(); if (!COLI.meta) return;
   const me = G.me, dentro = !!(me && colDentro(me.rx, me.ry)), meD = me ? me.rx + me.ry : 0, base = L.x0 + L.y0 - 1;
   let cMe = 0, mx = -1e9, my = -1e9; if (me) { const [X, Z] = colLocal(me.rx, me.ry), q = iso(me.rx, me.ry); cMe = Math.floor(X - Z); mx = q.sx + ox; my = q.sy + oy - 20; }
-  const cobre = s => { const lx = mx - (sx - s.ax), ly = my - (sy - s.ay); if (lx < 0 || ly < 0 || lx >= s.w || ly >= s.h) return false; const m = maskOf(s); return m.a[Math.floor(ly / 2) * m.w + Math.floor(lx / 2)] > 60; };
-  for (const P of COLI.meta) { if (P.tipo === 'V' && dentro) continue; const s = colFoto(P); if (!s) continue;
-    for (const [c, [dd, dmin]] of P.cols) { const d = P.tipo === 'A' ? -1e9 : base + dd + P.dd, x0c = sx + c * 32; if (x0c < -40 || x0c > vw + 40) continue;
-      const frente = d > meD, al = !frente ? 1 : dentro && P.tipo !== 'A' && base + dmin > meD + 0.3 ? 0.16 : Math.abs(c - cMe) <= 1 && cobre(s) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
+  if (me) { const h = colAlturaE(me); if (h) my -= h * HV; }
+  const cobre1 = (s, px, py) => { const lx = px - (sx - s.ax), ly = py - (sy - s.ay); if (lx < 0 || ly < 0 || lx >= s.w || ly >= s.h) return false; const m = maskOf(s); return m.a[Math.floor(ly / 2) * m.w + Math.floor(lx / 2)] > 60; }, cobre = (s, c) => { const px = Math.min(Math.max(mx, sx + c * 32 + 2), sx + c * 32 + 30); return cobre1(s, px, my + 14) || cobre1(s, px, my - 4) || cobre1(s, px, my - 26) || cobre1(s, px, my - 60); };
+  for (const P of COLI.meta) { if (P.tipo === 'V' && dentro) continue;   /* dentro: o toldo some */ const s = colFoto(P); if (!s) continue;
+    for (const [c, [dd, dmin]] of P.cols) { const d = P.tipo === 'A' ? -1e9 : P.chao ? base + dmin + 0.05 : base + dd + P.dd, x0c = sx + c * 32; if (x0c < -40 || x0c > vw + 40) continue;
+      const frente = d > meD, al = !frente || P.tipo === 'A' ? 1 : dentro ? (P.tipo === 'V' ? 0.16 : Math.abs(c - cMe) <= 2 && cobre(s, c) ? 0.2 : 1) : Math.abs(c - cMe) <= 1 && cobre(s, c) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
       items.push({ d, k: 0, fig: ctx => colFaixa(ctx, s, sx, sy, c, al) }); } }
 }
 function colFaixa(ctx, s, sx, sy, c, al) { const kp = s.c.width / s.w, sx0 = (s.ax + c * 32) * kp, x0 = Math.max(0, sx0), x1 = Math.min(s.c.width, sx0 + 32.6 * kp); if (x1 <= x0) return;
   if (al < 1) ctx.globalAlpha = al; ctx.imageSmoothingEnabled = true; ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, sx - s.ax + x0 / kp, sy - s.ay, (x1 - x0) / kp, s.h); if (al < 1) ctx.globalAlpha = 1; }
+/* ============================================================
+   ETAPA 3, PARTE 2: NÍVEIS. Cada ponto tem uma lista de pisos andáveis {fl, h} (andar e altura); quem anda vai para o piso mais
+   perto da altura em que estava (sobe a arquibancada degrau a degrau, entra nos vomitórios, troca de corredor pelas escadas).
+   Andar 0: chão, arena, corredor térreo e túneis; 1: corredor do 2º, passeio do meio, anel de baixo e terraço; 2: corredor do 3º,
+   passeio do alto e anel de cima; 3: a galeria. Quem está nos andares 1–3 tem fb = o índice do Coliseu na lista de prédios
+   (o prédio entra por último, como terreno: não marca as casas do chão nem é desenhado como prédio comum).
+   ============================================================ */
+(function colRegistra() {
+  if (typeof BUILDINGS === 'undefined') return; const L = colLote();
+  COLI.bi = BUILDINGS.length; BUILDINGS.push({ kind: 'coliseu', name: 'Coliseu de Nae', x: L.x0, y: L.y0, w: L.w, h: L.h, H: 12.5, RH: 0, floors: 4, wall: '#ddd0b0', roof: '#b8402a', door: 'S', dcol: 20, lot: 1, coliseu: 1 });
+})();
+function colSupL(X, Z) {
+  const dx = X - 20.5, dz = Z - 18.5, C = COL3; if ((dx / (C.a + 1.2)) ** 2 + (dz / (C.b + 1.2)) ** 2 > 1) return null;
+  const G = colGeo(), d = colDL(X, Z); if (d < G.dFach) return null;
+  const V = C.cav, oh = C.ordem, b0 = C.base, out = []; if (d > G.dF - 0.12) { out.push({ fl: 0, h: 0.05 }); return out; }
+  const T = colVaosT(), t = colTL(X, Z, d), k = colVao(t), P2 = 2 * Math.PI; let u = t; while (u < T[0]) u += P2; while (u >= T[0] + P2) u -= P2;
+  const fr = (u - T[k]) / (T[k + 1] - T[k]), off = Math.abs(fr - 0.5) * (T[k + 1] - T[k]) * (G.ai - d + G.bi - d) / 2, E = C.esc;
+  if (d < G.dFachI) { if (k % 12 === 0 && off < 0.8) out.push({ fl: 0, h: b0 * Math.min(1, Math.max(0, (d - G.dFach) / (G.dFachI - G.dFach))) }); return out; }
+  if (d < G.dAnel2) {   /* corredores dos três andares, as escadas e a galeria por cima */
+    for (let f = 0; f < 3; f++) { if (E[f].includes(k)) { const h = b0 + (f + fr) * oh; out.push({ fl: h < b0 + (f + 0.5) * oh ? f : f + 1, h }); } else if (!(f > 0 && E[f - 1].includes(k))) out.push({ fl: f, h: b0 + f * oh }); }
+    if (!E[2].includes(k)) { const v = (d - G.dFachI) / (G.dAnel2 - G.dFachI); out.push({ fl: 3, h: b0 + 3 * oh + (v < 0.75 ? 0.3 * (3 - Math.floor(v * 4)) : 0.02) }); }
+    return out; }
+  const vom1 = C.vom1.includes(k) && off < 0.42, vom2 = C.vom2.includes(k) && off < 0.42, portao = (k === 12 || k === 36) && off < 1.1, caixa = (k === 24 && off < 2.4) || (k === 0 && off < 1.8), f2d = G.dA + 2 * V.fila, f1d = G.dC + 2 * V.fila, yP2 = colPerfil(G.dB + 0.01);
+  if (d < 0) { if (k % 12 === 0 && off < 0.95) out.push({ fl: 0, h: b0 }); if (vom1) out.push({ fl: 0, h: b0 }); if (vom2) out.push({ fl: 1, h: b0 + oh }); if (off < 0.45) out.push({ fl: 2, h: b0 + 2 * oh }); return out; }
+  if (vom1 && d < f1d) out.push({ fl: 0, h: b0 + (V.yPod - b0) * Math.max(0, d / f1d) });   /* túnel do vomitório de baixo: sobe do corredor até o terraço */
+  if (portao) out.push({ fl: 0, h: 0.05 });   /* túnel do portão */
+  if (d < G.dB) { if (vom2 && d >= f2d) out.push({ fl: 1, h: yP2 }); else { out.push({ fl: 2, h: colPerfil(d) }); if (vom2) out.push({ fl: 1, h: b0 + oh + (yP2 - b0 - oh) * Math.max(0, d / f2d) }); } }
+  else if (d < G.dE) { if (caixa && d >= G.dC) { } else if (vom1 && d >= f1d) out.push({ fl: 1, h: V.yPod }); else if (portao && d >= G.dC) out.push({ fl: 1, h: 3.9 }); else out.push({ fl: 1, h: colPerfil(d) }); }
+  return out;
+}
+/* pode ficar em (x, y) perto do andar fl? (aceita o andar vizinho: a troca de andar acontece depois do passo) */
+function colPode(x, y, fl, r) { const [X, Z] = colLocal(x, y), S = colSupL(X, Z); if (!S) return null; const s = S.filter(q => Math.abs(q.fl - fl) <= 1).sort((a, b) => Math.abs(a.fl - fl) - Math.abs(b.fl - fl))[0]; if (!s) return false;
+  for (const [ox, oy] of [[-r, 0], [r, 0], [0, -r], [0, r]]) { const S2 = colSupL(X + ox, Z + oy); if (!S2) { if (s.fl !== 0) return false; continue; } if (!S2.some(q => Math.abs(q.h - s.h) <= 0.62)) return false; } return true; }
+function colAlturaW(x, y, fl) { const [X, Z] = colLocal(x, y), S = colSupL(X, Z); if (!S || !S.length) return null; return (S.find(q => q.fl === fl) || S[0]).h; }
+function colNivel(e, x0, y0, fl0) { const [X, Z] = colLocal(e.x, e.y), S = colSupL(X, Z); if (!S) { if (COLI.bi != null && e.fb === COLI.bi) { e.fl = 0; e.fb = -1; } return; } if (!S.length) return;
+  const h0 = colAlturaW(x0, y0, fl0 || 0); let best = S[0], bd = 1e9; for (const s of S) { const dd = Math.abs(s.h - (h0 == null ? 0 : h0)) + (s.fl === (fl0 || 0) ? 0 : 0.01); if (dd < bd) { bd = dd; best = s; } }
+  e.fl = best.fl; e.fb = best.fl ? COLI.bi : -1; }
+/* altura de desenho de quem está no Coliseu (null fora) */
+function colAlturaE(e) { if (!e || COLI.bi == null) return null; const fl = e.fl || 0; if (fl && e.fb !== COLI.bi) return null; const L = colLote(); if (e.rx < L.x0 - 2 || e.rx > L.x0 + L.w + 1 || e.ry < L.y0 - 2 || e.ry > L.y0 + L.h + 1) return null; return colAlturaW(e.rx, e.ry, fl); }
+Nae.gancho('canStandZ', 'coliseu.niveis', function (next, x, y, z, r = 0.24, fl = 0, fb = -1) { if (fl && COLI.bi != null && fb === COLI.bi) { const v = colPode(x, y, fl, r); return v === null ? false : v; } if (!fl && (z || 0) < 0.5) { const v = colPode(x, y, 0, r); if (v === false) return false; if (v === true && colDentro(x, y)) return true; } return next(x, y, z, r, fl, fb); }, 46020);
+Nae.gancho('canStandFloor', 'coliseu.niveis', function (next, x, y, bi, fl, r = 0.24) { if (COLI.bi != null && bi === COLI.bi) { const v = colPode(x, y, fl, r); return v === null ? false : v; } return next(x, y, bi, fl, r); }, 46020);
+if (typeof handleMove === 'function') Nae.gancho('handleMove', 'coliseu.niveis', function (next, p, m) { const x0 = p.x, y0 = p.y, fl0 = p.fl || 0; const r = next(p, m); if (p.x !== x0 || p.y !== y0) colNivel(p, x0, y0, fl0); return r; }, 46020);
+/* o meu personagem: troca de andar depois de cada passo (chamado a cada quadro pelo desenho) */
+function colNivelMeu() { const me = typeof G !== 'undefined' && G.me; if (!me || COLI.bi == null) return; const P = COLI.prev; if (P && (P.x !== me.x || P.y !== me.y)) colNivel(me, P.x, P.y, P.fl); COLI.prev = { x: me.x, y: me.y, fl: me.fl || 0 }; }
+/* ---------- assentos: na beirada de cada fileira, virados para a arena; quem senta apoia os pés na fileira de baixo ----------
+   (e nos bancos do terraço dos nobres). Entram no fim de WORLD.seats com bi = o Coliseu e o andar do piso onde ficam os pés. */
+(function colAssentos() {
+  if (typeof WORLD === 'undefined' || !WORLD.seats || COLI.bi == null || typeof dirFromVecS !== 'function') return;
+  const G0 = colGeo(), V = COL3.cav, T = colVaosT(), L = colLote(), X0 = L.x0 - 0.5, Z0 = L.y0 - 0.5, P2 = 2 * Math.PI; COLI.s0 = WORLD.seats.length;
+  const fileiras = []; for (let j = 0; j < V.n; j++) { fileiras.push(G0.dA + (j + 1) * V.fila + 0.06); fileiras.push(G0.dC + (j + 1) * V.fila + 0.06); }
+  fileiras.push(G0.dD + 0.75);   /* bancos do terraço */
+  for (const d of fileiras) { const per = Math.PI * (3 * ((G0.ai - d) + (G0.bi - d)) - Math.sqrt((3 * (G0.ai - d) + (G0.bi - d)) * ((G0.ai - d) + 3 * (G0.bi - d)))), n = Math.floor(per / 0.66);
+    for (let i = 0; i < n; i++) { const t = T[0] + (i + 0.5) / n * P2, X = 20.5 + Math.cos(t) * (G0.ai - d), Z = 18.5 + Math.sin(t) * (G0.bi - d), S = colSupL(X, Z); if (!S || !S.length) continue;
+      const s = S.reduce((a, b) => a.h > b.h ? a : b); if (s.fl === 0) continue; const ref = colSupL(20.5 + Math.cos(t) * (G0.ai - d + 0.3), 18.5 + Math.sin(t) * (G0.bi - d + 0.3)); if (!ref || !ref.length || Math.abs(ref.reduce((a, b) => a.h > b.h ? a : b).h - s.h - (d > G0.dD ? 0 : V.sobe)) > 0.05) continue;   /* só onde há a fileira de cima de verdade (fora dos vãos) */
+      const x = X0 + X, y = Z0 + Z; WORLD.seats.push({ x, y, dir: dirFromVecS(X0 + 20.5 - x, Z0 + 18.5 - y), h: 0.3, bi: COLI.bi, fl: s.fl, col: s.h }); } }
+  COLI.s1 = WORLD.seats.length;
+})();
+/* clique: o mouse mira a altura de cada fileira (o assento desenhado está acima do chão da tela) */
+Nae.gancho('seatUnderMouse', 'coliseu.assentos', function (next, cx, cy) { const k0 = next(cx, cy), me = G.me; if (!me || COLI.s0 == null || !(me.fb === COLI.bi || colDentro(me.x, me.y))) return k0;
+  let best = k0, bd = k0 >= 0 ? 0.6 : 1e9; const memo = new Map();
+  for (let k = COLI.s0; k < COLI.s1; k++) { const st = WORLD.seats[k]; if (st.fl !== (me.fl || 0) || Math.hypot(st.x - me.x, st.y - me.y) > 2.6) continue; let w = memo.get(st.col); if (!w) { w = unIso(cx / SCALE - G.view.ox, cy / SCALE - G.view.oy + st.col * HV); memo.set(st.col, w); } const d = Math.hypot(st.x - w.x, st.y - w.y); if (d < bd && d < 0.6) { bd = d; best = k; } }
+  return best; }, 46020);
+Nae.gancho('screenToWorld', 'coliseu.altura', function (next, mx, my) { const me = G.me, h = me && COLI.bi != null ? colAlturaE(me) : null; if (h == null) return next(mx, my); return unIso(mx / SCALE - G.view.ox, my / SCALE - G.view.oy + h * HV + (me.z || 0) * FLOOR_PX); }, 46020);

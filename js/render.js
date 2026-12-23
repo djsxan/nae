@@ -1046,16 +1046,17 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if ((g === T.GRASS || g === T.FOREST || g === T.SWAMP) && hash2(x, y, 5) < 0.25) visGrass.push({ wx, wy });
     if (WORLD.fl1[i] === 2 && !hideUpper) upper.push({ d: x + y, k: 5, x, y, sx, sy });
   }
-  const myFl = me ? (me.fl || 0) : 0, inB0 = me && (me.z || 0) < 0.5 ? (myFl !== 0 ? me.fb : bldAt(me.rx, me.ry)) : -1;
+  const myFl = me ? (me.fl || 0) : 0, inB0 = (q => q >= 0 && BUILDINGS[q] && BUILDINGS[q].coliseu ? -1 : q)(me && (me.z || 0) < 0.5 ? (myFl !== 0 ? me.fb : bldAt(me.rx, me.ry)) : -1);   /* Coliseu: não é interior (céu aberto, em peças) */
   const flRaise = (b, f) => f !== 0 ? f * (bldDims(b).H / floorsOf(b)) * HV : 0;
   const addEnt = (e, kind) => {
     if (!e.visible) return;
     const p = iso(e.rx, e.ry), sx = p.sx + ox, sy = p.sy + oy - (e.z || 0) * FLOOR_PX;
     if (sx < -100 || sx > vw + 100 || sy < -40 || sy > vh + 200 + (e.fl ? e.fl * 90 : 0)) return;   /* andar alto: a altura do andar só entra depois */
     const efl = e.fl || 0, ebi = (e.z || 0) < 0.5 ? (e === G.me && G.climbing ? G.climbing.bi : efl !== 0 ? (e.fb ?? bldAt(e.rx, e.ry)) : bldAt(e.rx, e.ry)) : -1;   // subindo a escada (até a externa, do lado de fora): altura do prédio da escada
-    if (efl !== 0 && !(ebi === inB0 && efl === myFl) && !(ebi === inB0 && efl > 0 && efl < myFl && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'velvet')   /* Veludo: andares de baixo aparecem pelo vão */ && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'machiya' && WORLD.bld[Math.round(e.ry) * MAP_W + Math.round(e.rx)] !== ebi)) return;       // quem está em outro andar não aparece (quem está numa varanda aparece, na altura do andar)
+    if (efl !== 0 && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].coliseu) && !(ebi === inB0 && efl === myFl) && !(ebi === inB0 && efl > 0 && efl < myFl && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'velvet')   /* Veludo: andares de baixo aparecem pelo vão */ && !(ebi >= 0 && BUILDINGS[ebi] && BUILDINGS[ebi].deco === 'machiya' && WORLD.bld[Math.round(e.ry) * MAP_W + Math.round(e.rx)] !== ebi)) return;       // quem está em outro andar não aparece (quem está numa varanda aparece, na altura do andar)
     const stH = typeof stageLift === 'function' ? stageLift(e.rx, e.ry) : 0;
-    const it = { d: e.exec && e.exec.T ? STAGE.x + STAGE.y - 0.4 : stH ? Math.max(e.rx + e.ry, STAGE.x + STAGE.y + 0.6) : e.rx + e.ry + ((e.sit || (e.custP && e.custP.sit)) ? 0.15 : 0), k: kind, e, sx, sy: sy - stH - (ebi >= 0 ? flRaise(BUILDINGS[ebi], efl) + (e.lift ? e.lift * flRaise(BUILDINGS[ebi], 1) : 0) : 0), tx: e.rx, ty: e.ry }; if (!efl && typeof bnhEm === 'function' && bnhEm(e.rx, e.ry)) it.d = Math.max(it.d, bnhProf());   /* v1.280: dentro do ofurô do deque, depois da tina */
+    const cH = typeof colAlturaE === 'function' ? colAlturaE(e) : null;   /* Coliseu: altura do degrau, do corredor ou da galeria */
+    const it = { d: e.exec && e.exec.T ? STAGE.x + STAGE.y - 0.4 : stH ? Math.max(e.rx + e.ry, STAGE.x + STAGE.y + 0.6) : e.rx + e.ry + ((e.sit || (e.custP && e.custP.sit)) ? 0.15 : 0), k: kind, e, sx, sy: sy - stH - (cH != null ? cH * HV : ebi >= 0 ? flRaise(BUILDINGS[ebi], efl) + (e.lift ? e.lift * flRaise(BUILDINGS[ebi], 1) : 0) : 0), tx: e.rx, ty: e.ry }; if (!efl && typeof bnhEm === 'function' && bnhEm(e.rx, e.ry)) it.d = Math.max(it.d, bnhProf());   /* v1.280: dentro do ofurô do deque, depois da tina */
     if ((e.z || 0) < 0.5 && inB0 >= 0 && (ebi === inB0 || (myFl === 0 && efl === 0 && typeof hdCasaBi === 'function' && hdCasaBi(inB0) && hdCasaBi(ebi))) && efl === myFl) { it.inside = true; e._inC = now; }   /* v1.247: na casa conectada da Herdade, quem está em outro cômodo do térreo também aparece */
     if ((e.alt || 0) > 0.5) sky.push(it); else if ((e.z || 0) >= 0.5) { if (!hideUpper) upper.push(it); } else items.push(it);
   };
