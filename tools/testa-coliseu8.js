@@ -6,7 +6,7 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
   const ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9992', '--user-data-dir=' + perfil, '--use-angle=d3d11', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' }); await W(4000);
   const b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9992', defaultViewport: null, protocolTimeout: 600000 }), p = await b.newPage(); await p.setViewport({ width: 1400, height: 900 });
   const errs = {}; p.on('pageerror', e => { errs[(e.stack || e.message).slice(0, 700)] = 1; }); p.on('console', m => { if (/error|warn/.test(m.type())) errs[m.text().slice(0, 300)] = 1; });
-  const E = (f, ...a) => p.evaluate(f, ...a), foto = n => p.screenshot({ path: O + 'cm-' + n + '.png' }), espera = async (f, s) => { for (let k = 0; k < s * 5; k++) { if (await E(f).catch(() => false)) return true; await W(200); } return false; };
+  const E = (f, ...a) => p.evaluate(f, ...a), foto = n => p.screenshot({ path: O + 'cm-' + (process.env.QUAL ? 'q-' : '') + n + '.png' }), espera = async (f, s) => { for (let k = 0; k < s * 5; k++) { if (await E(f).catch(() => false)) return true; await W(200); } return false; };
   try {
     await p.goto('file:///' + R + '/index.html?mundo=PRT' + Date.now().toString(36), { waitUntil: 'domcontentloaded', timeout: 120000 }); await W(6000);
     await E(() => { document.getElementById('name').value = 'Kael'; bodyPick(0); devGate(() => enterWorld()); }); await espera(() => typeof G !== 'undefined' && !!G.started && !!G.me && !document.getElementById('prebake'), 300); await W(4000);
@@ -19,6 +19,7 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     ok(await E(() => S.colEv && S.colEv.ids.length > 80), 'dia de jogos com público');
     const quadro = () => E(() => new Promise(res => { const t = []; let a = performance.now(), n = 0; const f = () => { const b = performance.now(); t.push(b - a); a = b; if (++n < 90) requestAnimationFrame(f); else { t.sort((x, y) => x - y); res({ med: +t[45].toFixed(1), p90: +t[81].toFixed(1), npcs: Object.keys(G.npcs).length }); } }; requestAnimationFrame(f); }));
     const pecas = async () => { for (let k = 0; k < 240; k++) { if (await E(() => COLI.meta && COLI.meta.every(P => P.foto))) return true; await W(500); } return false; };
+    if (process.env.QUAL) await E(q => { SET.quality = q; G.qLevel = null; }, process.env.QUAL); console.log('qualidade', await E(() => qLevelNow()));
     const C0 = await E(() => { const [cx, cz] = colCentro(); return { cx, cz, A: COL3.arena[0], B: COL3.arena[1], b: COL3.b, n: COLI.s1 - COLI.s0 }; }); console.log('assentos', C0.n, 'público', await E(() => S.colEv.ids.length));
     await E((C0) => { leva(C0.cx, C0.cz + C0.b + 9); SCALE = 0.75; }, C0); const t0 = Date.now(); ok(await pecas(), 'todas as peças fotografadas'); console.log('peças', await E(() => COLI.meta.length), 'em', Math.round((Date.now() - t0) / 1000), 's; preparo', await E(() => COLI.ms), 'ms');
     await W(1500); await foto('fora'); console.log('quadro fora (zoom 0.75)', JSON.stringify(await quadro()));
@@ -26,7 +27,7 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     await E((C0) => { leva(C0.cx, C0.cz + C0.B + 5.5); for (const q of [G.me, S.players[G.myId]]) { q.fl = 1; q.fb = COLI.bi; } COLI.prev = null; SCALE = 1.0; }, C0); await W(3000); await foto('arquibancada'); console.log('quadro arquibancada (zoom 1.0)', JSON.stringify(await quadro()));
     await E(() => { SCALE = 1.5; }); await W(2000); await foto('arquibancada15'); console.log('quadro arquibancada (zoom 1.5)', JSON.stringify(await quadro()));
     await E((C0) => { leva(C0.cx, C0.cz + 3); SCALE = 1.0; }, C0); await W(3000); await foto('arena'); console.log('quadro arena (zoom 1.0)', JSON.stringify(await quadro()));
-    await E((C0) => { leva(C0.cx, C0.cz - C0.B - 3); for (const q of [G.me, S.players[G.myId]]) { q.fl = 1; q.fb = COLI.bi; } COLI.prev = null; SCALE = 1.2; }, C0); await W(3000); await foto('norte');
+    await E((C0) => { leva(C0.cx, C0.cz - C0.B - 3); for (const q of [G.me, S.players[G.myId]]) { q.fl = 1; q.fb = COLI.bi; } COLI.prev = null; SCALE = 1.2; }, C0); await W(3000); await foto('norte'); await E(() => { SCALE = 2.6; }); await W(2500); await foto('camarotes'); console.log('quadro camarotes (zoom 2.6, o do jogo)', JSON.stringify(await quadro()));
     console.log('memória das fotos (MP):', await E(() => Math.round(COLI.meta.reduce((a, P) => a + (P.foto ? P.foto.c.width * P.foto.c.height : 0), 0) / 1e6)));
     ok(await E(() => !!G.me && !G.me.downed), 'sem erro');
   } catch (e) { ok(false, e.stack); }

@@ -364,12 +364,15 @@ function mColiseu(b, night, pecas) {
       caixa(q, marmoreV, wd - 0.2, 0.55, 0.12, 0, ypC + 0.275, fundo - 0.02, PM); caixa(q, metal, wd - 0.2, 0.04, 0.16, 0, ypC + 0.57, fundo - 0.02);   /* parapeito da frente com o friso de metal */
       for (const sx of [-1, 1]) caixa(q, marmoreV, 0.12, 0.55, prof * 0.45, sx * (half + 0.02), ypC + 0.275, fundo - prof * 0.225, PM);   /* muretas laterais só na metade da frente: entra-se pelos lados, da fileira */
       const cc = coluna(hcC, 2, true); for (const sx of [-1, 1]) for (const zz of [fundo - 0.1, -fundo + 0.1]) J.add(marmoreV, cc, em(q, sx * (half - 0.1), ypC, zz), PM);
-      const yr = ypC + hcC; caixa(q, marmoreV, wd, 0.2, prof + 0.25, 0, yr + 0.1, 0, PM); caixa(q, metal, wd + 0.06, 0.05, prof + 0.32, 0, yr + 0.22, 0);
-      { const g = new THREE.BoxGeometry(wd - 0.1, 0.04, prof + 0.6); g.rotateX(0.16); J.add(pano, g, em(q, 0, yr + 0.42, 0.1)); }   /* toldo de pano, caído para a arena */
+      const yr = ypC + hcC; J.forca('V.c' + k);   /* a cobertura é peça à parte, do tipo do toldo: some para quem está dentro, e os nobres aparecem */
+      caixa(q, marmoreV, wd, 0.2, prof + 0.25, 0, yr + 0.1, 0, PM); caixa(q, metal, wd + 0.06, 0.05, prof + 0.32, 0, yr + 0.22, 0);
+      { const g = new THREE.BoxGeometry(wd - 0.1, 0.04, prof + 0.6); g.rotateX(0.16); J.add(pano, g, em(q, 0, yr + 0.42, 0.1)); }   /* toldo de pano, caído para a arena */ J.forca('R.' + k);
       for (const sx of [-1, 1]) caixa(q, pano, 0.5, hcC - 0.3, 0.05, sx * (half - 0.38), ypC + hcC / 2 + 0.1, fundo - 0.06);   /* cortinas */
       /* estandarte pendurado na parede do pódio, com o brasão */
       caixa(q, pano, 0.95, 1.3, 0.04, 0, ypC - 0.78, fundo + 0.2); caixa(q, metal, 1.05, 0.05, 0.06, 0, ypC - 0.12, fundo + 0.2);
-      { const d0 = new THREE.CylinderGeometry(0.27, 0.27, 0.05, 20); d0.rotateX(PI / 2); J.add(metal, d0, em(q, 0, ypC - 0.7, fundo + 0.24)); const d1 = new THREE.CylinderGeometry(0.24, 0.24, 0.05, 20); d1.rotateX(PI / 2); J.add(metal, d1, em(q, 0, yr + 0.5, fundo + 0.2)); }
+      J.forca('V.c' + k);
+      { const d1 = new THREE.CylinderGeometry(0.24, 0.24, 0.05, 20); d1.rotateX(PI / 2); J.add(metal, d1, em(q, 0, yr + 0.5, fundo + 0.2)); } J.forca('R.' + k);
+      { const d0 = new THREE.CylinderGeometry(0.27, 0.27, 0.05, 20); d0.rotateX(PI / 2); J.add(metal, d0, em(q, 0, ypC - 0.7, fundo + 0.24)); }
       /* a cadeira do lorde no meio e uma de cada lado */
       for (const [sx, alto] of [[0, 0.75], [-0.95, 0.55], [0.95, 0.55]]) { caixa(q, pinho, 0.5, 0.4, 0.45, sx, ypC + 0.2, -0.35); caixa(q, pinho, 0.5, alto, 0.08, sx, ypC + 0.4 + alto / 2, -0.58); caixa(q, pano, 0.42, 0.05, 0.38, sx, ypC + 0.42, -0.33); }
       J.forca(null); }); }

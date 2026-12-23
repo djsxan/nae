@@ -35,6 +35,7 @@ Nae.gancho('canStand', 'coliseu.chao', function (next, x, y, z = 0, r = 0.28) { 
 /* ---------- desenho em peças ---------- */
 function colPrepara() {
   if (COLI.meta || COLI.erro) return; const t0 = performance.now();
+  { const q = typeof qLevelNow === 'function' ? qLevelNow() : 4; COLI.esc = q >= 4 ? 0.55 : q === 3 ? 0.46 : 0.38; COLI.q = q; }   /* v1.405: em aparelho fraco as peças saem com menos resolução (metade da memória na qualidade Baixa) */
   try { const M = mColiseu({ w: COL3.lw, h: COL3.lh }, false, true), meta = [];
     const ajuste = k => k[0] === 'G' ? -1.2 : 0, chao = k => /^[SI]\d/.test(k) || 'WPT'.includes(k[0]);   /* pisos (passeios, fileiras, terraço): entram pela borda de trás, quem pisa neles fica por cima */
     for (const [mapa, tipoV] of [[M.pecas, false], [M.toldo, true]]) for (const [k, g] of mapa) { const cols = new Map(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const c = Math.floor(p[i] - p[i + 2]), dd = p[i] + p[i + 2], v = cols.get(c); if (v === undefined) cols.set(c, [dd, dd]); else { if (dd > v[0]) v[0] = dd; if (dd < v[1]) v[1] = dd; } } });
