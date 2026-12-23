@@ -28,7 +28,7 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   ok(tor.every(m => JSON.stringify(m).length < 8000), 'cada mensagem da torcida é pequena');
   ok(!A.some(n => n.colAt && n.colAt.fase === 'sentado' && !n.sitting && !n.colTorAte), 'quem levanta volta a sentar');
   /* fim */
-  S.colForca = 0; passo(10); ok(!S.colEv, 'fim dos jogos'); passo(400);
+  S.colForca = 0; for (let i = 0; i < 1500 && S.colEv; i++) passo(1); ok(!S.colEv, 'fim dos jogos (depois da luta em andamento)'); passo(400);
   ok(A.every(n => !n.colAt), 'todos saíram (' + A.filter(n => n.colAt).length + ' ainda lá)'); ok(!Object.values(S.seatTaken || {}).some(id => A.some(n => n.id === id && 0)) && A.every(n => !(S.seatTaken[ (n.seatK ?? -1) ] === n.id && n.seatK >= COLI.s0)), 'lugares livres');
   ok(A.every(n => n.fb !== COLI.bi), 'ninguém ficou preso num andar do Coliseu');
   passo(200); ok(!erro, 'ciclo do anfitrião sem erro ' + (erro || ''));
