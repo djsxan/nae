@@ -40,11 +40,13 @@ function colPrepara() {
     for (const [mapa, tipoV] of [[M.pecas, false], [M.toldo, true]]) for (const [k, g] of mapa) { const cols = new Map(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const c = Math.floor(p[i] - p[i + 2]), dd = p[i] + p[i + 2], v = cols.get(c); if (v === undefined) cols.set(c, [dd, dd]); else { if (dd > v[0]) v[0] = dd; if (dd < v[1]) v[1] = dd; } } });
       meta.push({ k, dmax: Math.max(...[...cols.values()].map(v => v[0])), dmin: Math.min(...[...cols.values()].map(v => v[1])), tipo: tipoV ? 'V' : k === 'A' ? 'A' : k[0], chao: !tipoV && chao(k), hb: /^[FC]\d/.test(k) ? +k[1] : k[0] === 'G' ? 3 : null, g, cols: [...cols], dd: ajuste(k), foto: null }); S3.pin.add('col|' + k); }
     COLI.meta = meta; COLI.ms = Math.round(performance.now() - t0); } catch (e) { COLI.erro = e; console.warn('coliseu', e); } }
-function colFoto(P) { if (P.foto) return P.foto; const e0 = S3.escalaTmp; S3.escalaTmp = COLI.esc; try { const s = scen3('col|' + P.k, () => P.g); if (s) { P.foto = s; P.g = null; } return s; } finally { S3.escalaTmp = e0; } }
+function colFoto(P) { if (P.foto) return P.foto; const vez = (COLI.vez || 0) < 4, e0 = S3.escalaTmp, b0 = S3.budget; S3.escalaTmp = COLI.esc; if (vez) { S3.budget = 1e9; COLI.vez = (COLI.vez || 0) + 1; }   /* as peças passam na frente das outras fotos (até 4 por quadro): sem elas o público aparece "no chão" */
+  try { const s = scen3('col|' + P.k, () => P.g); if (s) { P.foto = s; P.g = null; } return s; } finally { S3.escalaTmp = e0; if (vez) S3.budget = b0; } }
 function colItens(items, ox, oy, vw, vh) {
   if (typeof S3 === 'undefined' || !S3.ok || typeof mColiseu !== 'function') return;
   const L = colLote(), p = iso(L.x0 - 0.5, L.y0 - 0.5), sx = p.sx + ox, sy = p.sy + oy;
-  if (sx < -1500 || sx > vw + 1500 || sy < -700 || sy > vh + 1300) { colNivelMeu(); return; }
+  COLI.vez = 0;
+  if (sx < -1500 || sx > vw + 1500 || sy < -700 || sy > vh + 1300) { colNivelMeu(); const me0 = G.me; if (me0 && Math.hypot(me0.rx - (L.x0 + 20), me0.ry - (L.y0 + 18)) < 70) { colPrepara(); if (COLI.meta) { COLI.vez = 2; for (const P of COLI.meta) if (!P.foto) { colFoto(P); if (COLI.vez >= 4) break; } } } return; }   /* perto: já vai preparando as peças fora da tela */
   colNivelMeu(); colPrepara(); if (!COLI.meta) return; const baixo = !!(G.me && G.me.fl === -1 && G.me.fb === COLI.bi); if (baixo) colPreparaSub();
   COLI.sx = sx; COLI.sy = sy; const longe = !G.me || Math.hypot(G.me.rx - (L.x0 + 20), G.me.ry - (L.y0 + 18)) > 26;
   const me = G.me, dentro = !!(me && colDentro(me.rx, me.ry)), meD = me ? me.rx + me.ry : 0, base = L.x0 + L.y0 - 1; let corr = -9; if (me && dentro) { const [X, Z] = colLocal(me.rx, me.ry), dm = colDL(X, Z); if (dm < 0 && (me.fl || 0) >= 0 && (me.fl || 0) <= 3) corr = me.fl || 0; }   /* corr: o andar do corredor em que você está */
@@ -52,12 +54,15 @@ function colItens(items, ox, oy, vw, vh) {
   let cMe = 0, mx = -1e9, my = -1e9; if (me) { const [X, Z] = colLocal(me.rx, me.ry), q = iso(me.rx, me.ry); cMe = Math.floor(X - Z); mx = q.sx + ox; my = q.sy + oy - 20; }
   if (me) { const h = colAlturaE(me); if (h) my -= h * HV; }
   const cobre1 = (s, px, py) => { const lx = px - (sx - s.ax), ly = py - (sy - s.ay); if (lx < 0 || ly < 0 || lx >= s.w || ly >= s.h) return false; const m = maskOf(s); return m.a[Math.floor(ly / 2) * m.w + Math.floor(lx / 2)] > 60; }, cobre = (s, c) => { const px = Math.min(Math.max(mx, sx + c * 32 + 2), sx + c * 32 + 30); return cobre1(s, px, my + 14) || cobre1(s, px, my - 4) || cobre1(s, px, my - 26) || cobre1(s, px, my - 60); };
+  /* durante uma luta, a parte da frente abre também em volta de cada gladiador (quem está na arquibancada vê a luta) */
+  const foco = []; if (dentro && G.npcs) for (const id in G.npcs) { const e = G.npcs[id]; if (!e || !e.kind || e.kind.slice(0, 3) !== 'gl_' || !e.visible) continue; const q = iso(e.rx, e.ry), [X, Z] = colLocal(e.rx, e.ry); foco.push({ x: q.sx + ox, y: q.sy + oy - 20, c: Math.floor(X - Z), d: e.rx + e.ry }); }
+  const cobreP = (s, c, P0) => { const px = Math.min(Math.max(P0.x, sx + c * 32 + 2), sx + c * 32 + 30); return cobre1(s, px, P0.y + 14) || cobre1(s, px, P0.y - 4) || cobre1(s, px, P0.y - 26); };
   if (baixo) items.push({ d: 1e9, k: 9, fig: ctx => colEscuroSub(ctx, sx, sy) });
   for (const P of (baixo && COLI.metaSub ? COLI.metaSub : COLI.meta)) { if (P.tipo === 'V' && dentro) continue;   /* dentro: o toldo some */ if (P.tipo === 'A' && baixo) continue;   /* no subsolo só se desenha o subsolo */ if (longe && P.tipo !== 'A' && P.tipo !== 'H') { const s = colFoto(P); if (!s) continue; const it = P.itL || (P.itL = { k: 0, P, fig(ctx) { const s2 = this.P.foto; ctx.imageSmoothingEnabled = true; ctx.drawImage(s2.c, COLI.sx - s2.ax, COLI.sy - s2.ay, s2.w, s2.h); } }); it.d = P.chao ? base + P.dmin + 0.05 : base + P.dmax + P.dd; items.push(it); nIt++; continue; }   /* de longe: a peça inteira de uma vez */
     const s = colFoto(P); if (!s) continue;
     for (const [c, [dd, dmin]] of P.cols) { const d = P.tipo === 'A' ? -1e9 : P.k === 'HF' ? -1e9 + 1 : P.chao ? base + dmin + 0.05 : base + dd + P.dd, x0c = sx + c * 32; if (x0c < -40 || x0c > vw + 40) continue;
       if (corr >= 0 && P.hb != null && P.hb > corr && Math.abs(c - cMe) <= 4) continue;   /* no corredor: os andares de cima, perto de você, somem */
-      nIt++; const frente = d > meD, al = !frente || P.tipo === 'A' ? 1 : dentro ? (P.tipo === 'V' ? 0.16 : Math.abs(c - cMe) <= 2 && cobre(s, c) ? 0.2 : 1) : Math.abs(c - cMe) <= 1 && cobre(s, c) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
+      nIt++; const frente = d > meD, al = P.tipo !== 'A' && foco.some(F => d > F.d && Math.abs(c - F.c) <= 2 && cobreP(s, c, F)) ? 0.2 : !frente || P.tipo === 'A' ? 1 : dentro ? (P.tipo === 'V' ? 0.16 : Math.abs(c - cMe) <= 2 && cobre(s, c) ? 0.2 : 1) : Math.abs(c - cMe) <= 1 && cobre(s, c) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
       const its = P.its || (P.its = {}), it = its[c] || (its[c] = { k: 0, P, c, fig(ctx) { colFaixa(ctx, this.P.foto, COLI.sx, COLI.sy, this.c, this.al); } }); it.d = d; it.al = al; items.push(it); } }
   COLI.nItens = nIt;
 }
