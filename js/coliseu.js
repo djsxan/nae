@@ -65,7 +65,7 @@ function colItens(items, ox, oy, vw, vh) {
     for (const [c, [dd, dmin]] of P.cols) { const d = P.tipo === 'A' ? -1e9 : P.k === 'HF' ? -1e9 + 1 : P.chao ? base + dmin + 0.05 : base + dd + P.dd, x0c = sx + c * 32; if (x0c < -40 || x0c > vw + 40) continue;
       if (corr >= 0 && P.hb != null && P.hb > corr && Math.abs(c - cMe) <= 4) continue;   /* no corredor: os andares de cima, perto de você, somem */
       nIt++; const frente = d > meD, al = P.tipo !== 'A' && foco.some(F => d > F.d && Math.abs(c - F.c) <= 2 && cobreP(s, c, F)) ? 0.2 : !frente || P.tipo === 'A' ? 1 : dentro ? (P.tipo === 'V' ? 0.16 : Math.abs(c - cMe) <= 2 && cobre(s, c) ? 0.2 : 1) : Math.abs(c - cMe) <= 1 && cobre(s, c) ? 0.38 : 1;   /* dentro: tudo o que fica na frente de você vira silhueta (a arquibancada sul tapa a arena na câmera de cima); fora, atrás da fachada: só a faixa que cobre você */
-      const its = P.its || (P.its = {}), it = its[c] || (its[c] = { k: 0, P, c, fig(ctx) { colFaixa(ctx, this.P.foto, COLI.sx, COLI.sy, this.c, this.al); } }); it.d = d; it.al = al; items.push(it); } }
+      const its = P.its || (P.its = {}), it = its[c] || (its[c] = { k: 0, P, c, fig(ctx) { colFaixa(ctx, this.P.foto, COLI.sx, COLI.sy, this.c, this.al); } }); it.d = d; it.al = baixo && COLI.subAl ? COLI.subAl(P, c, al) : al;   /* v1.412: no corredor do subsolo, o lado sul vira silhueta (js/coliseu_hipogeu.js) */ items.push(it); } }
   COLI.nItens = nIt;
 }
 function colEscuroSub(ctx, sx, sy) { const H = COL_HIPO, P = [], pr = (X, Y, Z) => P.push([sx + (X - Z) * HTW, sy + (X + Z) * HTH - Y * HV]);

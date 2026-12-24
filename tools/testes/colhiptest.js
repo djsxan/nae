@@ -1,0 +1,38 @@
+/* Coliseu, fase 2, entrega 7, parte 1 (v1.412.0): a visita ao hipogeu. O bestiário, as feras nas jaulas, o passeio pago,
+   alimentar a fera, o bico de tratador (uma vez por dia, com risco de mordida) e nada disso em dia de jogos. */
+const { carregarJogo } = require('../carregar-jogo');
+const J = carregarJogo();
+J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn(...a) { process.stdout.write('AVISO ' + a.join(' ') + '\n'); }, error(...a) { process.stdout.write('FAIL console.error ' + a.join(' ') + '\n'); }, info() { }, debug() { } };
+J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t); try {
+  const env = []; Net.toOne = (id, m) => env.push([id, m]); Net.toAll = m => env.push(['*', m]); Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } initNpcs(); estateLoad();
+  let erro = null; const passo = n => { for (let k = 0; k < n; k++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { erro = erro || e.stack; } } try { hostTick(); } catch (e) { erro = erro || e.stack; } } };
+  S.colForca = 0; passo(20); const [cx, cz] = colCentro(), entra = (id, g) => { hostOnClient(id, { t: 'hello', name: id, cls: 'knight', lvl: 20, voc: 1, skin: '', uid: id + '123', ver: VERSION }); passo(5); const p = S.players[id]; p.gold = g; return p; };
+  const A = entra('Ana', 500), B = entra('Bia', 500), Jl = colhJaulas(), R0 = Math.random, falas = id => env.filter(([w, m]) => w === id && m && (m.t === 'npc' || m.t === 'err')).map(([, m]) => m.text).join(' | '), ult = id => env.filter(([w, m]) => w === id && m && m.t === 'colHip').map(([, m]) => m).pop();
+  const naJaula = (p, i) => Object.assign(p, { x: cx + Jl[i], y: cz - 0.3, z: 0, fl: -1, fb: COLI.bi, downed: null }), bes = () => S.npcs.col_bes, noBes = p => Object.assign(p, { x: bes().x + 1, y: bes().y, z: 0, fl: -1, fb: COLI.bi });
+  /* ---- o lugar ---- */
+  ok(Jl.length === 16 && COLHG.feras.length === 16, 'dezesseis jaulas no lado norte (' + Jl.length + ')'); const feras = COLHG.feras.filter(Boolean); ok(feras.length === 12 && feras.every(f => MON[f.tp] && f.nome && f.txt && f.de), 'doze feras de tipos que existem no jogo, cada uma com nome e história; quatro jaulas vazias');
+  ok(new Set(feras.map(f => f.tp)).size === 5 && ['leao', 'tigre', 'bear', 'wolf', 'boar'].every(t => feras.some(f => f.tp === t)), 'leões, tigres, ursos, lobos e javalis');
+  ok(Jl.every(x => colHipoOk(x, -0.3, 0.3)) && Jl.every(x => !colHipoOk(x, -(COL3.hipo.zc + COL3.hipo.zb) / 2, 0.3)), 'dá para parar na frente de cada grade, e não para entrar na jaula');
+  ok(Jl.every((x, i) => colhFrente(x, -0.3) === i) && colhFrente(Jl[0] + 0.85, -0.3) === -1 && colhFrente(Jl[0], 0.5) === -1, 'a jaula em frente é a da grade onde você está');
+  ok(bes() && bes().fl === -1 && bes().fb === COLI.bi && colHipoOk(bes().x - cx, bes().y - cz, 0.3) && NPC_LOOKS.col_bes && NPC_DIALOG.col_bes.opts.length === 3, 'o bestiário está no corredor do subsolo, com as suas três conversas');
+  /* ---- sem pagar ---- */
+  naJaula(B, 0); passo(5); ok(B.colHipIn === 1 && ult('Bia') && ult('Bia').passe === 0, 'quem desce recebe o estado do passeio'); const gB = B.gold; hostOnClient('Bia', { t: 'colHipFeed', i: 0 }); ok(B.gold === gB && /bestiário/.test(falas('Bia')), 'sem o passeio não se alimenta fera');
+  /* ---- o passeio ---- */
+  noBes(A); passo(3); let g = A.gold; hostOnClient('Ana', { t: 'npc', n: 'col_bes', a: 'colhPasse' }); ok(A.gold === g - COLHG.passeio && ult('Ana').passe === 1, 'o passeio custa ' + COLHG.passeio + ' de ouro'); hostOnClient('Ana', { t: 'npc', n: 'col_bes', a: 'colhPasse' }); ok(A.gold === g - COLHG.passeio, 'e vale o dia todo');
+  naJaula(A, 12); passo(120); ok(Math.abs(bes().x - A.x) < 2 && Math.abs(bes().y - cz) < 0.6, 'o bestiário acompanha pelo corredor (a ' + Math.abs(bes().x - A.x).toFixed(1) + ' casas)'); naJaula(A, 3); passo(150); ok(Math.abs(bes().x - A.x) < 2, 'e volta junto quando você volta');
+  const F = colFicha(A), fama0 = F.fama; g = A.gold; hostOnClient('Ana', { t: 'colHipFeed', i: 3 }); ok(A.gold === g - COLHG.comida && S.colHip.fed[3] && F.fama === fama0 + 1, 'alimentar a fera da frente: ' + COLHG.comida + ' de ouro, e 1 de fama na primeira do dia');
+  ok(env.some(([, m]) => m && m.t === 'colHipFed' && m.i === 3), 'quem está por perto vê a fera ir ao cocho'); hostOnClient('Ana', { t: 'colHipFeed', i: 3 }); ok(A.gold === g - COLHG.comida, 'enquanto ela come, não se paga de novo');
+  hostOnClient('Ana', { t: 'colHipFeed', i: 4 }); ok(A.gold === g - COLHG.comida, 'só a fera da grade onde você está'); naJaula(A, 4); hostOnClient('Ana', { t: 'colHipFeed', i: 4 }); ok(A.gold === g - 2 * COLHG.comida && F.fama === fama0 + 1, 'a segunda fera não dá fama');
+  naJaula(A, 2); hostOnClient('Ana', { t: 'colHipFeed', i: 2 }); ok(A.gold === g - 2 * COLHG.comida, 'jaula vazia não come');
+  /* ---- o bico de tratador ---- */
+  noBes(A); passo(3); hostOnClient('Ana', { t: 'npc', n: 'col_bes', a: 'colhBico' }); let M = ult('Ana'); ok(M.bico && M.bico.length === COLHG.jaulas && M.bico.every(i => colhFera(i)), 'o bico: seis jaulas com fera marcadas (' + (M.bico || []).join(', ') + ')');
+  g = A.gold; const hp0 = A.hp = A.maxHp; Math.random = () => 0.99; const lista = M.bico.slice(); naJaula(A, lista[0]); passo(15); ok(ult('Ana').bico.length === COLHG.jaulas, 'um segundo e meio na grade ainda não basta'); passo(15); ok(ult('Ana').bico.length === COLHG.jaulas - 1 && A.hp === hp0, 'parado dois segundos e meio na frente da jaula: feita, sem mordida');
+  const vazia = COLHG.feras.findIndex((f, i) => !f); naJaula(A, vazia); passo(40); ok(ult('Ana').bico.length === COLHG.jaulas - 1, 'jaula que não é do serviço não conta');
+  Math.random = () => 0; naJaula(A, lista[1]); let hpM = hp0; for (let k = 0; k < 40 && ult('Ana').bico.length === COLHG.jaulas - 1; k++) { passo(1); hpM = Math.min(hpM, A.hp); } Math.random = R0; A.hp = hpM; ok(A.hp < hp0 && A.hp >= hp0 - COLHG.dano[1] && /alcança o seu braço/.test(falas('Ana')), 'azar: a fera morde pela grade (' + (hp0 - A.hp) + ' de dano)');
+  Math.random = () => 0.99; for (const i of lista.slice(2)) { naJaula(A, i); passo(30); } Math.random = R0; ok(A.gold === g + COLHG.bico && ult('Ana').bico === null, 'as seis feitas: ' + COLHG.bico + ' de ouro');
+  noBes(A); passo(3); env.length = 0; hostOnClient('Ana', { t: 'npc', n: 'col_bes', a: 'colhBico' }); ok(ult('Ana') === undefined && /Amanhã/.test(falas('Ana')), 'um bico por dia');
+  /* ---- em dia de jogos ---- */
+  noBes(B); passo(3); hostOnClient('Bia', { t: 'npc', n: 'col_bes', a: 'colhBico' }); ok(ult('Bia').bico && ult('Bia').bico.length === COLHG.jaulas, 'Bia pega o bico'); S.colGrandesForca = 0; S.colForca = 2; passo(20); ok(S.colEv && !S.colHip.bico.Bia && ult('Bia').jogos === 1, 'os jogos começam: o bico em andamento é cancelado');
+  passo(160); ok(Math.hypot(bes().x - (cx - COL3.hipo.xe + 2.6), bes().y - (cz + 0.35)) < 0.4, 'e o bestiário volta ao posto'); noBes(B); passo(2); const gB2 = B.gold; env.length = 0; hostOnClient('Bia', { t: 'npc', n: 'col_bes', a: 'colhPasse' }); hostOnClient('Bia', { t: 'npc', n: 'col_bes', a: 'colhBico' }); ok(B.gold === gB2 && /dia de jogos/.test(falas('Bia')), 'em dia de jogos não há passeio nem bico'); naJaula(A, 5); hostOnClient('Ana', { t: 'colHipFeed', i: 5 }); ok(!S.colHip.fed[5], 'nem comida para as feras');
+  ok(!erro, 'sem erro no ciclo' + (erro ? ': ' + erro : ''));
+} catch (e) { out.push('FAIL quebrou: ' + e.stack); } console.log(out.join('\\n')); console.log(out.some(l => l.startsWith('FAIL')) ? 'algo falhou' : 'tudo ok'); })()`);
