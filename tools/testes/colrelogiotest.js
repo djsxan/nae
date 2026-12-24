@@ -23,7 +23,7 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
     ok(!lutaCedo, nome + ': nenhuma luta antes das 10h');
     ok(viu.luta === 3, nome + ': as três lutas da casa acontecem (' + (viu.luta || 0) + ')');
     ok(viu.dupla === 1, nome + ': a luta em dupla acontece'); ok(viu.mont === 1, nome + ': a luta montada acontece');
-    ok(alvo === 6 ? viu.batalha === 1 : !viu.batalha, nome + (alvo === 6 ? ': a batalha encenada acontece (Grandes Jogos)' : ': sem batalha (só no domingo)'));
+    ok(alvo === 6 ? viu.biga === 1 : !viu.biga, nome + (alvo === 6 ? ': a corrida de bigas acontece (Grandes Jogos)' : ': sem bigas (só no domingo)')); ok(alvo === 6 ? viu.batalha === 1 : !viu.batalha, nome + (alvo === 6 ? ': a batalha encenada acontece (Grandes Jogos)' : ': sem batalha (só no domingo)'));
     ok(fim != null, nome + ': os jogos acabam sozinhos depois do programa (às ' + (fim == null ? '-' : fim.toFixed(1)) + 'h, ' + seg.toFixed(0) + ' s reais)');
     ok(seg < COLP.teto / 1000 + 60, nome + ': acabam antes do teto');
     ok(max >= 80, nome + ': casa cheia (' + max + ' no pico)'); ok(min >= max * 0.55, nome + ': o rodízio não esvazia a arquibancada (mínimo ' + min + ' de ' + max + ')');
