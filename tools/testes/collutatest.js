@@ -18,7 +18,7 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
   ok(an.some(t => /Que comece/.test(t)) && an.some(t => /pede clemência/.test(t)), 'arauto: apresentação, início, clemência');
   const anims = env.filter(m => m && m.t === 'anim' && m.w === 'n'), golpes = anims.filter(m => /^atk_/.test(m.a)).length; ok(golpes > 10 && anims.some(m => m.a === 'salute') && anims.some(m => /^polegar_/.test(m.a)), 'golpes (' + golpes + '), saudação e o polegar animados');
   ok(env.some(m => m && m.t === 'colTor' && m.l.some(x => /Missio|Iugula|Mata|Poupa/.test(x[3] || ''))), 'a torcida grita Missio ou Iugula');
-  const vit1 = R.glad.reduce((s, g) => s + g.vit, 0); ok(vit1 - vit0 === 3, 'três vitórias registradas no plantel');
+  const vit1 = R.glad.reduce((s, g) => s + g.vit, 0); { const nD = R.hist.filter(h => h.time === 'dupla').length; ok(vit1 - vit0 === 3 + 2 * nD, 'três vitórias das lutas do programa, mais duas por luta em dupla (' + (vit1 - vit0) + ', com ' + nD + ' dupla)'); }
   const h = R.hist.slice(-3); ok(h.length === 3 && h.every(x => x.v && x.p), 'histórico: ' + h.map(x => x.v + ' venceu ' + x.p + (x.poupa ? ' (poupado)' : ' (morto)')).join('; '));
   const mortos = h.filter(x => !x.poupa).length; ok(R.glad.filter(g => !g.vivo).length >= mortos && R.glad.filter(g => g.ferido).length >= h.length - mortos, 'mortos fora do plantel, poupados feridos');
   passo(120); ok(!S.colLuta && !Object.keys(S.npcs).some(id => /^glad_/.test(id)), 'os gladiadores saem da arena no fim');
