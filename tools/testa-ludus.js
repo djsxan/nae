@@ -20,6 +20,7 @@ const R = 'C:/Users/disss/eldmar-online', puppeteer = require(R + '/tools/node_m
     await E(P => { leva(P.x, P.y); SCALE = 2.0; }, P); await W(5000); await foto('patio');
     await E(P => { leva(P.x - 2, P.y - 2); SCALE = 3.0; }, P); await W(3000); await foto('postes');
     await E(P => { leva(P.n[0], P.n[1]); SCALE = 3.2; }, P); await W(6000); await foto('celas');
+    await E(P => { leva(P.x - 1.5, P.y + 1); SCALE = 2.0; G.devTime = 'night'; }, P); await W(6000); await foto('noite'); await E(() => { G.devTime = 'day'; });
     await E(P => { leva(P.s[0], P.s[1]); SCALE = 3.2; }, P); await W(6000); await foto('servico');
     ok(await E(() => !!G.me && !G.me.downed), 'sem erro');
   } catch (e) { ok(false, e.stack); }
