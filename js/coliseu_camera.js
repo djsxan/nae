@@ -10,10 +10,11 @@ function colCamFoco() { const now = performance.now(); if (G.colCamF && now - G.
     for (const id in G.monsters) { const e = G.monsters[id]; if (na(e) && !e.dieAt) { sx += e.rx; sy += e.ry; n++; } }
     for (const id in G.players) { const e = G.players[id]; if (id !== G.myId && na(e)) { sx += e.rx; sy += e.ry; n++; } }
     if (G.cvs) for (const id in G.cvs) { const c = G.cvs[id]; if (c && c.x1 != null && ((c.x1 - cx) / A) ** 2 + ((c.y1 - cz) / B) ** 2 < 1) { sx += c.x1; sy += c.y1; n++; } }
+    if (G.colMont) { sx += cx * 3; sy += cz * 3; n += 3; }   /* luta montada: a raia do meio */
     if (n) p = { x: sx / n, y: sy / n }; else if (G.colApT && now - G.colApT < 4000 && G.colApSt !== 'fim') p = { x: cx, y: cz }; } catch (e) { }
   G.colCamF = { t: now, p }; return p; }
 function colCamera(cam, dt) { const me = G.me; if (!me || typeof COLI === 'undefined' || COLI.bi == null || typeof colDentro !== 'function') return cam;
-  const naArq = (me.fl || 0) >= 1 && me.fb === COLI.bi, foco = naArq && colDentro(me.rx, me.ry) ? colCamFoco() : null, quer = foco ? 1 : 0; G.colCamK = (G.colCamK || 0) + (quer - (G.colCamK || 0)) * Math.min(1, dt * COLK.vel);
+  const eques = !!(G.colMont && G.colMont.eu >= 0), naArq = eques || ((me.fl || 0) >= 1 && me.fb === COLI.bi), foco = naArq && colDentro(me.rx, me.ry) ? colCamFoco() : null, quer = foco ? 1 : 0; G.colCamK = (G.colCamK || 0) + (quer - (G.colCamK || 0)) * Math.min(1, dt * COLK.vel);
   if (foco) G.colCamP = foco; const k = G.colCamK, P = G.colCamP; if (k < 0.004 || !P) { if (G.colCamZ) { G.colCamZ = 0; if (!G.zoomUser && G.baseScale) SCALE = G.baseScale; } return cam; }
   if (!G.zoomUser && G.baseScale) { const alvo = Math.max(COLK.zoomMin, G.baseScale * (1 - (1 - COLK.zoom) * k)); SCALE += (alvo - SCALE) * Math.min(1, dt * 4); G.colCamZ = 1; }
   if (quer && !G.colCamAviso) { G.colCamAviso = 1; if (typeof showToast === 'function') showToast('A tela acompanha a luta enquanto você está na arquibancada.'); }
