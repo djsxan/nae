@@ -1265,6 +1265,7 @@ function quadro() {
       const cH = typeof colAlturaE === 'function' && !c ? colAlturaE(me) : null, tgt = cH != null ? cH * HV / FLOOR_PX : b ? ((me.fl || 0) + (me.lift || 0)) * per / FLOOR_PX : 0;   /* Coliseu: a altura do degrau */   // altura em andares: o andar atual + quanto já subiu nos degraus
       G.camLift = G.camLift == null ? tgt : G.camLift + (tgt - G.camLift) * Math.min(1, dt / 0.11);
       cam = { x: G.me.rx, y: G.me.ry, z: G.me.z + G.camLift };
+      if (typeof colCamera === 'function') cam = colCamera(cam, dt);   /* Coliseu: na arquibancada, a tela acompanha a luta (js/coliseu_camera.js) */
       if (G.dev && G.camAt) cam = { x: G.camAt[0], y: G.camAt[1], z: 0 };   /* só para fotos de teste */
     }
     updateGates(dt);
