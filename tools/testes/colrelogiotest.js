@@ -4,12 +4,12 @@
 const { carregarJogo } = require('../carregar-jogo');
 const J = carregarJogo();
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error(...a) { process.stdout.write('FAIL console.error ' + a.join(' ') + '\n'); }, info() { }, debug() { } };
-J.ctx.DIAS = process.env.DIA ? [+process.env.DIA] : [4, 6];
+J.ctx.DIAS = process.env.DIA ? (process.env.DIA === 'nau' ? [] : [+process.env.DIA]) : [4, 6]; J.ctx.DIAS_NAU = !process.env.DIA || process.env.DIA === 'nau';
 J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t); try {
   Net.toOne = () => { }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { } initNpcs(); estateLoad();
   let erro = null; const passo = n => { for (let k = 0; k < n; k++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { } } try { hostTick(); } catch (e) { erro = erro || e.stack; } } };
   const dentro = () => Object.values(S.npcs).filter(n => n.colAt && n.colAt.fase !== 'sai').length;
-  for (const alvo of DIAS) { const nome = alvo === 6 ? 'domingo' : 'sexta'; let n = 0; while (n < 600 && !(calDia().dow === alvo && calHora() >= 8 && calHora() < 8.9)) { setT(getT() + ESTATE_DAY_MS / 48); passo(4); n++; }   /* salta de meia em meia hora até a véspera dos jogos (andar dia a dia leva 7 min por dia) */
+  for (const alvo of DIAS) { const nome = alvo === 6 ? 'domingo' : 'sexta'; let n = 0; while (n < 2400 && !(calDia().dow === alvo && calHora() >= 8 && calHora() < 8.9 && (alvo !== 6 || SEASONS[calDia().ei].k !== 'summer'))) { setT(getT() + ESTATE_DAY_MS / 48); passo(4); n++; }   /* salta de meia em meia hora até a véspera dos jogos (andar dia a dia leva 7 min por dia) */
     ok(calDia().dow === alvo && !S.colEv, nome + ': antes das 9h não há jogos (' + calHora().toFixed(1) + 'h)');
     const viu = {}, log = [], gente = new Set(), amostras = []; let ult = '', t0 = getT(), abriu = null, fim = null, reiViu = false, maoViu = false, reiSaiu = null, lutaCedo = false, pres0 = 0, presT = 0;
     for (let i = 0; i < 9000; i++) { passo(1); const E = S.colEv, L = S.colLuta, tipo = L ? (L.tipo === 'time' ? L.modo || 'time' : L.tipo === 'mont' ? 'mont' : L.mont ? 'mont-pe' : L.tipo || 'luta') : '-';
@@ -32,5 +32,14 @@ J.run(`(function () { const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FA
     ok(maoViu || fim == null || (fim >= 10 && fim < 21), nome + ': a Mão do Rei assume quando o rei sai'); ok(pres0 >= presT * 0.9, nome + ': quase sempre há quem presida as lutas (' + pres0 + '/' + presT + ')');
     passo(600); ok(!Object.values(S.npcs).some(m => m.colAt), nome + ': um minuto depois, ninguém ficou preso no Coliseu');
     passo(2400); ok(!S.colEv, nome + ': não recomeçam no mesmo dia nem no seguinte de manhã (' + calDia().dow + ', ' + calHora().toFixed(1) + 'h)'); }
+  /* o domingo de verão: a naumaquia no lugar dos Grandes Jogos */
+  if (typeof DIAS_NAU === 'undefined' || DIAS_NAU) { let n = 0; while (n < 2400 && !(calDia().dow === 6 && SEASONS[calDia().ei].k === 'summer' && calHora() >= 8 && calHora() < 8.9)) { setT(getT() + ESTATE_DAY_MS / 48); passo(4); n++; }
+    ok(calDia().dow === 6 && SEASONS[calDia().ei].k === 'summer' && !S.colEv && colnHoje(), 'verão, domingo, antes das 9h: é dia de naumaquia e ainda não há jogos (' + calHora().toFixed(1) + 'h)');
+    const viu = {}, log = [], t0 = getT(); let ult = '', abriu = null, fim = null, mar = null, seca = null, max = 0; for (let i = 0; i < 7000; i++) { passo(1); const E = S.colEv, L = S.colLuta, tipo = L ? (L.tipo || 'luta') : '-'; if (E && abriu == null) abriu = calHora(); if (E && E.mar && mar == null) mar = calHora(); if (E && E.marFim && seca == null) seca = calHora();
+      if (tipo !== ult) { if (L) viu[tipo] = (viu[tipo] || 0) + 1; ult = tipo; log.push(calHora().toFixed(1) + 'h ' + tipo + (L && L.tipo === 'nau' ? ' ' + L.boats.filter(b => !b.f).length + 'x' + L.boats.filter(b => b.f).length : '') + ' (' + dentro() + ' no público)'); } if (E) max = Math.max(max, dentro()); if (abriu != null && !E) { fim = calHora(); break; } }
+    out.push('     naumaquia: ' + log.join(' · ')); const seg = (getT() - t0) / 1000;
+    ok(abriu != null && abriu >= 9 && abriu < 9.3 && mar != null && mar >= 10 && mar < 10.3, 'naumaquia: o Coliseu abre às 9h e as comportas às 10h (' + (mar == null ? '-' : mar.toFixed(1)) + ')');
+    ok(viu.nau === 3 && Object.keys(viu).length === 1, 'naumaquia: três batalhas navais e nada mais (' + JSON.stringify(viu) + ')'); ok(seca != null && fim != null, 'naumaquia: a água escoa e o dia acaba sozinho (às ' + (fim == null ? '-' : fim.toFixed(1)) + 'h, ' + seg.toFixed(0) + ' s reais)');
+    ok(max >= 40, 'naumaquia: com público (' + max + ' no pico)'); passo(600); ok(!Object.values(S.npcs).some(m => m.colAt), 'naumaquia: um minuto depois, ninguém ficou preso no Coliseu'); }
   ok(!erro, 'sem erro no ciclo' + (erro ? ': ' + erro : ''));
 } catch (e) { out.push('FAIL quebrou: ' + e.stack); } console.log(out.join('\\n')); console.log(out.some(l => l.startsWith('FAIL')) ? 'algo falhou' : 'tudo ok'); })()`);
