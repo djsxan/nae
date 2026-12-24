@@ -12,7 +12,7 @@ const COLM = { dupla: { n: 2, entrada: 40, premio: 120, fama: 15, max: 90000, de
 function colmDe(e) { return e && e.colGlad ? e.colGlad.gid : null; }
 function colmInsc(E, modo) { E.insc = E.insc || { dupla: [], batalha: [] }; return E.insc[modo]; }
 function colmInscreve(p, modo, lado) { const n = S.npcs.col_lan, M = COLM[modo], E = S.colEv; if (!n || !M || dist(p.x, p.y, n.x, n.y) > COLC.perto) return;
-  if (!E) { colLanistaFala(p, 'Só em dia de jogos: sexta e domingo, a partir das 13h.'); return; } if (modo === 'batalha' && !(typeof colGrandes === 'function' && colGrandes())) { colLanistaFala(p, 'A batalha encenada é só nos Grandes Jogos, aos domingos.'); return; }
+  if (!E) { colLanistaFala(p, 'Só em dia de jogos: sexta e domingo, a partir das 9h.'); return; } if (modo === 'batalha' && !(typeof colGrandes === 'function' && colGrandes())) { colLanistaFala(p, 'A batalha encenada é só nos Grandes Jogos, aos domingos.'); return; }
   if (E.fez && E.fez[modo]) { colLanistaFala(p, modo === 'dupla' ? 'A luta em dupla de hoje já foi. No próximo dia de jogos.' : 'A batalha de hoje já foi.'); return; } const L = colmInsc(E, modo);
   if (L.some(c => c.pid === p.id) || (S.colFila || []).some(c => c.pid === p.id || c.qid === p.id) || p.colLuta) { colLanistaFala(p, 'Você já está no programa de hoje. Uma coisa de cada vez.'); return; }
   if (modo === 'dupla' && L.length >= 1) { colLanistaFala(p, 'A dupla de hoje já tem o seu desafiante.'); return; } lado = lado === 1 ? 1 : 0; if (modo === 'batalha' && L.filter(c => c.lado === lado).length >= M.porLado) { colLanistaFala(p, 'Esse lado já está completo. Tente o outro.'); return; }
@@ -25,7 +25,8 @@ function colmComeca(now, modo) { const M = COLM[modo], E = S.colEv, R = colPlant
   for (const c of insc) { const lado = modo === 'dupla' ? 0 : c.lado; if (vagas[lado] <= 0) continue; T[lado].push({ p: S.players[c.pid], pl: 1 }); vagas[lado]--; }
   /* na dupla, o parceiro do jogador é um gladiador dele (inteiro e que não lutou hoje), se houver */
   if (modo === 'dupla' && T[0].length) { const p = T[0][0].p, meu = typeof coluMeus === 'function' ? coluMeus(p).find(g => !(g.ferido > 0) && g.lutouEv !== E.t0) : null; if (meu) { T[0].push({ g: meu }); vagas[0]--; meu.lutouEv = E.t0; } }
-  const precisa = vagas[0] + vagas[1]; if (livres.length < precisa) { for (const c of insc) { const p = S.players[c.pid]; if (p) { p.gold = (p.gold || 0) + c.pago; sendStat(p); tell(p, 'Não há gladiadores inteiros para a luta. A inscrição foi devolvida.'); } } return false; }
+  const precisa = vagas[0] + vagas[1]; if (modo === 'batalha') while (livres.length < precisa && R.glad.filter(g => g.vivo && !g.dono).length < 40) livres.push(colGladNovo(R, 0));   /* v1.410: a batalha fecha as fileiras com novatos quando os feridos do dia deixam a casa desfalcada */
+  if (livres.length < precisa) { for (const c of insc) { const p = S.players[c.pid]; if (p) { p.gold = (p.gold || 0) + c.pago; sendStat(p); tell(p, 'Não há gladiadores inteiros para a luta. A inscrição foi devolvida.'); } } return false; }
   const usa = livres.slice(0, precisa); let k = 0; while (vagas[0] > 0 || vagas[1] > 0) { const lado = vagas[0] > vagas[1] ? 0 : vagas[1] > vagas[0] ? 1 : (T[0].length + T[1].length) % 2; const g = usa[k++]; if (!g) break; T[lado].push({ g }); vagas[lado]--; }
   const Lu = { tipo: 'time', modo, t0: now, TA: T[0], TB: T[1], n: E.lutas || 0, bets: [], apT: 0, fase: 'apostas', t: now + COLA.aberta };
   [Lu.TA, Lu.TB].forEach((time, li) => time.forEach((f, i) => { const lado = li ? -1 : 1, oy = (i - (time.length - 1) / 2) * COLM.espaco; f.lado = li; f.oy = oy;

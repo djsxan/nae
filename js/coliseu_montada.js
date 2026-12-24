@@ -10,7 +10,7 @@
      Não conta no limite de um contrato por dia. A inscrição volta se os jogos acabam antes. */
 const COLQ = { passes: 3, corre: 3000, volta: 1700, desmonta: 1500, entrada: 90, premio: 300, fama: 30, g: 1, dano: [0.12, 0.14], cai: 0.3, depois: 2, janela: 700, ferida: 0.2, raia: 0.55 };
 function colqD() { return COL3.arena[0] - 4; }
-function colqInscreve(p) { const n = S.npcs.col_lan, E = S.colEv; if (!n || dist(p.x, p.y, n.x, n.y) > COLC.perto) return; if (!E) { colLanistaFala(p, 'Só em dia de jogos: sexta e domingo, a partir das 13h.'); return; }
+function colqInscreve(p) { const n = S.npcs.col_lan, E = S.colEv; if (!n || dist(p.x, p.y, n.x, n.y) > COLC.perto) return; if (!E) { colLanistaFala(p, 'Só em dia de jogos: sexta e domingo, a partir das 9h.'); return; }
   if (E.fez && E.fez.mont) { colLanistaFala(p, 'A luta montada de hoje já foi. No próximo dia de jogos.'); return; } E.insc = E.insc || { dupla: [], batalha: [] }; E.insc.mont = E.insc.mont || [];
   if (E.insc.mont.length) { colLanistaFala(p, 'A luta montada de hoje já tem o seu desafiante.'); return; } if ((S.colFila || []).some(c => c.pid === p.id || c.qid === p.id) || E.insc.dupla.some(c => c.pid === p.id) || E.insc.batalha.some(c => c.pid === p.id) || p.colLuta) { colLanistaFala(p, 'Você já está no programa de hoje. Uma coisa de cada vez.'); return; }
   const h = typeof cvSolto === 'function' ? cvSolto(p) : null; if (!h || (typeof cvEhEl === 'function' && cvEhEl(h))) { colLanistaFala(p, 'Para a luta montada você precisa do seu cavalo aqui fora, solto ou montado. Elefante não entra.'); return; }

@@ -14,7 +14,7 @@ function colFicha(p) { const R = colRec(); if (!R) return null; R.pl = R.pl || {
 function colEnfermaria() { const [x, y] = colEntradas()[1]; return [x, y + 1.2]; }
 function colLanistaFala(p, txt) { const n = S.npcs.col_lan; if (n) near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'talk', txt, ms: 1 }); Net.toOne(p.id, { t: 'npc', n: 'col_lan', text: txt }); }
 function colContrato(p, g) { const n = S.npcs.col_lan, F = colFicha(p); if (!n || !F || dist(p.x, p.y, n.x, n.y) > COLC.perto) return; g = Math.max(0, Math.min(4, g | 0));
-  if (!S.colEv) { colLanistaFala(p, 'Contratos só nos dias de jogos: sexta e domingo, a partir das 13h. Volte lá, e traga coragem.'); return; }
+  if (!S.colEv) { colLanistaFala(p, 'Contratos só nos dias de jogos: sexta e domingo, a partir das 9h. Volte lá, e traga coragem.'); return; }
   if (g > F.grau) { colLanistaFala(p, 'Calma. Você ainda não venceu um ' + COLG.graus[F.grau] + '. Comece por aí.'); return; }
   S.colFila = S.colFila || []; if (S.colFila.some(c => c.pid === p.id || c.qid === p.id) || (S.colLuta && S.colLuta.tipo === 'pl' && S.colLuta.A === p)) { colLanistaFala(p, 'Você já tem contrato. Fique na arena e espere o arauto.'); return; }
   if (S.colFila.length >= COLC.fila) { colLanistaFala(p, 'A fila de hoje está cheia. Tente no próximo dia de jogos.'); return; }

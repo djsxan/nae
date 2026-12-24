@@ -18,7 +18,7 @@ const COLH = { taxa: 30, ondas: [['wolf', 'wolf', 'wolf'], ['wolf', 'bear', 'wol
 const COLT = { estacas: 6500, estacasCaca: 4200, dano: 22, braseiro: 6, fosso: 18, fossoParado: 1300, sab: 80, sabRisco: 0.15 };
 const COLF = { titulos: [[1000, 'Lenda da Arena'], [400, 'Campeão da Arena'], [150, 'Veterano da Arena'], [50, 'Gladiador']] };
 /* ---------------- 4) JOGADOR CONTRA JOGADOR ---------------- */
-function colPvpConvida(p, v) { const n = S.npcs.col_lan; if (!n || dist(p.x, p.y, n.x, n.y) > COLC.perto) return; if (!S.colEv) { colLanistaFala(p, 'Desafios só nos dias de jogos: sexta e domingo, a partir das 13h.'); return; }
+function colPvpConvida(p, v) { const n = S.npcs.col_lan; if (!n || dist(p.x, p.y, n.x, n.y) > COLC.perto) return; if (!S.colEv) { colLanistaFala(p, 'Desafios só nos dias de jogos: sexta e domingo, a partir das 9h.'); return; }
   v = v | 0; if (!COLV.apostas.includes(v)) return; const q = Object.values(S.players).filter(o => o !== p && !o.downed && dist(o.x, o.y, n.x, n.y) < 6).sort((a, b) => dist(a.x, a.y, n.x, n.y) - dist(b.x, b.y, n.x, n.y))[0];
   if (!q) { colLanistaFala(p, 'Traga o seu adversário aqui, perto de mim, e eu escrevo o desafio.'); return; } if ((p.gold || 0) < v) { colLanistaFala(p, 'A aposta é de ' + v + ' de ouro para cada um.'); return; }
   S.colPvpInv = S.colPvpInv || {}; S.colPvpInv[q.id] = { from: p.id, v, until: now_() + 30000 }; Net.toOne(q.id, { t: 'colPvpInv', name: p.name, v }); colLanistaFala(p, 'Desafio escrito: ' + p.name + ' contra ' + q.name + ', ' + v + ' de ouro cada. Agora é com ' + q.name + '.'); }
