@@ -1112,7 +1112,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   const shAlpha = sh.a * (1 - ATM.rain * 0.6) * (1 - ATM.fog * 0.6);
   if (shAlpha > 0.02) { const kSh = k * SHQ;
     for (const it of items) {
-      if (it.k === 0 && !it.cliff && CASTS.has(it.o)) { const s = objSprite(it.o, it.x, it.y); if (s) castShadow(s, it.sx, it.sy, sh, kSh); }
+      if (it.k === 0 && !it.cliff && CASTS.has(it.o)) { const s = objSprite(it.o, it.x, it.y); if (s) { castShadow(s, it.sx, it.sy, sh, kSh); if (it.o === O.WALL || it.o === O.LOWWALL) for (const [dx, dy] of [[-16, -8], [16, 8], [-16, 8], [16, -8]]) castShadow(s, it.sx + dx, it.sy + dy, sh, kSh); } }   /* v1.415: a sombra da muralha é repetida a meia casa de cada lado para fechar os vãos (saía em faixas regulares, como uma textura listrada) */
       else if (it.k === 0 && it.o === O.TOWER) { const p = iso(it.x - 0.5, it.y - 0.5); castShadow(towerSprite(WORLD.tvar[it.y * MAP_W + it.x], WORLD.toff[it.y * MAP_W + it.x]), p.sx + ox, p.sy + oy, sh, kSh); }
       else if (it.k === 4 && it.first) castShadow(it.sp, it.sx, it.sy, sh, kSh);
       else if (it.k === 1 && !it.e.dieAt) castShadow(R3.ok ? monSprite3D(it.e.type, -1, -1, 0) : monSprite(PAINT_AS[it.e.type] || it.e.type, 0, -1), it.sx, it.sy, sh, kSh);
