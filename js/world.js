@@ -957,10 +957,21 @@ const LAYOUT_MEMO = new Map();
 // móveis que continuam sólidos: paredes e divisórias, balcões, lareiras e fogões, prateleiras e armários de parede, camas, grades e cofres.
 // O resto (mesas, cadeiras, bancos, barris, caixotes, tapetes, decoração) não bloqueia a passagem.
 const FURN_SOLID = new Set(['iwall', 'strongbox', 'tatchair', 'inktable', 'tcascade', 'labrum', 'tmassage', 'winetable', 'hpillar', 'brazier', 'drawers', 'apothcounter', 'distill', 'blk', 'hpart', 'counter', 'bar', 'bankdesk', 'wandcounter', 'vault', 'bars', 'celldoor', 'fireplace', 'hearth', 'stove', 'forge', 'shelf', 'wandwall', 'fabricwall', 'taps', 'bottles', 'filing', 'jamshelf', 'pillar', 'throne', 'altar', 'still', 'bed', 'bunk', 'cot', 'grocha', 'gnicho', 'gmesa', 'galtar', 'gcova', 'gfogo', 'gpoca', 'mveio', 'mvagao', 'mescora', 'mcapataz', 'mcasulo', 'mentulho', 'cagua', 'cpedra', 'cbau']);   /* v1.311: os da Mina de Prata */   /* v1.303: a rocha e os móveis da gruta da Candeia */
+/* v1.415 (revisão geral): nos prédios redondos (Torre do Inventor) a planta é pensada num quadrado; o que caía nos cantos ficava em cima
+   da parede curva. Cada móvel fora do círculo anda até duas casas para o centro, se houver lugar livre; senão fica onde está. */
+function roundFit(b, fl, L) { const [w, h] = bDims(b), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 0.45, K = (i, j) => i + ',' + j, occ = new Set(), fixo = /^stair|^spiral|^ladder|^lift|^blk$|^extdoor$|rug$|^gvoid$|^iwall$|wall|mirror|mapframe|shelf|blueprints|tapestry|counter|display|clift/;
+  const cel = (f, fn) => { for (let a = 0; a < (f.w || 1); a++) for (let c = 0; c < (f.h || 1); c++) fn(f.i + a, f.j + c); }, dist = (f, i, j) => { if (j + (f.h || 1) / 2 <= cy) return 0;   /* só a metade de perto da câmera, onde a parede é baixa: no fundo os móveis de parede ficam encostados nela */ let d = 0; for (const [x, y] of [[i, j], [i + (f.w || 1), j], [i, j + (f.h || 1)], [i + (f.w || 1), j + (f.h || 1)]]) d = Math.max(d, Math.hypot(x - cx, y - cy)); return d; };
+  for (const f of L.F) cel(f, (i, j) => occ.add(K(i, j))); if (L.npc) occ.add(K(L.npc.i, L.npc.j)); const dc = doorCol(b); if (fl === 0) for (let j = h - 2; j < h; j++) occ.add(K(dc, j));
+  const F = L.F.map(f => { if (fixo.test(f.t) || f.cab || dist(f, f.i, f.j) <= R) return f; let bi = f.i, bj = f.j; cel(f, (i, j) => occ.delete(K(i, j)));
+    for (let n = 0; n < 2 && dist(f, bi, bj) > R; n++) { const sx = Math.sign(Math.round(cx - (bi + (f.w || 1) / 2))), sy = Math.sign(Math.round(cy - (bj + (f.h || 1) / 2))); let ok = false;
+      for (const [dx, dy] of [[sx, sy], [sx, 0], [0, sy]]) { if (!dx && !dy) continue; const ni = bi + dx, nj = bj + dy; let livre = ni >= 0 && nj >= 0 && ni + (f.w || 1) <= w && nj + (f.h || 1) <= h; if (livre) cel(Object.assign({}, f, { i: ni, j: nj }), (i, j) => { if (occ.has(K(i, j))) livre = false; }); if (livre && dist(f, ni, nj) < dist(f, bi, bj)) { bi = ni; bj = nj; ok = true; break; } } if (!ok) break; }
+    const g = bi === f.i && bj === f.j ? f : Object.assign({}, f, { i: bi, j: bj }); cel(g, (i, j) => occ.add(K(i, j))); return g; });
+  return { F, npc: L.npc }; }
 function interiorLayout(b, fl = 0) {
   const [w, h] = bDims(b), mk = [b.kind, w, h, b.v || 0, floorsOf(b), fl, dormExtraKey(b, fl), b.office || '', JSON.stringify(b.stairs || 0), b.extSide || '', b.cellar ? b.cellar.join(',') : '', b.deco || '', intEdit(b, fl) ? 'E' + dormBi(b) : '', typeof decoKey === 'function' ? decoKey(b, fl) : '', b.seatMirror ? 'm' : '', b.dcol ?? '', b.door || '', b.hdAla ? b.vk : '', b.hdSub || '', b.wk || '', b.vk || ''].join('|');   /* v1.415: o ofício entra na chave (oficinas e marcos da vila de mesmo tamanho dividiam a planta: a Serraria mostrava a do Alambique) */ void 0;   /* 01/12: porta e espelho na chave (casarões de mesmo tamanho com porta diferente dividiam a planta) */
   let L = LAYOUT_MEMO.get(mk); if (L) return L;
   L = interiorLayout0(b, fl);
+  if (b.round) L = roundFit(b, fl, L);   /* v1.415: prédio redondo: móvel que caía em cima da parede curva vem para dentro */
   if (typeof decoApply === 'function') L = decoApply(b, fl, L);   /* casa decorada pelo dono (js/decor.js) */
   const blk = new Uint8Array(w * h), id = (i, j) => j * w + i;
   if (L.npc) blk[id(L.npc.i, L.npc.j)] = 1;
