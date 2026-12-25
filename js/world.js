@@ -413,7 +413,7 @@ function ofiPlanta(q, w, h, dc, put, npcAt) {
   const X = (t, i, j, hdx, o) => put(t, i, j, Object.assign({ hdx }, o || {}));
   if (q === 'carp') { X('crate', 0, 0, 'bancada', { w: 2 }); X('crate', 2, 0, 'tabuas'); put('carvebench', 3, 0); put('rack', w - 1, 0); npcAt(dc, 1); X('crate', 0, 2, 'toras', { w: 2 }); put('barrel', w - 1, 2); if (h >= 6) X('crate', w - 2, 3, 'bancada', { w: 2 }); put('crate', 0, h - 1); put('baskets', w - 1, h - 1); return true; }
   if (q === 'saw') { X('crate', 0, 0, 'tabuas'); X('crate', 1, 0, 'tabuas'); X('crate', 2, 0, 'toras', { w: 2 }); put('rack', w - 1, 0); X('crate', 0, 2, 'serra', { w: 3 }); npcAt(3, 2); put('barrel', w - 1, h - 1); put('crate', 0, h - 1); return true; }
-  if (q === 'mill' || q === 'wheat') { X('crate', 0, 0, 'mo', { w: 2, h: 2 }); X('crate', w - 1, 0, 'sacos'); X('crate', w - 1, 1, 'sacos'); npcAt(2, 1); put('barrel', 0, h - 1); X('crate', w - 1, h - 1, 'balanca'); put('hay', 0, 2); return true; }
+  if (q === 'mill' || q === 'wheat') { X('crate', 0, 0, 'mo', { w: 2, h: 2 }); X('crate', w - 1, 0, 'sacos'); X('crate', w - 1, 1, 'sacos'); npcAt(2, 1); put('barrel', 0, h - 1); return true; }   /* o canto da frente fica livre para a cama do moleiro */
   if (q === 'alch') { X('stove', 0, 0, 'alambique', { w: 2 }); put('barrel', 2, 0); put('barrel', w - 2, 0); put('shelf', w - 1, 0); npcAt(2, 1); put('table', 0, 2, { w: 2 }); put('cauldron', w - 1, 2); put('crate', 0, h - 1); put('barrel', w - 1, h - 1); return true; }
   if (q === 'farm') { X('crate', 0, 0, 'canteiro', { w: 2 }); X('crate', 2, 0, 'canteiro', { w: 2 }); npcAt(dc, 1); put('baskets', 0, h - 1); put('barrel', w - 1, h - 1); return true; }
   if (q === 'mine') { X('crate', 0, 0, 'vagonete', { w: 2 }); put('anvil', 2, 0); X('crate', w - 1, 0, 'picaretas'); npcAt(dc, 1); put('table', 0, 2); put('crate', w - 1, h - 1); put('barrel', 0, h - 1); return true; }
@@ -510,9 +510,9 @@ function interiorLayoutBase(b, fl = 0) {
     else if (fl === 1) { for (const q of [[3, 0], [3, 1]]) taken.add(key(Math.floor(seatMapU(b, q[0] + 0.5)), Math.floor(seatMapV(b, fl, q[1] + 0.5))));   /* debaixo da janela */
       sp('candles', 5, 0);
       sp('shelf', 0, 4); sp('shelf', 0, 5); if (sp('desk', 1, 5, { w: 2 })) sp('chair', 1, 6, { seat: 3 }); sp('fireplace', 0, 7); sp('rug', 1, 3, { w: 2, block: false });   /* escritório do lorde */
-      sp('bed', 4, 5, { w: 2, h: 2, v: 1 }); sp('strongbox', 6, 7, { v: 1 }); sp('chest', 3, 7); sp('mirror', 6, 3, { block: false }); sp('rug', 4, 3, { w: 2, block: false }); sp('drawers', 6, 5); sp('chest', 2, 7); sp('plantpot', 2, 4, { block: false }); sp('candles', 3, 5); sp('pew', 4, 2, { w: 2, seat: 7 }); sp('shelf', 0, 3); }   /* quarto do casal com o cofre */
+      sp('bed', 4, 5, { w: 2, h: 2, v: 1 }); sp('strongbox', 6, 7, { v: 1 }); sp('chest', 3, 7); sp('mirror', 6, 3, { block: false }); sp('rug', 4, 3, { w: 2, block: false }); sp('chest', 2, 7); sp('plantpot', 2, 4, { block: false }); sp('candles', 3, 5); sp('pew', 4, 2, { w: 2, seat: 7 }); sp('shelf', 0, 3); }   /* quarto do casal com o cofre */
     else { sp('crate', 0, 0); sp('barrel', 2, 0); sp('crate', 0, 3); sp('barrel', 0, 4); sp('chest', 2, 6); sp('crate', 0, 7);   /* depósito */
-      sp('bed', 5, 0, { h: 2 }); sp('chest', 6, 0); sp('rack', 6, 4); if (sp('table', 4, 6)) sp('chair', 5, 6, { seat: 5 }); sp('rug', 4, 2, { w: 2, block: false }); sp('drawers', 6, 2); sp('shelf', 6, 7); sp('candles', 4, 0); sp('plantpot', 6, 6, { block: false }); sp('shelf', 0, 1); sp('barrel', 1, 0); sp('baskets', 2, 3); sp('crate', 1, 7); sp('rack', 4, 4); }   /* quarto do herdeiro */
+      sp('bed', 5, 0, { h: 2 }); sp('chest', 6, 0); sp('rack', 6, 4); if (sp('table', 4, 6)) sp('chair', 5, 6, { seat: 5 }); sp('rug', 4, 2, { w: 2, block: false }); sp('shelf', 6, 7); sp('candles', 4, 0); sp('plantpot', 6, 6, { block: false }); sp('shelf', 0, 1); sp('barrel', 1, 0); sp('baskets', 2, 3); sp('crate', 1, 7); sp('rack', 4, 4); }   /* quarto do herdeiro */
     return { F, npc: null };
   }
   if (fl < 0 && b.hdSub === 'porao') {   /* v1.252 porão único da Herdade (10x8). Corredor central (linhas 3 e 4). Ao norte, salão aberto: adega e celeiro, estoque escondido, armaria e a mesa de contagem. Ao sul, atrás da parede fina com portais (HD_PORAO_WALLS): tesouro, laboratório e cativeiro. Peças vivas: estoque, armaria e tesouro mudam com o que está guardado (G.hdDeco). */
@@ -1084,7 +1084,7 @@ const ARR = {
     { name: 'Canal do Porto', w: 1.8, pts: [[482,431],[506,446],[530,456],[556,462]] } ],
   falls: [{ x: 396, y: 70, kind: 'serra' }, { x: 222, y: 273, kind: 'ledge' }],
   lake: { x: 148, y: 236, rx: 30, ry: 18 },
-  roads: [[[385,300],[404,250],[420,160],[452,118]],[[560,385],[610,388],[652,392]],[[386,520],[444,555],[504,599],[564,635],[598,662]],[[480,420],[520,450],[540,462]],[[318,386],[280,300],[240,250],[180,210],[60,226]],[[318,386],[230,420],[110,436],[52,436]]],
+  roads: [[[385,300],[404,250],[420,160],[452,118]],[[560,385],[610,388],[652,392]],[[386,520],[444,555],[504,599],[562,633],[569,638],[598,662]],[[480,420],[520,450],[540,462]],[[318,386],[280,300],[240,250],[180,210],[60,226]],[[318,386],[230,420],[110,436],[52,436]]],
   farms: [[330,252],[470,262],[580,330],[190,300],[170,470],[320,560],[430,600],[598,556]] };
 function arrPoly(P, x, y) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
 function arrJit(x, y, a) { return [x + (vnoise(x / 9, y / 9, 71) - 0.5) * a, y + (vnoise(x / 9, y / 9, 72) - 0.5) * a]; }
@@ -1588,7 +1588,7 @@ function generateWorld() {
   { const L = lastLand(x1 + RG, C, 1, 0); for (let k = 1; k <= L; k++) for (let w = 0; w <= 1; w++) road(x1 + RG + k, C + w, 1); }
   { const L = lastLand(x0 - RG, C, -1, 0); for (let k = 1; k <= L; k++) for (let w = 0; w <= 1; w++) road(x0 - RG - k, C + w, 1); }
   for (let x = x0 - RG; x < x0; x++) for (let y = C + 5; y <= C + 8; y++) road(x, y, 1, 1);
-  if (ARRON) for (const P of ARR.roads) { const pts = arrCurve(P); for (let k = 0; k < pts.length; k++) { const [px, py] = pts[k], n = pts[Math.min(pts.length - 1, k + 1)], dir = Math.abs(n[0] - px) >= Math.abs(n[1] - py) ? 1 : 2; for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]]) road(Math.round(px) + ox, Math.round(py) + oy, dir); } }   /* trilhas: à mina, à enseada, ao lago e à necrópole */
+  if (ARRON) for (const P of ARR.roads) { const pts0 = arrCurve(P), pts = []; for (let k = 0; k < pts0.length - 1; k++) { const a = pts0[k], b = pts0[k + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8)); for (let q = 0; q < n; q++) pts.push([a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n]); } pts.push(pts0[pts0.length - 1]);   /* v1.415: pontos a cada 0,8 casa (nos trechos longos a trilha saía tracejada) */ for (let k = 0; k < pts.length; k++) { const [px, py] = pts[k], n = pts[Math.min(pts.length - 1, k + 1)], dir = Math.abs(n[0] - px) >= Math.abs(n[1] - py) ? 1 : 2; for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]]) road(Math.round(px) + ox, Math.round(py) + oy, dir); } }   /* trilhas: à mina, à enseada, ao lago e à necrópole */
   if (ARRON) arrPort({ ground, obj, rdir, idx, inb, C, y1 });
   if (ARRON) arrHarbor({ ground, obj, rdir, zone, river, idx, inb });
   if (ARRON) arrGaivotas({ ground, obj, rdir, zone, river, idx, inb });   /* Ponta das Gaivotas e a estrada da Travessia */   /* Bairro do Porto na baía (mapa 768) */   /* Porto de Nae (cais no fim da estrada sul) e o Farol do Cabo */
