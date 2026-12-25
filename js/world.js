@@ -505,13 +505,14 @@ function interiorLayoutBase(b, fl = 0) {
       sp('shelf', 0, 6); sp('rug', 1, 4, { w: 2, h: 2, block: false }); sp('candles', 6, 7);
       sp('stove', 2, 0); sp('barrel', 0, 0); sp('crate', 0, 1); sp('table', 2, 2);   /* cozinha */
       sp('bed', 3, 0, { h: 2 }); sp('chest', 4, 0);   /* quarto do criado */
-      sp('candles', 5, 0); }
+      sp('candles', 5, 0);
+      sp('drawers', 0, 5); sp('pew', 3, 7, { w: 2, seat: 3 }); sp('rack', 6, 6); sp('plantpot', 3, 4, { block: false }); sp('plantpot', 6, 2, { block: false }); sp('shelf', 0, 2); sp('barrel', 1, 0); sp('chest', 5, 1); }   /* v1.415: as sedes cresceram (9x9 a 13x13) e o salão ficou vazio: cômoda, banco, cabide de armas, vasos e despensa */
     else if (fl === 1) { for (const q of [[3, 0], [3, 1]]) taken.add(key(Math.floor(seatMapU(b, q[0] + 0.5)), Math.floor(seatMapV(b, fl, q[1] + 0.5))));   /* debaixo da janela */
       sp('candles', 5, 0);
       sp('shelf', 0, 4); sp('shelf', 0, 5); if (sp('desk', 1, 5, { w: 2 })) sp('chair', 1, 6, { seat: 3 }); sp('fireplace', 0, 7); sp('rug', 1, 3, { w: 2, block: false });   /* escritório do lorde */
-      sp('bed', 4, 5, { w: 2, h: 2, v: 1 }); sp('strongbox', 6, 7, { v: 1 }); sp('chest', 3, 7); sp('mirror', 6, 3, { block: false }); sp('rug', 4, 3, { w: 2, block: false }); }   /* quarto do casal com o cofre */
+      sp('bed', 4, 5, { w: 2, h: 2, v: 1 }); sp('strongbox', 6, 7, { v: 1 }); sp('chest', 3, 7); sp('mirror', 6, 3, { block: false }); sp('rug', 4, 3, { w: 2, block: false }); sp('drawers', 6, 5); sp('chest', 2, 7); sp('plantpot', 2, 4, { block: false }); sp('candles', 3, 5); sp('pew', 4, 2, { w: 2, seat: 7 }); sp('shelf', 0, 3); }   /* quarto do casal com o cofre */
     else { sp('crate', 0, 0); sp('barrel', 2, 0); sp('crate', 0, 3); sp('barrel', 0, 4); sp('chest', 2, 6); sp('crate', 0, 7);   /* depósito */
-      sp('bed', 5, 0, { h: 2 }); sp('chest', 6, 0); sp('rack', 6, 4); if (sp('table', 4, 6)) sp('chair', 5, 6, { seat: 5 }); sp('rug', 4, 2, { w: 2, block: false }); }   /* quarto do herdeiro */
+      sp('bed', 5, 0, { h: 2 }); sp('chest', 6, 0); sp('rack', 6, 4); if (sp('table', 4, 6)) sp('chair', 5, 6, { seat: 5 }); sp('rug', 4, 2, { w: 2, block: false }); sp('drawers', 6, 2); sp('shelf', 6, 7); sp('candles', 4, 0); sp('plantpot', 6, 6, { block: false }); sp('shelf', 0, 1); sp('barrel', 1, 0); sp('baskets', 2, 3); sp('crate', 1, 7); sp('rack', 4, 4); }   /* quarto do herdeiro */
     return { F, npc: null };
   }
   if (fl < 0 && b.hdSub === 'porao') {   /* v1.252 porão único da Herdade (10x8). Corredor central (linhas 3 e 4). Ao norte, salão aberto: adega e celeiro, estoque escondido, armaria e a mesa de contagem. Ao sul, atrás da parede fina com portais (HD_PORAO_WALLS): tesouro, laboratório e cativeiro. Peças vivas: estoque, armaria e tesouro mudam com o que está guardado (G.hdDeco). */
