@@ -1088,10 +1088,10 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     const depthOf = c => { let best = -1e9; for (const m of [c, c + 1]) { const jmax = Math.min(b.h - 1, b.w - 1 - m), jmin = Math.max(0, -m); if (jmax >= jmin) best = Math.max(best, 2 * jmax + m); } if (best < -1e8) best = c < 0 ? -c - 1 + 0 : 0; return b.x + b.y + best + 0.55; };
     const dl = depthOf(-b.h), dr = depthOf(b.w - 1);
     // você está atrás deste prédio? então ele fica translúcido (só ele)
-    let al = null;
-    if (meP) { const c = Math.floor((meP.x - bx) / 32), d = c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c); if (meP.d < d && covers(sp, bx, by, meP.x, meP.y)) { al = 0.38; meP.e._hid = true; } }
+    let al = null, ovalB = null;
+    if (meP) { const c = Math.floor((meP.x - bx) / 32), d = c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c); if (meP.d < d && covers(sp, bx, by, meP.x, meP.y)) { al = 0.38; meP.e._hid = true; if (sp.h > 480 || sp.w > 760) ovalB = { x: meP.x, y: meP.y - 22 }; } }   /* v1.415: prédio grande não fica todo transparente (cobria a tela de listras): abre só uma janela oval em volta de você */
     for (const q of PL) { if (q.me) continue; const c = Math.floor((q.x - bx) / 32), d = c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c); if (q.d < d && covers(sp, bx, by, q.x, q.y)) q.e._hid = true; }
-    for (let c = cA; c <= cB; c++) items.push({ d: c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c), k: 4, b, bi, sp, col: c, al, first: c === cA, sx: bx, sy: by });
+    for (let c = cA; c <= cB; c++) items.push({ d: c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c), k: 4, b, bi, sp, col: c, al, ovalB, first: c === cA, sx: bx, sy: by });
     if (b.door === 'S' || b.door === 'E' || !b.door) { const f = doorOpenF(bi, b, now); if (f > 0.03) { const D = doorGeo(b), pc = iso(D.cx, D.cy), c = Math.floor((pc.sx + ox - bx) / 32); items.push({ d: (c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c)) + 0.01, k: 7, b, f, D, al }); } }
   });
   if (typeof colItens === 'function') colItens(items, ox, oy, vw, vh);   /* Coliseu (etapa 3): o prédio em peças, cada uma na sua profundidade */
@@ -1208,7 +1208,8 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
     if (it.k === 4) {
       const s = it.sp, kp = s.c.width / s.w, sx0 = (s.ax + it.col * 32) * kp, x0 = Math.max(0, sx0), x1 = Math.min(s.c.width, sx0 + 32.6 * kp);
-      if (x1 > x0) { if (it.al) ctx.globalAlpha = it.al; ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.globalAlpha = 1; }
+      if (x1 > x0) { if (it.al) ctx.globalAlpha = it.al; ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.globalAlpha = 1;
+        if (it.al && it.ovalB) { ctx.save(); ctx.beginPath(); ctx.rect(it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.ellipse(it.ovalB.x, it.ovalB.y, 92, 112, 0, 0, Math.PI * 2); ctx.clip('evenodd'); ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.restore(); } }
       if (!it.first) return;
       if ((it.b.kind === 'tavern' || it.b.kind === 'house' || it.b.kind === 'smith' || it.b.wk === 'bakery') && Math.random() < (it.b.kind !== 'house' ? 0.14 : 0.05)) { const p = iso(it.b.x - 0.5 + it.b.w * 0.3, it.b.y - 0.5 + it.b.h * 0.35); spawnPart('smoke', p.sx, p.sy - (bldTopArt(it.b) * 0.9 + 30), it.b.kind === 'tavern' && typeof dayInfo === 'function' && dayInfo().night ? { color: '#5ad86a' } : undefined); }
       if (it.b.kind === 'smith') { const p = iso(it.b.x - 0.5 + it.b.w * 0.5, it.b.y - 0.5 + it.b.h); G.lights.push({ x: p.sx + ox, y: p.sy + oy - 16, r: 62, c: '255,130,50', a: 1, flick: 1 }); if (Math.random() < 0.1) spawnPart('ember', p.sx, p.sy - 20); }
