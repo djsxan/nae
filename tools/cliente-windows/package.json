@@ -1,0 +1,27 @@
+{
+  "name": "nae-cliente",
+  "productName": "Nae",
+  "version": "1.0.0",
+  "description": "Nae: cliente para Windows. Abre o jogo do site com a placa de vídeo forte e se atualiza junto com o site.",
+  "author": "djsxan",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "abrir": "electron .",
+    "montar": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.djsxan.nae",
+    "productName": "Nae",
+    "files": ["main.js", "semrede.html", "icone.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "portable"], "icon": "icone.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Nae", "artifactName": "Nae-Instalador-${version}.exe", "language": "1046" },
+    "portable": { "artifactName": "Nae-Portatil-${version}.exe" }
+  }
+}
