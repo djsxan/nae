@@ -18,6 +18,6 @@ J.run(`(function () {
   ok(b && (b[0] !== a[0] || b[1] !== a[1]), 'colhido aquele pé, a seta vai ao próximo');
   /* histórico */
   p.feats.trav = { s: 10, v: 3, t: [], her: 2 }; const v = tvView(p); ok(v.her === 2, 'a herança cumprida vai para o painel');
-  G.trav = v; G.trMin = 0; const el = globalThis.__trEl; trRender(); ok(/✔ A herança/.test(el.innerHTML), 'e aparece com ✔ na lista da Travessia');
-  ok(/✔ A Ponte da Guarda|✔ [^<]*Guarda/.test(el.innerHTML) || (el.innerHTML.match(/✔/g) || []).length >= 9, 'junto com os passos cumpridos');
+  G.trav = v; G.trMin = 0; const el = globalThis.__trEl; trRender(); ok(/<li class="ok">A herança/.test(el.innerHTML), 'e aparece como cumprida na lista da Travessia');   /* v1.414: a lista virou rota, o cumprido é a classe ok */
+  ok((el.innerHTML.match(/<li class="ok">/g) || []).length >= 9, 'junto com os passos cumpridos');
   return out.join(String.fromCharCode(10)); })()`).split(String.fromCharCode(10)).forEach(l => console.log(l));
