@@ -95,17 +95,19 @@ if (typeof npcAction === 'function' && typeof S !== 'undefined') { const _naTr =
 // ---------------- CLIENTE ----------------
 if (typeof G !== 'undefined' && typeof document !== 'undefined') {
   G.trilha = null;
+  /* as tarefas do passo, uma por linha, com a caixinha desenhada no CSS (Travessia e Primeiros passos) */
+  globalThis.trTarefas = (nomes, feitas) => '<ul class="tr-tar">' + nomes.map((n, k) => '<li class="' + (feitas[k] ? 'ok' : '') + '">' + n + '</li>').join('') + '</ul>';
   const trEl = () => { let d = document.getElementById('trilha'); if (!d) { d = document.createElement('div'); d.id = 'trilha'; document.body.appendChild(d);
     d.addEventListener('click', ev => { const b = ev.target.closest('[data-tr]'); if (!b) return; const a = b.dataset.tr; if (a === 'min') { G.trMin = !G.trMin; trRender(); return; } Net.send(a.startsWith('rumo:') ? { t: 'trilha', a: 'rumo', k: a.slice(5) } : { t: 'trilha', a }); }); } return d; };
   const fmt = s => s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s';
   globalThis.trRender = function () { const d = trEl(), T = G.trilha; if (!T || T.off || T.s > 7) { d.classList.add('hidden'); return; } d.classList.remove('hidden');
     if (G.trMin) { d.innerHTML = '<button class="tr-mini" data-tr="min">📜 Primeiros passos · ' + T.s + ' de 7</button>'; return; }
     const P = TRILHA.passos; let h = '<div class="tr-head"><b>📜 Primeiros passos</b><span>' + T.s + ' de 7</span><button data-tr="min" title="Recolher">–</button></div><ol>';
-    for (let i = 1; i <= 7; i++) { const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + (i < T.s ? '✔ ' : i === T.s ? '▶ ' : '· ') + P[i].n + (i === 5 ? ' (' + (150 + (T.fee || 250)) + ' de ouro)' : '');
+    for (let i = 1; i <= 7; i++) { const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + P[i].n + (i === 5 ? ' (' + (150 + (T.fee || 250)) + ' de ouro)' : '');
       if (i === T.s) { let d2 = P[i].d; if (i === 5 || i === 6) d2 = d2.replace('e matrícula', 'e matrícula (' + (T.fee || 250) + ')');
         h += '<div class="tr-d">' + d2 + '</div>';
-        if (T.sub && i === 3) h += '<div class="tr-sub">' + ['Comer', 'Beber', 'Quarto'].map((n, k) => (T.sub[k] ? '✔ ' : '○ ') + n).join(' · ') + '</div>';
-        if (T.sub && i === 4) h += '<div class="tr-sub">' + (T.sub[0] >= T.sub[1] ? '✔ ' : '○ ') + 'Ratazanas: ' + T.sub[0] + ' de ' + T.sub[1] + ' · ' + (T.sub[2] ? '✔ ' : '○ ') + 'Vender o butim</div>';
+        if (T.sub && i === 3) h += trTarefas(['Comer', 'Beber', 'Quarto'], T.sub);
+        if (T.sub && i === 4) h += trTarefas(['Ratazanas: ' + T.sub[0] + ' de ' + T.sub[1], 'Vender o butim'], [T.sub[0] >= T.sub[1], T.sub[2]]);
         if (T.sub && i === 5) h += '<div class="tr-bar"><i style="width:' + Math.round(100 * T.sub[0] / Math.max(1, T.sub[1])) + '%"></i><span>' + T.sub[0] + ' / ' + T.sub[1] + '</span></div>';
         if (TRILHA.premio[i]) h += '<div class="tr-pr">Recompensa: ' + TRILHA.premio[i] + ' de ouro</div>';
         if (i === 7) h += '<div class="tr-rumo"><button data-tr="rumo:casa"><b>🏠 Casa</b><br>aluguel semanal agora; comprar uma por cerca de 7.000</button><button data-tr="rumo:negocio"><b>⚒ Negócio</b><br>os mais baratos custam 780 a 1.140 e se pagam em cerca de uma semana</button><button data-tr="rumo:politica"><b>⚜ Política</b><br>as cinco casas, favor da coroa e cargos (menu Casas)</button></div>'; }
@@ -114,12 +116,41 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
   if (typeof clientOnServer === 'function') { const _coTr = clientOnServer; clientOnServer = function (m) {
     if (m && m.t === 'trilha') { G.trilha = m.tr; if (G.me) { G.me.feats = G.me.feats || {}; if (m.tr) { const o = G.me.feats.tr || (G.me.feats.tr = {}); o.s = m.tr.s; o.off = m.tr.off; o.t = m.tr.t; o.rumo = m.tr.rumo || undefined; } /* 30/11: atualiza no lugar; no anfitrião este é o MESMO objeto do servidor, e trocá-lo apagava as marcas do passo (biscates/ouro no início) e travava a trilha no passo 2 */ } trRender(); if (typeof updateQuests === 'function') try { updateQuests(); } catch (e) { } return; }
     return _coTr.apply(this, arguments); }; }
-  /* marcador no chão (verde-água) quando não há um trabalho com marcador */
+  /* v1.414: o marcador da missão (Travessia e Primeiros passos), no lugar do anel verde e da setinha: no chão, uma rosa dos
+     ventos de latão que gira devagar atrás dos pés; por cima, um ponteiro de bússola; com o alvo fora da tela, uma bússola
+     na borda aponta o caminho e diz a distância. Some de leve quando você já está em cima do alvo. */
+  const MM = { x: null, y: null, ouro: '#e8c45a', claro: '#fff0c0', escuro: '#3a2616', teal: '#8fe0cc' };
+  function mmAlvo() { const T = G.trilha, me = G.me; if (!T || T.off || T.s > 7 || !T.alvo || (G.job && G.job.step) || !me || (me.fl || 0)) { MM.x = null; return null; }
+    if (MM.x == null || Math.hypot(T.alvo[0] - MM.x, T.alvo[1] - MM.y) > 4) { MM.x = T.alvo[0]; MM.y = T.alvo[1]; } else { MM.x += (T.alvo[0] - MM.x) * 0.12; MM.y += (T.alvo[1] - MM.y) * 0.12; }   /* o alvo que anda (NPC) desliza em vez de pular */
+    const d = Math.hypot(MM.x - me.rx, MM.y - me.ry); return { x: MM.x, y: MM.y, d, a: Math.max(0.35, Math.min(1, (d - 0.6) / 1.6)) }; }
+  function mmRosa(c, r, giro) { for (let k = 0; k < 8; k++) { const g = k % 2, R = g ? r * 0.56 : r, a = giro + k * Math.PI / 4, w = g ? 0.3 : 0.24, p = (an, ra) => [Math.cos(an) * ra, Math.sin(an) * ra], A = p(a, R), B = p(a + w * 1.6, r * 0.26), D = p(a - w * 1.6, r * 0.26);
+      c.fillStyle = MM.claro; c.beginPath(); c.moveTo(0, 0); c.lineTo(B[0], B[1]); c.lineTo(A[0], A[1]); c.fill(); c.fillStyle = '#a87a28'; c.beginPath(); c.moveTo(0, 0); c.lineTo(D[0], D[1]); c.lineTo(A[0], A[1]); c.fill(); } }
+  /* o ponteiro: losango comprido de duas faces, como agulha de bússola, com a ponta para baixo em (0, 0) */
+  function mmAgulha(c, h, w) { const m = -h * 0.62; c.lineJoin = 'round'; c.strokeStyle = MM.escuro; c.lineWidth = w * 0.42; c.beginPath(); c.moveTo(0, 0); c.lineTo(-w, m); c.lineTo(0, -h); c.lineTo(w, m); c.closePath(); c.stroke();
+    c.fillStyle = MM.claro; c.beginPath(); c.moveTo(0, 0); c.lineTo(-w, m); c.lineTo(0, -h); c.fill(); c.fillStyle = '#c08c30'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, m); c.lineTo(0, -h); c.fill(); c.fillStyle = MM.teal; c.beginPath(); c.arc(0, m, w * 0.36, 0, 7); c.fill(); }
+  if (typeof estSignItems === 'function') Nae.gancho('estSignItems', 'trilha.rosa', function (next, items, ox, oy) { next(items, ox, oy); const q = mmAlvo(); G.mmQ = q; if (!q) return; const p = iso(q.x, q.y), x = p.sx + ox, y = p.sy + oy;
+    items.push({ k: 0, d: q.x + q.y - 0.45, fig(ctx) { const t = performance.now(), onda = (t / 2200) % 1; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.globalAlpha = q.a;
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 17); g.addColorStop(0, 'rgba(255,214,120,.5)'); g.addColorStop(1, 'rgba(255,190,80,0)'); ctx.fillStyle = g; ctx.fillRect(-17, -17, 34, 34);
+        ctx.strokeStyle = MM.escuro; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = MM.ouro; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.stroke();
+        ctx.lineWidth = 0.9; ctx.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8 + t / 9000; ctx.moveTo(Math.cos(a) * 9.3, Math.sin(a) * 9.3); ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); } ctx.stroke(); mmRosa(ctx, 8.6, t / 9000);
+        ctx.globalAlpha = q.a * (1 - onda) * 0.6; ctx.strokeStyle = MM.claro; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(0, 0, 11 + onda * 7, 0, 7); ctx.stroke(); ctx.restore(); } }); }, 35903);
+  /* a bússola da borda é um elemento por cima do jogo: desenhada no cenário, a luz da noite e a sombra dos cantos a apagavam */
+  function mmBussola(on) { let d = document.getElementById('mm-bussola'); if (!on) { if (d) d.style.display = 'none'; return null; } if (!d) { d = document.createElement('canvas'); d.id = 'mm-bussola'; d.width = d.height = 240; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;left:-60px;top:-60px;width:120px;height:120px;z-index:24;pointer-events:none'; document.body.appendChild(d); } d.style.display = ''; return d; }
   addEventListener('load', () => { if (typeof drawJobsOverlay !== 'function') return; const _djTr = drawJobsOverlay; drawJobsOverlay = function (ctx, now) { const r = _djTr.apply(this, arguments);
-    try { const T = G.trilha; if (T && !T.off && T.s <= 7 && T.alvo && !(G.job && G.job.step) && G.me && !(G.me.fl || 0)) { const ox = G.view.ox, oy = G.view.oy, q = iso(T.alvo[0], T.alvo[1]), sx = q.sx + ox, sy = q.sy + oy, pul = 1 + Math.sin(now / 240) * 0.15, W = ctx.canvas.width / (window.devicePixelRatio || 1) / SCALE, H = ctx.canvas.height / (window.devicePixelRatio || 1) / SCALE;
-      ctx.save(); ctx.strokeStyle = 'rgba(110,220,200,0.95)'; ctx.fillStyle = 'rgba(110,220,200,0.9)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(sx, sy, 9 * pul, 4.5 * pul, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx, sy - 18); ctx.lineTo(sx - 4, sy - 26 - Math.sin(now / 240) * 2); ctx.lineTo(sx + 4, sy - 26 - Math.sin(now / 240) * 2); ctx.closePath(); ctx.fill();
-      if (sx < 10 || sy < 10 || sx > W - 10 || sy > H - 10) { const cx = W / 2, cy = H / 2, a = Math.atan2(sy - cy, sx - cx), rr = Math.min(W, H) / 2 - 30, ax = cx + Math.cos(a) * rr, ay = cy + Math.sin(a) * rr; ctx.translate(ax, ay); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); }
-      ctx.restore(); } } catch (e) { }
+    try { const q = G.mmQ; if (q && G.trilha && G.me && !(G.me.fl || 0)) { const p = iso(q.x, q.y), sx = p.sx + G.view.ox, sy = p.sy + G.view.oy, vw = innerWidth, vh = innerHeight, X = sx * SCALE, Y = sy * SCALE;
+      const pn = document.getElementById('trilha'), pr = pn && !pn.classList.contains('hidden') ? pn.getBoundingClientRect() : null, m = vw < 700 ? 54 : 78, L = m + 34, Rr = vw - m, Tt = 86, B = vh - (vw < 700 ? 90 : 120), tapado = pr && X > pr.left - 12 && Y < pr.bottom + 12 && X < pr.right + 12 && Y > pr.top - 12, dentro = !tapado && X > 24 && X < vw - 24 && Y > 60 && Y < vh - 24;   /* atrás do painel da missão conta como fora da vista */
+      ctx.save();
+      if (dentro) { mmBussola(false); ctx.globalAlpha = q.a; ctx.translate(sx, sy - 47 + Math.sin(now / 420) * 1.8); mmAgulha(ctx, 13, 3.6); }
+      else { /* a bússola na borda: na linha entre o centro da tela e o alvo, sem entrar no painel da missão */
+        const cx = vw / 2, cy = vh / 2, dx = X - cx, dy = Y - cy, k = Math.min(1, dx > 0 ? (Rr - cx) / dx : dx < 0 ? (L - cx) / dx : 1e9, dy > 0 ? (B - cy) / dy : dy < 0 ? (Tt - cy) / dy : 1e9); let bx = cx + dx * k, by = cy + dy * k; if (pr && bx > pr.left - 34 && by < pr.bottom + 34) { if (dx > 0 && Math.abs(dy) < Math.abs(dx)) bx = pr.left - 40; else by = pr.bottom + 44; if (by > B) { by = B; bx = pr.left - 40; } }
+        const a = Math.atan2(Y - by, X - bx), Rb = 23; const el = mmBussola(true); el.style.transform = 'translate(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px)'; ctx.restore(); ctx = el.getContext('2d'); ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, 120, 120); ctx.save(); ctx.translate(60, 60);
+        ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(0, 3, Rb + 3, 0, 7); ctx.fill(); const g = ctx.createRadialGradient(-6, -8, 3, 0, 0, Rb + 4); g.addColorStop(0, '#4a3420'); g.addColorStop(1, '#1a110a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, Rb, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#6a4818'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, Rb, 0, 7); ctx.stroke(); ctx.strokeStyle = MM.ouro; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, Rb, 0, 7); ctx.stroke();
+        ctx.lineWidth = 1.2; ctx.globalAlpha = 0.7; ctx.beginPath(); for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6; ctx.moveTo(Math.cos(an) * (Rb - 6), Math.sin(an) * (Rb - 6)); ctx.lineTo(Math.cos(an) * (Rb - 3), Math.sin(an) * (Rb - 3)); } ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.save(); ctx.rotate(a - Math.PI / 2 + Math.sin(now / 500) * 0.05); ctx.translate(0, 15); mmAgulha(ctx, 30, 5.5); ctx.restore();
+        const bico = Rb + 6 + Math.sin(now / 300) * 1.5; ctx.save(); ctx.rotate(a); ctx.fillStyle = MM.ouro; ctx.strokeStyle = MM.escuro; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bico + 8, 0); ctx.lineTo(bico, -7); ctx.lineTo(bico + 2, 0); ctx.lineTo(bico, 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+        const txt = Math.round(q.d) + ' passos'; ctx.font = '700 14px "Alegreya Sans", sans-serif'; ctx.textAlign = 'center'; const ty = Math.sin(a) > 0.45 ? -Rb - 14 : Rb + 21; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(16,10,6,.9)'; ctx.lineJoin = 'round'; ctx.strokeText(txt, 0, ty); ctx.fillStyle = '#f4e4b8'; ctx.fillText(txt, 0, ty); }
+      ctx.restore(); } else mmBussola(false); } catch (e) { if (!MM.aviso) { MM.aviso = 1; console.warn('marcador da missão', e); } }
     return r; }; });
 }
 /* comer e beber contam pelo ato (no começo o novato ainda está quase saciado, e a barra quase não sobe) */

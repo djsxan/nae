@@ -645,6 +645,7 @@ function qAutoTick(now) {
   const Q = G.qMon || (G.qMon = { t: now, n: 0, low: 0, high: 0, fps: 60 }); Q.n++;
   if (now - Q.t < 1000) return; Q.fps = Q.n * 1000 / (now - Q.t); Q.t = now; Q.n = 0; G.fps = Q.fps;
   if (!G.started || (SET.quality && SET.quality !== 'auto') || document.hidden) return;
+  if (document.getElementById('prebake')) { Q.t0 = 0; Q.low = 0; Q.high = 0; return; }   /* v1.414: a tela de carregamento não conta (derrubava a qualidade logo na chegada) */
   if (!Q.t0) Q.t0 = now; if (now - Q.t0 < 20000) return;   /* os primeiros 20 s montam o cenário: não contam */
   if (Q.fps < 40) { Q.low++; Q.high = 0; } else if (Q.fps > 57) { Q.high++; Q.low = 0; } else { Q.low = 0; Q.high = 0; }
   const L = qLevelNow();
@@ -1265,6 +1266,7 @@ function quadro() {
       const cH = typeof colAlturaE === 'function' && !c ? colAlturaE(me) : null, tgt = cH != null ? cH * HV / FLOOR_PX : b ? ((me.fl || 0) + (me.lift || 0)) * per / FLOOR_PX : 0;   /* Coliseu: a altura do degrau */   // altura em andares: o andar atual + quanto já subiu nos degraus
       G.camLift = G.camLift == null ? tgt : G.camLift + (tgt - G.camLift) * Math.min(1, dt / 0.11);
       cam = { x: G.me.rx, y: G.me.ry, z: G.me.z + G.camLift };
+      if (typeof plChegada === 'function') plChegada();   /* a abertura do primeiro login (js/palafitas.js) */
       if (typeof colCamera === 'function') cam = colCamera(cam, dt);   /* Coliseu: na arquibancada, a tela acompanha a luta (js/coliseu_camera.js) */
       if (G.dev && G.camAt) cam = { x: G.camAt[0], y: G.camAt[1], z: 0 };   /* só para fotos de teste */
     }

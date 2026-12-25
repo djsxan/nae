@@ -175,11 +175,18 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
     items.push({ d, k: 0, o: O.HDPROTO, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy + bob, spr: s });
     if (luz && (day.night || day.dusk > 0.3)) G.lights.push(luz === 3 ? { x: p.sx + ox + 10, y: p.sy + oy - 44, r: 54, c: '255,205,120', a: 1, flick: 1 } : luz === 2 ? { x: p.sx + ox - 8, y: p.sy + oy - 34, r: 88, c: '255,190,110', a: 0.9, flick: 1 } : { x: p.sx + ox + 13, y: p.sy + oy - 62, r: 58, c: '255,205,120', a: 1, flick: 1 }); } }, 35901);
 
-/* a chegada: a câmera abre mostrando o navio e a vila e, em alguns segundos, chega perto do herói (mexer no zoom cancela) */
-if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'palafitas.chegada', function (next, items, ox, oy) {
-  next(items, ox, oy); if (G._plZ === 2 || !G.started || !G.me) return; const pn = performance.now(), V = G.trav;
-  if (!G._plZ) { if (V && (V.s !== 1 || V.off || (V.sub && V.sub[0]))) { G._plZ = 2; return; } if (G.zoomUser || document.getElementById('prebake') || Math.hypot(G.me.rx - PALAF.inicio[0], G.me.ry - PALAF.inicio[1]) > 1.5) return; G._plZ = 1; G._plZt = pn; }
-  if (G.zoomUser) { G._plZ = 2; return; } if ((G.fps || 60) < 35 && pn - G._plZt > 1500) { SCALE = G.baseScale; G._plZ = 2; return; }   /* v1.338: computador sofrendo na chegada: pula a abertura */ const t = (pn - G._plZt) / 1000, k = t < 2.5 ? 0 : Math.min(1, (t - 2.5) / 3), e = k * k * (3 - 2 * k), longe = Math.max(1.4, G.baseScale * 0.72); SCALE = longe + (G.baseScale - longe) * e; if (k >= 1) G._plZ = 2; }, 35902);
+/* a chegada: a câmera abre mostrando o navio e a vila e desliza até perto do herói (mexer no zoom cancela). Chamada por
+   js/game.js antes do desenho. v1.414: nunca salta. Antes ela lia o FPS geral, que na largada ainda é o da tela de
+   carregamento (0 a 29): achava que o computador era lento e pulava de uma vez para o zoom normal em todo primeiro login.
+   Agora mede os próprios quadros; com o computador lento, ou se o jogador já saiu andando, só desliza antes e mais depressa. */
+const PLCH = { longe: 0.72, espera: 1.4, dura: 2.8, lento: 0.045 };
+function plChegada() { if (G._plZ === 2 || !G.started || !G.me) return; const V = G.trav, pn = performance.now(), carrega = !!document.getElementById('prebake');
+  if (G.zoomUser || G.dialog) { G._plZ = 2; return; }
+  if (!G._plZ) { if (V && (V.s !== 1 || V.off || (V.sub && V.sub[0]))) { G._plZ = 2; SCALE = G.baseScale; return; } if (!V || Math.hypot(G.me.rx - PALAF.inicio[0], G.me.ry - PALAF.inicio[1]) > 1.5) return;
+    if (carrega) { SCALE = Math.max(1.4, G.baseScale * PLCH.longe); return; }   /* já abre afastado, por trás da tela de carregamento */ G._plZ = 1; G._plC = { t: pn, n: 0, soma: 0, u: 0, espera: PLCH.espera }; }
+  const C = G._plC, dt = Math.min(0.1, (pn - C.t) / 1000); C.t = pn; C.n++; if (C.n > 3) C.soma += dt; const lento = C.n > 12 && C.soma / (C.n - 3) > PLCH.lento;
+  if (C.espera > 0) { C.espera -= dt; if (lento || G.me.walking) C.espera = 0; } else C.u = Math.min(1, C.u + dt / (lento ? PLCH.dura / 2 : PLCH.dura));
+  const k = C.u, e = k * k * (3 - 2 * k), longe = Math.max(1.4, G.baseScale * PLCH.longe); SCALE = longe + (G.baseScale - longe) * e; if (k >= 1) G._plZ = 2; }
 
 /* ---------- os vendedores e o vigia ---------- */
 const PALAF_NPCS = [
