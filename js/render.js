@@ -1326,8 +1326,8 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   if (typeof drawMeleeArc === 'function') drawMeleeArc(ctx, now);
   if (typeof drawEnemyArcs === 'function') drawEnemyArcs(ctx, now);   /* etapa 7: golpe inimigo vindo em você */
   if (typeof drawJobsOverlay === 'function') drawJobsOverlay(ctx, now);   // barra de coleta/turno e marcador: por cima do interior
-  // silhuetas: você (dourado) e amigos (azul) quando algo os esconde
-  for (const q of PL) { const e = q.e; if (!e._hid || !e._spr || inside) continue; pblit(ctx, tintOf(e._spr, q.me ? '#ffd060' : '#5aa8ff'), e._sx, e._sy, 0.62); }
+  // quando algo os esconde: você com as cores de verdade e um contorno dourado (o que cobre já está transparente); amigos em silhueta azul
+  for (const q of PL) { const e = q.e; if (!e._hid || !e._spr || inside) continue; if (q.me) pblit(ctx, contornoOf(e._spr, '#ffd060'), e._sx, e._sy, 0.9); else pblit(ctx, tintOf(e._spr, '#5aa8ff'), e._sx, e._sy, 0.62); }
 
   drawEffects(ctx, ox, oy, now);
   if (typeof vlDrawSerpent === 'function') try { vlDrawSerpent(ctx); } catch (e) { }   /* a píton da Dança da Serpente, por cima da dançarina */
@@ -1549,6 +1549,15 @@ function tintOf(s, col) {
   const c = document.createElement('canvas'); c.width = s.c.width; c.height = s.c.height;
   const x = c.getContext('2d'); x.drawImage(s.c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
   const o = { c, w: s.w, h: s.h, ax: s.ax, ay: s.ay }; TINTS.set(s, { col, s: o }); return o;
+}
+
+// a própria imagem com um contorno fino em volta
+const CONTORNOS = new WeakMap();
+function contornoOf(s, col) {
+  let o = CONTORNOS.get(s); if (o) return o;
+  const kx = s.c.width / s.w, ky = s.c.height / s.h, m = 2, c = document.createElement('canvas'); c.width = Math.ceil((s.w + m * 2) * kx); c.height = Math.ceil((s.h + m * 2) * ky);
+  const x = c.getContext('2d'), t = tintOf(s, col).c; for (let k = 0; k < 8; k++) x.drawImage(t, (m + Math.cos(k * Math.PI / 4)) * kx, (m + Math.sin(k * Math.PI / 4)) * ky);
+  x.drawImage(s.c, m * kx, m * ky); o = { c, w: c.width / kx, h: c.height / ky, ax: s.ax + m, ay: s.ay + m }; CONTORNOS.set(s, o); return o;
 }
 
 // ---------- portas que abrem quando alguém passa (vão escuro + folha girando para dentro) ----------
