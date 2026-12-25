@@ -268,7 +268,7 @@ function titleMenu() {
   const lob = document.getElementById('lobby'); if (!lob) return;
   document.body.classList.add('nae');
   const m = document.createElement('div'); m.id = 'title-menu';
-  m.innerHTML = '<h1 class="tt-logo"><canvas id="tt-fumo" width="1560" height="750" aria-hidden="true"></canvas><canvas id="tt-logo" width="1200" height="417" role="img" aria-label="Nae"></canvas></h1><nav class="nae-nav nae-nav2" aria-label="Menu principal">' + [['heroes', 'Jogar'], ['opts', 'Configurações'], ['guide', 'Enciclopédia'], ['road', 'Roadmap'], ['quit', 'Sair']].map(([k, n]) => '<button data-p="' + k + '"' + (k === 'heroes' ? ' class="jogar"' : k === 'guide' || k === 'road' || k === 'quit' ? ' class="menor"' : '') + '>' + n + '</button>').join('') + '</nav>'
+  m.innerHTML = '<h1 class="tt-logo"><canvas id="tt-fumo" width="1560" height="750" aria-hidden="true"></canvas><canvas id="tt-logo" width="1200" height="417" role="img" aria-label="Nae"></canvas></h1><nav class="nae-nav nae-nav2" aria-label="Menu principal">' + [['heroes', 'Jogar'], ['opts', 'Configurações'], ['guide', 'Enciclopédia'], ['road', 'Roadmap']].concat(naeMostraCliente() ? [['win', 'Baixar para Windows']] : [], [['quit', 'Sair']]).map(([k, n]) => '<button data-p="' + k + '"' + (k === 'heroes' ? ' class="jogar"' : k === 'guide' || k === 'road' || k === 'win' || k === 'quit' ? ' class="menor"' : '') + '>' + n + '</button>').join('') + '</nav>'
     + '<div id="tt-estado" aria-live="polite"><div class="linha"><span class="ponto" id="tt-ponto" hidden></span><span id="tt-reinos">Procurando reinos…</span></div><div class="novidade"><b>Novidades · ' + VERSION + '</b><br>' + VERSION_TIT + '. <a href="roadmap.html" target="_blank" rel="noopener">Ler mais</a></div></div>'
     + '<div id="tt-topo"><a class="icone" href="https://discord.gg/2Acc6Vagx" target="_blank" rel="noopener" aria-label="Comunidade no Discord" title="Discord"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.3 5.3A17 17 0 0 0 15 4l-.5 1a15.6 15.6 0 0 0-5 0L9 4a17 17 0 0 0-4.3 1.3C2 9.4 1.3 13.4 1.6 17.3A17.2 17.2 0 0 0 6.9 20l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 10.6 0l.4.3a11 11 0 0 1-1.7.8l1.1 1.8a17.1 17.1 0 0 0 5.3-2.7c.4-4.5-.7-8.5-3.1-12ZM8.7 15c-1 0-1.9-1-1.9-2.1S7.6 10.8 8.7 10.8s1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg></a><button class="icone" id="tt-som" type="button" aria-label="Ligar o som" title="Som">🔇</button></div>'
     + '<div id="tt-ouvir">Clique para ouvir</div>'
@@ -331,6 +331,7 @@ function titleMenu() {
   const open = k => {
     if (k === 'guide') { window.open('enciclopedia.html', '_blank', 'noopener'); return; }
     if (k === 'road') { window.open('roadmap.html', '_blank', 'noopener'); return; }
+    if (k === 'win') { window.open(NAE_CLIENTE_WIN, '_blank', 'noopener'); return; }
     if (k === 'quit') { window.close(); setTimeout(() => { if (!document.hidden) { const d = document.getElementById('nae-quitmsg') || Object.assign(document.createElement('div'), { id: 'nae-quitmsg' }); d.textContent = 'O navegador não deixou o jogo fechar a aba sozinho. Feche a aba normalmente (Ctrl+W).'; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); } }, 300); return; }
     document.body.classList.toggle('nae-playing', k === 'heroes' || k === 'realm');
     const same = document.body.dataset.tp === k && document.body.classList.contains('tp-open');
@@ -347,3 +348,7 @@ function titleMenu() {
   const go = () => { document.title = GAME_NAME; titleMenu(); titleScene(); const iv = setInterval(() => { if (typeof G !== 'undefined' && G.started) { TITLE.on = false; const fo = document.querySelector('.tt-folha'); if (fo) fo.remove(); document.body.classList.remove('nae', 'tp-open'); clearInterval(iv); } }, 300); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
+
+/* v1.413.1: o cliente para Windows (tools/cliente-windows), hospedado nas Releases do GitHub. O botão aparece só no Windows, em computador, e não dentro do próprio cliente. */
+const NAE_CLIENTE_WIN = 'https://github.com/djsxan/nae/releases/latest';
+function naeMostraCliente() { try { const ua = navigator.userAgent || ''; if (!/Windows/.test(ua) || /Electron/.test(ua)) return false; return !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches); } catch (e) { return false; } }
