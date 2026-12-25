@@ -70,12 +70,7 @@ function drawJobsOverlay(ctx, now) {
   const bar = (k, col, txt) => { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 20, y, 40, 5); ctx.fillStyle = col; ctx.fillRect(x - 19, y + 1, 38 * k, 3); if (txt) { ctx.font = 'bold 6px serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(txt, x, y - 2); } ctx.restore(); };
   if (G.gath) bar(Math.min(1, (now - G.gath.t0) / G.gath.ms), '#9ad860', G.gath.G0.verb);
   if (G.shiftUntil > now) bar(1 - (G.shiftUntil - now) / G.shiftMs, '#e8c45a', 'turno');
-  const J = G.job; if (J && J.step) {   // anel pulsando no lugar certo e seta na borda se estiver fora da tela
-    const s = J.step, p = iso(s.x, s.y), sx = p.sx + ox, sy = p.sy + oy, pul = 1 + Math.sin(now / 220) * 0.15, W = ctx.canvas.width / (window.devicePixelRatio || 1) / SCALE, H = ctx.canvas.height / (window.devicePixelRatio || 1) / SCALE;
-    ctx.save(); ctx.strokeStyle = 'rgba(232,196,90,0.95)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(sx, sy, 9 * pul, 4.5 * pul, 0, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(232,196,90,0.9)'; ctx.beginPath(); ctx.moveTo(sx, sy - 6); ctx.lineTo(sx - 4, sy - 14 - Math.sin(now / 220) * 2); ctx.lineTo(sx + 4, sy - 14 - Math.sin(now / 220) * 2); ctx.closePath(); ctx.fill();
-    if (sx < 10 || sy < 10 || sx > W - 10 || sy > H - 10) { const cx = W / 2, cy = H / 2, a = Math.atan2(sy - cy, sx - cx), r = Math.min(W, H) / 2 - 24, ax = cx + Math.cos(a) * r, ay = cy + Math.sin(a) * r; ctx.translate(ax, ay); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); }
-    ctx.restore();
-  }
+  const J = G.job; G.mmJob = J && J.step ? { x: J.step.x, y: J.step.y } : null;   /* v1.414: o desenho (rosa dos ventos, ponteiro e bússola) é o mesmo da Travessia, em js/trilha.js. Campanhas, localizar funcionário e a seta do Diário trocam G.job só durante esta chamada, por isso o alvo é guardado aqui */
 }
 // ---------- painel do quadro de avisos e rastreador ----------
 function jobsEvent(m) {
@@ -100,6 +95,6 @@ function jobsTracker() {
   let t = document.getElementById('jobtrack'); const J = G.job;
   if (!J) { if (t) t.remove(); return; }
   if (!t) { t = document.createElement('div'); t.id = 'jobtrack'; document.body.appendChild(t); }
-  t.innerHTML = '<b>' + J.title + '</b> <small>' + J.i + '/' + J.n + ' · ' + J.pay + ' ouro</small><div>➤ ' + (J.step ? J.step.t : '') + '</div><button title="Desistir">✕</button>';
+  t.innerHTML = '<b>' + J.title + '</b> <small>' + J.i + '/' + J.n + ' · ' + J.pay + ' ouro</small><div class="jt-passo">' + (J.step ? J.step.t : '') + '</div><button title="Desistir">✕</button>';
   t.querySelector('button').onclick = () => gameAsk('Desistir deste trabalho?', { yes: 'Desistir' }).then(ok => { if (ok) Net.send({ t: 'job', a: 'quit' }); });
 }
