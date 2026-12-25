@@ -1797,7 +1797,7 @@ function drawWorldMap() {
     const e = pl[id]; if (id !== G.myId && typeof CM !== 'undefined' && CM.hide.players) continue;
     const [px, py] = P(e.rx, e.ry), me = id === G.myId;
     x.beginPath(); x.arc(px, py, me ? 6 : 4.5, 0, 7); x.fillStyle = me ? '#c8281e' : '#2a5ab8'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#f4e8c8'; x.stroke();
-    x.font = '700 14px Alegreya, Georgia, serif'; x.lineWidth = 3.5; x.strokeStyle = 'rgba(244,232,200,.9)'; x.strokeText(e.name, px, py - 15); x.fillStyle = '#2a1a0a'; x.fillText(e.name, px, py - 15);
+    x.font = '700 14px Alegreya, Georgia, serif'; x.lineWidth = 3.5; x.strokeStyle = 'rgba(244,232,200,.9)'; { const ny = me ? py + 19 : py - 15; x.strokeText(e.name, px, ny); x.fillStyle = '#2a1a0a'; x.fillText(e.name, px, ny); }   /* v1.415: o seu nome fica embaixo do ponto (em cima, embolava com o alfinete do destino) */
   }
 }
 

@@ -898,6 +898,12 @@ function interiorLayoutBase(b, fl = 0) {
       for (const j of [2, 5]) { put('hpart', 0, j, { v: 0 }); put('hpart', 1, j, { v: 0 }); put('hpart', w - 2, j, { v: 0 }); put('hpart', w - 1, j, { v: 0 }); }
       put('hay', 0, 3); put('bucket', 1, 1, { block: false }); put('hay', w - 1, 3); put('bucket', w - 2, 1, { block: false }); put('bucket', 1, 4, { block: false }); put('bucket', w - 2, 4, { block: false });
       put('rack', 0, 6); put('rack', w - 1, 6); put('barrel', w - 1, h - 1); put('baskets', 0, h - 1); put('trough', 1, 3, { block: false }); put('trough', w - 2, 3, { block: false }); }
+  } else if (k === 'kstable') {   /* v1.415: o Estábulo Real estava vazio por dentro: cocho no fundo, baias dos dois lados, feno, baldes e arreios */
+    put('trough', 1, 0, { w: Math.max(1, w - 2) }); put('hay', 0, 0); put('hay', w - 1, 0); put('hpart', 0, 2, { v: 0 }); put('hpart', w - 1, 2, { v: 0 }); put('rack', 0, 1); put('bucket', w - 1, 1, { block: false });
+    put('hay', 0, 3); put('bucket', 1, 3, { block: false }); if (h >= 5) { put('baskets', w - 1, 3); put('barrel', w - 1, h - 1); put('crate', 0, h - 1); } else put('barrel', w - 1, 3);
+  } else if (k === 'kguard') {   /* v1.415: a Casa da Guarda estava vazia: beliches, cabides de armas, mesa do plantão e arcas */
+    put('bunk', 0, 0, { h: 2 }); put('bunk', w - 1, 0, { h: 2 }); put('rack', 1, 0); put('rack', w - 2, 0); if (w >= 5) put('candles', 2, 0);
+    if (put('table', 1, 2)) { put('chair', 0, 2, { seat: 1 }); put('chair', 2, 2, { seat: 5 }); } put('chest', w - 1, 2); put('barrel', w - 1, h - 1); put('chest', 0, h - 1); put('brazier', w - 1, 3);
   } else if (k === 'stairtower') {
     // escada interna: nenhuma mobília
   } else if (k === 'castle' && !CASTLE_INT) {   /* interior antigo, até os andares novos ficarem prontos */
@@ -1039,7 +1045,7 @@ const ARR = {
     { name: 'Canal do Porto', w: 1.8, pts: [[482,431],[506,446],[530,456],[556,462]] } ],
   falls: [{ x: 396, y: 70, kind: 'serra' }, { x: 222, y: 273, kind: 'ledge' }],
   lake: { x: 148, y: 236, rx: 30, ry: 18 },
-  roads: [[[385,300],[404,250],[420,160],[452,118]],[[560,385],[610,388],[652,392]],[[386,520],[440,560],[500,604],[560,640],[598,662]],[[480,420],[520,450],[540,462]],[[318,386],[280,300],[240,250],[180,210],[60,226]],[[318,386],[230,420],[110,436],[52,436]]],
+  roads: [[[385,300],[404,250],[420,160],[452,118]],[[560,385],[610,388],[652,392]],[[386,520],[444,555],[504,599],[564,635],[598,662]],[[480,420],[520,450],[540,462]],[[318,386],[280,300],[240,250],[180,210],[60,226]],[[318,386],[230,420],[110,436],[52,436]]],
   farms: [[330,252],[470,262],[580,330],[190,300],[170,470],[320,560],[430,600],[598,556]] };
 function arrPoly(P, x, y) { let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; }
 function arrJit(x, y, a) { return [x + (vnoise(x / 9, y / 9, 71) - 0.5) * a, y + (vnoise(x / 9, y / 9, 72) - 0.5) * a]; }
@@ -1060,7 +1066,8 @@ function arrWater(W) { const { ground, obj, height, flow, river, idx, inb } = W;
     if (!arrPoly(ARR.regions[0].poly, jx, jy)) continue; let dep = 0; for (const s of [4, 9, 15, 22]) if (arrPoly(ARR.regions[0].poly, jx, jy + s)) dep++;
     if (dep >= 1) { ground[i] = T.CLIFF; height[i] = Math.min(4, dep); obj[i] = O.NONE; } else ground[i] = vnoise(x / 5, y / 5, 73) > 0.5 ? T.STONE : T.DIRT; }
   const L = ARR.lake; for (let y = L.y - L.ry - 2; y <= L.y + L.ry + 2; y++) for (let x = L.x - L.rx - 2; x <= L.x + L.rx + 2; x++) { if (!inb(x, y)) continue; const e = ((x - L.x) / L.rx) ** 2 + ((y - L.y) / L.ry) ** 2 + (vnoise(x / 4, y / 4, 74) - 0.5) * 0.3, i = idx(x, y); if (e < 1) { ground[i] = T.WATER; obj[i] = O.NONE; height[i] = 0; } else if (e < 1.35 && ground[i] !== T.CLIFF) ground[i] = T.SAND; }
-  for (const R of ARR.rivers) { const pts = arrCurve(R.pts); pts.forEach(([px, py], k) => { const nx = pts[Math.min(pts.length - 1, k + 1)], fx = nx[0] - px, fy = nx[1] - py, fl = Math.hypot(fx, fy) || 1, w = R.w + vnoise(k / 6, R.w * 10, 82) * 1.0;
+  for (const R of ARR.rivers) { const pts0 = arrCurve(R.pts), pts = []; for (let k = 0; k < pts0.length - 1; k++) { const a = pts0[k], b = pts0[k + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8)); for (let q = 0; q < n; q++) pts.push([a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n, k + q / n]); } pts.push([...pts0[pts0.length - 1], pts0.length - 1]);   /* v1.415: pontos a cada 0,8 casa (nos trechos longos a curva dava um ponto a cada 4 casas e o riacho estreito virava uma fileira de poças) */
+    pts.forEach(([px, py, kf], k) => { const nx = pts[Math.min(pts.length - 1, k + 1)], fx = nx[0] - px, fy = nx[1] - py, fl = Math.hypot(fx, fy) || 1, w = R.w + vnoise(kf / 6, R.w * 10, 82) * 1.0;
     for (let yy = Math.floor(py - 4); yy <= py + 4; yy++) for (let xx = Math.floor(px - 4); xx <= px + 4; xx++) { if (!inb(xx, yy) || Math.hypot(xx - px, yy - py) > w) continue; const i = idx(xx, yy); if (ground[i] === T.CLIFF) continue; ground[i] = T.WATER; river[i] = 1; flow[i * 2] = fx / fl; flow[i * 2 + 1] = fy / fl; obj[i] = O.NONE; height[i] = 0; } }); }
   for (const F of ARR.falls) { if (F.kind === 'ledge') { for (let t = -4; t <= 4; t++) for (const dy of [0, 1]) { const x = F.x + t, y = F.y + dy, i = idx(x, y); if (!inb(x, y)) continue; ground[i] = T.CLIFF; height[i] = 2 + (dy ? 0 : 1); obj[i] = O.NONE; } const i = idx(F.x, F.y); obj[i] = O.WATERFALL; height[i] = 3; const j = idx(F.x + 1, F.y); obj[j] = O.WATERFALL; height[j] = 3; continue; }
     for (let s = 0; s < 12; s++) { const x = F.x, y = F.y - s, i = idx(x, y); if (ground[i] !== T.CLIFF) { ground[i] = T.WATER; river[i] = 1; flow[i * 2] = 0; flow[i * 2 + 1] = 1; obj[i] = O.NONE; continue; } for (const ax of [0, 1]) { const j = idx(x + ax, y); if (ground[j] === T.CLIFF) { obj[j] = O.WATERFALL; height[j] = Math.max(3, height[j]); } } break; } } }

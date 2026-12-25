@@ -3256,8 +3256,8 @@ function interiorSprite(b, fl = 0) {
   // luzes das janelas na altura nova das paredes
   window.buildingWindows = function (b) {
     if (b.kind === 'stairtower') return [];
-    const [A, D] = bDims(b), H = bldDims(b).H, out = [], fl = b.floors || 1, fh = H / fl;
-    for (let f = 0; f < fl; f++) { const zc = (f * fh + fh * 0.55) * HV; for (let k = 0; k < Math.floor(A / 1.5); k++) { const [x, y] = localToWorld(b, (k + 0.5) * A / Math.floor(A / 1.5), D); out.push([x, y, zc]); } for (let k = 0; k < Math.floor(D / 1.5); k++) for (const u of [0, A]) { const [x, y] = localToWorld(b, u, (k + 0.5) * D / Math.floor(D / 1.5)); out.push([x, y, zc]); } }
+    const [A, D] = bDims(b), H = bldDims(b).H, out = [], fl = b.floors || 1, fh = H / fl; const vis = (x, y, ui, vi) => { const [xi, yi] = localToWorld(b, ui, vi); return (x - xi) + (y - yi) > 0.01; };   /* v1.415: só as janelas das faces viradas para a câmera (as de trás acendiam o telhado e a rua) */
+    for (let f = 0; f < fl; f++) { const zc = (f * fh + fh * 0.55) * HV; for (let k = 0; k < Math.floor(A / 1.5); k++) { const u0 = (k + 0.5) * A / Math.floor(A / 1.5), [x, y] = localToWorld(b, u0, D); if (vis(x, y, u0, D - 1)) out.push([x, y, zc]); } for (let k = 0; k < Math.floor(D / 1.5); k++) for (const u of [0, A]) { const v0 = (k + 0.5) * D / Math.floor(D / 1.5), [x, y] = localToWorld(b, u, v0); if (vis(x, y, u ? A - 1 : 1, v0)) out.push([x, y, zc]); } }
     return out;
   };
 })();

@@ -764,7 +764,7 @@ function liveParts(ctx, o, sx, sy, x, y, now) {
     case O.TORCH: liveFlame(ctx, sx, sy - 36, 0.5, now, x * 3 + y); G.lights.push({ x: sx, y: sy - 40, r: 42, c: '255,170,80', a: 0.95, flick: 1 }); if (Math.random() < 0.04) spawnPart('ember', sx - G.view.ox, sy - G.view.oy - 60); break;
     case O.BRAZIER: liveFlame(ctx, sx, sy - 21, 0.6, now, x + y * 5); G.lights.push({ x: sx, y: sy - 28, r: 50, c: '255,160,70', a: 1, flick: 1 }); if (Math.random() < 0.08) spawnPart('ember', sx - G.view.ox, sy - G.view.oy - 50); break;
     case O.CAMPFIRE: liveFlame(ctx, sx, sy - 4, 0.9, now, x * 7 + y); G.lights.push({ x: sx, y: sy - 16, r: 56, c: '255,150,60', a: 1, flick: 1 }); if (Math.random() < 0.08) spawnPart('smoke', sx - G.view.ox, sy - G.view.oy - 30); if (Math.random() < 0.1) spawnPart('ember', sx - G.view.ox, sy - G.view.oy - 16); break;
-    case O.LAMP: { const f = 0.85 + Math.sin(now / 90 + x) * 0.08; softDab(ctx, sx + 14, sy - 66, 10 * f, '#ffd890', 0.55); G.lights.push({ x: sx + 14, y: sy - 66, r: 50, c: '255,215,140', a: 1, flick: 1 }); break; }
+    case O.LAMP: { const f = 0.85 + Math.sin(now / 90 + x) * 0.08; softDab(ctx, sx + 14, sy - 66, 10 * f, '#ffd890', 0.55); G.lights.push({ x: sx + 14, y: sy - 66, r: 50, c: '255,215,140', a: 1, flick: 1, chao: 44 }); break; }
     case O.BANNER: {
       const top = sy - 94, left = sx + 2, wv = now / 420 + x * 0.7;
       ctx.beginPath(); ctx.moveTo(left, top);
@@ -1339,7 +1339,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     if (b.kind === 'stairtower' || b.lot) continue;
     const c = iso(b.x + b.w / 2, b.y + b.h / 2), cx = c.sx + ox, cy = c.sy + oy; if (cx < -300 || cx > vw + 300 || cy < -400 || cy > vh + 300) continue;
     const col = b.kind === 'temple' ? '190,210,255' : '255,190,100';
-    for (const [wx, wy, wz] of buildingWindows(b)) { const p = iso(wx, wy); G.lights.push({ x: p.sx + ox, y: p.sy + oy - wz, r: 34, c: col, a: 0.9 }); }
+    for (const [wx, wy, wz] of buildingWindows(b)) { const p = iso(wx, wy); G.lights.push({ x: p.sx + ox, y: p.sy + oy - wz, r: 34, c: col, a: 0.9, win: 1 }); }
     const d = doorOf(b), p = iso(d.x, d.y); G.lights.push({ x: p.sx + ox, y: p.sy + oy - 30, r: 64, c: '255,175,90', a: 0.95, flick: 1 });
     if (b.kind === 'tavern') {   /* Ronco do Dragão: vitrais acesos nas faixas e manchas de luz colorida no chão da rua */
       const cxw = b.x + b.w / 2 - 0.5, cyw = b.y + b.h / 2 - 0.5, ddx = d.x - cxw, ddy = d.y - cyw, nx = Math.abs(ddx) > Math.abs(ddy) ? Math.sign(ddx) : 0, ny = nx ? 0 : Math.sign(ddy), tx = -ny, ty = nx, L = nx ? b.h : b.w;

@@ -49,6 +49,7 @@ function luzGrade(ctx, W, H, day) { if (!LUZ.v) return false; const v = Math.min
    colorido com alcance em casas; o mapa MULTIPLICA a cena (escuro onde não chega luz, cores da cena tingidas onde chega).
    LUZ.v = 4 (ambiente médio) ou 5 (ambiente mais escuro) ---- */
 const LUZ_MAP = document.createElement && document.createElement('canvas'), LUZ_MX = LUZ_MAP && LUZ_MAP.getContext('2d');
+const LUZ_QUEDA = [[0, 0.86], [0.15, 0.8], [0.3, 0.66], [0.45, 0.48], [0.6, 0.3], [0.75, 0.14], [0.88, 0.04], [1, 0]];   /* v1.415: a luz morre aos poucos (antes acabava numa borda marcada e a noite ficava em manchas) */
 const LUZ_NIGHT = [74, 84, 118];   /* cor da noite (azul-acinzentado, como a luz do mundo à noite) */
 const LUZ_ROOM = { tavern: [0.42, '255,190,120'], club: [0.36, '255,170,100'], velvet: [0.3, '220,90,120'], thermae: [0.5, '175,205,245'], temple: [0.44, '210,210,235'], castle: [0.3, '210,195,170'], bank: [0.45, '255,225,180'], manor: [0.38, '255,215,170'], shop: [0.42, '255,220,175'], steam: [0.36, '255,185,120'], jail: [0.2, '180,175,160'], house: [0.26, '255,200,140'], greenhouse: [0.45, '200,255,200'], hotel: [0.32, '255,205,150'], smith: [0.3, '255,160,90'] };
 function luzRoomOf(b) { const P = luzProfile(b); for (const k in LUZ_P) if (LUZ_P[k] === P) return LUZ_ROOM[k] || LUZ_ROOM.house; return LUZ_ROOM.house; }
@@ -65,12 +66,12 @@ function luzMapDraw(ctx, vw, vh, day, now) { if (LUZ.v < 4 || !LUZ_MX) return fa
   const breu = day.breu ? 1 : 0, amb = breu ? 0.025 : Math.min(1, 1 - k * dk + fl * 0.6);   /* v1.311 breu (mina): sem o piso de claridade da noite, só as luzes de verdade */   /* lua cheia clareia a noite; chuva e névoa escurecem; o relâmpago acende tudo por um instante */   /* força da luz do mundo: 1 de dia, ~0.25 à noite */
   const lw = Math.ceil(vw / 2), lh = Math.ceil(vh / 2); if (LUZ_MAP.width !== lw || LUZ_MAP.height !== lh) { LUZ_MAP.width = lw; LUZ_MAP.height = lh; }
   const X = LUZ_MX; X.setTransform(0.5, 0, 0, 0.5, 0, 0); X.globalCompositeOperation = 'source-over';
-  const NC = inside ? [84, 82, 90] : LUZ_NIGHT, mix = (a, b, t) => Math.round(a + (b - a) * t), base = [mix(255, NC[0], k), mix(255, NC[1], k), mix(255, NC[2], k)].map(c => Math.round(c * amb + (breu ? 0 : (1 - amb) * c * 0.15)));
+  const NC = inside ? [84, 82, 90] : LUZ_NIGHT, mix = (a, b, t) => Math.round(a + (b - a) * t), base = [mix(255, NC[0], k), mix(255, NC[1], k), mix(255, NC[2], k)].map(c => Math.round(c * amb + (breu ? 0 : (1 - amb) * c * 0.45)));
   const bs = fl > 0 ? base.map(c => Math.round(c + (235 - c) * fl * 0.55)) : base; X.fillStyle = 'rgb(' + bs.join(',') + ')'; X.fillRect(0, 0, vw, vh);
   X.globalCompositeOperation = 'lighter';
   const me = G.me; if (me && !me.dead && k > 0.05) G.lights.push({ x: vw / 2, y: vh / 2 + 30 - 14, rt: 2.2, c: '255,236,205', a: 0.5 });   /* a luz em volta de você: nunca fica no breu total */
-  for (const L of G.lights) { const r = (L.rt ? L.rt * LUZ_PX : L.r * (L.room ? 2 : 2.3)) * (L.flick ? 0.94 + Math.sin(now / 70 + L.x) * 0.05 : 1); if (!(r > 0.1) || L.x < -r || L.y < -r || L.x > vw + r || L.y > vh + r) continue;
-    const s = Math.min(1, (L.a == null ? 1 : L.a)) * k, g = X.createRadialGradient(L.x, L.y, 0, L.x, L.y, r); g.addColorStop(0, 'rgba(' + L.c + ',' + (0.95 * s) + ')'); g.addColorStop(0.55, 'rgba(' + L.c + ',' + (0.45 * s) + ')'); g.addColorStop(1, 'rgba(' + L.c + ',0)'); X.fillStyle = g; X.fillRect(L.x - r, L.y - r, r * 2, r * 2); }
+  for (const L of G.lights) { const r = (L.rt ? L.rt * LUZ_PX : L.r * (L.room ? 2 : L.win ? 1.6 : L.chao ? 2.9 : 2.3)) * (L.flick ? 0.94 + Math.sin(now / 70 + L.x) * 0.05 : 1); if (!(r > 0.1) || L.x < -r || L.y < -r || L.x > vw + r || L.y > vh + r) continue;
+    const s = Math.min(1, (L.a == null ? 1 : L.a)) * k * (L.win ? 0.55 : 1), ly = L.y + (L.chao || 0), g = X.createRadialGradient(L.x, ly, 0, L.x, ly, r);   /* chao: o poste ilumina a rua embaixo dele, não o ar em volta da lanterna */ for (const q of LUZ_QUEDA) g.addColorStop(q[0], 'rgba(' + L.c + ',' + (q[1] * s).toFixed(3) + ')'); X.fillStyle = g; X.fillRect(L.x - r, ly - r, r * 2, r * 2); }
   ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LUZ_MAP, 0, 0, vw, vh);
   ctx.globalCompositeOperation = 'lighter'; for (const L of G.lights) { if (!(L.a >= 0.9) || L.r > 60) continue; const r = L.r * 0.7, g = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, r); g.addColorStop(0, 'rgba(' + L.c + ',' + (0.12 * k) + ')'); g.addColorStop(1, 'rgba(' + L.c + ',0)'); ctx.fillStyle = g; ctx.fillRect(L.x - r, L.y - r, r * 2, r * 2); }   /* um brilho leve só no miolo das chamas */
   ctx.globalCompositeOperation = 'source-over'; return true; }
