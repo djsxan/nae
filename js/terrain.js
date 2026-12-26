@@ -386,7 +386,7 @@ function drawWater(ctx, view, now, day) {
   ctx.restore();
 }
 function drawWaterDetail(ctx, minX, maxX, minY, maxY, now, day) {
-  const t = now / 1000;
+  const t = now / 1000, RIS = WATER_RIS; for (let k = 0; k < RIS.length; k++) RIS[k].length = 0;
   ctx.lineCap = 'round';
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
     const i = y * MAP_W + x;
@@ -408,13 +408,15 @@ function drawWaterDetail(ctx, minX, maxX, minY, maxY, now, day) {
       const ox = (hash2(x, y, 50 + k) - 0.5) * 44, oy = (hash2(x, y, 60 + k) - 0.5) * 20;
       const sx = p.sx + ox + ux * (ph - 0.5) * 30, sy = p.sy + oy + uy * (ph - 0.5) * 30;
       const a = Math.sin(ph * Math.PI) * (day.night ? 0.18 : 0.32);
-      ctx.strokeStyle = `rgba(220,236,240,${a})`; ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.moveTo(sx - ux * 7, sy - uy * 7); ctx.quadraticCurveTo(sx - uy * 1.5, sy + ux * 1.5, sx + ux * 7, sy + uy * 7); ctx.stroke();
+      const b = Math.min(8, Math.round(a * 25)); if (b > 0) RIS[b].push(sx - ux * 7, sy - uy * 7, sx - uy * 1.5, sy + ux * 1.5, sx + ux * 7, sy + uy * 7);
     }
     // brilhos do sol de fim de tarde
     if (hash2(x, y, 77) < 0.35) { const s2 = Math.max(0, Math.sin(t * 1.7 + hash2(x, y, 78) * 9)); if (s2 > 0.8) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; softDab(ctx, p.sx + (hash2(x, y, 79) - 0.5) * 44, p.sy + (hash2(x, y, 80) - 0.5) * 18, 3.5, day.night ? '#c8d8f0' : '#ffe2a0', (s2 - 0.8) * 4); ctx.restore(); } }
   }
+  ctx.lineWidth = 0.9;
+  for (let b = 1; b < RIS.length; b++) { const L = RIS[b]; if (!L.length) continue; ctx.strokeStyle = 'rgba(220,236,240,' + (b / 25) + ')'; ctx.beginPath(); for (let k = 0; k < L.length; k += 6) { ctx.moveTo(L[k], L[k + 1]); ctx.quadraticCurveTo(L[k + 2], L[k + 3], L[k + 4], L[k + 5]); } ctx.stroke(); }
 }
+const WATER_RIS = [[], [], [], [], [], [], [], [], []];
 
 const DEPTH = (() => {
   const D = new Uint8Array(MAP_W * MAP_H);

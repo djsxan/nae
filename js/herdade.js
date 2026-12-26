@@ -21,7 +21,6 @@ Object.assign(HD, { x1fixo: 0, mar: true, nome: HDM.cfg[0].hd.nome, casaDe: HDM.
 function hdUsa(i) { i = i | 0; if (i === HDM.i || !HDM.cfg[i]) return; const A = HDM.sv[HDM.i], B = HDM.sv[i];
   if (typeof S !== 'undefined' && S) for (const k of HDM.srv) { A['S.' + k] = S[k]; S[k] = B['S.' + k]; }
   if (typeof G !== 'undefined' && G) for (const k of HDM.cli) { A['G.' + k] = G[k]; G[k] = B['G.' + k]; }
-  if (typeof HD_COSTA_M !== 'undefined') { A.costa = Object.assign({}, HD_COSTA_M); for (const k in HD_COSTA_M) delete HD_COSTA_M[k]; Object.assign(HD_COSTA_M, B.costa || {}); }
   Object.assign(HD, HDM.cfg[i].hd); if (typeof HD_DQ !== 'undefined' && HDM.cfg[i].dq) Object.assign(HD_DQ, HDM.cfg[i].dq); HDM.i = i; }
 /* roda f no contexto da herdade i e volta ao de antes (mesmo com erro) */
 function hdEm(i, f) { const a = HDM.i; hdUsa(i); try { return f(); } finally { hdUsa(a); } }
@@ -54,7 +53,7 @@ const HD_ESTN = { spring: 'primavera', summer: 'verão', autumn: 'outono', winte
 const hdBi = () => typeof BUILDINGS !== 'undefined' ? BUILDINGS.findIndex(b => b.hd && (b.hdI | 0) === HDM.i) : -1;
 const hdOk = () => typeof MAP_W !== 'undefined' && MAP_W >= 768 && hdBi() >= 0;
 const HD_COSTA_M = {};   /* v1.249: a costa de cada linha é medida uma vez (antes do deque: as tábuas da passarela são chão de ponte e não podem mudar a conta) */
-function hdCosta(y) { if (HD_COSTA_M[y] != null) return HD_COSTA_M[y]; return HD_COSTA_M[y] = hdCosta0(y); }
+function hdCosta(y) { const M = HDM.i ? (HDM.sv[HDM.i].costa || (HDM.sv[HDM.i].costa = {})) : HD_COSTA_M; if (M[y] != null) return M[y]; return M[y] = hdCosta0(y); }
 function hdCosta0(y) { if (HD.x1fixo) return HD.x1fixo + 1; let x = HD.box[0]; while (x < HD.box[0] + 50 && WORLD.ground[y * MAP_W + x] !== T.WATER && WORLD.ground[y * MAP_W + x] !== T.BRIDGE) x++; return x; }
 const hdX1 = y => hdCosta(y) - 1;   /* a cerca vai até a água */
 const hdX0 = y => y >= HD.degrau[0] ? HD.degrau[1] : HD.box[0];

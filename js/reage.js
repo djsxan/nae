@@ -13,7 +13,9 @@ const REAGE_CURVA = typeof O !== 'undefined' ? new Set([O.TALLGRASS, O.BUSH, O.R
 const REAGE_PETALA = typeof O !== 'undefined' ? new Set([O.FLOWER, O.BUSH, O.BERRY].filter(v => v != null)) : new Set();
 const RGE = { ult: new Map(), aves: [], sapos: [], voando: [], trilha: null, trilhaT: 0, chave: null };
 function rgNivel() { return typeof qLevelNow === 'function' ? qLevelNow() : 4; }
-function rgGente() { const L = []; for (const M of [G.players, G.npcs, G.monsters]) for (const id in M || {}) { const e = M[id]; if (!e || e.dead || e.npDead || (e.fl || 0) || e.rx == null || e.visible === false) continue; L.push(e); } return L; }
+const RG_CACHE = { t: -1, L: null };
+function rgGente() { const tq = typeof performance !== 'undefined' ? performance.now() : 0; if (RG_CACHE.L && tq && tq - RG_CACHE.t < 14 && tq >= RG_CACHE.t) return RG_CACHE.L; const L = rgGente0(); RG_CACHE.t = tq; RG_CACHE.L = L; return L; }
+function rgGente0() { const L = []; for (const M of [G.players, G.npcs, G.monsters]) for (const id in M || {}) { const e = M[id]; if (!e || e.dead || e.npDead || (e.fl || 0) || e.rx == null || e.visible === false) continue; L.push(e); } return L; }
 function rgVerao() { const k = typeof natEst === 'function' ? natEst() : 'summer'; return k !== 'winter'; }
 
 /* ---------- plantas e trilhas: quem anda mexe no que pisa ---------- */

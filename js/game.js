@@ -647,7 +647,9 @@ function qAutoTick(now) {
   if (!G.started || (SET.quality && SET.quality !== 'auto') || document.hidden) return;
   if (document.getElementById('prebake')) { Q.t0 = 0; Q.low = 0; Q.high = 0; return; }   /* v1.414: a tela de carregamento não conta (derrubava a qualidade logo na chegada) */
   if (!Q.t0) Q.t0 = now; if (now - Q.t0 < 20000) return;   /* os primeiros 20 s montam o cenário: não contam */
-  if (Q.fps < 40) { Q.low++; Q.high = 0; } else if (Q.fps > 57) { Q.high++; Q.low = 0; } else { Q.low = 0; Q.high = 0; }
+  /* v1.416: a faixa morta era de 40 a 57; agora desce rápido abaixo de 40, desce devagar abaixo de 46 e sobe acima de 51 */
+  if (Q.fps < 40) { Q.low++; Q.high = 0; } else if (Q.fps > 51) { Q.high++; Q.low = 0; } else { Q.low = 0; Q.high = 0; }
+  Q.meio = Q.fps < 46 ? (Q.meio || 0) + 1 : 0; if (Q.meio >= 10) { Q.low = 3; Q.meio = 0; }
   const L = qLevelNow();
   if (Q.low >= 3 && L > 0) { G.qLevel = L - 1; Q.low = 0; Q.ceil = L - 1; Q.ceilT = now + 300000;   /* este nível não aguentou: não volta a subir para ele por 5 min (sem sobe-e-desce) */ resize(); showToast('Qualidade gráfica: ' + QLEVELS[G.qLevel].n + ' (para rodar liso)'); }
   else if (Q.high >= 15 && L < 5 && !(Q.ceilT > now && L + 1 > Q.ceil)) { G.qLevel = L + 1; Q.high = 0; resize(); showToast('Qualidade gráfica: ' + QLEVELS[G.qLevel].n); }
@@ -1241,7 +1243,7 @@ function frame() { if (!(W > 1 && H > 1)) { requestAnimationFrame(frame); return
 function quadro() {
   const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; qAutoTick(now);
   if (G.timers.length) { const due = G.timers.filter(t => t.at <= now); G.timers = G.timers.filter(t => t.at > now); for (const t of due) t.fn(); }
-  R3.budget = G.started ? 3 : 2; R3.rigB = 2;
+  R3.budget = G.started ? 3 : 2; R3.rigB = 1;   /* v1.416: um esqueleto novo por quadro (cada um leva ~60 ms; dois no mesmo quadro davam a travada de 130 ms) */
   S3.budget = G.started ? 2 : 5; S3.frameMs = 0;
   let cam = lobbyCam;
   if (G.started) {

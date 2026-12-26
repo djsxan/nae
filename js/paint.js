@@ -48,7 +48,12 @@ function silhouette(s) {
 
 // ---------- pinceladas ----------
 function dab(ctx, x, y, rx, ry, color, rot = 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.05, rx), Math.max(0.05, ry), rot, 0, Math.PI * 2); ctx.fill(); }
-function softDab(ctx, x, y, r, color, a) { if (!(r > 0.05)) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(color, a)); g.addColorStop(1, hexA(color, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+/* a mancha macia é pintada uma vez por cor e carimbada (criar um degradê por mancha, a cada quadro, era o maior custo da água) */
+const DAB_SPR = new Map();
+function dabSpr(color) { let c = DAB_SPR.get(color); if (c === undefined) { c = null; if (DAB_SPR.size < 240 && typeof document !== 'undefined') { try { c = document.createElement('canvas'); c.width = c.height = 96; const X = c.getContext('2d'), g = X.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, hexA(color, 1)); g.addColorStop(1, hexA(color, 0)); X.fillStyle = g; X.fillRect(0, 0, 96, 96); } catch (e) { c = null; } DAB_SPR.set(color, c); } } return c; }
+function softDab(ctx, x, y, r, color, a) { if (!(r > 0.05)) return;
+  if (r <= 72 && a > 0 && a <= 1) { const c = dabSpr(color); if (c) { const ga = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled; ctx.globalAlpha = ga * a; if (!sm) ctx.imageSmoothingEnabled = true; ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = ga; if (!sm) ctx.imageSmoothingEnabled = false; return; } }
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(color, a)); g.addColorStop(1, hexA(color, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
 function stroke(ctx, pts, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); }
 function curve(ctx, x0, y0, cx, cy, x1, y1, color, w) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke(); }
 function shape(ctx, pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }

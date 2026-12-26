@@ -65,11 +65,14 @@ function shootScene(obj) {
   const r = sz.length() / 2 + 0.2;
   sun.position.copy(c).addScaledVector(SUN, r + 8); sun.target.position.copy(c); sun.target.updateMatrixWorld();
   const sc = sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 0.5; sc.far = 2 * r + 16; sc.updateProjectionMatrix();
-  renderer.setSize(W, H, false);
+  /* v1.416: a tela 3D não muda mais de tamanho a cada foto (realocar custava uns 2 s na entrada): cresce em degraus de 256 e a foto é tirada num canto dela; só as fotos muito grandes usam o tamanho exato */
+  const dm = renderer.domElement;
+  if (W > 1280 || H > 1280) renderer.setSize(W, H, false);
+  else { const bw = Math.max(dm.width > 1280 ? 0 : dm.width, Math.ceil(W / 256) * 256), bh = Math.max(dm.height > 1280 ? 0 : dm.height, Math.ceil(H / 256) * 256); if (bw !== dm.width || bh !== dm.height) renderer.setSize(bw, bh, false); renderer.setViewport(0, 0, W, H); }
   renderer.render(scene, cam);
   scene.remove(obj);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  cv.getContext('2d').drawImage(renderer.domElement, 0, 0);
+  cv.getContext('2d').drawImage(dm, 0, dm.height - H, W, H, 0, 0, W, H);
   disposeTree(obj);
   return { c: cv, w, h, ax: -x0, ay: -y0, painted: true, s3: true };
 }
@@ -89,7 +92,7 @@ function scen3(key, make) {
   SC3.set(key, s);
   if (s && !S3.pin.has(key)) S3.px = (S3.px || 0) + s.c.width * s.c.height;
   if (s && S3.pin.has(key)) S3.pinPx = (S3.pinPx || 0) + s.c.width * s.c.height;
-  if (S3.px > 90e6) for (const [k0, s0] of SC3) { if (S3.px <= 70e6) break; if (S3.pin.has(k0)) continue; SC3.delete(k0); if (s0) S3.px -= s0.c.width * s0.c.height; }
+  if (S3.px > (R3.poucaMem ? 55e6 : 90e6)) for (const [k0, s0] of SC3) { if (S3.px <= (R3.poucaMem ? 42e6 : 70e6)) break; if (S3.pin.has(k0)) continue; SC3.delete(k0); if (s0) S3.px -= s0.c.width * s0.c.height; }
   return s;
 }
 

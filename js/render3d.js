@@ -6,6 +6,14 @@
 //  sprites 2D guardados em cache. Usa Three.js só para isso.
 // ============================================================
 const R3 = { ok: false };
+/* v1.416: normais dos modelos calculadas direto nos vetores de números (a do motor 3D cria um objeto por vértice e levava 1/5 do tempo de modelar cada morador). Mesma conta: soma das normais das faces, depois normaliza. */
+if (typeof THREE !== 'undefined' && THREE.BufferGeometry && !THREE.BufferGeometry.prototype._cvn0) { const pr = THREE.BufferGeometry.prototype, orig = pr.computeVertexNormals; pr._cvn0 = orig;
+  pr.computeVertexNormals = function () { const P = this.attributes.position, ix = this.index; if (!P || !ix || !ix.array || P.isInterleavedBufferAttribute || P.itemSize !== 3 || !(P.array instanceof Float32Array)) return orig.call(this);
+    const p = P.array, I = ix.array, nv = P.count, n = new Float32Array(nv * 3), ni = I.length - (I.length % 3);
+    for (let i = 0; i < ni; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, bx = p[b], by = p[b + 1], bz = p[b + 2], cx = p[c] - bx, cy = p[c + 1] - by, cz = p[c + 2] - bz, ax = p[a] - bx, ay = p[a + 1] - by, az = p[a + 2] - bz, x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+      n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z; }
+    for (let i = 0; i < n.length; i += 3) { const x = n[i], y = n[i + 1], z = n[i + 2], l = Math.sqrt(x * x + y * y + z * z); if (l > 0) { n[i] = x / l; n[i + 1] = y / l; n[i + 2] = z / l; } }
+    const N = this.attributes.normal; if (N && N.array instanceof Float32Array && N.array.length === n.length && !N.isInterleavedBufferAttribute) { N.array.set(n); N.needsUpdate = true; } else this.setAttribute('normal', new THREE.BufferAttribute(n, 3)); }; }
 const U = 25;          // unidades de arte do mundo por metro do modelo (1 tile ≈ 2 m)
 const PXU = typeof VISUAL_NOVO !== 'undefined' && VISUAL_NOVO ? [2.6, 3.4, 4.4][VISUAL_Q] : 2.6;        // pixels da imagem por unidade de arte (o visual novo pede mais nitidez)
 const FRAME_W = 66, FRAME_H = 84, FOOT_Y = 71;  // quadro em unidades de arte (pés em FOOT_Y)
@@ -55,7 +63,7 @@ const FRAME_W = 66, FRAME_H = 84, FOOT_Y = 71;  // quadro em unidades de arte (p
 /* memória (28/11): mapa com teto, o usado há mais tempo sai primeiro; sem isso cada morador novo deixava esqueleto, rosto e imagem para sempre (vazamento medido: +525 MB em 8 min passeando) */
 function lruMap(M, cap, onEvict) { const G0 = Map.prototype.get, S0 = Map.prototype.set, D0 = Map.prototype.delete;
   M.get = function (k) { const v = G0.call(this, k); if (v !== undefined) { D0.call(this, k); S0.call(this, k, v); } return v; };
-  M.set = function (k, v) { D0.call(this, k); S0.call(this, k, v); while (this.size > cap) { const k0 = this.keys().next().value, v0 = G0.call(this, k0); D0.call(this, k0); if (onEvict && v0 !== v) try { onEvict(v0, k0); } catch (e) { } } return this; };
+  M.set = function (k, v) { D0.call(this, k); S0.call(this, k, v); while (this.size > (typeof cap === 'function' ? cap() : cap)) { const k0 = this.keys().next().value, v0 = G0.call(this, k0); D0.call(this, k0); if (onEvict && v0 !== v) try { onEvict(v0, k0); } catch (e) { } } return this; };
   return M; }
 const MATS = lruMap(new Map(), 600);
 function mat(hex, kind = 'cloth', extra = {}) {
@@ -578,7 +586,7 @@ function sakeTraySprite(yaw, st) {   /* bandeja na borda do ofurô, fotografada 
 }
 
 // ---------- foto do modelo ----------
-const _rigs = lruMap(new Map(), 70, R => { const o = R && (R.root || R.group); if (o && o.traverse) o.traverse(m => { if (m.geometry && m.geometry.dispose) m.geometry.dispose(); }); });   /* o Three.js só solta a geometria desenhada depois do dispose (reenvia sozinho se ela voltar a ser usada) */   /* esqueletos 3D por aparência: refeitos quando voltam a ser precisos */
+const _rigs = lruMap(new Map(), () => R3.rigCap || 70, R => { const o = R && (R.root || R.group); if (o && o.traverse) o.traverse(m => { if (m.geometry && m.geometry.dispose) m.geometry.dispose(); }); });   /* o Three.js só solta a geometria desenhada depois do dispose (reenvia sozinho se ela voltar a ser usada) */   /* esqueletos 3D por aparência: refeitos quando voltam a ser precisos */
 const tmpV = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
 const _hq = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null, _hq2 = typeof THREE !== 'undefined' ? new THREE.Quaternion() : null;
 function hangWorld(o, R, tiltX) {   /* deixa o objeto de pé no mundo (só o giro do corpo), com uma inclinação para a frente */
@@ -616,7 +624,10 @@ function shoot3D(R, dir, extraRotX, groundSit) {
   if (R._tipOn > 0.5 && R.weapon && R.weapon.tip) out.tip = projArt(R.weapon.tip);   /* ponta do cajado no quadro */   /* onde fica o bico da garrafa no quadro */
   return out;
 }
-const SPR3 = new Map();
+const SPR3 = new Map();   /* fotos dos personagens; o limite vem de R3.sprCap */
+/* v1.416: limites pela memória do aparelho (navigator.deviceMemory, em GB; onde o navegador não informa, fica o padrão de sempre).
+   Cada esqueleto ocupa ~3,4 MB e cada foto ~0,4 MB: pouca memória guarda menos (para a aba não ser fechada), muita guarda mais esqueletos (menos travadinhas na praça cheia). */
+{ const gb = typeof navigator !== 'undefined' && navigator.deviceMemory ? navigator.deviceMemory : 0; if (gb && gb <= 4) { R3.rigCap = 50; R3.sprCap = 600; R3.poucaMem = 1; } else if (gb >= 8) R3.rigCap = 90; }
 R3.budget = 99; R3.last = lruMap(new Map(), 400);
 // limite de imagens 3D novas por quadro: sem engasgos; enquanto isso usa a última imagem pronta
 function cache3(key, make, who, rigKey) {
@@ -626,7 +637,7 @@ function cache3(key, make, who, rigKey) {
   if (rigKey && !_rigs.has(rigKey)) { if ((R3.rigB ?? 2) <= 0) { if (who && R3.last.has(who)) return R3.last.get(who); if (R3.canWait) return null; } R3.rigB = (R3.rigB ?? 2) - 1; }   /* memória (28/11): no máximo 2 esqueletos montados por quadro (~75 ms cada); os outros esperam com a última imagem ou aparecem no quadro seguinte */
   R3.budget--;
   s = make(); SPR3.set(key, s); if (who) R3.last.set(who, s);
-  if (SPR3.size > 900) SPR3.delete(SPR3.keys().next().value);
+  if (SPR3.size > (R3.sprCap || 900)) SPR3.delete(SPR3.keys().next().value);
   return s;
 }
 function setEyesClosed(R, closed) { const u = R && R.head && R.head.userData; if (!u || !u.lids) return; for (const m of u.eyes) m.visible = !closed; for (const m of u.lids) m.visible = !!closed; }

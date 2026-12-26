@@ -1,6 +1,6 @@
 /* Parte 4 da revisão: desempenho. node tools/desempenho.js cenas.json [saida.json]
    cenas = [{ t (nome), x, y, fl, fb, s (zoom), hora, q (nível de qualidade 0-5), js (código antes de medir), tecla ('+d' segura a tecla
-   durante a medição), assenta (ms antes de medir, padrão 7000), dur (ms medindo, padrão 10000), foto: 1 }]
+   durante a medição), fim (expressão avaliada e impressa depois de medir), assenta (ms antes de medir, padrão 7000), dur (ms medindo, padrão 10000), foto: 1 }]
    Mede, em cada cena: intervalo entre quadros (o que o jogador sente), tempo de CPU do quadro (quadro()), tempo do ciclo do
    anfitrião (hostTick), quantos moradores/itens na tela e a memória. Edge com a placa de vídeo (d3d11). Um navegador por vez. */
 const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
@@ -46,6 +46,7 @@ const OUT = path.join(__dirname, '.saida', 'desemp'), PORT = 9971; fs.mkdirSync(
       if (it.conta) { const c = await p.evaluate(nq => { const C = window.__c; C.on = 0; const o = {}; for (const k in C.n) o[k] = Math.round(C.n[k] / nq); const tela = innerWidth * innerHeight * (window.devicePixelRatio || 1) ** 2; return { porQuadro: o, quem: Object.entries(C.quem).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => Math.round(v * 23 / nq) + '/quadro ' + k + (C.area[k] ? ' · ' + (C.area[k] * 23 / nq / tela).toFixed(2) + ' telas' : '')) }; }, r.quadro.n); r.conta = c; console.log('  chamadas por quadro em ' + it.t + ': ' + JSON.stringify(c.porQuadro) + '\n  ' + c.quem.join('\n  ')); }
       if (it.perfil) { const { profile } = await cdp.send('Profiler.stop'), dt = profile.timeDeltas || [], self = {}, porId = {}; for (const n of profile.nodes) porId[n.id] = n; let tot = 0; profile.samples.forEach((id, i) => { const n = porId[id], cf = n.callFrame, k = (cf.functionName || '(anônima)') + ' ' + (cf.url || '').split('/').pop().split('?')[0] + ':' + (cf.lineNumber + 1); self[k] = (self[k] || 0) + (dt[i] || 0); tot += dt[i] || 0; });
         const topo = Object.entries(self).sort((x, y) => y[1] - x[1]).slice(0, it.perfil > 1 ? it.perfil : 28).map(([k, v]) => (100 * v / tot).toFixed(1).padStart(5) + '%  ' + k); r.perfil = topo; console.log('  perfil de ' + it.t + ':\n  ' + topo.join('\n  ')); }
+      if (it.fim) { try { console.log('  ' + it.t + ' fim: ' + JSON.stringify(await p.evaluate(c => (0, eval)(c), it.fim))); } catch (e) { console.log('  fim falhou: ' + e.message); } }
       if (it.foto) await p.screenshot({ type: 'jpeg', quality: 80, path: path.join(OUT, it.t + '.jpg') });
       r.t = it.t; res.push(r);
       console.log(it.t.padEnd(26) + ' fps ' + String(r.fps).padStart(6) + ' | quadro ms med ' + r.quadro.med + ' p95 ' + r.quadro.p95 + ' max ' + r.quadro.max + ' | intervalo p95 ' + r.intervalo.p95 + ' max ' + r.intervalo.max + ' longos ' + r.longos + ' | host med ' + (r.host ? r.host.med + ' max ' + r.host.max + ' ' + r.hostPorSeg + '/s ' + r.hostCarga + '%' : '-') + ' | npcs ' + r.npcsPerto + '/' + r.npcs + ' luzes ' + r.luzes + ' heap ' + r.heapMB + ' q' + r.q); }

@@ -39,8 +39,8 @@ const HDM_EXTRA = { estateTick: ['herdade.tick', 'baus.terreno'], estSignItems: 
 const HDM_HELLO = ['herdade.msgs', 'herdade5.bau', 'herdade9.ola', 'herdade6.ola'];
 if (typeof Nae !== 'undefined') Nae.depois(() => {
   const nada = () => undefined;
-  for (const alvo in HDM_EXTRA) { const r = Nae.G[alvo]; if (!r) continue; for (const e of r.lista) if (HDM_EXTRA[alvo].includes(e.nome) && !e._hdm) { const f0 = e.fn; e._hdm = 1;
-    e.fn = function (next, ...a) { const base = HDM.i, res = hdEm(base, () => f0.call(this, next, ...a)); for (let i = 0; i < HDM.n; i++) if (i !== base) try { hdEm(i, () => f0.call(this, nada, ...a)); } catch (er) { console.warn('herdade2 ' + e.nome, er); } return res; }; } r.comp = null; }
+  for (const alvo in HDM_EXTRA) { const r = Nae.G[alvo], desenho = alvo === 'estSignItems'; if (!r) continue; for (const e of r.lista) if (HDM_EXTRA[alvo].includes(e.nome) && !e._hdm) { const f0 = e.fn; e._hdm = 1;
+    e.fn = function (next, ...a) { const base = HDM.i, res = hdEm(base, () => f0.call(this, next, ...a)); for (let i = 0; i < HDM.n; i++) if (i !== base) try { if (desenho && hdLongeCli(i)) continue; hdEm(i, () => f0.call(this, nada, ...a)); } catch (er) { console.warn('herdade2 ' + e.nome, er); } return res; }; } r.comp = null; }
   /* ao entrar no jogo, o cliente recebe o estado das duas */
   const r = Nae.G.hostOnClient; if (r) { for (const e of r.lista) if (HDM_HELLO.includes(e.nome) && !e._hdm) { const f0 = e.fn; e._hdm = 1;
     e.fn = function (next, from, m) { const res = f0.call(this, next, from, m); if (m && m.t === 'hello') { const base = HDM.i; for (let i = 0; i < HDM.n; i++) if (i !== base) try { hdEm(i, () => f0.call(this, () => undefined, from, m)); } catch (er) { console.warn('herdade2 ' + e.nome, er); } } return res; }; } r.comp = null; }
@@ -52,7 +52,10 @@ if (typeof Nae !== 'undefined') Nae.depois(() => {
 if (typeof G !== 'undefined' && typeof Nae !== 'undefined' && typeof document !== 'undefined') {
   if (typeof progEvent === 'function') Nae.gancho('progEvent', 'herdade2.contexto', function (next, m, now) { if (m && typeof m.t === 'string' && m.t.slice(0, 2) === 'hd') return hdEm(m.hdi | 0, () => next(m, now)); return next(m, now); }, 99990);
   if (typeof estSignItems === 'function') Nae.gancho('estSignItems', 'herdade2.contexto', function (next, items, ox, oy) { try { const me = G.me; if (me && me.x != null) hdUsa(hdQualCli(me)); } catch (e) { } return next(items, ox, oy); }, 99990); }
-function hdQualCli(me) { const bi = (me.fl || 0) ? me.fb : (WORLD.bld ? WORLD.bld[tileAt(me.x, me.y)] : -1), b = bi >= 0 ? BUILDINGS[bi] : null; if (b && (b.hd || b.hdAla || b.hdSub === 'porao')) return b.hdI | 0;
+function hdLongeCli(i) { const me = typeof G !== 'undefined' && G ? G.me : null; if (!me || me.x == null) return false; const c = HDM.cfg[i].hd.porta; return Math.abs(me.x - c[0]) > 130 || Math.abs(me.y - c[1]) > 130; }
+const HDQ_C = { t: 0, x: -1, y: -1, f: -9, v: 0 };
+function hdQualCli(me) { const C = HDQ_C, t = typeof performance !== 'undefined' ? performance.now() : Date.now(), x = Math.floor(me.x), y = Math.floor(me.y), f = (me.fl || 0) * 1000 + (me.fb | 0); if (t - C.t < 330 && t >= C.t && C.x === x && C.y === y && C.f === f) return C.v; C.t = t; C.x = x; C.y = y; C.f = f; return C.v = hdQualCli0(me); }
+function hdQualCli0(me) { const bi = (me.fl || 0) ? me.fb : (WORLD.bld ? WORLD.bld[tileAt(me.x, me.y)] : -1), b = bi >= 0 ? BUILDINGS[bi] : null; if (b && (b.hd || b.hdAla || b.hdSub === 'porao')) return b.hdI | 0;
   for (let i = 0; i < HDM.n; i++) if (hdEm(i, () => hdOk() && hdDentro(me.x, me.y))) return i;
   let best = 0, bd = 1e9; for (let i = 0; i < HDM.n; i++) { const [px, py] = HDM.cfg[i].hd.porta, d = Math.hypot(me.x - px, me.y - py), meu = hdEm(i, () => G.hd && G.hd.eu); if (meu && d < 140) return i; if (d < bd) { bd = d; best = i; } } return best; }
 

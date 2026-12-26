@@ -1208,8 +1208,9 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     }
     if (it.k === 4) {
       const s = it.sp, kp = s.c.width / s.w, sx0 = (s.ax + it.col * 32) * kp, x0 = Math.max(0, sx0), x1 = Math.min(s.c.width, sx0 + 32.6 * kp);
-      if (x1 > x0) { if (it.al) ctx.globalAlpha = it.al; ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.globalAlpha = 1;
-        if (it.al && it.ovalB) { ctx.save(); ctx.beginPath(); ctx.rect(it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.ellipse(it.ovalB.x, it.ovalB.y, 92, 112, 0, 0, Math.PI * 2); ctx.clip('evenodd'); ctx.drawImage(s.c, x0, 0, x1 - x0, s.c.height, it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.restore(); } }
+      const cy = colunaY(s, it.col), kv = s.c.height / s.h, ya = cy ? cy[0] : 0, yb = cy ? cy[1] : s.h;   /* v1.416: só a faixa da coluna que tem imagem (o resto é transparente e era desenhado à toa) */
+      if (x1 > x0 && yb > ya) { if (it.al) ctx.globalAlpha = it.al; ctx.drawImage(s.c, x0, ya * kv, x1 - x0, (yb - ya) * kv, it.sx - s.ax + x0 / kp, it.sy - s.ay + ya, (x1 - x0) / kp, yb - ya); ctx.globalAlpha = 1;
+        if (it.al && it.ovalB) { ctx.save(); ctx.beginPath(); ctx.rect(it.sx - s.ax + x0 / kp, it.sy - s.ay, (x1 - x0) / kp, s.h); ctx.ellipse(it.ovalB.x, it.ovalB.y, 92, 112, 0, 0, Math.PI * 2); ctx.clip('evenodd'); ctx.drawImage(s.c, x0, ya * kv, x1 - x0, (yb - ya) * kv, it.sx - s.ax + x0 / kp, it.sy - s.ay + ya, (x1 - x0) / kp, yb - ya); ctx.restore(); } }
       if (!it.first) return;
       if ((it.b.kind === 'tavern' || it.b.kind === 'house' || it.b.kind === 'smith' || it.b.wk === 'bakery') && Math.random() < (it.b.kind !== 'house' ? 0.14 : 0.05)) { const p = iso(it.b.x - 0.5 + it.b.w * 0.3, it.b.y - 0.5 + it.b.h * 0.35); spawnPart('smoke', p.sx, p.sy - (bldTopArt(it.b) * 0.9 + 30), it.b.kind === 'tavern' && typeof dayInfo === 'function' && dayInfo().night ? { color: '#5ad86a' } : undefined); }
       if (it.b.kind === 'smith') { const p = iso(it.b.x - 0.5 + it.b.w * 0.5, it.b.y - 0.5 + it.b.h); G.lights.push({ x: p.sx + ox, y: p.sy + oy - 16, r: 62, c: '255,130,50', a: 1, flick: 1 }); if (Math.random() < 0.1) spawnPart('ember', p.sx, p.sy - 20); }
@@ -1536,6 +1537,13 @@ function renderMinimap(ctx, size) {
 
 // máscara de transparência de uma imagem (meia resolução), para saber se ela cobre um ponto
 const MASKS = new WeakMap();
+/* faixa vertical (em unidades de arte) em que a coluna de 32 de um prédio tem imagem; usa a máscara já feita (não cria uma só para isto) */
+function colunaY(s, col) { const m = MASKS.get(s); if (!m) return null; const C = m.cols || (m.cols = new Map()); let r = C.get(col); if (r) return r;
+  const xa = s.ax + col * 32, mx0 = Math.max(0, Math.floor(xa / 2) - 1), mx1 = Math.min(m.w - 1, Math.ceil((xa + 32.6) / 2) + 1); let y0 = -1, y1 = -1;
+  for (let y = 0; y < m.h && y0 < 0; y++) { const o = y * m.w; for (let x = mx0; x <= mx1; x++) if (m.a[o + x]) { y0 = y; break; } }
+  if (y0 >= 0) for (let y = m.h - 1; y >= y0 && y1 < 0; y--) { const o = y * m.w; for (let x = mx0; x <= mx1; x++) if (m.a[o + x]) { y1 = y; break; } }
+  if (y0 < 0) r = [0, 0]; else { const kv = s.c.height / s.h, a = Math.max(0, Math.floor((y0 * 2 - 3) * kv) / kv), b = Math.min(s.h, Math.ceil((y1 * 2 + 5) * kv) / kv); r = [a, b]; }
+  C.set(col, r); return r; }
 function maskOf(s) {
   let m = MASKS.get(s); if (m) return m;
   const w = Math.max(1, Math.ceil(s.w / 2)), h = Math.max(1, Math.ceil(s.h / 2)), c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -1563,11 +1571,13 @@ function contornoOf(s, col) {
 
 // ---------- portas que abrem quando alguém passa (vão escuro + folha girando para dentro) ----------
 function doorGeo(b) { const [dx, dy] = doorTile(b), s = b.door || 'S', v = DOOR_V[s], tm = b.kind === 'temple'; return { cx: dx + v[0] * 0.5, cy: dy + v[1] * 0.5, ux: s === 'S' || s === 'N' ? 1 : 0, uy: s === 'S' || s === 'N' ? 0 : 1, vx: v[0], vy: v[1], hw: (tm ? 1.3 : 0.95) * 0.31, H: (tm ? 2.5 : 1.85) * 0.62 }; }
+const DOOR_GR = { now: -1, n: -1, M: new Map() };
+function doorGrade(now) { const C = DOOR_GR; if (C.now === now) return C.M; C.now = now; C.M.clear(); for (const id in G.npcs) { const e = G.npcs[id]; if (!e || e.npDead) continue; const x = e.rx ?? e.x, y = e.ry ?? e.y; if (x == null) continue; const k = Math.floor(y) * 4096 + Math.floor(x); let L = C.M.get(k); if (!L) C.M.set(k, L = []); L.push(e); } return C.M; }
 function doorOpenF(bi, b, now) {
   G.doorF = G.doorF || {}; G.doorT = G.doorT || {};
   const D = doorGeo(b), near = e => e && !e.npDead && Math.abs((e.rx ?? e.x) - D.cx) + Math.abs((e.ry ?? e.y) - D.cy) < 1.15 && dist(e.rx ?? e.x, e.ry ?? e.y, D.cx, D.cy) < 0.95;
   let want = 0; for (const id in G.players) if (near(G.players[id]) && (G.players[id].z || 0) < 0.5) { want = 1; break; }
-  if (!want) for (const id in G.npcs) if (near(G.npcs[id])) { want = 1; break; }
+  if (!want) { const M = doorGrade(now), x0 = Math.floor(D.cx), y0 = Math.floor(D.cy); for (let yy = y0 - 1; yy <= y0 + 1 && !want; yy++) for (let xx = x0 - 1; xx <= x0 + 1; xx++) { const L = M.get(yy * 4096 + xx); if (!L) continue; for (let k = 0; k < L.length; k++) if (near(L[k])) { want = 1; break; } if (want) break; } }
   const dt = Math.min(0.1, (now - (G.doorT[bi] || now)) / 1000); G.doorT[bi] = now;
   const f = (G.doorF[bi] || 0) + (want - (G.doorF[bi] || 0)) * Math.min(1, dt * (want ? 9 : 3.5)); G.doorF[bi] = f < 0.01 ? 0 : f; return G.doorF[bi];
 }
