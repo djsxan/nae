@@ -830,7 +830,7 @@ function damagePlayer(p, raw, m, delay = 0, zone = null, exactPart = null) {
   if (p.sleep != null) p.sleep = null;
   if (p.downed) {
     // lobos atacam quem está caído: a pessoa sangra mais rápido
-    if (m && MON[m.type] && MON[m.type].beh === 'pred' && m.id != null && S.monsters[m.id] && !m.dragging && !p.dragBy && !p.carriedBy && !p.tied && Math.random() < 0.5) { m.dragging = p.id; m.dragUntil = now_() + 6000; p.dragBy = 'w:' + m.id; p.dragMode = 'foot'; }
+    if (m && MON[m.type] && MON[m.type].beh === 'pred' && m.id != null && S.monsters[m.id] && !m.dragging && !p.dragBy && !p.carriedBy && !p.tied && p.gpGarg == null && Math.random() < 0.5) { m.dragging = p.id; m.dragUntil = now_() + 6000; p.dragBy = 'w:' + m.id; p.dragMode = 'foot'; }
     if (m && MON[m.type] && MON[m.type].beh === 'pred' && now_() > (p.downed.wolfT || 0)) { p.downed.wolfT = now_() + 1500; p.downed.until -= 800;   /* mordida em quem está caído: no máximo uma a cada 1,5 s, mesmo com a matilha toda (antes 2,5 s por mordida acabava o sangramento em segundos) */  near(p.x, p.y, { t: 'hit', k: 'p', id: p.id, x: p.x, y: p.y, dmg: 0, d: delay, ax: m.x, ay: m.y }); }
     return;
   }

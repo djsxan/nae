@@ -96,9 +96,13 @@ function gpLobo(m, G0, now, dt) {
   if (!g) {   /* mordida na garganta de quem já caiu de vez */
     if (!m.bando || m.atk || m.dragging || now < (m.stunUntil || 0) || now < (m.gpNext || 0) || (m.flee && m.flee.until > now)) return false;
     const p = m.aggro && S.players[m.aggro]; if (!p || !p.downed || p.gpMorto || p.dev || p.carriedBy || p.tied) return false;
-    p.downed.gpT0 = p.downed.gpT0 || now; if (now - p.downed.gpT0 < G0.garg.espera || Math.hypot(p.x - m.x, p.y - m.y) > G0.garg.raio) return false;
+    p.downed.gpT0 = p.downed.gpT0 || now; if (now - p.downed.gpT0 < G0.garg.espera) return false;
     const o = p.gpGarg != null && S.monsters[p.gpGarg]; if (o && o !== m && o.gp && o.gp.f === 6) return false;
-    m.gp = { f: 6, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id, hp0: m.hp, d: 0 }; p.gpGarg = m.id; m.wander = null; m.path = null; return true;
+    const dg = Math.hypot(p.x - m.x, p.y - m.y);
+    if (dg > G0.garg.raio) {   /* v1.418: um lobo do anel (um só) vai até o caído, mesmo que outro o esteja arrastando */
+      const v = p.gpVai != null && S.monsters[p.gpVai]; if (v && v !== m && v.hp > 0 && v.aggro === p.id && now < (p.gpVaiT || 0)) return false;
+      if (dg > 9) return false; p.gpVai = m.id; p.gpVaiT = now + 1500; m.wander = null; chase(m, p.x, p.y, (d.speed || 2.8) * 1.5 * (dt || 0.1), now); return true; }
+    m.gp = { f: 6, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id, hp0: m.hp, d: 0 }; p.gpGarg = m.id; if (typeof p.dragBy === 'string' && p.dragBy.slice(0, 2) === 'w:') { const ar = S.monsters[p.dragBy.slice(2)]; if (ar && ar !== m) ar.dragging = null; p.dragBy = null; p.dragMode = null; }   /* quem arrastava larga: o corpo para */ m.wander = null; m.path = null; return true;
   }
   const p = S.players[g.id], par = g.par != null ? S.monsters[g.par] : null, parOk = par && par.hp > 0 && par.gp && par.gp.par === m.id;
   if (now < (m.stunUntil || 0) || (m.flee && m.flee.until > now)) { gpLoboFim(m, G0, now); return false; }
