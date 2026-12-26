@@ -21,7 +21,7 @@ J.run(`(function () {
   RGE.trilhaT = 0; RGE.chave = 'teste'; const antes = RGE.trilha.get(gr); rgTrilhaGuarda(now + 1e6); ok(RGE.trilha.get(gr) < antes, 'sem ninguém passar, a trilha vai sumindo devagar');
   /* pássaros: um se assusta, o bando voa */
   RGE.aves = [{ x: gx, y: gy, cor: ['#000', '#fff'], fase: 0, dir: 1 }, { x: gx + 1, y: gy, cor: ['#000', '#fff'], fase: 0, dir: 1 }, { x: gx + 8, y: gy, cor: ['#000', '#fff'], fase: 0, dir: 1 }];
-  G.players.A = { id: 'A', rx: gx - 6, ry: gy, fl: 0 }; rgSustos(now); ok(RGE.aves.every(a => !a.voa), 'longe, os pássaros continuam ciscando');
+  G.players.A = { id: 'A', rx: gx - 6, ry: gy, fl: 0 }; if (typeof RG_CACHE !== 'undefined') RG_CACHE.L = null;   /* o relogio do teste fica parado: a lista de gente em cache (14 ms no jogo) nao veria quem acabou de chegar */ rgSustos(now); ok(RGE.aves.every(a => !a.voa), 'longe, os pássaros continuam ciscando');
   G.players.A.rx = gx - 2; rgSustos(now); ok(RGE.aves[0].voa && RGE.aves[1].voa && !RGE.aves[2].voa, 'chegou perto: o bando voa, o pássaro longe fica');
   ok(RGE.aves[0].voa.vx > 0, 'voa para longe de quem chegou');
   rgSustos(now + 5000); ok(RGE.aves.length === 1, 'quem voou some depois de um tempo');
