@@ -175,13 +175,13 @@ const MON = {
   wolf:     { name: 'Lobo Cinzento',     hp: 60,  dmg: [4, 10],  xp: 28,  gold: [0, 0],   speed: 2.8, atk: 1100, aggro: 7, beh: 'pred' },
   spider:   { name: 'Aranha-Tecelã',     hp: 50,  dmg: [3, 7],   xp: 20,  gold: [0, 0],   speed: 2.4, atk: 1200, aggro: 0, beh: 'flee' },
   toad:     { name: 'Sapo-Boi do Brejo', hp: 55,  dmg: [3, 7],   xp: 20,  gold: [0, 0],   speed: 1.8, atk: 1300, aggro: 0, beh: 'flee' },
-  goblin:   { name: 'Saqueador Goblin',  hp: 90,  dmg: [6, 14],  xp: 45,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },
+  goblin:   { name: 'Saqueador Goblin',  hp: 90,  dmg: [6, 14],  xp: 45,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },   /* LEGADO (v1.418): o goblin saiu do mapa e não nasce mais em lugar nenhum; a definição e o desenho ficam para os mundos guardados que ainda têm goblins vivos */
   skeleton: { name: 'Esqueleto Errante', hp: 120, dmg: [8, 16],  xp: 60,  gold: [6, 14],  speed: 1.7, atk: 1300, aggro: 6 },
   orc:      { thrower: true, name: 'Orc Guerreiro',     hp: 180, dmg: [10, 22], xp: 95,  gold: [12, 25], speed: 2.0, atk: 1300, aggro: 7 },
   // thrower: arremessa pedras de longe
   troll:    { thrower: true, name: 'Troll da Montanha', hp: 420, dmg: [18, 36], xp: 260, gold: [30, 60], speed: 1.5, atk: 1700, aggro: 6, big: true, boss: true, trophy: 'trolltusk' },
   // inimigos dos bastiões
-  bandit:   { name: 'Bandido',           hp: 110, dmg: [7, 14],  xp: 50,  gold: [6, 14],  speed: 2.3, atk: 1100, aggro: 6 },
+  bandit:   { name: 'Salteador',         hp: 90,  dmg: [6, 13],  xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },   /* v1.418 (monstros, Anel 1): o bandido virou o salteador comum (pelotões em js/salteadores.js); a chave continua 'bandit' */
   deserter: { name: 'Desertor',          hp: 170, dmg: [9, 19],  xp: 80,  gold: [10, 22], speed: 2.0, atk: 1250, aggro: 6 },
   wisp:     { name: 'Fogo-Fátuo',        hp: 60,  dmg: [4, 8],   xp: 45,  gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 7, drain: 10, cs: 1.7 },
   // chefes (ao morrer deixam um baú para quem lutou)
@@ -195,9 +195,15 @@ const MON = {
   rabbit:   { name: 'Coelho',            hp: 12,  dmg: [0, 0],   xp: 6,   gold: [0, 0],   speed: 3.4, atk: 1400, aggro: 0, beh: 'flee' },   /* v1.313: fauna viva (js/fauna.js) */
   bear:     { name: 'Urso-Pardo',        hp: 300, dmg: [14, 26], xp: 120, gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 0, beh: 'retal' },
   boarf:    { name: 'Javali Fêmea',      hp: 65,  dmg: [4, 8],   xp: 22,  gold: [0, 0],   speed: 2.8, atk: 1300, aggro: 0, beh: 'retal' },   /* v1.418 (monstros, Anel 1): anda com o macho (bando 'vara', js/bandos.js); não tem a investida de presas */
+  /* v1.418 (monstros, Anel 1): o pelotão de salteadores (js/salteadores.js). O de escudo vai na frente e bloqueia; o besteiro fica atrás e atira virotes (dmg é a faca, de perto; virote é o tiro); o líder é o chefe do bando (lider: 1) */
+  saltesc:  { name: 'Salteador de Escudo', hp: 110, dmg: [6, 12], xp: 55,  gold: [8, 16],  speed: 2.1, atk: 1200, aggro: 6, base: 'bandit' },
+  besteiro: { name: 'Besteiro',          hp: 70,  dmg: [3, 6],   xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1300, aggro: 9, base: 'bandit', virote: [8, 16] },
+  saltlider: { name: 'Líder dos Salteadores', hp: 140, dmg: [8, 16], xp: 95, gold: [25, 40], speed: 2.4, atk: 1050, aggro: 7, base: 'bandit', lider: 1 },
 };
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
+/* v1.418: quem pede "bandit" (contrato, tarefa de casa, contrato real) aceita qualquer salteador do pelotão */
+const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider'));
 
 // Missões secundárias (repetíveis) dadas pela Capitã no pátio do castelo
 const QUESTS = [
@@ -206,7 +212,7 @@ const QUESTS = [
   { id: 'q_wolf', name: 'Uivos no Bosque', mon: 'wolf', count: 6, xp: 260, gold: 70, desc: 'Uma alcateia vem atacando os lenhadores no Pinhal do Norte. Abata 6 lobos.' },
   { id: 'q_spider', name: 'Teias na Trilha', mon: 'spider', count: 5, xp: 280, gold: 75, desc: 'Aranhas-tecelãs que saíram da Mina de Prata fecharam a trilha dos caçadores. Mate 5.' },
   { id: 'q_toad', name: 'O Brejo Inquieto', mon: 'toad', count: 6, xp: 300, gold: 80, desc: 'Os sapos-boi das Salinas Podres estão cada vez mais agressivos. Elimine 6.' },
-  { id: 'q_goblin', name: 'Saque Interrompido', mon: 'goblin', count: 8, xp: 520, gold: 120, desc: 'Saqueadores goblins roubaram uma caravana. Derrube 8 deles no Acampamento Orc.' },
+  { id: 'q_goblin', name: 'Limpar as Estradas', mon: 'bandit', count: 8, xp: 520, gold: 120, desc: 'Salteadores armam emboscadas nas estradas dos Campos e dos Olivais e roubaram uma caravana. Derrube 8 deles (o de escudo, o besteiro e o líder também contam).' },   /* v1.418: o id continua q_goblin (há quem a tenha em andamento); os goblins saíram do mapa */
   { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'skeleton', count: 8, xp: 600, gold: 130, desc: 'Os mortos da Necrópole dos Primeiros Reis se levantaram. Devolva 8 deles ao descanso.' },
   { id: 'q_orc', name: 'Lâminas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Orcs guerreiros preparam um ataque. Enfraqueça as fileiras: 6 orcs.' },
   { id: 'q_troll', name: 'O Troll da Garganta', mon: 'troll', count: 1, xp: 1000, gold: 250, desc: 'Um troll ataca os lenhadores na Garganta, atrás da cachoeira do Véu. Derrube-o.' },
@@ -272,6 +278,7 @@ const LOOT = {
   couro_javali: { name: 'Couro de Javali', price: 20, icon: '▰', color: '#5a4230', desc: 'Grosso e cerdoso. Aguenta chuva, espinho e muita estrada.' },
   pork:     { name: 'Carne de Javali',  price: 11,  icon: '◖', color: '#d87a6a', desc: 'Carne crua. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
   pouch:    { name: 'Bolsa Roubada',    price: 26,  icon: '◍', color: '#a8844a', desc: 'Moedas de algum viajante azarado.' },
+  anel_sinete: { name: 'Anel de Sinete Roubado', price: 80, icon: '◉', color: '#c9a24a', desc: 'Ouro pesado com o brasão de uma das casas nobres de Nae. O líder dos salteadores o tirou do dedo de alguém.' },   /* v1.418: saque do líder dos salteadores */
   rustblade: { name: 'Lâmina Enferrujada', price: 24, icon: '⟋', color: '#a87a5a', desc: 'Espada de um soldado que fugiu da guerra.' },
   wispdust: { name: 'Pó Fantasma',      price: 32,  icon: '✺', color: '#8affd0', desc: 'Brilha fraquinho no escuro.' },
   orcbanner: { name: 'Estandarte de Grukk', price: 160, icon: '⚑', color: '#c83a2a', desc: 'Troféu do chefe do Acampamento Orc.' },
@@ -317,7 +324,7 @@ const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio d
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
-  bandit: [['pouch', 0.35]], deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
+  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
   spider: [['silk', 0.85]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
@@ -334,7 +341,7 @@ const PART_STATE = h => h > 70 ? 0 : h > 40 ? 1 : h > 15 ? 2 : 3;   // 0 saudáv
 const PART_STATE_NAMES = ['saudável', 'ferido', 'grave', 'quebrado'];
 // onde cada porte de inimigo costuma acertar: [cabeça, tronco, braços, pernas]
 const HIT_ZONES = { low: [0.04, 0.3, 0.16, 0.5], mid: [0.14, 0.42, 0.24, 0.2], high: [0.26, 0.46, 0.2, 0.08] };
-const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen'].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
+const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen', 'saltlider' /* v1.418: o líder dos salteadores é mais alto */].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
 // mira com o mouse: cabeça erra mais e machuca mais; pernas deixam o alvo lento
 const AIM_ACC = { head: 0.7, torso: 0.95, legs: 0.85 }, AIM_DMG = { head: 1.5, torso: 1, legs: 0.8 };
 const BLEED_RATE = [0, 0.25, 0.6, 1.0];   // % da vida por segundo, por ferida (ferido / grave / quebrado)
@@ -438,7 +445,7 @@ const DODGE = { dist: 1.4, ms: 230, iframe: 280, cost: 18, cd: 650 }, KICK = { r
 // monstros com arma: golpes que usam, chance de bloquear e quanto a preparação é mais lenta (dá tempo de reagir)
 const MON_MELEE = {
   goblin: { s: ['slashL', 'slashR', 'stab'], blk: 0.1, W: 1.2 }, orc: { s: ['over', 'slashL', 'slashR'], blk: 0.2, W: 1.35 }, skeleton: { s: ['slashL', 'slashR', 'over', 'stab'], blk: 0.15, W: 1.25 },
-  bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, deserter: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.3, W: 1.15 },
+  bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, saltesc: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.35, W: 1.15 }, besteiro: { s: ['stab', 'slashL'], blk: 0, W: 1.2 }, saltlider: { s: ['over', 'stab', 'slashL', 'slashR', 'under'], blk: 0.2, W: 1.05 }, /* v1.418: salteadores */ deserter: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.3, W: 1.15 },
   deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, smugglercap: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.05 }, /* v1.417: o capitão pirata luta armado */ orcchief: { s: ['over', 'slashL', 'slashR', 'under'], blk: 0.3, W: 1.3 },
   cryptlord: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.15 }, troll: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.55 },
 };

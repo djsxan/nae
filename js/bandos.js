@@ -11,8 +11,9 @@
      dfFrente) encolhem as patas e entram para morder; no máximo metade morde ao mesmo tempo. De dia só atacam quem
      está sozinho ou fraco; à noite e no inverno, qualquer um. Fogo (tocha acesa, fogueira) abre o anel e ninguém entra.
      Alfa morto: hesitam e metade das vezes o bando foge.
-   · PELOTÃO (goblins, esqueletos, bastiões): quem vê um alvo passa para os outros a até 10 casas. Líder morto: 70% de
-     cada membro fugir por 6–9 s.
+   · PELOTÃO (esqueletos, bastiões, salteadores): quem vê um alvo passa para os outros a até 10 casas. Líder morto: 70% de
+     cada membro fugir por 6–9 s. Os SALTEADORES (v1.418, B.salt) têm líder de verdade (tipo saltlider), formação, besteiro,
+     garrote, corda na estrada, emboscada e rendição: tudo em js/salteadores.js. O goblin saiu do mapa.
    · SOCORRO: monstro ferido por jogador chama (pose de 0,5 s) e os da mesma família, sem alvo, a até 6 casas, viram
      para o agressor com 0,4–0,9 s de atraso.
    · FOGO E ÁGUA: quem pega fogo corre para a água mais perto (até 10 casas) e se apaga; sem água, bicho foge em
@@ -51,9 +52,9 @@ const BANDO = {
     espanta: [4000, 6500], fogoR: 3, tochaR: 2.5, some: 22, toca: [5000, 9000], cada: 3000, zonas: ['Campos de Nae', 'Olivais e Vinhas'],
     noite: { cada: 15000, chance: 0.5, perto: 80, porJogador: 1, total: 6, dist: [28, 55], longe: 28, extra: 40, novato: 45 },   /* à noite o servidor põe enxames perto de quem joga (o sorteio comum só repõe quem morreu) */
     missao: { min: 5, raio: 60, grupo: [3, 4], dist: [14, 40], distMax: 120, longe: 12 } },   /* ratazanas soltas para quem tem o contrato Praga nos Celeiros */
-  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', deserter: 'foras', deserterchief: 'foras', smugglercap: 'foras',
+  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', deserterchief: 'foras', smugglercap: 'foras',
     skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas' },
-  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'deserter', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
+  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
   bicho: ['rat', 'deer', 'boar', 'boarf', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
   semMedo: ['skeleton', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp'],   /* não reagem ao fogo */
   /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:
@@ -63,7 +64,8 @@ const BANDO = {
       { g: [['rat', 8, 12]], k: 'enxame', peso: 0.1, dia: 0 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
       { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.14, dia: 0, inverno: 1.5 }],
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.14, dia: 0, inverno: 1.5 },
+      { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.07, noite: 2.5 }],   /* v1.418: pelotão de salteadores (líder, escudo, besteiro e 0 a 2 comuns); mais deles à noite */
     'Pinhal do Norte': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
       { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 }, { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
@@ -75,14 +77,15 @@ const BANDO = {
       { g: [['skeleton', 2, 4]], k: 'pelotao', peso: 0.33, noite: 1.5 }],
     'Terras do Oeste': [
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['goblin', 2, 4]], k: 'pelotao', peso: 0.33 }],
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.3, noite: 1.6 }],   /* v1.418: no lugar dos goblins, que saíram do mapa */
     'Pico Cinzento': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 2 }, { g: [['bear', 1, 1]], k: 'solto', peso: 0.15 }],
     'Olivais e Vinhas': [
       { g: [['rat', 8, 12]], k: 'enxame', peso: 0.1, dia: 0 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 },
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
       { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, dia: 0, inverno: 1.5 }],
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, dia: 0, inverno: 1.5 },
+      { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.07, noite: 2.5 }],
     'Bosque dos Sobreiros': [
       { g: [['boar', 1, 1]], k: 'solto', peso: 1.2 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.32 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }],
@@ -116,7 +119,7 @@ function bdCria(k, ids, bid) {
   for (const i of ids) { const m = S.monsters[i]; if (m) m.bando = id; }
   const L = S.monsters[ids[0]];
   if (L && k === 'alcateia') { L.alfa = 1; L.bb = BD_ALFA; L.hp = Math.round(MON[L.type].hp * BANDO.alfaVida); B.temAlfa = 1; }
-  if (L && k === 'pelotao' && !bid) { L.chefe = 1; L.bb = BD_LIDER; L.hp = Math.round(MON[L.type].hp * BANDO.liderVida); }
+  if (L && k === 'pelotao' && !bid) { L.chefe = 1; if (!MON[L.type].lider) { L.bb = BD_LIDER; L.hp = Math.round(MON[L.type].hp * BANDO.liderVida); } }   /* v1.418: o líder dos salteadores é um tipo próprio (lider: 1), com a vida dele; os outros pelotões continuam com o primeiro 25% mais forte */
   return B;
 }
 function bdSorteia(z) {
@@ -140,14 +143,15 @@ function bdVaga(m, ids) {
 function bdNasce(m, certo) {
   const G0 = bdSorteia(m.zone); if (!G0) { if (m.type === 'rat') { delete S.monsters[m.id]; return false; } return true; }   /* v1.418: ratazana não nasce mais pelo sorteio comum (só o enxame da tabela, à noite) */
   if (!certo && BANDO._E > 1 && Math.random() > 1 / BANDO._E) { delete S.monsters[m.id]; return false; }
-  if (G0.k === 'enxame' && !certo) { for (const id in S.players) if (bdNovato(S.players[id]) && dist(m.x, m.y, S.players[id].x, S.players[id].y) < BANDO.enx.noite.novato) { delete S.monsters[m.id]; return false; } }   /* longe de quem ainda faz a primeira missão */   /* um grupo vale várias cabeças: sorteia menos vezes, para cada zona continuar com a população de antes */
+  if ((G0.k === 'enxame' || G0.salt) && !certo) { for (const id in S.players) if (bdNovato(S.players[id]) && dist(m.x, m.y, S.players[id].x, S.players[id].y) < BANDO.enx.noite.novato) { delete S.monsters[m.id]; return false; } }   /* longe de quem ainda faz a primeira missão */   /* um grupo vale várias cabeças: sorteia menos vezes, para cada zona continuar com a população de antes */
   const tipos = []; for (const [t, a, b] of G0.g) { if (!MON[t]) continue; for (let n = rint(a, b); n > 0; n--) tipos.push(t); }
   if (!tipos.length) return true;
   m.type = tipos[0]; m.hp = MON[m.type].hp;
+  if (G0.salt && typeof stLugar === 'function') stLugar(m);   /* v1.418: os salteadores procuram a beira de uma estrada, com árvore ou muro por perto (js/salteadores.js) */
   const ids = [m.id]; let vagas = MAX_WILD + BANDO.folga - wildCount();
   for (let i = 1; i < tipos.length && vagas > 0; i++) { const v = bdVaga(m, ids); if (!v) continue; ids.push(spawnAt(tipos[i], v[0], v[1])); vagas--; }
   if (m.type === 'bear' && bdEstacao() === 'winter') m.hib = 1;   /* dorme o inverno; quem chega perto o acorda furioso */
-  if (G0.k !== 'solto' || ids.length > 1) bdCria(G0.k, ids);
+  if (G0.k !== 'solto' || ids.length > 1) { const B = bdCria(G0.k, ids); if (G0.salt) { B.salt = 1; if (typeof stArma === 'function') stArma(B); } }
   return true;
 }
 /* bastião: orcs, bandidos, desertores e esqueletos formam um pelotão cujo líder é o chefe, enquanto vivo */
@@ -205,6 +209,7 @@ function bdPelotao(B, V, players, now) {
   if (L && L.hp > 0) { B.lx = L.x; B.ly = L.y; }
   else if (B.lider != null && !B.caiu) {   /* o líder caiu: a maioria perde a coragem */
     B.caiu = 1;
+    if (B.salt && typeof stLiderCaiu === 'function') { stLiderCaiu(B, V, now); return; }   /* v1.418: salteadores se rendem ou fogem (js/salteadores.js) */
     for (const m of V) { if (Math.random() >= BANDO.pelFoge) continue; const pid = m.aggro && S.players[m.aggro] ? m.aggro : B.alvo && S.players[B.alvo] ? B.alvo : null, until = now + bdRnd(BANDO.pelFogeMs);
       m.flee = pid ? { from: pid, until } : { x: B.lx ?? m.x, y: B.ly ?? m.y, until }; m.aggro = null; m.taunt = null; m.socAl = null; m.calmUntil = Math.max(m.calmUntil || 0, until); m.wander = null; }
     return;

@@ -61,7 +61,7 @@ const QUESTS = [   /* os 7 passos da trilha (js/trilha.js); o painel do jogo mos
   ['Chegar a Nae', `Você aparece na praça do mercado. Leia o <b>quadro de avisos</b> (chegue perto e aperte ${K('F')}). A seta verde-água mostra o caminho.`],
   ['Primeira moeda', `Faça um bico do quadro (levar água, carregar caixas), escolha “Trabalhar um turno aqui” numa loja (1 min e 15 s) ou venda o que coletar.`],
   ['Comer, beber e um quarto', `Compre pão na <b>Padaria da Praça</b>, beba do cantil (${K('0')}) e alugue uma cabine na <b>Pousada do Javali Magro</b> (3 de ouro por dia).`],
-  ['Primeira luta', 'O contrato <b>Praga nos Celeiros</b> vem sozinho: 8 ratazanas nos campos, só com os punhos. Elas revidam: olho na vida e no fôlego. Lute de dia (à noite faz frio e aparecem bandidos). Em grupo, a luta conta para todos.'],
+  ['Primeira luta', 'O contrato <b>Praga nos Celeiros</b> vem sozinho: 8 ratazanas nos campos, só com os punhos. Elas revidam: olho na vida e no fôlego. Lute de dia (à noite faz frio, as ratazanas saem em enxame e há mais salteadores nas estradas). Em grupo, a luta conta para todos.'],
   ['Juntar para a vocação', 'Arma da vocação (150) e matrícula da guilda (150 enquanto você estiver nos Primeiros Passos; 250 depois). O pagamento das ratazanas já conta. Turnos nas oficinas rendem bem.'],
   ['Vocação', 'Compre a arma (espada ou arco na forja do Hrodgar, cajado na Arcanos & Varinhas) e fale com o mestre: Quartel da Guarda, Pavilhão dos Arqueiros ou Escola de Magia. Ganha 3 poções de vida.'],
   ['Escolher um rumo', 'Casa, negócio ou política: escolha no painel um objetivo para os próximos dias. O capítulo 13 ajuda a escolher.'],

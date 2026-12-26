@@ -35,7 +35,7 @@ Os roteiros de navegador precisam do `puppeteer-core` (`npm install` nesta pasta
 - `foto-lugar.js` — foto de lugares do mapa (`PONTOS="x,y;x,y"` ou `ONDE="expressão"`), com `HORA` e `ZOOM`.
 - `medir-desempenho.js` — mundo novo, envelhecido (relógio a 60x por `DIAS` dias) e com `CONV` convidados na praça: tique do servidor, FPS do anfitrião, tarefas longas, banda por cliente, tamanho do salvamento, memória.
 - `retrato-economia.js` — simula `DIAS` dias do servidor inteiro na máquina virtual: negócios NPC por tipo (receita, custo, lucro, fechamentos), carteira dos moradores e tempo de processador por tique.
-- `retrato-luta.js` — cada vocação (níveis 1, 10, 25) contra goblin, esqueleto, bandido e orc: duração, resultado, vida perdida, fôlego.
+- `retrato-luta.js` — cada vocação (níveis 1, 10, 25) contra goblin (legado: não nasce mais), esqueleto, salteador e orc: duração, resultado, vida perdida, fôlego.
 - `silencios.js` — lista os pedidos do jogador que o servidor recusa sem avisar (`node --expose-internals`).
 - `retrato-briga.js` — briga de punho entre dois jogadores fora da cidade (os dois socando sem parar, e um que respira): quem cai, em quanto tempo, socos, vezes sem fôlego. `LVL`, `TENT`, `FST` (custo do soco, como `FIST.st`).
 - `guia/` — tudo o que faz o Guia do Viajante (`guia.html`), sem nada no Temp:

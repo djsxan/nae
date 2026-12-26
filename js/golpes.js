@@ -18,6 +18,7 @@
 const GOLPE = {
   wolf: { k: 'derrubada', chega: 2.7, aprox: 2400, prep: 900, trava: 200, salto: 300, alcance: 1.35, puxa: 1100, arrasta: 2600, dano: 1.2, cd: [15000, 22000], chance: 0.6, recua: 600, garg: { espera: 4000, prep: 1600, cd: 6000, raio: 1.4 } },   /* v1.418: derrubada em par e mordida na garganta (gpLobo) */
   rat: { k: 'cobre', raio: 1.2, vai: 9, corre: 1.5, espalha: [0.12, 0.42], morde: [550, 850], dano: 1, min: 4, devora: 5000, desce: 1500, recua: 300 },   /* v1.418: o enxame cobre o caído (gpRato) */
+  bandit: { k: 'salt' }, saltesc: { k: 'salt' }, besteiro: { k: 'salt' }, saltlider: { k: 'salt' },   /* v1.418: salteadores (js/salteadores.js cuida das fases; aqui só para as poses irem na linha de estado) */
   boar: { k: 'investida', prep: 1000, trava: 250, vel: 8.5, max: 10, dmin: 2.6, dmax: 8.5, cd: [6500, 9500], raio: 0.8, voo: 2.6, alto: 40, ergue: 420, tonto: 2600, dano: 1.6, arteria: 0.3, recua: 700, bate: 0.06 },
 };
 const GP_TAU = Math.PI * 2;
@@ -175,6 +176,7 @@ function gpPensa(m, now, dt) {
   const G0 = GOLPE[m.type]; if (!G0 || !(m.hp > 0)) return false;
   if (G0.k === 'derrubada') return gpLobo(m, G0, now, dt);
   if (G0.k === 'cobre') return gpRato(m, G0, now, dt);
+  if (G0.k === 'salt') return false;   /* v1.418: js/salteadores.js */
   const g = m.gp;
   if (g && g.f === 4) { if (now >= (m.stunUntil || 0)) m.gp = null; return false; }   /* tonto: o atordoamento comum segura o bicho */
   if (g && now < (m.stunUntil || 0)) { m.gp = null; m.gpNext = now + 3000; return false; }   /* atordoado no meio (chute, magia): o golpe morre */

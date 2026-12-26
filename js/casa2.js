@@ -11,7 +11,7 @@
 //  mais favor. Casa de lorde que não aparece fica parada (sem renda) até ele voltar.
 // ============================================================
 const L2 = { gap: 3, grantFavor: 50, taskMax: 3, taskDays: 1, guardMs: 60000, escortMs: 90000, guardH: 2, escortR: 5, guardR: 6,
-  mons: [['bandit', 'bandidos'], ['wolf', 'lobos'], ['goblin', 'goblins'], ['skeleton', 'esqueletos'], ['orc', 'orcs']], items: ['log', 'ore', 'flaxraw', 'wheat', 'firewood', 'cookedmeat', 'hardwood'],
+  mons: [['bandit', 'salteadores'], ['wolf', 'lobos'], ['boar', 'javalis'] /* v1.418: era goblins (saíram do mapa); a posição na lista não muda */, ['skeleton', 'esqueletos'], ['orc', 'orcs']], items: ['log', 'ore', 'flaxraw', 'wheat', 'firewood', 'cookedmeat', 'hardwood'],
   gold: [0, 50, 150, 300], favor: [0, 5, 10, 20] };
 
 // ---------------- SERVIDOR ----------------
@@ -83,7 +83,7 @@ function vtDone(hid, t, p) { const h = PH_BY[hid], L = vtList(hid); L.splice(L.i
   if (h) { const s = hRec().st[hid]; if (s) s.prestige = clampH(s.prestige + 1, 0, 100); } estateSave(); }
 function vtDeliver(p, h) { const M = vtMine(estOwner(p)); if (!M || M.hid !== h.id || M.t.k !== 'deliver') return false; const t = M.t; if ((p.inv[t.item] | 0) < t.n) { tell(p, 'Faltam itens: ' + (p.inv[t.item] | 0) + ' de ' + t.n + '.'); return true; }
   p.inv[t.item] -= t.n; if (p.inv[t.item] <= 0) delete p.inv[t.item]; const R = vtRec(); (R.pend[h.owner] = R.pend[h.owner] || []).push([t.item, t.n]); vtDone(h.id, t, p); return true; }
-if (typeof killMonster === 'function') { const _kmL2 = killMonster; killMonster = function (m, p) { try { if (p && S.estate) { const M = vtMine(estOwner(p)); if (M && M.t.k === 'hunt' && M.t.mon === m.type) { M.t.got = (M.t.got | 0) + 1; tell(p, 'Tarefa: ' + M.t.got + '/' + M.t.n + '.'); if (M.t.got >= M.t.n) vtDone(M.hid, M.t, p); } } } catch (e) { } return _kmL2.apply(this, arguments); }; }
+if (typeof killMonster === 'function') { const _kmL2 = killMonster; killMonster = function (m, p) { try { if (p && S.estate) { const M = vtMine(estOwner(p)); if (M && M.t.k === 'hunt' && monConta(M.t.mon, m.type)) { M.t.got = (M.t.got | 0) + 1; tell(p, 'Tarefa: ' + M.t.got + '/' + M.t.n + '.'); if (M.t.got >= M.t.n) vtDone(M.hid, M.t, p); } } } catch (e) { } return _kmL2.apply(this, arguments); }; }
 function vtTick(dt) { const R = vtRec(), day = estDay(), hr = empHour();
   for (const hid of Object.keys(R.l)) { const h = PH_BY[hid]; for (const t of R.l[hid].slice()) {
     if (t.taker && day > t.until) { const q = Object.values(S.players).find(o => estOwner(o) === t.taker); if (q) tell(q, 'O prazo da tarefa acabou: ' + vtText(t) + '.'); t.taker = null; t.tn = null; t.got = 0; t.ms = 0; continue; }

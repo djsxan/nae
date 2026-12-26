@@ -78,7 +78,7 @@ const ZONES = [
   { name: 'Pinhal do Norte', stars: 2, mons: ['wolf', 'wolf', 'spider', 'deer', 'deer', 'boar', 'rabbit', 'bear'] },
   { name: 'Salinas Podres', stars: 2, mons: ['toad', 'toad', 'rat', 'slime'] },
   { name: 'Colinas da Necrópole', stars: 4, mons: ['spider', 'wolf', 'skeleton'] },
-  { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'goblin'] },
+  { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'bandit'] },   /* v1.418: sem goblins; o sorteio troca o salteador pelo pelotão (BANDO.zonas, js/bandos.js) */
   { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'spider', 'spider'] },
   { name: 'Arredores de Nae', stars: 0, mons: [] },
   { name: 'Olivais e Vinhas', stars: 1, mons: ['rat', 'deer', 'boar', 'rabbit', 'rabbit'] },
@@ -1049,7 +1049,7 @@ const MOUNTAIN = TEST3D ? { x: -100, y: -100, r: 1 } : { x: 644, y: 212, r: 7 };
 const bpos = (a, d) => { const r = d * Math.SQRT2; return { x: Math.round(CENTER + r * (Math.cos(a) + Math.sin(a)) / 2), y: Math.round(CENTER + r * (Math.sin(a) - Math.cos(a)) / 2) }; };
 const CAVE_POS = (() => { const dx = CENTER - MOUNTAIN.x, dy = CENTER - MOUNTAIN.y, l = Math.hypot(dx, dy); return { x: Math.round(MOUNTAIN.x + dx / l * (MOUNTAIN.r + 1)), y: Math.round(MOUNTAIN.y + dy / l * (MOUNTAIN.r + 1)), ux: dx / l, uy: dy / l }; })();
 const BASTIONS = TEST3D ? [] : [
-  { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 5, goblin: 6 }, boss: 'orcchief', patrol: ['goblin', 'goblin', 'orc'] },
+  { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 8 }, boss: 'orcchief', patrol: ['orc', 'orc'] },   /* v1.418: os goblins saíram do mapa (eram orc: 5, goblin: 6 e patrulha goblin, goblin, orc); o acampamento será refeito numa entrega futura */
   { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 52, y: 224, r: 9, mons: { skeleton: 9 }, boss: 'cryptlord', patrol: ['skeleton', 'skeleton'] },
   { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 4 }, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
   { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { slime: 7 }, boss: 'elderslime', night: { wisp: 4 } },

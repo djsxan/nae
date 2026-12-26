@@ -399,6 +399,13 @@ function buildShield(L, S, accM, trimM) {
     g.add(mesh(cylG(0.2 * S, 0.2 * S, 0.04 * S, 28), mat('#ece6d4', 'metal'), 0, 0, 0.002 * S));
     g.add(mesh(cylG(0.07 * S, 0.07 * S, 0.05 * S, 16), mat('#f0d070', 'gold', { emissive: '#6a5010' }), 0, 0, 0));
     g.children.forEach(c => c.rotation.x = Math.PI / 2);
+  } else if (k === 'tabua') {   /* v1.418: escudo redondo de tábuas do salteador de escudo: grande, com aro e umbo de ferro e uma faixa pintada */
+    const mad = mat('#8a6a3c', 'wood'), mad2 = mat('#5a4024', 'wood'), fer = mat('#5a5c62', 'darkmetal'), R0 = 0.31 * S;
+    const d = mesh(cylG(R0, R0, 0.03 * S, 26), mad, 0, 0, 0); d.rotation.x = Math.PI / 2; g.add(d);
+    for (const x of [-0.19, -0.065, 0.065, 0.19]) g.add(mesh(boxG(0.008 * S, 2 * Math.sqrt(Math.max(0.001, 0.31 * 0.31 - x * x)) * S * 0.97, 0.006 * S), mad2, x * S, 0, 0.017 * S));   /* juntas das tábuas */
+    const fx = mesh(boxG(0.6 * S, 0.1 * S, 0.006 * S), mat((L.accent && L.accent.hex) || '#8a2a1e', 'cloth'), 0, 0, 0.0165 * S); fx.rotation.z = 0.6; g.add(fx);
+    g.add(mesh(torG(R0, 0.02 * S), fer, 0, 0, 0)); const um = mesh(sphG(0.075 * S), fer, 0, 0, 0.022 * S); um.scale.set(1, 1, 0.6); g.add(um);
+    for (let i = 0; i < 8; i++) g.add(mesh(sphG(0.012 * S), fer, Math.cos(i * Math.PI / 4) * R0 * 0.82, Math.sin(i * Math.PI / 4) * R0 * 0.82, 0.018 * S));
   } else {
     const shp = new THREE.Shape(); shp.moveTo(-0.2, 0.25); shp.lineTo(0.2, 0.25); shp.lineTo(0.2, 0.0); shp.quadraticCurveTo(0.18, -0.2, 0, -0.34); shp.quadraticCurveTo(-0.18, -0.2, -0.2, 0); shp.closePath();
     const eg = geo('kite' + S, () => { const e = new THREE.ExtrudeGeometry(shp, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.015, bevelSegments: 2 }); e.scale(S, S, S); e.translate(0, 0, -0.02 * S); return e; });
@@ -722,10 +729,11 @@ const MON_LOOK = {
   orc: () => ({ skin: tone('#5e7f42'), hair: tone('#1c1c1c'), armor: 'plate', body: tone('#5a5e66'), body2: tone('#3a2614'), accent: tone('#6a1a14'), legs: tone('#3d2b1a'), boots: tone('#27180d'), trim: tone('#8a6a34'), head: 'horned', headTone: tone('#4b4f57'), weapon: 'axe', pauldron: 'spike', capeTone: tone('#3a1a14') }),
   troll: () => ({ skin: tone('#7b8794'), hair: null, armor: 'cloth', body: tone('#57534e'), body2: tone('#292524'), accent: tone('#44403c'), legs: tone('#44403c'), boots: tone('#7b8794'), trim: tone('#5a5248'), head: 'none', weapon: 'club', capeTone: tone('#3a3630') }),
 };
-MON_LOOK.bandit = () => ({ skin: tone('#c8a080'), hair: tone('#3a2a1a'), armor: 'leather', body: tone('#4a3a2a'), body2: tone('#2a2016'), accent: tone('#3a2a1a'), legs: tone('#3a3024'), boots: tone('#2a1d12'), trim: tone('#6a5a3a'), head: 'hood', headTone: tone('#3a3226'), weapon: 'dagger', capeTone: tone('#2e261e') });
+const BANDIDO_BASE = () => ({ skin: tone('#c8a080'), hair: tone('#3a2a1a'), armor: 'leather', body: tone('#4a3a2a'), body2: tone('#2a2016'), accent: tone('#3a2a1a'), legs: tone('#3a3024'), boots: tone('#2a1d12'), trim: tone('#6a5a3a'), head: 'hood', headTone: tone('#3a3226'), weapon: 'dagger', capeTone: tone('#2e261e') });
+MON_LOOK.bandit = BANDIDO_BASE;   /* v1.418: o salteador comum e os outros três do pelotão ganham aparência própria em js/salteadores.js; esta base continua valendo para o Capitão Duarte */
 MON_LOOK.deserter = () => ({ skin: tone('#c09878'), hair: tone('#4a3a2a'), armor: 'plate', body: tone('#6a6862'), body2: tone('#3a2a1a'), accent: tone('#5a1a14'), legs: tone('#3d2b1a'), boots: tone('#27180d'), trim: tone('#7a5a2a'), head: 'helm', headTone: tone('#5a5e62'), weapon: 'rustsword', shield: 'kite', capeTone: tone('#4a1a14') });
 MON_LOOK.deserterchief = () => ({ skin: tone('#b89070'), hair: tone('#2a1a10'), armor: 'plate', body: tone('#4a4c50'), body2: tone('#2a1a10'), accent: tone('#7a1a14'), legs: tone('#2d1b0a'), boots: tone('#1a1008'), trim: tone('#a8843a'), head: 'greathelm', headTone: tone('#3a3c40'), weapon: 'sword', shield: 'kite', capeTone: tone('#6a1410') });
-MON_LOOK.smugglercap = () => ({ ...MON_LOOK.bandit(), body: tone('#2a3a5a'), body2: tone('#1a1a24'), accent: tone('#8a1a1a'), trim: tone('#c8a040'), head: 'hood', headTone: tone('#1a2236'), capeTone: tone('#1a2236') });   /* contrabandista: casaco azul de marinheiro e faixa vermelha */
+MON_LOOK.smugglercap = () => ({ ...BANDIDO_BASE(), body: tone('#2a3a5a'), body2: tone('#1a1a24'), accent: tone('#8a1a1a'), trim: tone('#c8a040'), head: 'hood', headTone: tone('#1a2236'), capeTone: tone('#1a2236') });   /* contrabandista: casaco azul de marinheiro e faixa vermelha */
 MON_LOOK.orcchief = () => ({ ...MON_LOOK.orc(), accent: tone('#9a1a14'), trim: tone('#c8a040'), head: 'horned', weapon: 'axe', capeTone: tone('#5a0e0a') });
 MON_LOOK.cryptlord = () => ({ ...MON_LOOK.skeleton(), head: 'circlet', weapon: 'darkblade', accent: tone('#3a1a4a'), trim: tone('#c8a850'), capeTone: tone('#2a1a3a') });
 // O Tecelão de Nae: manto cinza esfarrapado com fios de ouro, capuz sem rosto, olhos de luz
@@ -740,7 +748,7 @@ function weaverExtras(R) {
   for (const s of [-1, 1]) h.add(mesh(sphG(0.016 * S), mat('#fff0b0', 'gem', { emissive: '#ffd060', emissiveIntensity: 3.5 }), s * 0.036 * S, 0.012 * S, 0.11 * S));
   for (let k = 0; k < 7; k++) { const t = mesh(cylG(0.004 * S, 0.002 * S, (0.25 + (k % 3) * 0.1) * S, 4), mat('#e8c860', 'gold', { emissive: '#8a6a10', emissiveIntensity: 1.2 }), (k - 3) * 0.04 * S, -0.25 * S, -0.06 * S); t.rotation.z = (k - 3) * 0.08; R.chest.add(t); }
 }
-const MON_SCALE = { smugglercap: 1.1, goblin: 0.72, skeleton: 0.98, orc: 1.18, troll: 1.7, bandit: 0.98, deserter: 1.0, deserterchief: 1.12, orcchief: 1.45, cryptlord: 1.25 };
+const MON_SCALE = { smugglercap: 1.1, goblin: 0.72, skeleton: 0.98, orc: 1.18, troll: 1.7, bandit: 0.98, saltesc: 1.0, besteiro: 0.95, saltlider: 1.1 /* v1.418: o líder é o mais alto do pelotão */, deserter: 1.0, deserterchief: 1.12, orcchief: 1.45, cryptlord: 1.25 };
 function buildCreature(type) {
   const root = new THREE.Group(), R = { root, legs: [], type };
   const body = new THREE.Group(); root.add(body); R.body = body;
@@ -969,12 +977,13 @@ function ratoPose(C, f, atk, ak, hurt, ph) {
 function monSprite3D(type, f, atk, dir, hurt = -1, ak = null, lost = 0) {
   return cache3(`m3|${type}|${f}|${atk}|${dir}|${hurt}|${ak || ''}|${lost}`, () => {
     if (MON_LOOK[type]) {
-      let R = _rigs.get('mon:' + type); if (!R) { R = buildHumanoid(lookFor('mon:' + type, MON_LOOK[type]), { scale: MON_SCALE[type] }); scaryMonster((MON[type] && MON[type].base) || type, R, MON_SCALE[type]); _rigs.set('mon:' + type, R); }
+      let R = _rigs.get('mon:' + type); if (!R) { R = buildHumanoid(lookFor('mon:' + type, MON_LOOK[type]), { scale: MON_SCALE[type] }); scaryMonster((MON[type] && MON[type].base) || type, R, MON_SCALE[type]); if (typeof stEnfeita === 'function') stEnfeita(type, R, MON_SCALE[type]);   /* v1.418: salteadores (js/salteadores.js) */ _rigs.set('mon:' + type, R); }
       const P = { dir, walk: atk >= 0 || hurt >= 0 ? -1 : (f >= 0 ? Math.round(f * 1.5) : -1), act: hurt >= 0 ? { k: 'hurt', f: hurt } : atk >= 0 ? (ak ? { k: ak, f: atk } : { k: ['troll', 'orc'].includes((MON[type] && MON[type].base) || type) ? 'bash' : 'swing', f: Math.min(11, Math.round(atk * 1.5)) }) : null };
       const Q = buildPose('knight', P); applyLost(R, lost);
       if (type === 'troll') Q.tl += 0.25;
       if (type === 'goblin') Q.tl += 0.15;
       applyPose(R, Q, P, P.walk >= 0 ? P.walk / 12 * Math.PI * 2 : 0);
+      if (typeof stPoseExtra === 'function') stPoseExtra(type, R, ak);   /* v1.418: a corda do garrote, o rendido sem arma */
       return shoot3D(R, dir, 0);
     }
     let C = _rigs.get('crt:' + type);
