@@ -6,12 +6,12 @@
 const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
 const OUT = path.join(__dirname, '.saida', 'desemp'), PORT = 9971; fs.mkdirSync(OUT, { recursive: true });
 (async () => { const t0 = Date.now(), ed = cp.spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-rev-' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--enable-precise-memory-info', '--disable-frame-rate-limit', '--disable-gpu-vsync', 'about:blank'], { stdio: 'ignore' });
-  let b; const errs = {}, res = []; let onde = 'entrada';
-  try { await W(4000); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 }); const p = await b.newPage(); await p.setViewport({ width: 1920, height: 1080 });
+  let b, cdp; const errs = {}, res = []; let onde = 'entrada';
+  try { await W(4000); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 }); const p = await b.newPage(); await p.setViewport({ width: 1920, height: 1080, deviceScaleFactor: +(process.env.DSF || 1) });
     const anota = t => { if (/Tracking Prevention|PeerJS/.test(t)) return; const k = t.slice(0, 300); (errs[k] = errs[k] || { n: 0, onde }).n++; };
     p.on('pageerror', e => anota('ERRO ' + (e.stack || e.message))); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warn' || m.type() === 'warning') anota(m.type() + ' ' + m.text()); });
     const tCarga = Date.now();
-    await p.goto('file:///' + path.resolve(__dirname, '..').split(path.sep).join('/') + '/index.html?mundo=DES' + Date.now().toString(36), { timeout: 120000, waitUntil: 'load' }); const carga = Date.now() - tCarga; await W(5000);
+    await p.goto((process.env.URL || 'file:///' + path.resolve(__dirname, '..').split(path.sep).join('/') + '/index.html') + '?mundo=DES' + Date.now().toString(36), { timeout: 180000, waitUntil: 'load' }); const carga = Date.now() - tCarga; await W(5000);
     const tEntra = Date.now();
     await p.evaluate(() => { document.getElementById('name').value = 'Kael'; bodyPick(0); devGate(() => enterWorld()); });
     for (let k = 0; k < 400; k++) { if (await p.evaluate(() => typeof G !== 'undefined' && !!G.started && !!G.me && !document.getElementById('prebake')).catch(() => false)) break; await W(250); }
@@ -20,7 +20,9 @@ const OUT = path.join(__dirname, '.saida', 'desemp'), PORT = 9971; fs.mkdirSync(
       const M = window.__m = { on: 0, fr: [], q: [], h: [], last: 0 };
       const q0 = quadro; quadro = function () { const a = performance.now(); if (M.on) { if (M.last) M.fr.push(a - M.last); M.last = a; } const r = q0.apply(this, arguments); if (M.on) M.q.push(performance.now() - a); return r; };
       const h0 = hostTick; hostTick = function () { const a = performance.now(); const r = h0.apply(this, arguments); if (M.on) M.h.push(performance.now() - a); return r; };
-      window.__qAuto = qAutoTick; window.__hora = -1; });
+      window.__qAuto = qAutoTick; window.__hora = -1;
+      const C = window.__c = { on: 0, n: {}, quem: {}, area: {} }, P = CanvasRenderingContext2D.prototype, quem = () => { const L = (new Error().stack || '').split('\n').slice(3, 9).map(s => { const m = s.match(/at (\S+) .*?([\w.]+\.js)[^:]*:(\d+)/) || s.match(/()([\w.]+\.js)[^:]*:(\d+)/); return m ? (m[1] || '?') + ' ' + m[2] + ':' + m[3] : ''; }).filter(s => s && !/ganchos\.js/.test(s)); return L[0] || '?'; };
+      for (const k of ['drawImage', 'save', 'restore', 'clip', 'createRadialGradient', 'createLinearGradient', 'fillText', 'fill', 'stroke', 'fillRect']) { const f0 = P[k]; P[k] = function () { if (C.on) { C.n[k] = (C.n[k] || 0) + 1; if ((k === 'drawImage' || k === 'clip' || k === 'createRadialGradient') && C.n[k] % 23 === 0) { const q = k + ' ← ' + quem(); C.quem[q] = (C.quem[q] || 0) + 1; if (k === 'drawImage') { const a = arguments, w = a.length >= 9 ? a[7] : a.length >= 5 ? a[3] : (a[0].width || 0), h = a.length >= 9 ? a[8] : a.length >= 5 ? a[4] : (a[0].height || 0), m = this.getTransform(); C.area[q] = (C.area[q] || 0) + Math.abs(w * h * m.a * m.d); } } } return f0.apply(this, arguments); }; } });
     const cenas = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
     for (const it of cenas) { onde = it.t;
       await p.evaluate(it => { const me = S.players[G.myId];
@@ -31,7 +33,9 @@ const OUT = path.join(__dirname, '.saida', 'desemp'), PORT = 9971; fs.mkdirSync(
         if (it.js) (0, eval)(it.js); }, it);
       await W(it.assenta || 7000);
       const tecla = it.tecla && it.tecla.slice(1); if (tecla) await p.keyboard.down(tecla);
+      if (it.perfil) { cdp = cdp || await p.target().createCDPSession(); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
       await p.evaluate(() => { const M = window.__m; M.fr = []; M.q = []; M.h = []; M.last = 0; M.on = 1; M.t0 = performance.now(); });
+      if (it.conta) await p.evaluate(() => { const C = window.__c; C.n = {}; C.quem = {}; C.area = {}; C.on = 1; });
       await W(it.dur || 10000);
       const r = await p.evaluate(() => { const M = window.__m; M.on = 0; const dur = performance.now() - M.t0, st = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), q = f => +s[Math.min(s.length - 1, Math.floor(s.length * f))].toFixed(1); return { n: a.length, med: +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: +s[s.length - 1].toFixed(1) }; };
         const vis = e => Math.abs((e.rx ?? e.x) - G.me.x) < 26 && Math.abs((e.ry ?? e.y) - G.me.y) < 26;
@@ -39,6 +43,9 @@ const OUT = path.join(__dirname, '.saida', 'desemp'), PORT = 9971; fs.mkdirSync(
           npcs: Object.keys(G.npcs).length, npcsPerto: Object.values(G.npcs).filter(vis).length, monstros: Object.keys(G.monsters || {}).length, luzes: (G.lights || []).length, pedacos: typeof chunks !== 'undefined' ? chunks.size : null, q: typeof qLevelNow === 'function' ? qLevelNow() : null, tela: [innerWidth, innerHeight], canvas: (() => { const c = document.querySelector('canvas#game') || document.querySelector('canvas'); return c ? [c.width, c.height] : null; })(),
           heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }; });
       if (tecla) await p.keyboard.up(tecla);
+      if (it.conta) { const c = await p.evaluate(nq => { const C = window.__c; C.on = 0; const o = {}; for (const k in C.n) o[k] = Math.round(C.n[k] / nq); const tela = innerWidth * innerHeight * (window.devicePixelRatio || 1) ** 2; return { porQuadro: o, quem: Object.entries(C.quem).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => Math.round(v * 23 / nq) + '/quadro ' + k + (C.area[k] ? ' · ' + (C.area[k] * 23 / nq / tela).toFixed(2) + ' telas' : '')) }; }, r.quadro.n); r.conta = c; console.log('  chamadas por quadro em ' + it.t + ': ' + JSON.stringify(c.porQuadro) + '\n  ' + c.quem.join('\n  ')); }
+      if (it.perfil) { const { profile } = await cdp.send('Profiler.stop'), dt = profile.timeDeltas || [], self = {}, porId = {}; for (const n of profile.nodes) porId[n.id] = n; let tot = 0; profile.samples.forEach((id, i) => { const n = porId[id], cf = n.callFrame, k = (cf.functionName || '(anônima)') + ' ' + (cf.url || '').split('/').pop().split('?')[0] + ':' + (cf.lineNumber + 1); self[k] = (self[k] || 0) + (dt[i] || 0); tot += dt[i] || 0; });
+        const topo = Object.entries(self).sort((x, y) => y[1] - x[1]).slice(0, it.perfil > 1 ? it.perfil : 28).map(([k, v]) => (100 * v / tot).toFixed(1).padStart(5) + '%  ' + k); r.perfil = topo; console.log('  perfil de ' + it.t + ':\n  ' + topo.join('\n  ')); }
       if (it.foto) await p.screenshot({ type: 'jpeg', quality: 80, path: path.join(OUT, it.t + '.jpg') });
       r.t = it.t; res.push(r);
       console.log(it.t.padEnd(26) + ' fps ' + String(r.fps).padStart(6) + ' | quadro ms med ' + r.quadro.med + ' p95 ' + r.quadro.p95 + ' max ' + r.quadro.max + ' | intervalo p95 ' + r.intervalo.p95 + ' max ' + r.intervalo.max + ' longos ' + r.longos + ' | host med ' + (r.host ? r.host.med + ' max ' + r.host.max + ' ' + r.hostPorSeg + '/s ' + r.hostCarga + '%' : '-') + ' | npcs ' + r.npcsPerto + '/' + r.npcs + ' luzes ' + r.luzes + ' heap ' + r.heapMB + ' q' + r.q); }
