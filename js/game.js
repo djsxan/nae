@@ -216,7 +216,7 @@ function clientOnServer(m) {
     case 'wt': WT.ph = m.ph ?? null; WT.rain = m.rain ?? null; break;
     case 'denied': if (m.why === 'ver') { if (verNum(m.ver) > verNum(VERSION)) { netMsg('O reino está numa versão mais nova. Atualizando o jogo…'); saveUpdPos(); setTimeout(() => location.replace(updUrl()), 1200); } else { netMsg('O anfitrião está numa versão antiga do jogo. Peça para ele sair e reabrir o reino; tentando de novo…'); Net.reset(); setTimeout(worldTry, 8000); } break; } askRoomPw(m.why === 'pwbad'); break;
     case 'wsp': { const W = G.wsp || (G.wsp = {}), A = W[m.id] || (W[m.id] = []); A[m.i] = m.d; if (A.filter(x => x != null).length === m.n) { delete W[m.id]; for (const k in W) if (+k < m.id) delete W[k]; const abre = t => { try { clientOnServer(JSON.parse(t)); } catch (e) { console.warn('cópia do mundo', e); } }; if (m.z) redeAbre(A.join('')).then(abre).catch(e => console.warn('cópia do mundo', e)); else abre(A.join('')); } break; }   /* cópia do mundo em pedaços */
-    case 'wsnap': if (!Net.isHost) { try { const wp = worldPre(m.wid || 'legacy'); RLM.name = m.wname; worldTouch(m.wid || 'legacy', m.wname || 'Nae', m.host || '', null); localStorage.setItem(wp + 'nae-world-estate-v1', JSON.stringify(m.est || {})); localStorage.setItem(wp + 'nae-world-bank-v1', JSON.stringify(m.bank || {})); } catch (e) { } WN.succ = m.succ || []; } break;   // guarda a cópia do mundo
+    case 'wsnap': if (!Net.isHost) { RLM.copia = 1; try { const wp = worldPre(m.wid || 'legacy'); RLM.name = m.wname; worldTouch(m.wid || 'legacy', m.wname || 'Nae', m.host || '', null); localStorage.setItem(wp + 'nae-world-estate-v1', JSON.stringify(m.est || {})); localStorage.setItem(wp + 'nae-world-bank-v1', JSON.stringify(m.bank || {})); } catch (e) { } WN.succ = m.succ || []; } break;   // guarda a cópia do mundo
     case 'roompw': G.roomLocked = m.on; pzRoomRefresh(); break;
     case 'npc': if (G.dialog && G.dialog.id === m.n) { setDialogText(m.text); if (m.n === 'captain') later(50, () => G.dialog && buildDialogOptions('captain')); } break;
     case 'down': { const e = G.players[m.id]; if (e) { e.downed = true; e.downUntil = now + DOWNED_MS; } if (m.id === G.myId) { setTarget(null); G.path = null; } break; }
@@ -1496,7 +1496,8 @@ setInterval(() => {
   const now = Date.now(), gap = now - (WN.wdT || now); WN.wdT = now;
   if (gap > 2500) { WN.lastMsg = now; WN.pingT = 0; return; }
   if (!WN.inWorld || !G.started || Net.isHost || WN.busy || !WN.lastMsg) return;
-  const q = now - WN.lastMsg; if (q < 5000) { WN.pingT = 0; return; }
+  const q = now - WN.lastMsg; if (q < 4000) { WN.pingT = 0; if (WN.mudo) { WN.mudo = 0; netMsg(''); } return; }
+  if (!WN.mudo && !RLM.busy) { WN.mudo = 1; netMsg('Sem resposta do anfitrião…'); }   /* v1.416.1: o mundo parava na tela por 13 s sem aviso nenhum */
   if (!WN.pingT) { WN.pingT = now; Net.send({ t: 'ping' }); return; }
   if (q > 12000 && now - WN.pingT > 6000 && now - WN.lostT > 8000) { WN.pingT = 0; worldLost(); }
 }, 1000);
@@ -1550,7 +1551,7 @@ function realmRetry() {
 }
 function realmClosed() {
   RLM.closing = true; try { if (typeof saveChar === 'function') saveChar(); } catch (e) { }
-  try { sessionStorage.setItem('nae-realm-msg', 'O reino ' + (RLM.name ? '“' + RLM.name + '” ' : '') + 'fechou: o anfitrião saiu. O mundo ficou guardado com você: dá para reabri-lo em “Criar reino”.'); } catch (e) { }
+  try { sessionStorage.setItem('nae-realm-msg', 'O reino ' + (RLM.name ? '“' + RLM.name + '” ' : '') + 'fechou: o anfitrião saiu. ' + (RLM.copia ? 'O mundo ficou guardado com você: dá para reabri-lo em “Criar reino”.' : 'Você entrou há pouco e a cópia do mundo ainda não tinha chegado: desta vez ele não ficou guardado com você.')); } catch (e) { }
   G.leaving = true; location.reload();
 }
 function showRoom(code) { $('room-code').textContent = Net.offline ? 'offline' : code; pzRoomRefresh(); }

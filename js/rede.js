@@ -23,6 +23,9 @@ async function redeCopia() { if (typeof Net === 'undefined' || !Net.isHost || Ne
     const d = await redeFecha(txt), n = Math.ceil(d.length / REDE.pedaco), id = Date.now(); for (let i = 0; i < n; i++) { for (const p of novos) { const c = Net.rel[p]; if (c && c.open) c.send({ t: 'wsp', id, i, n, z: 1, d: d.slice(i * REDE.pedaco, (i + 1) * REDE.pedaco) }); } if (i < n - 1) await new Promise(r => setTimeout(r, REDE.pausa)); }
     REDE.tem = {}; for (const p of ids) REDE.tem[p] = txt.length + ':' + txt.slice(-200); } catch (e) { console.warn('cópia do mundo', e); } finally { REDE.mandando = 0; } }
 
+/* v1.416.1: quem entra recebe a primeira cópia em 15 s (antes só na volta dos 2 minutos: se o anfitrião saísse antes, o convidado ficava sem o mundo) */
+if (typeof Nae !== 'undefined' && typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'rede.copiaCedo', function (next, from, m) { const r = next(from, m); try { if (m && m.t === 'hello' && from !== Net.myId && typeof setTimeout === 'function') setTimeout(() => { try { redeCopia(); } catch (e) { } }, 15000); } catch (e) { } return r; }, 99980);
+
 /* aviso de conexão ruim (convidado) */
 if (typeof document !== 'undefined' && typeof setInterval === 'function' && typeof DIAG !== 'undefined') setInterval(() => { try { let el = document.getElementById('rede-av'); const L = DIAG.lat.slice(-4), ms = L.length >= 2 ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : 0, ruim = typeof Net !== 'undefined' && !Net.isHost && G.started && (ms > REDE.avisa || REDE.folgaAt > 260);
     if (!ruim) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'rede-av'; el.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);font:600 12.5px Alegreya Sans,Georgia,sans-serif;padding:3px 11px;border-radius:999px;background:rgba(20,14,8,.7);color:#f0c070;pointer-events:none;z-index:30'; document.body.appendChild(el); }
