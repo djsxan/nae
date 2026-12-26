@@ -638,7 +638,7 @@ function killMonster(m, p, delay) {
   near(m.x, m.y, { t: 'mdie', id: m.id, d: delay });
   for (const id in S.players) if (S.players[id].target === m.id) S.players[id].target = null;
   const def = MON[m.type];
-  // o corpo fica no chão (até o monstro voltar) com o ouro e os recursos dentro: é preciso revistar/esfolar (segurar F)
+  // o corpo fica no chão (até o monstro voltar) com o ouro e os recursos dentro: quem matou saqueia sozinho logo depois (lootCorpse automático, abaixo); segurar F serve para o que sobrou e para os outros /* v1.417: comentário corrigido */
   const gold = rint(def.gold[0], def.gold[1]), drops = [];
   const lk = p && p.buffs && buffOn(p, 'hypno') ? 1.25 : 1;   /* hipnotizado: um pouco mais de sorte */
   for (const [k, ch] of MON_LOOT[m.type] || []) if (Math.random() < ch * (ch < 0.2 ? lk : 1)) drops.push(k);
@@ -1789,7 +1789,7 @@ function monsterThink(m, players, now, dt) {
   const valid = p => p && !p.dev && !buffOn(p, 'smoke') && (!p.downed || (pred && !p.carriedBy)) && p.z < 0.5 && !(p.fl || 0) && !inSafe(p.x, p.y);   /* v1.312: quem está em outro andar (subsolo da mina, caverna, sobrado) não é visto pelos monstros de fora */
   // lobo: sempre caça quem está de joelhos ou caído; quem está cansado, 50% de chance (sorteio renovado a cada 8 s)
   const prey = p => {
-    if (!pred) return true;
+    if (!pred || d.sempre) return true;   /* v1.417: leão e tigre da arena (sempre: 1) atacam qualquer um, sem esperar a presa fraquejar */
     if (p.downed || p.hp < p.maxHp * KNEEL_HP) return true;
     if (p.hp < p.maxHp * 0.6 || p.tired) { m.prey = m.prey || {}; let r = m.prey[p.id]; if (!r || now > r.t) r = m.prey[p.id] = { ok: Math.random() < 0.5, t: now + 8000 }; return r.ok; }
     return false;
@@ -2034,6 +2034,12 @@ function flyTo(m, x, y, alt, speed, dt) {
   m.alt += Math.max(-dt * 4.5, Math.min(dt * 4.5, alt - m.alt));
   return d < 0.6 && Math.abs(m.alt - alt) < 0.15;
 }
+/* v1.417: golpes do dragão na escala dos monstros (MON_DMG_K), com esquiva em todos e defesa automática na mordida e na cauda. O sopro também vai inteiro: medido no dragtest, a varredura acerta um alvo parado uma vez só */
+const dragonDano = (a, b) => Math.round(rint(a, b) * MON_DMG_K);
+function dragonEvita(p, m, now, corpo) {
+  if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id: p.id }); return true; }
+  return !!(corpo && typeof dfDefende === 'function' && dfDefende(p, { k: 'm', o: m }, now, true));
+}
 function dragonAnim(m, a, tx, ty) { anim('m', m, a, tx, ty); m.busyUntil = now_() + DRG_MS[a]; }
 function landedZ(m) { const t = tileAt(m.x, m.y); m.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : 0; }
 function dragonThink(m, players, now, dt) {
@@ -2086,14 +2092,14 @@ function dragonThink(m, players, now, dt) {
   const flank = tg.filter(p => sameZ && dist(p.x, p.y, m.x, m.y) < DRG.tail && Math.abs(angDiff(Math.atan2(p.y - m.y, p.x - m.x), m.ang)) > 1.5);
   if (flank.length && now >= (m.cdTail || 0)) {
     m.cdTail = now + 5500 * cdk; dragonAnim(m, 'tail', flank[0].x, flank[0].y);
-    setTimeout(() => { if (!S.monsters[m.id]) return; for (const p of Object.values(S.players)) { if (p.downed || Math.abs((p.z || 0) - (m.z || 0)) > 0.5 || dist(p.x, p.y, m.x, m.y) > DRG.tail + 0.3 || Math.abs(angDiff(Math.atan2(p.y - m.y, p.x - m.x), m.ang)) < 1.1) continue; damagePlayer(p, rint(24, 38), m, 0); if (!p.downed) flingPlayer(p, m.x, m.y, 7); } }, 430);
+    setTimeout(() => { if (!S.monsters[m.id]) return; for (const p of Object.values(S.players)) { if (p.downed || Math.abs((p.z || 0) - (m.z || 0)) > 0.5 || dist(p.x, p.y, m.x, m.y) > DRG.tail + 0.3 || Math.abs(angDiff(Math.atan2(p.y - m.y, p.x - m.x), m.ang)) < 1.1) continue; if (dragonEvita(p, m, now_(), 1)) continue;   /* v1.417: esquiva e defesa automática */ damagePlayer(p, dragonDano(24, 38), m, 0); if (!p.downed) flingPlayer(p, m.x, m.y, 7); } }, 430);
     return;
   }
   // sopro: inspira, depois um jato que VARRE na frente (de um lado para o outro), incendiando o mato
   if (dd > DRG.bMin && dd < DRG.bMax && Math.abs(turn) < 0.5 && now >= (m.cdBreath || 0)) { m.cdBreath = now + 9000 * cdk; m.ang = want; dragonBreath(m, want, fury); return; }
   // mordida
   if (dd <= DRG.bite) {
-    if (sameZ && now >= m.nextAtk && Math.abs(turn) < 0.8) { m.nextAtk = now + 1800 * cdk; dragonAnim(m, 'bite', tgt.x, tgt.y); m.busyUntil = now + 500; setTimeout(() => { if (S.monsters[m.id] && !tgt.downed && dist(tgt.x, tgt.y, m.x, m.y) < DRG.bite + 0.4) damagePlayer(tgt, rint(d.dmg[0], d.dmg[1]), m, 0); }, 380); }
+    if (sameZ && now >= m.nextAtk && Math.abs(turn) < 0.8) { m.nextAtk = now + 1800 * cdk; dragonAnim(m, 'bite', tgt.x, tgt.y); m.busyUntil = now + 500; setTimeout(() => { if (S.monsters[m.id] && !tgt.downed && dist(tgt.x, tgt.y, m.x, m.y) < DRG.bite + 0.4 && !dragonEvita(tgt, m, now_(), 1) /* v1.417: esquiva e defesa automática */) damagePlayer(tgt, dragonDano(d.dmg[0], d.dmg[1]), m, 0); }, 380); }
     return;
   }
   moveToward(m, tgt.x, tgt.y, d.speed * dt * (fury ? 1.35 : 1));
@@ -2106,7 +2112,7 @@ function dragonBreath(m, a, fury) {
   setTimeout(() => {
     if (!S.monsters[m.id]) return;
     near(m.x, m.y, { t: 'jet', id: m.id, a0, a1, ms, d0: DRG.mouth, len: DRG.bLen });
-    const hitAt = {};
+    const hitAt = {}, esqv = {};   /* v1.417: quem rola no sopro não queima (um aviso só por sopro) */
     for (let k = 0; k <= 13; k++) setTimeout(() => {
       if (!S.monsters[m.id]) return;
       const now = now_(), ang = a0 + (a1 - a0) * (k / 13); m.ang = ang;
@@ -2114,7 +2120,8 @@ function dragonBreath(m, a, fury) {
       for (const p of Object.values(S.players)) {
         if (p.downed || now < (hitAt[p.id] || 0)) continue;
         const ax = p.x - mx, ay = p.y - my, l = Math.hypot(ax, ay); if (l > DRG.bLen || Math.abs(angDiff(Math.atan2(ay, ax), ang)) > 0.22 + 0.6 / (l + 1)) continue;
-        hitAt[p.id] = now + 350; damagePlayer(p, rint(12, 18), m, 0); ignitePlayer(p, now);
+        if (now < (p.dodgeUntil || 0)) { if (!esqv[p.id]) { esqv[p.id] = 1; near(p.x, p.y, { t: 'whiff', id: p.id }); } continue; }   /* v1.417 */
+        hitAt[p.id] = now + 350; damagePlayer(p, dragonDano(12, 18), m, 0); ignitePlayer(p, now);
       }
       const list = []; igniteTile(mx + Math.cos(ang) * DRG.bLen * (0.4 + Math.random() * 0.6), my + Math.sin(ang) * DRG.bLen * (0.4 + Math.random() * 0.6), now, list, true); if (list.length) near(m.x, m.y, { t: 'fires', l: list, nb: 1 });
     }, k * 100);
@@ -2144,7 +2151,7 @@ function dragonAir(m, tg, now, dt, cdk) {
       const fx = m.x + Math.cos(R.a) * 4, fy = m.y + Math.sin(R.a) * 4, along = (fx - R.sx) * Math.cos(R.a) + (fy - R.sy) * Math.sin(R.a);
       if (along > 0 && along < R.len) {
         const list = []; igniteTile(fx, fy, now, list, true); (S.fires = S.fires || []).push({ x: fx, y: fy, r: 1.1, until: now + 3500 }); list.push([fx, fy, 1.2, 3500]); near(fx, fy, { t: 'fires', l: list, nb: 1 });
-        for (const p of Object.values(S.players)) { if (p.downed || R.hit[p.id] || dist(p.x, p.y, fx, fy) > 1.6) continue; if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id: p.id }); continue; } R.hit[p.id] = 1; damagePlayer(p, rint(28, 40), m, 0); ignitePlayer(p, now); }
+        for (const p of Object.values(S.players)) { if (p.downed || R.hit[p.id] || dist(p.x, p.y, fx, fy) > 1.6) continue; if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id: p.id }); continue; } R.hit[p.id] = 1; damagePlayer(p, dragonDano(28, 40) /* v1.417 */, m, 0); ignitePlayer(p, now); }
       }
     }
     if (done || now > R.until) { m.mode = R.after; m.airUntil = now + 2500 + Math.random() * 1500; if (R.after === 'patrol') m.pi = Math.min(m.pi, m.route.length - 1); }
@@ -2157,7 +2164,7 @@ function dragonAir(m, tg, now, dt, cdk) {
     const p = S.players[D.id];
     if (p && dragonCan(p) && dist(p.x, p.y, D.tx, D.ty) < 1.7 && now >= (p.dodgeUntil || 0)) {
       if (p.carrying) dropCarried(p); p.grabbed = m.id; p.sit = null; m.mode = 'carry'; m.carry = { id: p.id, until: now + 2300 };
-      near(m.x, m.y, { t: 'grab', id: p.id, mid: m.id, ms: 2300 }); damagePlayer(p, rint(10, 16), m, 0); tell(p, 'O dragão te agarrou!');
+      near(m.x, m.y, { t: 'grab', id: p.id, mid: m.id, ms: 2300 }); damagePlayer(p, dragonDano(10, 16) /* v1.417 */, m, 0); tell(p, 'O dragão te agarrou!');
     } else { if (p) near(p.x, p.y, { t: 'whiff', id: p.id }); m.mode = 'air'; m.airUntil = now + 2000; near(m.x, m.y, { t: 'shake', s: 3 }); }
     return;
   }
@@ -2165,7 +2172,7 @@ function dragonAir(m, tg, now, dt, cdk) {
     const L = m.landAt; if (!flyTo(m, L.x, L.y, dist(m.x, m.y, L.x, L.y) < 2.5 ? 0 : 1.5, DRG.fly, dt)) return;
     m.alt = 0; landedZ(m); m.mode = 'ground'; m.groundSince = now; dragonAnim(m, 'land', tgt ? tgt.x : m.x, tgt ? tgt.y : m.y);
     near(m.x, m.y, { t: 'shake', s: 12 });
-    for (const p of Object.values(S.players)) { if (p.downed || p.grabbed || Math.abs((p.z || 0) - (m.z || 0)) > 0.5 || dist(p.x, p.y, m.x, m.y) > 4.8) continue; damagePlayer(p, rint(18, 28), m, 0); if (!p.downed) knockPlayer(p, { x: m.x, y: m.y }, now); }
+    for (const p of Object.values(S.players)) { if (p.downed || p.grabbed || Math.abs((p.z || 0) - (m.z || 0)) > 0.5 || dist(p.x, p.y, m.x, m.y) > 4.8) continue; if (dragonEvita(p, m, now, 0)) continue;   /* v1.417: esquiva */ damagePlayer(p, dragonDano(18, 28), m, 0); if (!p.downed) knockPlayer(p, { x: m.x, y: m.y }, now); }
   }
 }
 function dragonStartStrafe(m, tgt, now, after) {
@@ -2284,7 +2291,7 @@ function flingPlayer(p, fx, fy, D) {
 }
 
 // ---------------- arco (estilo caçada): puxar, soltar, flecha com voo real, fincar no corpo ----------------
-const MON_HT = { rat: 0.4, slime: 0.6, toad: 0.5, spider: 0.7, wolf: 0.95, boar: 0.9, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, bandit: 1.8, deserter: 1.85, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5 };
+const MON_HT = { rat: 0.4, slime: 0.6, toad: 0.5, spider: 0.7, wolf: 0.95, boar: 0.9, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, bandit: 1.8, deserter: 1.85, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.75, leao: 1.1, tigre: 1.05 /* v1.417 */ };
 const OBST_H = o => [O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE].includes(o) ? 6 : [O.WALL, O.TOWER, O.GATE, O.RUINTOWER].includes(o) ? 7 : [O.ROCK, O.BOULDER, O.BARREL, O.CRATE, O.HAY, O.STUMP, O.LOG, O.BUSH, O.BERRY, O.PART].includes(o) ? 1.1 : 2.2;   /* móveis de dentro (balcão, mesa) também: a flecha passa por cima */
 const groundH = (x, y) => { const t = tileAt(x, y); return WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 3.5 : 0; };
 let _arrowId = 1;
@@ -3389,7 +3396,7 @@ function hostTick() {
     }
     for (const m of mons) {
       if (Math.abs(m.x - r.x) > VIEW_RADIUS || Math.abs(m.y - r.y) > VIEW_RADIUS) continue;
-      ml.push([m.id, MON_TYPES.indexOf(m.type), Math.round(m.x * 100), Math.round(m.y * 100), m.hp, (m.slowUntil > now ? 1 : 0) | (m.stunUntil > now ? 2 : 0) | (m.sleep ? 4 : 0) | (m.fury ? 8 : 0) | ((m.lost || 0) << 5) | ((m.ac || 0) << 10) | (m.gp ? gpBits(m) : 0), m.face, MON[m.type].dragon ? dragonDir(m) : -1, Math.round((m.alt || 0) * 10), m.carrying || 0]);
+      ml.push([m.id, MON_TYPES.indexOf(m.type), Math.round(m.x * 100), Math.round(m.y * 100), m.hp, (m.slowUntil > now ? 1 : 0) | (m.stunUntil > now ? 2 : 0) | (m.sleep ? 4 : 0) | (m.fury ? 8 : 0) | ((m.lost || 0) << 5) | ((m.ac || 0) << 10) | (m.gp ? gpBits(m) : 0) | (m.bb || 0) /* bandos.js: bit 19 alfa, bit 20 líder */, m.face, MON[m.type].dragon ? dragonDir(m) : -1, Math.round((m.alt || 0) * 10), m.carrying || 0]);
     }
     const ch = []; for (const id in S.chests) { const c = S.chests[id]; if (Math.abs(c.x - r.x) <= VIEW_RADIUS && Math.abs(c.y - r.y) <= VIEW_RADIUS) ch.push([c.id, Math.round(c.x * 100), Math.round(c.y * 100), c.opened.has(r.id) ? 1 : 0, c.who.has(r.id) ? 1 : 0]); }
     const co = []; for (const id in S.corpses || {}) { const c = S.corpses[id]; if (Math.abs(c.x - r.x) <= VIEW_RADIUS && Math.abs(c.y - r.y) <= VIEW_RADIUS) co.push([c.id, MON_TYPES.indexOf(c.type), Math.round(c.x * 100), Math.round(c.y * 100), c.z, c.looted ? 1 : 0, Math.round(c.ix * 10), Math.round(c.iy * 10), c.lost || 0, c.onBack || 0]); }

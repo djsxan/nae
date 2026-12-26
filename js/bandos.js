@@ -1,0 +1,370 @@
+/* ============================================================
+   BANDOS (v1.417.0) — redesenho dos monstros, entrega 1 (Base): os SISTEMAS de grupo, com os bichos de hoje.
+   · S.bandos[bid] = { id, k: 'alcateia' | 'pelotao' | 'solto', ids: [...], lider, alvo, ... } e m.bando = bid.
+     Um tique por bando (bdTique, a cada BANDO.tique ms), puxado pelo primeiro membro que pensar, e só quando há jogador
+     a menos de BANDO.perto casas; longe, o bando não pensa nada além do monsterThink de sempre.
+   · NASCIMENTO POR GRUPOS: o sorteio antigo (spawnMonster) continua escolhendo o lugar; o gancho troca o indivíduo
+     sorteado por um grupo da tabela BANDO.zonas da zona (peso × multiplicadores: dia/noite, estação, chuva) e faz os
+     outros membros nascerem a 1–3 casas. O total continua MAX_WILD (um grupo pode passar até BANDO.folga).
+   · ALCATEIA (lobos): o alfa (maior, mais vida) uiva e o bando cerca o alvo num anel de 4 a 6 casas que gira devagar.
+     A cada 2,5–4 s um faz a finta pela frente e os que estão nas costas do herói (mesmo critério da defesa automática:
+     dfFrente) encolhem as patas e entram para morder; no máximo metade morde ao mesmo tempo. De dia só atacam quem
+     está sozinho ou fraco; à noite e no inverno, qualquer um. Fogo (tocha acesa, fogueira) abre o anel e ninguém entra.
+     Alfa morto: hesitam e metade das vezes o bando foge.
+   · PELOTÃO (goblins, esqueletos, bastiões): quem vê um alvo passa para os outros a até 10 casas. Líder morto: 70% de
+     cada membro fugir por 6–9 s.
+   · SOCORRO: monstro ferido por jogador chama (pose de 0,5 s) e os da mesma família, sem alvo, a até 6 casas, viram
+     para o agressor com 0,4–0,9 s de atraso.
+   · FOGO E ÁGUA: quem pega fogo corre para a água mais perto (até 10 casas) e se apaga; sem água, bicho foge em
+     pânico e gente continua lutando; mortos-vivos, lodos e o dragão não ligam.
+   · URSO NO INVERNO: nasce dormindo (m.hib); quem chega perto ou bate o acorda furioso.
+   Linha de estado do monstro: bit 19 = alfa (desenhado maior), bit 20 = líder de pelotão (só acerta a vida máxima).
+   BANDO.off = 1 desliga tudo. Números em BANDO.
+   ============================================================ */
+const BANDO = {
+  off: typeof BANDO_OFF !== 'undefined' && BANDO_OFF ? 1 : 0 /* chave geral (testes: JOGO_GLOBAIS='{"BANDO_OFF":1}') */, perto: 30, tique: 300, longe: 1200, varre: 20000, folga: 5,
+  alfaVida: 1.35, alfaEscala: 1.18, liderVida: 1.25, nasceR: [1.2, 3],
+  /* alcateia */
+  anel: [4, 6], anelFogo: [7, 8], gira: 0.22, passo: 0.7, velAnel: 1.0, velLonge: 1.5, corre: 1.9,
+  finta: [2500, 4000], fintaD: 2.2, fintaMs: 1500, bote: 400, mordeMax: 3200, revida: 2500, recua: 900,
+  so: 8, uivo: 700, perde: 5000, semMotivo: 3000, calma: 6000, hesita: 4000, foge: 0.5, fogeMs: [6000, 9000], fogeCalma: 15000,
+  fogoR: 3, fogoDesiste: 20000,
+  /* pelotão */
+  pelR: 10, pelFoge: 0.7, pelFogeMs: [6000, 9000],
+  /* socorro */
+  socR: 6, socCd: 8000, socAtraso: [400, 900], socMs: 500,
+  /* fogo e água */
+  aguaR: [2, 4, 6, 8, 10], aguaCada: 1000, aguaVel: 1.35, molha: 6000, panico: 1200,
+  /* urso no inverno */
+  toca: 3, furia: 10000, furiaVel: 1.3,
+  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', deserter: 'foras', deserterchief: 'foras', smugglercap: 'foras',
+    skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas' },
+  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'deserter', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
+  bicho: ['rat', 'deer', 'boar', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
+  semMedo: ['skeleton', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp'],   /* não reagem ao fogo */
+  /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:
+     dia, noite, primavera, verao, outono, inverno, chuva. Os pesos seguem as listas antigas de cada zona (indivíduos ÷ tamanho médio). */
+  zonas: {
+    'Campos de Nae': [
+      { g: [['rat', 3, 6]], k: 'solto', peso: 0.22 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.16 },
+      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.14, dia: 0, inverno: 1.5 }],
+    'Pinhal do Norte': [
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 }, { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.16 },
+      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 }],
+    'Salinas Podres': [
+      { g: [['toad', 1, 1]], k: 'solto', peso: 2, chuva: 1.4 }, { g: [['rat', 3, 6]], k: 'solto', peso: 0.22 }, { g: [['slime', 1, 1]], k: 'solto', peso: 1, chuva: 1.3 }],
+    'Colinas da Necrópole': [
+      { g: [['spider', 1, 1]], k: 'solto', peso: 1 }, { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 },
+      { g: [['skeleton', 2, 4]], k: 'pelotao', peso: 0.33, noite: 1.5 }],
+    'Terras do Oeste': [
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.16 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['goblin', 2, 4]], k: 'pelotao', peso: 0.33 }],
+    'Pico Cinzento': [
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 2 }, { g: [['bear', 1, 1]], k: 'solto', peso: 0.15 }],
+    'Olivais e Vinhas': [
+      { g: [['rat', 3, 6]], k: 'solto', peso: 0.22 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 },
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.16 },
+      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, dia: 0, inverno: 1.5 }],
+    'Bosque dos Sobreiros': [
+      { g: [['boar', 1, 1]], k: 'solto', peso: 1.2 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.32 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }],
+    'Serra do Norte': [
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.16 }],
+    'Mata Antiga': [
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 2, 3]], k: 'solto', peso: 0.16 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
+      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 }],
+  },
+};
+const BD_TAU = Math.PI * 2, BD_EST = { spring: 'primavera', summer: 'verao', autumn: 'outono', winter: 'inverno' }, BD_ALFA = 1 << 19, BD_LIDER = 1 << 20;
+const bdRnd = a => a[0] + Math.random() * (a[1] - a[0]);
+const bdAng = a => { a %= BD_TAU; if (a > Math.PI) a -= BD_TAU; if (a < -Math.PI) a += BD_TAU; return a; };
+function bdNoite() { try { return !!dayInfoS().night; } catch (e) { return false; } }
+function bdEstacao() { try { return seasonNow().k; } catch (e) { return 'summer'; } }
+function bdChuva() { try { return weatherS().rain > 0.3; } catch (e) { return false; } }
+function bdVivos(B) { const V = []; for (const id of B.ids) { const m = S.monsters[id]; if (m && m.hp > 0 && m.bando === B.id) V.push(m); } if (V.length !== B.ids.length) B.ids = V.map(m => m.id); return V; }
+function bdFoge(m, now) { return !!(m.flee && m.flee.until > now); }
+function bdVel(m, d, now) { return d.speed * (now < m.slowUntil ? 0.5 : 1) * (now < (m.fslowUntil || 0) ? m.fslowK || 0.5 : 1) * ((m.lost || 0) & 24 ? 0.4 : 1); }
+function bdVira(m, x, y) { const s = (x - m.x) - (y - m.y); if (Math.abs(s) > 0.05) m.face = s > 0 ? 1 : -1; }
+/* jogador que um bando pode ter como alvo (o mesmo filtro do monsterThink, mais o invisível da Ilusão) */
+function bdVale(p, now) { return !!(p && !p.dev && !p.devHidden && !p.gpMorto && (p.z || 0) < 0.5 && !(p.fl || 0) && !(p.buffs && ((p.buffs.smoke || 0) > now || (p.buffs.iluInv || 0) > now))); }
+function bdVe(m, d, p, now, k) { if (!(d.aggro > 0) || (m.calmUntil || 0) > now || inSafe(p.x, p.y) || inMist(p, m)) return 99;
+  const dd = dist(m.x, m.y, p.x, p.y); return dd <= d.aggro * (k || 1) * (p.crouch ? 0.5 * (1 - (typeof treeEff === 'function' ? treeEff(p, 'stealth') : 0)) : 1) * (p._notaK || 1) ? dd : 99; }
+
+/* ---------- nascimento por grupos ---------- */
+function bdCria(k, ids, bid) {
+  S.bandos = S.bandos || {}; const id = bid || 'g' + (S.bandoN = (S.bandoN || 0) + 1), B = S.bandos[id] = { id, k, ids: ids.slice(), lider: ids[0], alvo: null, prox: 0 };
+  for (const i of ids) { const m = S.monsters[i]; if (m) m.bando = id; }
+  const L = S.monsters[ids[0]];
+  if (L && k === 'alcateia') { L.alfa = 1; L.bb = BD_ALFA; L.hp = Math.round(MON[L.type].hp * BANDO.alfaVida); B.temAlfa = 1; }
+  if (L && k === 'pelotao' && !bid) { L.chefe = 1; L.bb = BD_LIDER; L.hp = Math.round(MON[L.type].hp * BANDO.liderVida); }
+  return B;
+}
+function bdSorteia(z) {
+  const T = BANDO.zonas[(ZONES[z] || {}).name]; if (!T) return null;
+  const noite = bdNoite(), est = BD_EST[bdEstacao()], chuva = bdChuva(), W = []; let tot = 0, cab = 0;
+  for (const g of T) { let w = g.peso * (noite ? (g.noite ?? 1) : (g.dia ?? 1)) * (g[est] ?? 1) * (chuva ? (g.chuva ?? 1) : 1); if (!(w > 0)) w = 0; W.push(w); tot += w; let n = 0; for (const q of g.g) n += (q[1] + q[2]) / 2; cab += w * n; }
+  if (!(tot > 0)) return null; BANDO._E = cab / tot;   /* cabeças por sorteio nesta zona, agora */ let r = Math.random() * tot;
+  for (let i = 0; i < T.length; i++) if ((r -= W[i]) <= 0 && W[i] > 0) return T[i];
+  return T[W.findIndex(w => w > 0)];
+}
+/* casa livre a 1–3 casas do primeiro, com o mesmo critério do sorteio antigo */
+function bdVaga(m, ids) {
+  for (let q = 0; q < 12; q++) { const a = Math.random() * BD_TAU, r = bdRnd(BANDO.nasceR), x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r, rx = Math.round(x), ry = Math.round(y);
+    if (rx < 2 || ry < 2 || rx > MAP_W - 3 || ry > MAP_H - 3 || zoneAt(x, y) !== m.zone || !REACH[ry * MAP_W + rx] || !monStand(x, y, null)) continue;
+    let ok = true; for (const i of ids) { const o = S.monsters[i]; if (o && dist(o.x, o.y, x, y) < 0.75) { ok = false; break; } }
+    if (ok) for (const id in S.players) if (dist(x, y, S.players[id].x, S.players[id].y) < 11) { ok = false; break; }
+    if (ok) return [x, y]; }
+  return null;
+}
+/* m acabou de nascer pelo sorteio antigo: vira o primeiro de um grupo da tabela da zona */
+function bdNasce(m, certo) {
+  const G0 = bdSorteia(m.zone); if (!G0) return true;
+  if (!certo && BANDO._E > 1 && Math.random() > 1 / BANDO._E) { delete S.monsters[m.id]; return false; }   /* um grupo vale várias cabeças: sorteia menos vezes, para cada zona continuar com a população de antes */
+  const tipos = []; for (const [t, a, b] of G0.g) { if (!MON[t]) continue; for (let n = rint(a, b); n > 0; n--) tipos.push(t); }
+  if (!tipos.length) return true;
+  m.type = tipos[0]; m.hp = MON[m.type].hp;
+  const ids = [m.id]; let vagas = MAX_WILD + BANDO.folga - wildCount();
+  for (let i = 1; i < tipos.length && vagas > 0; i++) { const v = bdVaga(m, ids); if (!v) continue; ids.push(spawnAt(tipos[i], v[0], v[1])); vagas--; }
+  if (m.type === 'bear' && bdEstacao() === 'winter') m.hib = 1;   /* dorme o inverno; quem chega perto o acorda furioso */
+  if (G0.k !== 'solto' || ids.length > 1) bdCria(G0.k, ids);
+  return true;
+}
+/* bastião: orcs, bandidos, desertores e esqueletos formam um pelotão cujo líder é o chefe, enquanto vivo */
+function bdBastiao(m) {
+  if (!m || !m.bs || !BANDO.pelotao.includes(m.type)) return;
+  S.bandos = S.bandos || {}; const bid = 'b:' + m.bs; let B = S.bandos[bid];
+  if (!B) { B = bdCria('pelotao', [m.id], bid); B.lider = null; } else { B.ids.push(m.id); m.bando = bid; }
+  if (MON[m.type].boss) { B.lider = m.id; B.caiu = 0; }
+}
+
+/* ---------- pedido de socorro ---------- */
+function bdFamilia(t) { return BANDO.familia[t] || t; }
+function bdSocorro(m, d, now) {
+  const p = S.players[m.aggro]; if (!p || d.beh === 'flee' || d.dragon) return;
+  m.socT = now + BANDO.socCd;
+  if (!m.atk && !m.gp && !bdFoge(m, now) && now >= (m.stunUntil || 0)) { anim('m', m, 'atk_uivo', p.x, p.y, { ms: BANDO.socMs }); m.bPara = now + BANDO.socMs - 50; }   /* o chamado: cabeça para o alto (bicho) ou arma erguida (gente) */
+  const Gd = S.mgrid; if (!Gd) return; const R = BANDO.socR, fam = bdFamilia(m.type);
+  for (let cx = Math.floor((m.x - R) / 2); cx <= Math.floor((m.x + R) / 2); cx++) for (let cy = Math.floor((m.y - R) / 2); cy <= Math.floor((m.y + R) / 2); cy++) { const L = Gd.get(cx * 4096 + cy); if (!L) continue;
+    for (const q of L) { if (q === m || q.aggro || q.socAl || !(q.hp > 0) || q.sleep || q.hib || q.gripBy || bdFoge(q, now)) continue; const dq = MON[q.type]; if (!dq || dq.beh === 'flee' || dq.dragon) continue;
+      if (q.type !== m.type && bdFamilia(q.type) !== fam && !(m.bs && q.bs === m.bs) && !(m.bando && q.bando === m.bando)) continue;
+      if (dist(q.x, q.y, m.x, m.y) > R || S.monsters[q.id] !== q) continue;
+      q.socAl = { id: p.id, t: now + bdRnd(BANDO.socAtraso) }; } }
+}
+
+/* ---------- fogo e água ---------- */
+function bdMolhado(g) { return g === T.WATER || g === T.SHALLOW; }
+function bdNaMargem(m) { const x = Math.round(m.x), y = Math.round(m.y); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a, ny = y + b; if (inBounds(nx, ny) && bdMolhado(WORLD.ground[ny * MAP_W + nx])) return true; } return false; }
+/* água mais perto: anéis de 8 amostras (no máximo 40 casas olhadas); devolve a casa de terra firme na beira */
+function bdAgua(m) {
+  for (let k = 0; k < BANDO.aguaR.length; k++) { const r = BANDO.aguaR[k];
+    for (let i = 0; i < 8; i++) { const a = (i + (k % 2) * 0.5) / 8 * BD_TAU, x = Math.round(m.x + Math.cos(a) * r), y = Math.round(m.y + Math.sin(a) * r);
+      if (!inBounds(x, y) || !bdMolhado(WORLD.ground[y * MAP_W + x])) continue;
+      for (let s = 0; s <= r; s += 0.5) { const bx = x - Math.cos(a) * s, by = y - Math.sin(a) * s; if (canStand(bx, by, 0, 0.3)) return [bx, by]; }
+      return [x, y]; } }
+  return null;
+}
+/* devolve true quando a corrida para a água tomou conta do monstro neste passo */
+function bdFogo(m, d, players, now, dt) {
+  if (BANDO.semMedo.includes(m.type) || d.dragon || now < (m.stunUntil || 0) || m.gripBy || m.dragging || m.carrying) return false;
+  if (now >= (m.bAgT || 0)) { m.bAgT = now + BANDO.aguaCada; m.bAg = bdNaMargem(m) ? [m.x, m.y] : bdAgua(m); }
+  if (m.bAg) {
+    if (bdNaMargem(m)) { estTira(m, 'burn'); if (typeof estPoe === 'function') estPoe(m, 'wet', BANDO.molha); m.bAg = null; m.bAgT = 0; m.path = null; near(m.x, m.y, { t: 'bdapaga', id: m.id }); return true; }
+    m.ac = 0; m.wander = null; chase(m, m.bAg[0], m.bAg[1], bdVel(m, d, now) * dt * BANDO.aguaVel, now); return true;
+  }
+  if (BANDO.bicho.includes(m.type) && !bdFoge(m, now)) {   /* sem água: pânico enquanto queima */
+    const pid = m.aggro && S.players[m.aggro] ? m.aggro : m.estBy && S.players[m.estBy] ? m.estBy : null;
+    if (pid) m.flee = { from: pid, until: now + BANDO.panico }; else { const a = Math.random() * BD_TAU; m.flee = { x: m.x + Math.cos(a) * 2, y: m.y + Math.sin(a) * 2, until: now + BANDO.panico }; } }
+  return false;
+}
+
+/* ---------- pelotão ---------- */
+function bdPelotao(B, V, players, now) {
+  const L = B.lider != null ? S.monsters[B.lider] : null;
+  if (L && L.hp > 0) { B.lx = L.x; B.ly = L.y; }
+  else if (B.lider != null && !B.caiu) {   /* o líder caiu: a maioria perde a coragem */
+    B.caiu = 1;
+    for (const m of V) { if (Math.random() >= BANDO.pelFoge) continue; const pid = m.aggro && S.players[m.aggro] ? m.aggro : B.alvo && S.players[B.alvo] ? B.alvo : null, until = now + bdRnd(BANDO.pelFogeMs);
+      m.flee = pid ? { from: pid, until } : { x: B.lx ?? m.x, y: B.ly ?? m.y, until }; m.aggro = null; m.taunt = null; m.socAl = null; m.calmUntil = Math.max(m.calmUntil || 0, until); m.wander = null; }
+    return;
+  }
+  /* alvo comum: quem já tem alvo, ou quem enxerga alguém, passa para os outros a até pelR casas */
+  let fonte = null, pid = null;
+  for (const m of V) if (m.aggro && bdVale(S.players[m.aggro], now) && !bdFoge(m, now)) { fonte = m; pid = m.aggro; break; }
+  if (!fonte) for (const m of V) { if (m.returning || bdFoge(m, now) || m.sleep) continue; const d = MON[m.type];
+    for (const p of players) if (bdVale(p, now) && !p.downed && bdVe(m, d, p, now) < 99) { fonte = m; pid = p.id; break; }
+    if (fonte) break; }
+  if (!fonte) { B.alvo = null; return; }
+  B.alvo = pid;
+  for (const m of V) if (!m.aggro && !m.returning && !m.sleep && !bdFoge(m, now) && !((m.calmUntil || 0) > now) && dist(m.x, m.y, fonte.x, fonte.y) <= BANDO.pelR) { m.aggro = pid; m.lostAt = 0; }
+}
+
+/* ---------- alcateia ---------- */
+function bdFraco(B, p, now) {   /* a regra de sempre do lobo: caído ou de joelhos, sempre; cansado ou ferido, 50% (sorteio renovado a cada 8 s) */
+  if (p.downed || p.hp < p.maxHp * KNEEL_HP) return true;
+  if (p.hp < p.maxHp * 0.6 || p.tired) { B.prey = B.prey || {}; let r = B.prey[p.id]; if (!r || now > r.t) r = B.prey[p.id] = { ok: Math.random() < 0.5, t: now + 8000 }; return r.ok; }
+  return false;
+}
+function bdSozinho(p, players, now) { for (const q of players) if (q !== p && bdVale(q, now) && !q.downed && dist(q.x, q.y, p.x, p.y) < BANDO.so) return false; return true; }
+/* reparte os lugares do anel pela posição de cada um em volta do alvo (ninguém cruza por dentro) */
+function bdVagas(B, V, p) {
+  let cx = 0, cy = 0; for (const m of V) { cx += m.x; cy += m.y; } const n = V.length, a0 = Math.atan2(cy / n - p.y, cx / n - p.x);
+  const o = V.map(m => [bdAng(Math.atan2(m.y - p.y, m.x - p.x) - a0), m]).sort((a, b) => a[0] - b[0]);
+  o.forEach(([, m], i) => { m.bSlot = i; }); B.n = n; B.rot = a0 - (n - 1) / 2 * BD_TAU / n;
+}
+function bdSolta(B, V, now, volta) {
+  const pid = B.alvo; B.alvo = null; B.prov = 0; B.perdeT = 0; B.semMot = 0; B.fogoT = 0; B.largo = 0; B.calma = now + BANDO.calma;
+  for (const m of V) { m.bF = null; if (m.aggro === pid) { m.aggro = null; m.lostAt = 0; } if (volta && !m.atk && !bdFoge(m, now)) { m.returning = true; m.path = null; } }
+}
+function bdAlcateia(B, V, players, now) {
+  let L = S.monsters[B.lider];
+  if (!(L && L.hp > 0)) {
+    if (B.temAlfa && !B.semAlfa) {   /* o alfa caiu: hesitam e, metade das vezes, fogem */
+      B.semAlfa = 1; B.hesita = now + BANDO.hesita;
+      if (Math.random() < BANDO.foge) { const pid = B.alvo && S.players[B.alvo] ? B.alvo : null; bdSolta(B, V, now, false); B.calma = now + BANDO.fogeCalma;
+        for (const m of V) { const until = now + bdRnd(BANDO.fogeMs); m.flee = pid ? { from: pid, until } : { x: B.lx ?? m.x, y: B.ly ?? m.y, until }; m.aggro = null; m.socAl = null; m.wander = null; } }
+    }
+    L = V[0]; B.lider = L.id;
+  }
+  B.lx = L.x; B.ly = L.y;
+  const ousado = bdNoite() || bdEstacao() === 'winter';
+  if (!B.alvo) {
+    if (now < (B.calma || 0)) return;
+    let p = null, prov = 0;
+    for (const m of V) if (m.aggro && bdVale(S.players[m.aggro], now) && !bdFoge(m, now)) { p = S.players[m.aggro]; prov = 1; break; }   /* mexeram com um: o bando todo responde */
+    if (!p && !L.returning && !bdFoge(L, now)) { const st = L.fna && L.fna.st;
+      if (st !== 'caca' && st !== 'come') { const d = MON[L.type]; let best = 99;
+        for (const q of players) { if (!bdVale(q, now) || q.carriedBy) continue; const dd = bdVe(L, d, q, now, st === 'dorme' ? 0.5 : 1); if (dd >= best) continue;
+          if (!ousado && !bdFraco(B, q, now) && !bdSozinho(q, players, now)) continue; best = dd; p = q; } } }
+    if (!p) return;
+    B.alvo = p.id; B.prov = prov; B.perdeT = 0; B.semMot = 0; B.fogoT = 0; B.semC = 0; B.sent = Math.random() < 0.5 ? 1 : -1; B.uivo = now + BANDO.uivo; B.proxF = B.uivo + bdRnd(BANDO.finta) * 0.6;
+    bdVagas(B, V, p);
+    for (const m of V) { if (bdFoge(m, now)) continue; m.aggro = p.id; m.returning = false; m.lostAt = 0; m.bF = 'anel'; m.bRec = 0; m.wander = null; m.path = null; if (m.fna) m.fna.st = 'anda'; }
+    if (!L.atk && !L.gp) anim('m', L, 'atk_uivo', p.x, p.y, { ms: BANDO.uivo });   /* o uivo curto do alfa: o sinal de que escolheram alguém */
+    return;
+  }
+  const p = S.players[B.alvo];
+  let ok = bdVale(p, now) && !p.carriedBy && !inSafe(p.x, p.y);
+  if (ok) { let ve = false; for (const m of V) { const dq = dist(m.x, m.y, p.x, p.y); if (dq <= 16 && !inMist(p, m) && (dq < 4 || sightClear(m.x, m.y, p.x, p.y))) { ve = true; break; } }
+    if (ve) B.perdeT = 0; else { B.perdeT = B.perdeT || now; if (now - B.perdeT >= BANDO.perde) ok = false; } }
+  if (ok && !B.prov && !ousado && !p.downed) { if (bdFraco(B, p, now) || bdSozinho(p, players, now)) B.semMot = 0; else { B.semMot = B.semMot || now; if (now - B.semMot >= BANDO.semMotivo) ok = false; } }   /* de dia, chegou companhia: recuam */
+  const fogo = ok && ((typeof pc5Tocha === 'function' && !!pc5Tocha(p)) || nearFire(p, BANDO.fogoR));
+  if (fogo) { B.fogoT = B.fogoT || now; if (now - B.fogoT >= BANDO.fogoDesiste) ok = false; } else B.fogoT = 0;
+  if (!ok) { bdSolta(B, V, now, true); return; }
+  if (V.length !== B.n) bdVagas(B, V, p); else B.rot += B.sent * BANDO.gira * BANDO.tique / 1000;
+  B.largo = fogo || now < (B.hesita || 0) ? 1 : 0;
+  let nAt = 0; const livres = [];
+  for (const m of V) { if (bdFoge(m, now)) continue; m.aggro = p.id; m.returning = false; if (!m.bF) { m.bF = 'anel'; m.bRec = 0; }
+    if (B.largo && m.bF !== 'anel' && !m.atk) { m.bF = 'anel'; m.bRec = now + BANDO.recua; }
+    if (m.bF === 'ataca') nAt++; else if (m.bF === 'anel' && now >= (m.stunUntil || 0) && !m.gripBy && !m.dragging && dist(m.x, m.y, p.x, p.y) <= BANDO.anel[1] + 3) livres.push(m); }
+  if (B.largo || p.downed || now < B.uivo || now < B.proxF || !livres.length) return;
+  /* a rodada: um finge pela frente, os das costas entram */
+  B.proxF = now + bdRnd(BANDO.finta);
+  const a = (p.dir | 0) * Math.PI / 4, sx = Math.sin(a), sy = Math.cos(a), fx = (sx + 2 * sy) / 2, fy = (2 * sy - sx) / 2, fl = Math.hypot(fx, fy) || 1;   /* a frente do herói, como em dfFrente (js/defesa.js) */
+  const frente = m => { const dx = m.x - p.x, dy = m.y - p.y; return (fx * dx + fy * dy) / (fl * (Math.hypot(dx, dy) || 1)); };
+  const costas = m => typeof dfFrente === 'function' ? !dfFrente(p, m.x, m.y) : frente(m) < -0.2;
+  livres.sort((x, y) => frente(y) - frente(x));
+  const max = Math.max(1, Math.floor(V.length / 2)) - nAt; let entra;
+  if (V.length === 1) entra = livres;   /* sobrou um: sem finta, ele mesmo morde */
+  else { const fin = livres[0]; fin.bF = 'finta'; fin.bAte = now + BANDO.fintaMs; fin.path = null;
+    const resto = livres.slice(1).reverse(); entra = resto.filter(costas);
+    if (entra.length) B.semC = 0; else if ((B.semC = (B.semC || 0) + 1) >= 2) entra = resto; }   /* ninguém consegue as costas (herói encostado na parede): entram pelos lados */
+  for (const m of entra.slice(0, Math.max(0, max))) { m.bF = 'ataca'; m.bEsp = now + BANDO.bote; m.bAte = now + BANDO.bote + BANDO.mordeMax; m.bMordeu = 0; m.path = null;
+    if (!m.atk) anim('m', m, 'atk_bote', p.x, p.y, { ms: BANDO.bote }); }   /* encolhe as patas de trás antes do bote */
+}
+/* o passo de um membro da alcateia com alvo; devolve true quando cuidou do movimento */
+function bdMembro(m, B, d, now, dt) {
+  const p = S.players[B.alvo]; if (!p || p.downed || m.dragging || m.carrying || m.carryWant || m.leadP || m.gripBy || now < (m.stunUntil || 0) || bdFoge(m, now) || m.returning) return false;
+  const step = bdVel(m, d, now) * dt, dd = dist(m.x, m.y, p.x, p.y), reach = d.big ? 1.7 : 1.3; m.ac = 0; m.wander = null;
+  if (m.bF === 'ataca') {
+    if (now < m.bEsp) { bdVira(m, p.x, p.y); return true; }
+    if ((m.bMordeu && !m.atk) || now > m.bAte) { m.bF = 'anel'; m.bRec = now + BANDO.recua; m.path = null; }
+    else if (dd > reach + 0.2) { chase(m, p.x, p.y, step * BANDO.corre, now); return true; }
+    else return false;   /* chegou: a mordida é a de sempre (monsterThink) */
+  }
+  if (m.bF === 'finta') {
+    if (now > m.bAte || dd <= BANDO.fintaD) { m.bF = 'anel'; m.bRec = now + BANDO.recua; m.path = null; }
+    else { chase(m, p.x, p.y, step * BANDO.corre, now); return true; }
+  }
+  if (m.id === B.lider && now < B.uivo) { bdVira(m, p.x, p.y); return true; }   /* o alfa uiva parado */
+  const n = B.n || 1, i = m.bSlot || 0, R = B.largo ? BANDO.anelFogo : BANDO.anel, r = R[0] + (R[1] - R[0]) * ((i * 0.37 + 0.2) % 1);
+  let ang = B.rot + i * BD_TAU / n; const am = Math.atan2(m.y - p.y, m.x - p.x), da = bdAng(ang - am);
+  if (Math.abs(da) > BANDO.passo && dd > 1) ang = am + Math.sign(da) * BANDO.passo;   /* dá a volta por fora, nunca corta pelo meio */
+  let x = p.x + Math.cos(ang) * r, y = p.y + Math.sin(ang) * r;
+  if (!canStand(x, y, 0, 0.3)) { x = p.x + Math.cos(ang) * (r - 1.5); y = p.y + Math.sin(ang) * (r - 1.5); if (!canStand(x, y, 0, 0.3)) { bdVira(m, p.x, p.y); return true; } }
+  const ds = dist(m.x, m.y, x, y);
+  if (ds > 0.3) chase(m, x, y, step * (now < (m.bRec || 0) ? BANDO.corre : ds > 2.5 ? BANDO.velLonge : BANDO.velAnel), now);
+  if (ds < 1.2) bdVira(m, p.x, p.y);
+  return true;
+}
+
+function bdTique(B, players, now) {
+  const V = bdVivos(B); if (!V.length) { delete S.bandos[B.id]; return; }
+  if (B.k === 'alcateia') bdAlcateia(B, V, players, now); else if (B.k === 'pelotao') bdPelotao(B, V, players, now);
+}
+function bdVarre(now) { S.bandoT = now + BANDO.varre; for (const id in S.bandos || {}) if (!bdVivos(S.bandos[id]).length) delete S.bandos[id]; }
+/* devolve true quando o bando (ou o fogo, ou o sono) tomou conta do monstro neste passo */
+function bdPensa(m, players, now, dt) {
+  if (now >= (S.bandoT || 0)) bdVarre(now);
+  const d = MON[m.type]; if (!d || d.dragon || m.colFera || !(m.hp > 0)) return false;   /* dragão e feras da arena ficam de fora */
+  /* ferido por um jogador: pede socorro; quem estava no anel revida */
+  if (m.bFer) { const pid = m.bFer; m.bFer = null; if (m.aggro === pid && S.players[pid]) { if (now >= (m.socT || 0)) bdSocorro(m, d, now); if (m.bF === 'anel') { m.bF = 'ataca'; m.bEsp = 0; m.bAte = now + BANDO.revida; m.bMordeu = 0; } } }
+  if (m.socAl && now >= m.socAl.t) { const q = S.players[m.socAl.id]; m.socAl = null; if (!m.aggro && !m.hib && !bdFoge(m, now) && bdVale(q, now) && !q.downed) { m.aggro = q.id; m.returning = false; m.lostAt = 0; m.wander = null; if (m.fna) m.fna.st = 'anda'; } }
+  if (m.atk) return false;
+  if (m.hib) {   /* urso dormindo o inverno */
+    let ac = m.aggro ? S.players[m.aggro] : null;
+    if (!ac) { if (bdEstacao() !== 'winter') { m.hib = 0; return false; } for (const p of players) if (bdVale(p, now) && !p.downed && dist(p.x, p.y, m.x, m.y) < BANDO.toca * (p.crouch ? 0.5 : 1)) { ac = p; break; } }
+    if (!ac) { m.ac = 2; m.wander = null; return true; }
+    m.hib = 0; m.ac = 0; m.aggro = ac.id; m.returning = false; m.furia = now + BANDO.furia; m.nextAtk = Math.max(m.nextAtk || 0, now + 600); m.bPara = now + 550; anim('m', m, 'atk_uivo', ac.x, ac.y, { ms: 600 }); return true;
+  }
+  if ((m._burnT || 0) > now || (m.est && (m.est.burn || 0) > now)) { if (bdFogo(m, d, players, now, dt)) return true; }
+  if (now < (m.bPara || 0)) return true;   /* parado na pose do chamado */
+  if (m.furia) { if (now > m.furia || !m.aggro) m.furia = 0; else { const p = S.players[m.aggro]; if (p && !p.downed && now >= (m.stunUntil || 0) && !m.gripBy && !bdFoge(m, now) && !m.returning && dist(m.x, m.y, p.x, p.y) > (d.big ? 1.7 : 1.3) + 0.2) { chase(m, p.x, p.y, bdVel(m, d, now) * dt * BANDO.furiaVel, now); m.ac = 0; m.wander = null; return true; } } }
+  const B = m.bando && S.bandos && S.bandos[m.bando]; if (!B || B.k === 'solto') return false;
+  if (now >= (B.prox || 0)) { let perto = false; for (const p of players) if (Math.abs(p.x - m.x) < BANDO.perto && Math.abs(p.y - m.y) < BANDO.perto) { perto = true; break; }
+    B.prox = now + (perto || B.alvo ? BANDO.tique : BANDO.longe); if (perto || B.alvo) bdTique(B, players, now); }
+  if (B.k === 'alcateia' && B.alvo && m.bF) return bdMembro(m, B, d, now, dt);
+  return false;
+}
+if (typeof monsterThink === 'function' && typeof S !== 'undefined' && typeof Nae !== 'undefined') {
+  /* por dentro do golpe especial (46170), por fora da rotina dos bichos (39530) */
+  Nae.gancho('monsterThink', 'bandos.pensa', function (next, m, players, now, dt) {
+    if (BANDO.off) return next(m, players, now, dt);
+    let feito = false; try { feito = bdPensa(m, players, now, dt); } catch (e) { m.bF = null; m.bando = null; console.warn('bandos', e); }
+    if (feito) return;
+    const r = next(m, players, now, dt);
+    if (m.bF === 'ataca' && m.atk) m.bMordeu = 1;
+    return r; }, 46168);
+  /* o ponto único do dano de jogador em monstro: marca quem feriu (o pedido de socorro sai no próximo passo do monstro) */
+  if (typeof hitMonster === 'function') Nae.gancho('hitMonster', 'bandos.ferido', function (next, p, m, mult, delay) { if (!BANDO.off && m && p && S.players[p.id] === p) m.bFer = p.id; return next(p, m, mult, delay); }, 46176);
+  if (typeof hitRolled === 'function') Nae.gancho('hitRolled', 'bandos.ferido', function (next, p, m, dmg, crit, delay, hv) { if (!BANDO.off && m && p && S.players[p.id] === p) m.bFer = p.id; return next(p, m, dmg, crit, delay, hv); }, 46177);
+  if (typeof spawnMonster === 'function') Nae.gancho('spawnMonster', 'bandos.nasce', function (next) {
+    const n0 = S.nextMid, r = next(); if (BANDO.off || !r) return r;
+    try { const m = S.monsters[n0]; if (m && S.nextMid === n0 + 1 && !m.bs) return bdNasce(m); } catch (e) { console.warn('bandos', e); } return r; }, 46171);
+  if (typeof spawnAt === 'function') Nae.gancho('spawnAt', 'bandos.bastiao', function (next, type, x, y, extra) {
+    const id = next(type, x, y, extra); if (BANDO.off || !extra || !extra.bs) return id;
+    try { bdBastiao(S.monsters[id]); } catch (e) { console.warn('bandos', e); } return id; }, 46172);
+}
+
+/* ---------- cliente ---------- */
+if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
+  /* o alfa é desenhado maior; alfa e líder de pelotão têm mais vida que o tipo (acerta a vida máxima de quem olha) */
+  if (typeof drawMonsterEntity === 'function') Nae.gancho('drawMonsterEntity', 'bandos.alfa', function (next, ctx, e, sx, sy, now) {
+    const f = (e && e.flags) || 0; if (!(f & (BD_ALFA | BD_LIDER)) || !MON[e.type]) return next(ctx, e, sx, sy, now);
+    const mh = Math.round(MON[e.type].hp * (f & BD_ALFA ? BANDO.alfaVida : BANDO.liderVida)); if (e.maxHp !== mh) e.maxHp = mh;
+    if (!(f & BD_ALFA) || !ctx || !ctx.save) return next(ctx, e, sx, sy, now);
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(BANDO.alfaEscala, BANDO.alfaEscala); ctx.translate(-sx, -sy);
+    try { return next(ctx, e, sx, sy, now); } finally { ctx.restore(); } }, 46173);
+  /* gente não uiva: o chamado de socorro é a arma erguida (pose 'warcry' que já existe) */
+  if (typeof monSprite3D === 'function') Nae.gancho('monSprite3D', 'bandos.chamado', function (next, type, f, atk, dir, hurt, ak, lost) {
+    if (ak === 'atk_uivo' && typeof MON_LOOK !== 'undefined' && MON_LOOK[type]) ak = 'warcry';
+    return next(type, f, atk, dir, hurt, ak, lost); }, 46174);
+  if (typeof progEvent === 'function') Nae.gancho('progEvent', 'bandos.progEvent', function (next, m, now) {
+    if (m.t === 'bdapaga') { const e = G.monsters && G.monsters[m.id]; if (e) e.burnUntil = 0; return true; }
+    return next(m, now); }, 46175);
+}

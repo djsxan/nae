@@ -2014,7 +2014,7 @@ function liftOrThrow() {
   if (best >= 0) Net.send({ t: 'lift', i: best }); else showToast('Nada para pegar aqui.');
 }
 // ---------- sangue no chão: respingos, pingos de quem sangra e rastro de quem se arrasta caído (5 min) ----------
-const NO_BLOOD = new Set(['skeleton', 'cryptlord', 'slime', 'elderslime', 'wisp', 'spider']);   // aranhas e insetos não sangram
+const NO_BLOOD = new Set(['skeleton', 'cryptlord', 'slime', 'elderslime', 'wisp', 'spider', 'spiderqueen' /* v1.417 */]);   // aranhas e insetos não sangram
 const bloodOn = () => SET.blood !== '0';   /* opção de desligar o sangue: manchas, respingos e feridas */
 function addBlood(x, y, z, r, ms) { if (!bloodOn()) return; const fk = typeof bloodK === 'function' ? bloodK() : 1; G.blood.push({ x, y, z, r: r * (fk > 1 ? 1.25 : 1), t0: performance.now(), until: performance.now() + ms * (fk > 1 ? 3 : 1), seed: Math.random() * 1000 });   /* sangue forte: maior e 3x mais tempo */ if (G.blood.length > 1500) G.blood.shift(); }
 function bleed(e, now) {

@@ -114,7 +114,17 @@ function gpCliPose(e, now) { const P = GP_POSE[e.gf]; if (!P || !GOLPE[e.type]) 
 function gpPoseCriatura(type, C, ak, atk) {
   if (!C || !C.legs) return false; const K = C.knee || [];
   C.body.rotation.z = 0; C.body.position.x = 0; if (C.head) { C.head.rotation.z = 0; C.head.rotation.y = 0; } for (const j of C.legs) j.rotation.z = 0; for (const j of K) j.rotation.x = 0; if (C.tail && K.length) C.tail.rotation.x = 0;
-  if (!ak || !GOLPE[type] || !/^atk_(raspa|investe|ergue|tonto)$/.test(ak)) return false;
+  if (!ak) return false;
+  if (ak === 'atk_uivo' || ak === 'atk_bote') {   /* js/bandos.js: o uivo curto (chamado de socorro, alfa que escolheu o alvo) e o encolher das patas antes do bote; valem para qualquer criatura com cabeça */
+    const H = C.head, L = C.legs; if (!H) return false; const by = C.by0 != null ? C.by0 : C.body.position.y, t = Math.max(0, atk) / 11, kn = (i, v) => { if (K[i]) K[i].rotation.x = v; }, pata = (i, v) => { if (L[i]) L[i].rotation.x = v; };
+    if (ak === 'atk_uivo') { const k = Math.sin(Math.min(1, t * 3) * Math.PI / 2) * (1 - Math.max(0, (t - 0.8) / 0.2));   /* cabeça para o alto, o peito sobe um pouco, as patas de trás cedem */
+      H.rotation.x = -1.0 * k; if (C.neck) C.neck.rotation.x = -0.45 * k; C.body.rotation.x = -0.18 * k; C.body.position.z = -0.03 * k; C.body.position.y = by;
+      if (L.length === 4) { pata(0, 0.1 * k); pata(1, 0.1 * k); pata(2, -0.22 * k); pata(3, -0.22 * k); kn(2, 0.4 * k); kn(3, 0.4 * k); } }
+    else { const k = Math.sin(Math.min(1, t * 2.2) * Math.PI / 2);   /* senta nas patas de trás, cabeça baixa, pronto para saltar */
+      H.rotation.x = 0.38 * k; C.body.rotation.x = -0.17 * k; C.body.position.z = -0.09 * k; C.body.position.y = by - 0.05 * k;
+      if (L.length === 4) { pata(0, -0.28 * k); pata(1, -0.28 * k); pata(2, -0.55 * k); pata(3, -0.55 * k); kn(2, 1.1 * k); kn(3, 1.1 * k); } }
+    return true; }
+  if (!GOLPE[type] || !/^atk_(raspa|investe|ergue|tonto)$/.test(ak)) return false;
   const L = C.legs, by = C.by0 != null ? C.by0 : C.body.position.y, H = C.head, kn = (i, v) => { if (K[i]) K[i].rotation.x = v; }, lerp = (x, y, t) => x + (y - x) * t;
   if (ak === 'atk_raspa') { const t = atk / 11, fim = Math.max(0, Math.min(1, (t - 0.74) / 0.26)), c = (t / 0.74 * 2) % 1;   /* raspa o chão duas vezes com a pata, a cabeça desce, e no fim senta nas patas de trás, pronto para arrancar */
     if (t < 0.74) { if (c < 0.45) { L[0].rotation.x = lerp(0.3, -0.9, c / 0.45); kn(0, 1.25 * Math.sin(Math.PI * c / 0.45)); } else { L[0].rotation.x = lerp(-0.9, 0.3, (c - 0.45) / 0.55); kn(0, 0); } L[1].rotation.x = 0.06; }

@@ -322,7 +322,7 @@ const INV_SLOTS = 24;
 const invCapOf = p => typeof invCap === 'function' ? invCap(p) : INV_SLOTS;   /* mochila (02/12): espaços da mochila + 4 bolsos (js/mochila.js); sem ela carregada, os 24 de antes */
 // modo criador (O Tecelão): abrir com ?criador e digitar a senha. Aqui fica só o hash SHA-256 da senha.
 const DEV_HASH = 'f1ee529ef49111208f1c1646c53c8c311c9f093fd7891c1b46d77e98210b018d';
-// bastiões: cada monstro volta ~3 min depois de morrer (sem jogador perto); chefe ~10 min; o baú do chefe dura 2 min
+// bastiões: cada monstro volta 45 s depois de morrer (sem jogador perto); chefe 2,5 min; o baú do chefe dura 2 min /* v1.417: comentário corrigido (dizia ~3 min e ~10 min) */
 const BASTION_RESPAWN = 45000, BOSS_RESPAWN = 150000, CHEST_MS = 120000, MAX_WILD = 600;   /* 30/11: o dobro de monstros, voltando na metade do tempo (eram 90 s, 5 min e 300) */
 const MON_MULT = 2, MON_RESP = 0.5;   /* vagas dos bastiões x2; ninhos rápidos e chefes com tempo próprio x0,5 */
 // ===== corpo: partes, feridas e sangramento (fase 1) =====
@@ -332,7 +332,7 @@ const PART_STATE = h => h > 70 ? 0 : h > 40 ? 1 : h > 15 ? 2 : 3;   // 0 saudáv
 const PART_STATE_NAMES = ['saudável', 'ferido', 'grave', 'quebrado'];
 // onde cada porte de inimigo costuma acertar: [cabeça, tronco, braços, pernas]
 const HIT_ZONES = { low: [0.04, 0.3, 0.16, 0.5], mid: [0.14, 0.42, 0.24, 0.2], high: [0.26, 0.46, 0.2, 0.08] };
-const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'deer', 'slime', 'elderslime'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord'].includes(t) ? 'high' : 'mid';
+const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'deer', 'slime', 'elderslime', 'rabbit'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen'].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
 // mira com o mouse: cabeça erra mais e machuca mais; pernas deixam o alvo lento
 const AIM_ACC = { head: 0.7, torso: 0.95, legs: 0.85 }, AIM_DMG = { head: 1.5, torso: 1, legs: 0.8 };
 const BLEED_RATE = [0, 0.25, 0.6, 1.0];   // % da vida por segundo, por ferida (ferido / grave / quebrado)
@@ -437,7 +437,7 @@ const DODGE = { dist: 1.4, ms: 230, iframe: 280, cost: 18, cd: 650 }, KICK = { r
 const MON_MELEE = {
   goblin: { s: ['slashL', 'slashR', 'stab'], blk: 0.1, W: 1.2 }, orc: { s: ['over', 'slashL', 'slashR'], blk: 0.2, W: 1.35 }, skeleton: { s: ['slashL', 'slashR', 'over', 'stab'], blk: 0.15, W: 1.25 },
   bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, deserter: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.3, W: 1.15 },
-  deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, orcchief: { s: ['over', 'slashL', 'slashR', 'under'], blk: 0.3, W: 1.3 },
+  deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, smugglercap: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.05 }, /* v1.417: o capitão pirata luta armado */ orcchief: { s: ['over', 'slashL', 'slashR', 'under'], blk: 0.3, W: 1.3 },
   cryptlord: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.15 }, troll: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.55 },
 };
 // membros perdidos (bits) — decepados por golpe crítico cortante na direção certa

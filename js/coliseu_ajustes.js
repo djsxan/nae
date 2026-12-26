@@ -35,7 +35,7 @@ function colPodeSentar(p, st) { if (!st || st.bi !== COLI.bi || p.dev) return tr
   return true; }
 if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'coliseu.lugares', function (next, from, m) { if (m && m.t === 'sit' && m.on && m.s != null && COLI.s0 != null) { const k = m.s | 0, p = S.players && S.players[from]; if (p && k >= COLI.s0 && k < COLI.s1 && !colPodeSentar(p, WORLD.seats[k])) return; } return next(from, m); }, 46103);
 /* ---------------- 3: o tigre ---------------- */
-if (typeof MON !== 'undefined' && !MON.tigre) { MON.tigre = { name: 'Tigre da Arena', hp: 170, dmg: [11, 20], xp: 100, gold: [0, 0], speed: 3.8, atk: 950, aggro: 12, beh: 'pred', base: 'wolf', modelo: 'tigre' }; if (typeof MON_TYPES !== 'undefined' && !MON_TYPES.includes('tigre')) MON_TYPES.push('tigre'); }
+if (typeof MON !== 'undefined' && !MON.tigre) { MON.tigre = { name: 'Tigre da Arena', hp: 170, dmg: [11, 20], xp: 100, gold: [0, 0], speed: 3.8, atk: 950, aggro: 12, beh: 'pred', sempre: 1 /* v1.417: ataca sempre, não só os fracos */, base: 'wolf', modelo: 'tigre' }; if (typeof MON_TYPES !== 'undefined' && !MON_TYPES.includes('tigre')) MON_TYPES.push('tigre'); }
 if (typeof COLH !== 'undefined') COLH.abate.tigre = [COLJ.tigre.ouro, COLJ.tigre.fama];
 /* ---------------- 4: o elefante da arena ---------------- */
 function colChefeHoje(Lu) { if (Lu.comChefe == null) Lu.comChefe = !!(typeof colGrandes === 'function' && colGrandes() && typeof ELS !== 'undefined' && typeof cvRec === 'function' && cvRec()); return Lu.comChefe; }
