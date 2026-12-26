@@ -856,12 +856,12 @@ body.nae:not(.ingame) #game { visibility: hidden; }
 #nae-clock .clk-moon { fill: #cfd8f2; fill-opacity: .9; }
 #nae-clock .clk-t { font: 600 10px 'Alegreya', serif; color: #e8dcc0; text-shadow: 0 1px 2px #000; letter-spacing: .04em; opacity: .85; }
 /* trilha dos primeiros 30 minutos (29/11) */
-#trilha { position: fixed; z-index: 25; top: 64px; right: 12px; width: min(300px, 80vw); padding: 10px 12px; border-radius: 10px; background: linear-gradient(rgba(42,34,26,0.92), rgba(20,16,12,0.92)); border: 2px solid #6a8a7a; box-shadow: 0 0 0 2px #0f1a14, 0 8px 24px rgba(0,0,0,.6); color: #e8dcc0; font-size: 13px; line-height: 1.4; }
+#trilha { position: fixed; z-index: 25; top: 64px; right: 12px; width: min(336px, 80vw); padding: 10px 12px; border-radius: 10px; background: linear-gradient(rgba(42,34,26,0.92), rgba(20,16,12,0.92)); border: 2px solid #6a8a7a; box-shadow: 0 0 0 2px #0f1a14, 0 8px 24px rgba(0,0,0,.6); color: #e8dcc0; font-size: 14.5px; line-height: 1.42; }
 #trilha.hidden { display: none; }
 #trilha { box-sizing: border-box; max-height: calc(100vh - 76px); overflow-y: auto; scrollbar-width: thin; }
 @media (max-height: 560px) { #trilha { max-height: calc(100vh - 150px); font-size: 12px; } #trilha ol > li:not(.cur) { display: none; } #trilha ol > li.cur::after { display: none; } }   /* celular deitado: só o passo de agora */
 #trilha .tr-head { display: flex; align-items: center; gap: 8px; font-family: 'Cinzel', serif; color: #a8e0cc; margin-bottom: 4px; }
-#trilha .tr-head span { margin-left: auto; font-size: 12px; color: #b8a888; }
+#trilha .tr-head span { margin-left: auto; font-size: 13px; color: #b8a888; }
 #trilha .tr-head button, #trilha .tr-mini { background: none; border: 1px solid #6a8a7a; color: #a8e0cc; border-radius: 6px; cursor: pointer; padding: 0 7px; font: inherit; }
 #trilha ol { list-style: none; margin: 0; padding: 0; }
 /* v1.414: a rota: um nó por passo, ligados por uma linha; o passo de agora é uma agulha de bússola */
@@ -872,7 +872,7 @@ body.nae:not(.ingame) #game { visibility: hidden; }
 #trilha ol > li::before { content: ''; position: absolute; z-index: 1; left: 3px; top: 8px; width: 8px; height: 8px; box-sizing: border-box; border: 1.5px solid #8a7a5c; border-radius: 50%; background: #1c150f; }
 #trilha ol > li.ok::before { left: 1px; top: 6px; width: 12px; height: 12px; border: 0; background: #c9a24a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.300l2.100 2.100L9 4' fill='none' stroke='%23241808' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
 #trilha ol > li.cur::before { left: 0; top: 4px; width: 14px; height: 16px; border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'%3E%3Cpath d='M7 1L2 6l5 9z' fill='%23fff0c0'/%3E%3Cpath d='M7 1l5 5-5 9z' fill='%23c08c30'/%3E%3Cpath d='M7 1L2 6l5 9 5-9z' fill='none' stroke='%233a2616' stroke-width='.8'/%3E%3Ccircle cx='7' cy='6' r='1.600' fill='%238fe0cc'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 4px rgba(232,196,90,.7)); }
-#trilha .tr-tar { list-style: none; margin: 5px 0 4px; padding: 0; font-weight: 400; font-size: 13px; }
+#trilha .tr-tar { list-style: none; margin: 5px 0 4px; padding: 0; font-weight: 400; font-size: 14px; }
 #trilha .tr-tar li { position: relative; margin: 0; padding: 2px 0 2px 22px; color: #e8dcc0; }
 #trilha .tr-tar li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 13px; height: 13px; box-sizing: border-box; border: 1.5px solid #a8843a; border-radius: 3px; background: rgba(0,0,0,.35); }
 #trilha .tr-tar li.ok { color: #a89a7c; text-decoration: line-through; text-decoration-color: rgba(168,154,124,.6); }
@@ -880,7 +880,7 @@ body.nae:not(.ingame) #game { visibility: hidden; }
 #trilha ol > li.ok { color: #c0ae86; }
 #trilha ol > li.cur { color: #f0dc9a; font-weight: 600; }
 #trilha .tr-d { font-weight: 400; color: #e8dcc0; margin: 2px 0; }
-#trilha .tr-sub, #trilha .tr-pr { font-weight: 400; color: #b8d8c8; margin-left: 0; font-size: 12px; }
+#trilha .tr-sub, #trilha .tr-pr { font-weight: 400; color: #b8d8c8; margin-left: 0; font-size: 13px; }
 #trilha .tr-bar { position: relative; height: 14px; margin: 4px 0 2px 14px; background: #1a140e; border: 1px solid #6a5a3a; border-radius: 7px; overflow: hidden; }
 #trilha .tr-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#c8a040, #8a6a20); }
 #trilha .tr-bar span { position: relative; display: block; text-align: center; font-size: 11px; color: #fff; font-weight: 600; }

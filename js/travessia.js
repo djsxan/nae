@@ -10,10 +10,10 @@
 const TRAV = {
   premio: { 4: 12, 7: 15, 9: 20 }, lobos: 2, loboHp: 18, bicho: 'slime', barris: 3, molhos: 5, toras: 4, minerio: 2, N: 10,
   passos: [null,
-    { n: 'O resgate', d: 'Você acorda no porão do Bom Ganho. Fale com o contramestre Oren Salgado no píer (F perto dele): ele devolve o seu saco de viagem. Tire com B (vai para o chão, ou para a mesa se houver uma perto) e ponha de volta com B.' },
+    { n: 'O resgate', d: 'Você acorda largado no píer, ao lado do Bom Ganho. Fale com o contramestre Oren Salgado (F perto dele): ele devolve o seu saco de viagem. Depois tire o saco com B e ponha de volta com B.' },
     { n: 'Comida e água', d: 'Coma o prato da Ti Benta no Caldeirão, na Rua da Baía (abra a mochila com I), e beba do odre que ela dá (0). Odre vazio enche em poços, rios e fontes.' },
-    { n: 'A foice', d: 'A Ti Benta emprestou uma foice: colha linho no canteiro de mato alto em frente ao Caldeirão (a seta mostra). Segure F perto do mato, ou abra a roda de emojis (T) e escolha ⛏ Coleta automática → 🌿 Linho e plantas: o personagem colhe sozinho, de pé em pé, até você andar. Ela quer ' + 5 + ' molhos.' },
-    { n: 'O machado e a picareta', d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até o depósito, o telheiro ao lado da porta do Defumadouro. Lá você ganha uma picareta: quebre uma pedra (segure F perto dela) e traga 2 minérios para o caixote de pedra do mesmo depósito. Lenha e pedra pesam: repare na mochila.' },
+    { n: 'A foice', d: 'A Ti Benta emprestou uma foice e quer ' + 5 + ' molhos de linho. Vá ao canteiro de mato alto em frente ao Caldeirão (a seta mostra) e segure F perto do mato. Para colher sozinho: roda de emojis (T) → ⛏ Coleta automática → 🌿 Linho e plantas.' },
+    { n: 'O machado e a picareta', f: ['Fale com o Zé Gaivota no píer: ele dá um machado.', 'Corte madeira no bosque perto do Defumadouro: segure F perto de uma árvore. Leve 4 toras ao depósito, o telheiro ao lado da porta do Defumadouro. Lenha pesa: repare na mochila.', 'O depósito deu uma picareta. Quebre uma pedra (segure F perto dela) e traga 2 minérios para o caixote de pedra do mesmo depósito.'], d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até o depósito, o telheiro ao lado da porta do Defumadouro. Lá você ganha uma picareta: quebre uma pedra (segure F perto dela) e traga 2 minérios para o caixote de pedra do mesmo depósito. Lenha e pedra pesam: repare na mochila.' },
     { n: 'A Feira do Butim', d: 'Venda a colher de prata ao Dário, na Feira do Butim (a pracinha morro acima). Ele compra também o linho que sobrou.' },
     { n: 'A adaga', d: 'Volte ao Oren, no píer: ele guardou uma lâmina para você.' },
     { n: 'A carenagem', d: 'Raspe os dois lodos grudados no casco deitado da carenagem, na ponta leste da praia. Saque a adaga com G, clique num lodo e bata com 1 a 4, na barra Arma; depois se afaste: o fôlego manda na luta.' },
@@ -66,7 +66,7 @@ function tvFim(p, pulou) { const T = p.feats.trav; T.s = TRAV.N + 1; if (pulou) 
   if (!pulou) tell(p, '⚓ Você chegou a Nae. Começam os seus primeiros passos na cidade.');
   if (typeof trStart === 'function' && p.voc === 0 && !(p.feats.tr && p.feats.tr.s > 1)) { trStart(p); p._trK = null; if (typeof trSend === 'function') setTimeout(() => { if (S.players[p.id]) trSend(p); }, 800); } }
 function tvStart(p) { p.feats = p.feats || {}; p.feats.trav = { s: 1, v: 3, st: Date.now(), t: [] }; delete p.feats.tr; p.inv.tv_colher = 1; p.pk = null; p.poc = ['tv_colher']; if (typeof packLog === 'function') packLog(estOwner(p), 'Os piratas tomaram o Bom Ganho: você acordou sem mochila. O Oren, no píer, guardou o seu saco.');   /* chega sem mochila: o Oren devolve o saco */ tvTp(p, PALAF.inicio[0], PALAF.inicio[1]); p._tvK = null;
-  setTimeout(() => { if (!S.players[p.id]) return; tell(p, '⚓ O Bom Ganho foi tomado por piratas e está ancorado na Baía da Caveira. Você acorda no porão, sem a sua mochila, com uma colher de prata escondida no bolso. Alguém chama no píer.'); tvSend(p); sendStat(p); }, 2500); }
+  setTimeout(() => { if (!S.players[p.id]) return; tell(p, '⚓ O Bom Ganho foi tomado por piratas e está ancorado na Baía da Caveira. Tiraram você do porão e largaram no píer, sem a sua mochila, com uma colher de prata escondida no bolso. O contramestre chama ali perto.'); tvSend(p); sendStat(p); }, 2500); }
 function tvLobos(p, T) { const F = tvCar(); T.w = []; T.k = 0;
   for (let k = 0; k < TRAV.lobos; k++) { let x = F[0] - 3 + k * 5, y = F[1] - 3; for (let t = 0; t < 30 && !canStand(x, y, 0); t++) { x = F[0] - 5 + Math.random() * 9; y = F[1] - 5 + Math.random() * 4; }
     const id = S.nextMid++; S.monsters[id] = { id, type: TRAV.bicho, zone: zoneAt(Math.round(x), Math.round(y)), x, y, homeX: x, homeY: y, hp: TRAV.loboHp, nextAtk: 0, stunUntil: 0, slowUntil: 0, taunt: null, aggro: null, returning: false, face: 1, path: null, pathT: 0, wander: null, waitUntil: 0, trav: p.id }; T.w.push(id); } }
@@ -183,11 +183,12 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
     return _coTV.apply(this, arguments); }; }
   if (typeof trRender === 'function') { const _trTV = trRender; globalThis.trRender = function () { const T = G.trav; if (!T || T.off || T.s > TRAV.N) return _trTV.apply(this, arguments);
     let d = document.getElementById('trilha'); if (!d) { _trTV.apply(this, arguments); d = document.getElementById('trilha'); } if (!d) return; d.classList.remove('hidden');
-    if (G.trMin) { d.innerHTML = '<button class="tr-mini" data-tr="min">⚓ A Travessia · ' + T.s + ' de ' + TRAV.N + '</button>'; return; }
-    const P = TRAV.passos; let h = '<div class="tr-head"><b>⚓ A Travessia</b><span>' + T.s + ' de ' + TRAV.N + '</span><button data-tr="min" title="Recolher">–</button></div><ol>';
+    const nAg = T.s + (T.eq === 2 ? 1 : 0) + (T.cv === 2 ? 1 : 0) + (T.her === 2 ? 1 : 0), nTot = TRAV.N + (T.eq || (T.s < 7 && typeof TV_EQ !== 'undefined') ? 1 : 0) + (T.cv || (T.s < 8 && typeof CAVJ !== 'undefined') ? 1 : 0) + (T.her ? 1 : 0);   /* v1.416: a conta inclui o equipamento, o cavalo e a herança */
+    if (G.trMin) { d.innerHTML = '<button class="tr-mini" data-tr="min">⚓ A Travessia · ' + nAg + ' de ' + nTot + '</button>'; return; }
+    const P = TRAV.passos; let h = '<div class="tr-head"><b>⚓ A Travessia</b><span>' + nAg + ' de ' + nTot + '</span><button data-tr="min" title="Recolher">–</button></div><ol>';
     for (let i = 1; i <= TRAV.N; i++) { if (i === 7 && T.eq === 1 && typeof TV_EQ !== 'undefined') h += '<li class="cur">' + TV_EQ.n + '<div class="tr-d">' + TV_EQ.d + '</div>' + trTarefas(['Vestir o gorro', 'Pão no cinto'], T.eqs || []) + '</li>'; if (i === 7 && T.eq === 2 && typeof TV_EQ !== 'undefined') h += '<li class="ok">' + TV_EQ.n + '</li>';   /* v1.261: o equipamento, junto da carenagem */ if (i === 8 && T.cv === 1) { h += '<li class="cur">' + TV_CAV.n + '<div class="tr-d">' + TV_CAV.d + '</div></li><li>' + P[8].n + '</li>'; continue; } if (i === 8 && T.cv === 2) h += '<li class="ok">' + TV_CAV.n + '</li>';   /* lista 24: o cavalo vem antes da Capitã */ if (i === 9 && T.her === 1 && T.s === 9) { h += '<li class="cur">' + TV_HER.n + '<div class="tr-d">' + TV_HER.d + '</div></li><li>' + P[9].n + '</li>'; continue; }
       if (i === 9 && T.her === 2) h += '<li class="ok">' + TV_HER.n + '</li>';   /* v1.253.2: a herança cumprida continua na lista */ const st = i < T.s ? 'ok' : i === T.s ? 'cur' : ''; h += '<li class="' + st + '">' + P[i].n;
-      if (i === T.s) { h += '<div class="tr-d">' + P[i].d + '</div>'; const sb = trTarefas;
+      if (i === T.s) { h += '<div class="tr-d">' + (P[i].f && T.sub ? P[i].f[!T.sub[0] ? 0 : !T.sub[3] ? 1 : 2] : P[i].d) + '</div>'; const sb = trTarefas;   /* v1.416: passo comprido mostra só a parte de agora */
         if (T.sub && i === 1) h += sb(['Ganhar o saco', 'Tirar (B)', 'Pôr de volta (B)'], T.sub); if (T.sub && i === 2) h += sb(['Ti Benta', 'Comer', 'Beber (0)'], T.sub);
         if (T.sub && i === 3) h += sb(['Linho: ' + T.sub[0] + ' de ' + T.sub[1]], [T.sub[0] >= T.sub[1]]); if (T.sub && i === 4) h += sb(['Machado do Zé', 'Toras ' + T.sub[1] + '/' + T.sub[2], 'Picareta: minério ' + (T.sub[4] || 0) + '/' + (T.sub[5] || 2)], [T.sub[0], T.sub[1] >= T.sub[2], T.sub[3] && T.sub[4] >= T.sub[5]]);
         if (T.sub && i === 5) h += sb(['Vender a colher'], T.sub); if (T.sub && i === 7) h += sb(['Lodos: ' + T.sub[0] + ' de ' + T.sub[1]], [T.sub[0] >= T.sub[1]]); if (TRAV.premio[i]) h += '<div class="tr-pr">Recompensa: ' + TRAV.premio[i] + ' de ouro</div>'; }
@@ -212,7 +213,15 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
       tv_simao: { greet: 'Hum? Visita na vigia? Faz tempo.', opts: [talk] },
       tv_tessa: { greet: 'Ah, um viajante! Será que você pode me ajudar?', opts: [talk] },
       tv_guarda: { greet: 'Ponte da Guarda, a serviço da Coroa.', opts: [talk] } });
-    if (NPC_DIALOG.cv_rubra) NPC_DIALOG.cv_rubra.opts.splice(1, 0, ['✉ Pedir a carta para o Corvin', { a: 'cvcarta' }]); }
+    if (NPC_DIALOG.cv_rubra) NPC_DIALOG.cv_rubra.opts.splice(1, 0, ['✉ Pedir a carta para o Corvin', { a: 'cvcarta' }]);
+    /* v1.416: a conversa que faz a missão andar vem em primeiro, com a âncora e um nome que diz o que é */
+    const tvRot = id => { const T = G.trav; if (!T || T.off || T.s > TRAV.N) return ''; const s = T.s, sub = T.sub || [];
+      if (id === 'tv_oren') return s === 1 ? (sub[0] ? '⚓ O que eu faço com o saco?' : '⚓ Pedir o meu saco de viagem') : s === 6 ? '⚓ Pedir a lâmina que ele guardou' : '';
+      if (id === 'tv_benta') return s === 2 ? (sub[0] ? '⚓ E agora, Ti Benta?' : '⚓ Pedir um prato de comida') : s === 3 ? '⚓ Onde fica o linho?' : '';
+      if (id === 'tv_ze') return s === 4 ? (sub[0] ? '⚓ Quantas toras faltam?' : '⚓ Pedir o machado') : '';
+      if (id === 'tv_guarda') return s === 9 ? '⚓ Pedir passagem para Nae' : '';
+      if (id === 'cv_rubra') return s === 8 ? '⚓ Apresentar-se à Capitã' : ''; return ''; };
+    if (typeof buildDialogOptions === 'function' && typeof Nae !== 'undefined') Nae.gancho('buildDialogOptions', 'travessia.rotulo', function (next, id) { const r = next(id); try { const rot = tvRot(id), box = document.getElementById('dlg-opts'); if (rot && box) for (const b of box.querySelectorAll(':scope>button')) if (b.textContent === 'Conversar' && !b.dataset.cvRaw) { b.textContent = rot; b.dataset.cvMissao = 1; b.classList.add('active'); break; } } catch (e) { } return r; }, 380); }
 }
 
 /* ---- A herança (lista 19): quem recebe a carta da Capitã Rubra herda a casa da costa antes de subir para Nae. O passo

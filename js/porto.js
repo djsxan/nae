@@ -80,7 +80,7 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
 /* ---- itens do porto ---- */
 if (typeof LOOT !== 'undefined') Object.assign(LOOT, {
   sardinha: { name: 'Sardinhas Assadas', price: 8, icon: '🐟', color: '#9ab0c0', desc: 'Do Mercado de Peixe, assadas na brasa com sal grosso. Enchem a barriga.' },
-  caldeirada: { name: 'Caldeirada do Bruno', price: 18, icon: '🍲', color: '#c8703a', desc: 'Cozido de peixe com batata e pimentão, da Taverna da Âncora. Enche a barriga e esquenta o corpo.' },
+  caldeirada: { name: 'Caldeirada', price: 18, icon: '🍲', color: '#c8703a', desc: 'Cozido de peixe com batata e pimentão, servido quente nas tavernas da costa. Enche a barriga e esquenta o corpo.' },
   bacalhau: { name: 'Bacalhau Seco', price: 12, icon: '🐠', color: '#e8dcc0', desc: 'Peixe salgado e seco, aguenta qualquer viagem. Enche um pouco a barriga.' },
   grog: { name: 'Grog dos Marinheiros', price: 10, icon: '🥃', color: '#a86a2a', desc: 'Rum com água, limão e canela. Mata a sede, esquenta o peito e sobe à cabeça. Clique para beber.' } });
 if (typeof FOOD !== 'undefined') Object.assign(FOOD, { sardinha: 30, caldeirada: 50, bacalhau: 22 });

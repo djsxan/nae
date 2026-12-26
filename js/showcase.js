@@ -115,5 +115,5 @@ function survMedalsUpdate(me) {
   document.querySelector('#surv-medals .sv-w').classList.toggle('low', food < 0.25 || water < 0.25);
   document.querySelectorAll('#surv-medals .sv-w')[1].classList.toggle('low', cold > 0.75);
   { const W = document.querySelectorAll('#surv-medals .sv-w'); W[0].classList.add('sv-fade'); W[1].classList.add('sv-fade'); W[0].classList.toggle('full', food >= 0.9 && water >= 0.9); W[1].classList.toggle('full', cold < 0.1 && !warm); }   /* fome/sede cheias e sem frio: discretos, como o medalhão do corpo com fôlego cheio */
-  const sn = typeof seasonNow === 'function' ? seasonNow() : null, se = document.getElementById('sv-season'); if (sn && se) se.textContent = typeof calRotulo === 'function' ? calRotulo() : sn.n + ' · dia ' + sn.day;   /* etapa E: o dia da semana */
+  const sn = typeof seasonNow === 'function' ? seasonNow() : null, se = document.getElementById('sv-season'); if (sn && se) { se.textContent = typeof calRotulo === 'function' ? calRotulo() : sn.n + ' · dia ' + sn.day; se.title = 'Estação e dia da semana. Sábado tem feira na praça, domingo é dia santo e na segunda a Coroa cobra os impostos.' + (typeof marHoje === 'function' && marHoje() && typeof MAR !== 'undefined' ? ' Navio mercante no píer da Baía: ' + MAR.visitas[marVisita()].n + '.' : ''); }   /* etapa E: o dia da semana */
 }

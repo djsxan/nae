@@ -4,6 +4,9 @@
 // ============================================================
 G.job = null; G.gath = null; G.shiftUntil = 0;
 const hasTool = k => G.me && G.me.inv && G.me.inv[k] > 0;
+/* v1.416: onde arranjar a ferramenta que falta, conforme o lugar (na Baía não se manda ninguém ao Empório de Nae) */
+function ferrOnde(tool) { const me = G.me, T = G.trav; if (T && !T.off && typeof TRAV !== 'undefined' && T.s <= TRAV.N) return tool === 'sickle' ? 'a Ti Benta empresta, no Caldeirão' : tool === 'axe' ? 'o Zé Gaivota dá um, no píer' : tool === 'pickaxe' ? 'o depósito do Defumadouro dá uma' : 'Ferramentaria do Zé Bigorna, na Baía';
+  return me && typeof GAIVOTAS !== 'undefined' && Math.hypot(me.x - 612, me.y - 660) < 70 ? 'Ferramentaria do Zé Bigorna, na Baía' : 'Empório'; }
 function nearGather() {
   const me = G.me; if (!me || (me.z || 0) >= 0.5 || (me.fl || 0) !== 0 || (typeof bldAt === 'function' && bldAt(me.x, me.y) >= 0)) return null; let best = null, bd = 1.75;   /* v1.247: nada de colher estando no porão ou no andar de cima */
   for (let y = Math.round(me.y) - 2; y <= Math.round(me.y) + 2; y++) for (let x = Math.round(me.x) - 2; x <= Math.round(me.x) + 2; x++) {
@@ -36,7 +39,7 @@ function jobsPrompt() {
   { const t = typeof talkTarget === 'function' ? talkTarget() : null; if (t) return t.k === 'n' ? 'F: falar com ' + t.name : 'F: dar ouro ou itens para ' + t.name; }
   if (typeof estInBiz === 'function' && estInBiz()) return 'N: gerenciar o negócio';
   if (shiftHere()) return 'F: trabalhar um turno aqui';
-  const g = nearGather(); if (g) { const lv = profLv((me.prof || {})[g.G0.prof]); if (!hasTool(g.G0.tool)) return 'Precisa de ' + LOOT[g.G0.tool].name.toLowerCase() + ' para ' + g.G0.verb + ' (Empório)'; if (lv < g.G0.min) return PROFS[g.G0.prof] + ' nível ' + g.G0.min + ' para ' + g.G0.verb; return (G.gath ? 'Trabalhando... (ande para parar)' : 'F: ' + g.G0.verb) + ' · ' + PROFS[g.G0.prof] + ' ' + lv; }
+  const g = nearGather(); if (g) { const lv = profLv((me.prof || {})[g.G0.prof]); if (!hasTool(g.G0.tool)) return 'Precisa de ' + LOOT[g.G0.tool].name.toLowerCase() + ' para ' + g.G0.verb + ' (' + ferrOnde(g.G0.tool) + ')'; if (lv < g.G0.min) return PROFS[g.G0.prof] + ' nível ' + g.G0.min + ' para ' + g.G0.verb; return (G.gath ? 'Trabalhando... (ande para parar)' : 'F: ' + g.G0.verb) + ' · ' + PROFS[g.G0.prof] + ' ' + lv; }
   return '';
 }
 // dentro de um negócio, perto do balcão/bancada (onde fica o funcionário)

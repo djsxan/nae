@@ -60,4 +60,4 @@ function marItens(items, ox, oy) { if (!marLa() || !G.me || (G.me.fl || 0) || Ma
   const dia = typeof dayInfo === 'function' ? dayInfo() : {}; if (G.lights && (dia.night || dia.dusk > 0.3)) { const l = iso(MAR.banca[0], MAR.banca[1]); G.lights.push({ x: l.sx + ox, y: l.sy + oy - 30, r: 110, c: '255,190,110', a: 0.6, flick: 1 }); } }
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'mar.desenho', function (next, items, ox, oy) { next(items, ox, oy); try { marItens(items, ox, oy); } catch (e) { if (!G.marErr) { G.marErr = 1; console.warn('mar', e); } } }, 44012);
 /* o dia em que ele está no píer aparece embaixo do relógio */
-if (typeof calRotulo === 'function' && typeof Nae !== 'undefined') Nae.gancho('calRotulo', 'mar.navio', function (next) { return next() + (marHoje() ? ' · navio: ' + MAR.visitas[marVisita()].n : ''); }, 44013);
+if (typeof calRotulo === 'function' && typeof Nae !== 'undefined') Nae.gancho('calRotulo', 'mar.navio', function (next) { return next() + (marHoje() ? ' · navio no píer' : ''); }, 44013);

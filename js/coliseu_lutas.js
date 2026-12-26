@@ -32,7 +32,9 @@ function colEscolhe(n) { const R = colPlantel(), ok = R.glad.filter(g => g.vivo 
 function colGladNpc(g, lado) { const [cx, cz] = colCentro(), x = cx + lado * (COL3.arena[0] - 0.7), y = cz, id = 'glad_' + g.gid, E = COLG.estilos[g.est], mx = 240 + g.grau * 70;
   const n = { id, kind: 'gl_' + g.est, name: g.nome + ', ' + E.n.toLowerCase() + ' (' + COLG.graus[g.grau] + ')' + (g.casa && typeof HOUSE_BY !== 'undefined' && HOUSE_BY[g.casa] ? ', campeão da ' + HOUSE_BY[g.casa].n : g.dono && g.donoNome ? ', de ' + g.donoNome : ''), transient: true, x, y, z: 0, fl: 0, fb: -1, hp: mx, maxHp: mx, downed: null, dead: false, dir: lado > 0 ? 6 : 2, colAt: { fase: 'arena' }, colGlad: { gid: g.gid, lado, fav: 0, prox: 0, preso: 0 } };
   S.npcs[id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); return n; }
-function colAnuncia(txt) { const [cx, cz] = colCentro(); near(cx, cz, { t: 'colAnun', txt }, 45); if (typeof sys === 'function') sys('Arena: ' + txt); }
+function colAnuncia(txt) { const [cx, cz] = colCentro(); near(cx, cz, { t: 'colAnun', txt }, 45); const text = 'Arena: ' + txt; if (typeof S !== 'undefined') { (S.events = S.events || []).push([Date.now(), text]); if (S.events.length > 80) S.events.shift();
+  for (const p of Object.values(S.players || {})) if (p && Math.hypot(p.x - cx, p.y - cz) <= COL_OUVE) Net.toOne(p.id, { t: 'chat', name: '', text }); } }   /* v1.416: a narração só chega ao chat de quem está em Nae ou perto do Coliseu, não na Baía */
+const COL_OUVE = 230;
 function colLutaComeca(now, n) { const par = colEscolhe(n); if (!par) return false; const [ga, gb] = par, a = colGladNpc(ga, 1), b = colGladNpc(gb, -1);
   S.colLuta = { n, A: a, B: b, a: a.id, b: b.id, ga: ga.gid, gb: gb.gid, fase: 'entra', t: now + COLG.entra, t0: now };
   colAnuncia(ga.nome + ' (' + COLG.estilos[ga.est].n + ', ' + COLG.graus[ga.grau] + ', ' + ga.vit + ' vitórias) contra ' + gb.nome + ' (' + COLG.estilos[gb.est].n + ', ' + COLG.graus[gb.grau] + ', ' + gb.vit + ' vitórias)!'); return true; }
