@@ -495,6 +495,7 @@ function drawHeroEntity(ctx, e, sx, sy, now) {
   }
   if (R3.ok && e.knockUntil && now < e.knockUntil && !e.downed) { const kf = FALLS['kp' + e.id]; if (now < e.knockUntil - 650 && kf) { drawFall(ctx, kf, sx, sy, now, 1, woundLevel(e)); e._spr = null; return; } }
   if (R3.ok && e.fling) {
+    if (e.fling.rag && typeof gpCliDesenhaVoo === 'function' && gpCliDesenhaVoo(ctx, e, sx, sy, now)) { e._spr = null; return; }   /* v1.417 */
     const f = e.fling, k = Math.min(1, (now - f.t0) / f.ms); ctx.imageSmoothingEnabled = true;
     if (k < 1) {
       const s = heroSprite3D(e.cls, e.skin, e.color, { dir: e.dir || 0, walk: -1, act: { k: 'hurt', f: 6 } }), lift = Math.sin(Math.PI * k) * 95;
@@ -594,6 +595,7 @@ function drawMonsterEntity(ctx, e, sx, sy, now) {
     let atk = -1, ak = null;
   if (e.anim) { const t = actProg(e.anim, now); if (t >= 0) { if (/^atk_/.test(e.anim.a)) { ak = e.anim.a; atk = Math.min(11, Math.floor(t * 12)); } else atk = Math.min(7, Math.floor(t * 8)); } }
     if (e.anim && e.anim.W && e.anim.reach && now - e.anim.t0 < e.anim.W + 120) drawTelegraph(ctx, e, sx, sy, now);
+    if (e.gf && typeof gpCliPose === 'function') { const q = gpCliPose(e, now); if (q) { ak = q[0]; atk = q[1]; } }   /* v1.417: pose do golpe especial */
     if (!ak && e.blockAt && now - e.blockAt < 350) { ak = 'parry'; atk = 6; }
     const f = e.walking ? Math.floor(e.walkDist * 4) % 8 : -1;
     if (!ak && atk < 0 && !e.walking && !MON_LOOK[e.type]) { const ac = ((e.flags || 0) >> 10) & 3; if (ac) ak = ac === 2 ? 'deita' : 'pasta'; }   /* v1.313: rotina dos bichos (js/fauna.js) */

@@ -238,6 +238,7 @@ function clientOnServer(m) {
     case 'fling': {
       const e = G.players[m.id]; if (!e) break;
       e.grab = null; e.fling = { t0: now, ms: m.ms, fx: m.fx, fy: m.fy, fz: m.fz, tx: m.tx, ty: m.ty, tz: m.tz, spin: Math.random() < 0.5 ? -1 : 1 };
+      if (m.rag && typeof gpCliVoo === 'function') gpCliVoo(e, m);   /* v1.417: arremessado por golpe especial voa em ragdoll */
       if (m.id === G.myId) { G.path = null; G.pathGoal = null; G.climbing = null; G.shake = Math.max(G.shake, 8); flashDamage(); }
       break;
     }
@@ -256,6 +257,7 @@ function clientOnServer(m) {
     case 'knock': {
       const e = m.k === 'm' ? G.monsters[m.id] : G.players[m.id]; if (!e) break;
       e.knockUntil = now + m.ms; e.lastHit = [e.rx - m.ax, e.ry - m.ay]; const key = 'k' + m.k + m.id; delete FALLS[key];
+      if (m.k === 'p' && FALLS['fl' + m.id] && e.fling && e.fling.rag) FALLS[key] = FALLS['fl' + m.id];   /* v1.417: caiu do voo em ragdoll: o mesmo corpo continua no chão */ else
       startFall({ key, type: e.type, hero: m.k === 'p' ? { cls: e.cls, skin: e.skin, color: e.color } : null, cls: e.cls || 'knight', x: e.rx, y: e.ry, dir: e.dir || 0, ix: e.lastHit[0], iy: e.lastHit[1], force: 0.85, lost: e.lost || 0, pro: e.pro || 0, stand: e._spr });
       if (m.k === 'p' && m.id === G.myId) { G.knockUntil = now + m.ms; G.shake = Math.max(G.shake, 7); }
       break;
@@ -314,7 +316,7 @@ function applySnapshot(m, now) {
     const x = x100 / 100, y = y100 / 100;
     let e = G.monsters[id];
     if (!e) { const type = MON_TYPES[ti]; e = G.monsters[id] = mkEnt({ id, type, x, y, rx: x, ry: y, maxHp: MON[type].hp, visible: true }); }
-    e.hp = hp; e.flags = flags; e.face = face; e.lost = (flags >> 5) & 31; if (dg != null && dg >= 0) e.dg = dg; e.altT = (alt || 0) / 10; e.carrying = carrying || null;
+    e.hp = hp; e.flags = flags; e.face = face; e.lost = (flags >> 5) & 31; if ((flags >> 12 || e.gf) && typeof gpCliLe === 'function') gpCliLe(e, flags, now);   /* v1.417: fase do golpe especial (js/golpes.js) */ if (dg != null && dg >= 0) e.dg = dg; e.altT = (alt || 0) / 10; e.carrying = carrying || null;
     { const t = Math.round(y) * MAP_W + Math.round(x); e.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : 0; }
     e.buf.push({ t: now, x, y });
     if (e.buf.length > 10) e.buf.shift();
@@ -2029,7 +2031,7 @@ function stepFling(e, now) {
   const f = e.fling, k = Math.min(1, (now - f.t0) / f.ms);
   e.x = e.rx = f.fx + (f.tx - f.fx) * k; e.y = e.ry = f.fy + (f.ty - f.fy) * k;
   e.z = k < 1 ? f.fz + (f.tz - f.fz) * k : f.tz; e.walking = false;
-  if (now - f.t0 > f.ms + 900) { e.fling = null; if (e === G.me) { me_sync(); } }
+  if (now - f.t0 > f.ms + 900) { e.fling = null; if (f.rag) delete FALLS['fl' + e.id]; if (e === G.me) { me_sync(); } }
 }
 function me_sync() { const me = G.me; me.sendT = 0; Net.send({ t: 'mv', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100, z: Math.round(me.z * 100) / 100, d: me.dir, w: 0, r: 0 }, true); }
 // subir/descer andando pelos degraus: segue os pontos (x, y, altura em andares) e no fim troca de andar com um esmaecimento cruzado
