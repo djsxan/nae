@@ -274,6 +274,7 @@ function bdAlcateia(B, V, players, now) {
   else { const fin = livres[0]; fin.bF = 'finta'; fin.bAte = now + BANDO.fintaMs; fin.path = null;
     const resto = livres.slice(1).reverse(); entra = resto.filter(costas);
     if (entra.length) B.semC = 0; else if ((B.semC = (B.semC || 0) + 1) >= 2) entra = resto; }   /* ninguém consegue as costas (herói encostado na parede): entram pelos lados */
+  if (entra.length >= 2 && typeof gpParComeca === 'function' && now >= (B.derrT || 0) && !p.cav && Math.random() < GOLPE.wolf.chance && gpParComeca(entra[0], entra[1], p, now)) { B.derrT = now + GOLPE.wolf.cd[0] + Math.random() * (GOLPE.wolf.cd[1] - GOLPE.wolf.cd[0]); return; }   /* v1.418: derrubada em par (js/golpes.js) */
   for (const m of entra.slice(0, Math.max(0, max))) { m.bF = 'ataca'; m.bEsp = now + BANDO.bote; m.bAte = now + BANDO.bote + BANDO.mordeMax; m.bMordeu = 0; m.path = null;
     if (!m.atk) anim('m', m, 'atk_bote', p.x, p.y, { ms: BANDO.bote }); }   /* encolhe as patas de trás antes do bote */
 }
@@ -358,11 +359,12 @@ if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
     const f = (e && e.flags) || 0; if (!(f & (BD_ALFA | BD_LIDER)) || !MON[e.type]) return next(ctx, e, sx, sy, now);
     const mh = Math.round(MON[e.type].hp * (f & BD_ALFA ? BANDO.alfaVida : BANDO.liderVida)); if (e.maxHp !== mh) e.maxHp = mh;
     if (!(f & BD_ALFA) || !ctx || !ctx.save) return next(ctx, e, sx, sy, now);
-    ctx.save(); ctx.translate(sx, sy); ctx.scale(BANDO.alfaEscala, BANDO.alfaEscala); ctx.translate(-sx, -sy);
-    try { return next(ctx, e, sx, sy, now); } finally { ctx.restore(); } }, 46173);
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(BANDO.alfaEscala, BANDO.alfaEscala); ctx.translate(-sx, -sy); BANDO._alfa = 1;   /* v1.418: o alfa tem modelo próprio (mais escuro, colar maior) */
+    try { return next(ctx, e, sx, sy, now); } finally { BANDO._alfa = 0; ctx.restore(); } }, 46173);
   /* gente não uiva: o chamado de socorro é a arma erguida (pose 'warcry' que já existe) */
   if (typeof monSprite3D === 'function') Nae.gancho('monSprite3D', 'bandos.chamado', function (next, type, f, atk, dir, hurt, ak, lost) {
     if (ak === 'atk_uivo' && typeof MON_LOOK !== 'undefined' && MON_LOOK[type]) ak = 'warcry';
+    if (BANDO._alfa && type === 'wolf') type = 'wolf_alfa';
     return next(type, f, atk, dir, hurt, ak, lost); }, 46174);
   if (typeof progEvent === 'function') Nae.gancho('progEvent', 'bandos.progEvent', function (next, m, now) {
     if (m.t === 'bdapaga') { const e = G.monsters && G.monsters[m.id]; if (e) e.burnUntil = 0; return true; }

@@ -5,6 +5,7 @@ const J = carregarJogo({}); J.ctx.console = { log: (...a) => process.stdout.writ
 J.ctx.__hr = () => Number(process.hrtime.bigint()) / 1e6;
 J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') + t), env = []; Net.toOne = (id, m) => env.push(m); Net.toAll = m => env.push(m); Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
   initNpcs(); estateLoad(); const passo = (n = 1) => { for (let q = 0; q < n; q++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { console.log('FAIL timer ' + e.message); } } hostTick(); } };
+  if (typeof GOLPE !== 'undefined' && GOLPE.wolf) GOLPE.wolf.chance = 0;   /* a derrubada em par tem teste próprio (lobotest) */
   if (typeof SARQ !== 'undefined') SARQ.alcance = 0;   /* as sentinelas arqueiras não entram na conta */
   passo(30); try { const R = vjRec(); for (const k in R.g) vjTira(R.g[k]); vjNasce = () => null; } catch (e) { }
   /* ---- o mundo recém-povoado: grupos, não indivíduos ---- */

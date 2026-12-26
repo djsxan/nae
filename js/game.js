@@ -340,7 +340,7 @@ function interp(e, now) {
   e.walkDist += d;
   e.speedEst = (e.speedEst || 0) * 0.8 + d * 60 * 0.2;
   e.walking = e.speedEst > 0.4;
-  if (d > 0.004 && !e.bathing) e.dir = dirFromVec(dx, dy, e.dir); else if (e.srvDir != null && e !== G.me) e.dir = e.srvDir;   /* parado (ou no ofurô): a direção que o servidor manda */
+  if (d > 0.004 && !e.bathing && !(e.gf > 2 && e.srvDir != null)) e.dir = dirFromVec(dx, dy, e.dir);   /* v1.418: lobo arrastando anda de costas, de frente para a presa */ else if (e.srvDir != null && e !== G.me) e.dir = e.srvDir;   /* parado (ou no ofurô): a direção que o servidor manda */
 }
 
 // ---------------- movimento local ----------------

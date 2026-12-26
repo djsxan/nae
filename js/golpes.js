@@ -15,6 +15,7 @@
    Números em GOLPE.
    ============================================================ */
 const GOLPE = {
+  wolf: { k: 'derrubada', chega: 2.7, aprox: 2400, prep: 900, trava: 200, salto: 300, alcance: 1.35, puxa: 1100, arrasta: 2600, dano: 1.2, cd: [15000, 22000], chance: 0.6, recua: 600, garg: { espera: 4000, prep: 1600, cd: 6000, raio: 1.4 } },   /* v1.418: derrubada em par e mordida na garganta (gpLobo) */
   boar: { k: 'investida', prep: 1000, trava: 250, vel: 8.5, max: 10, dmin: 2.6, dmax: 8.5, cd: [6500, 9500], raio: 0.8, voo: 2.6, alto: 40, ergue: 420, tonto: 2600, dano: 1.6, arteria: 0.3, recua: 700, bate: 0.06 },
 };
 const GP_TAU = Math.PI * 2;
@@ -69,9 +70,71 @@ function gpAcerta(m, G0, p, now) {
 }
 function gpBate(m, G0, now) { const g = m.gp; g.f = 4; g.t0 = now; m.stunUntil = now + G0.tonto; m.atk = null; m.nextAtk = now + G0.tonto + 300; m.gpNext = now + G0.tonto + gpCd(G0) * 0.5;
   m.hp = Math.max(1, m.hp - Math.round(MON[m.type].hp * G0.bate)); near(m.x, m.y, { t: 'shake', s: 5 }); near(m.x, m.y, { t: 'gpbate', id: m.id, x: m.x + Math.cos(g.a) * 0.5, y: m.y + Math.sin(g.a) * 0.5 }); }
+/* ---------- lobo: derrubada em par e mordida na garganta (v1.418) ----------
+   Fases (m.gp.f): 1 os dois se aproximam   2 encolhem as patas (prep)   3 o bote   4 dentes cravados, puxam para lados opostos (herói de costas no chão)
+   5 o primeiro arrasta o herói pelo pé (o arrasto de sempre, wolfDragTick)   6 em cima do caído, a mordida na garganta (mata).
+   Quem começa é a alcateia (js/bandos.js chama gpParComeca na rodada em que dois entram pelas costas). Esquiva no instante do bote faz o lobo errar;
+   só derruba se os DOIS acertarem. Ferir o lobo que segura faz soltar. */
+function gpLoboFim(m, G0, now, curto) { const g = m.gp; if (g && g.f === 5) { const q = S.players[g.id]; if (q) { if (q.dragBy === 'w:' + m.id) { q.dragBy = null; q.dragMode = null; } if (!q.downed) { q.gpArr = 0; q.knockUntil = Math.min(q.knockUntil || 0, now + 500); q.stunUntil = Math.min(q.stunUntil || 0, now + 500); sendStat(q); } } m.dragging = null; }
+  if (g && g.f === 6) { const q = S.players[g.id]; if (q && q.gpGarg === m.id) q.gpGarg = null; }
+  m.gp = null; m.gpNext = now + (curto ? 800 : 1500); m.nextAtk = Math.max(m.nextAtk || 0, now + G0.recua); if (m.bF) { m.bF = 'anel'; m.bRec = now + 800; } }
+function gpParComeca(a, b, p, now) { const G0 = GOLPE.wolf; if (!a || !b || a === b || a.gp || b.gp || !gpAlvoOk(p, now) || p.cav) return false;
+  for (const [m, o, lado] of [[a, b, 1], [b, a, -1]]) { m.gp = { f: 1, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id, par: o.id, lado, d: 0, hp0: m.hp }; m.wander = null; m.path = null; m.ac = 0; if (m.bF) m.bF = 'anel'; }
+  return true; }
+function gpDerruba(a, b, p, G0, now) {
+  const d = MON[a.type], dano = Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * G0.dano), perna = Math.random() < 0.5 ? 'legL' : 'legR', braco = Math.random() < 0.5 ? 'armA' : 'armB';
+  damagePlayer(p, dano, a, 0, 'legs', perna); if (!p.downed && !p.gpMorto) damagePlayer(p, Math.round(dano * 0.8), b, 0, 'arms', braco);
+  if (p.downed || p.gpMorto || p.dev || (typeof buffOn === 'function' && buffOn(p, 'iron'))) { gpLoboFim(a, G0, now); gpLoboFim(b, G0, now); return; }   /* já caiu de vez (o arrasto de sempre assume) ou não pode ser derrubado */
+  const ms = G0.puxa + G0.arrasta + 300; p.knockUntil = now + ms; p.stunUntil = now + ms; p.parry = null; p.atk = null; p.sit = null; if (p.carrying && typeof dropCarried === 'function') dropCarried(p);
+  near(p.x, p.y, { t: 'knock', k: 'p', id: p.id, ax: (a.x + b.x) / 2, ay: (a.y + b.y) / 2, ms }); sendStat(p); tell(p, '🐺 Dois lobos cravaram os dentes na sua perna e no seu braço e o derrubaram: a alcateia o arrasta. Só um aliado ferindo o lobo o solta.');
+  for (const m of [a, b]) { m.gp.f = 4; m.gp.t0 = now; m.gp.hp0 = m.hp; m.gp.a = Math.atan2(p.y - m.y, p.x - m.x); m.atk = null; } }
+function gpLobo(m, G0, now, dt) {
+  const g = m.gp, d = MON[m.type];
+  if (!g) {   /* mordida na garganta de quem já caiu de vez */
+    if (!m.bando || m.atk || m.dragging || now < (m.stunUntil || 0) || now < (m.gpNext || 0) || (m.flee && m.flee.until > now)) return false;
+    const p = m.aggro && S.players[m.aggro]; if (!p || !p.downed || p.gpMorto || p.dev || p.carriedBy || p.tied) return false;
+    p.downed.gpT0 = p.downed.gpT0 || now; if (now - p.downed.gpT0 < G0.garg.espera || Math.hypot(p.x - m.x, p.y - m.y) > G0.garg.raio) return false;
+    const o = p.gpGarg != null && S.monsters[p.gpGarg]; if (o && o !== m && o.gp && o.gp.f === 6) return false;
+    m.gp = { f: 6, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id, hp0: m.hp, d: 0 }; p.gpGarg = m.id; m.wander = null; m.path = null; return true;
+  }
+  const p = S.players[g.id], par = g.par != null ? S.monsters[g.par] : null, parOk = par && par.hp > 0 && par.gp && par.gp.par === m.id;
+  if (now < (m.stunUntil || 0) || (m.flee && m.flee.until > now)) { gpLoboFim(m, G0, now); return false; }
+  if (g.f === 6) { if (!p || !p.downed || p.gpMorto || p.carriedBy || m.hp < g.hp0 || Math.hypot(p.x - m.x, p.y - m.y) > G0.garg.raio + 0.5) { gpLoboFim(m, G0, now); m.gpNext = now + G0.garg.cd; return false; }
+    g.a = Math.atan2(p.y - m.y, p.x - m.x); m.atk = null;
+    if (now - g.t0 >= G0.garg.prep) { gpLoboFim(m, G0, now); gpMata(p, m, '🐺 A alcateia fechou os dentes na sua garganta.'); } return true; }
+  if (g.f === 5) { if (!p || p.gpMorto || m.dragging !== g.id || m.hp < g.hp0) { gpLoboFim(m, G0, now); return false; }
+    if (!p.downed) { p.knockUntil = Math.max(p.knockUntil || 0, now + 300); p.stunUntil = Math.max(p.stunUntil || 0, now + 300); } g.a = Math.atan2(p.y - m.y, p.x - m.x); return false; }   /* o arrasto em si é o de sempre (wolfDragTick) */
+  if (g.f === 4) { if (!p || p.gpMorto || p.carriedBy) { gpLoboFim(m, G0, now); return true; }
+    if (m.hp < g.hp0) { if (g.lado === 1 && !p.downed) { p.knockUntil = Math.min(p.knockUntil, now + 500); p.stunUntil = Math.min(p.stunUntil, now + 500); sendStat(p); if (parOk) gpLoboFim(par, G0, now); } gpLoboFim(m, G0, now); return true; }   /* ferido, larga */
+    g.a = Math.atan2(p.y - m.y, p.x - m.x);
+    if (now - g.t0 >= G0.puxa) { if (g.lado !== 1) { if (!parOk) { if (!p.downed) { p.knockUntil = Math.min(p.knockUntil, now + 500); p.stunUntil = Math.min(p.stunUntil, now + 500); sendStat(p); } } gpLoboFim(m, G0, now); return true; }
+      g.f = 5; g.t0 = now; g.hp0 = m.hp; m.dragging = p.id; m.dragUntil = now + G0.arrasta; m.dragA = null; p.dragBy = 'w:' + m.id; p.dragMode = 'foot'; p.gpArr = now + G0.arrasta + 200; }
+    return true; }
+  /* fases 1 a 3: os dois precisam continuar no golpe */
+  const Bd = m.bando && S.bandos && S.bandos[m.bando], fogo = g.f <= 2 && Bd && Bd.largo;   /* tocha ou fogueira: desistem antes do bote */
+  if (!gpAlvoOk(p, now) || p.cav || !parOk || fogo) { if (g.f === 3 && g.res != null) { } else { if (parOk) gpLoboFim(par, G0, now, 1); gpLoboFim(m, G0, now, 1); return false; } }
+  const dd = Math.hypot(p.x - m.x, p.y - m.y);
+  if (g.f === 1) { if (now - g.t0 > G0.aprox) { gpLoboFim(par, G0, now, 1); gpLoboFim(m, G0, now, 1); return false; }
+    g.a = Math.atan2(p.y - m.y, p.x - m.x);
+    if (dd > G0.chega) chase(m, p.x, p.y, (d.speed || 2.8) * 1.6 * (dt || 0.1), now); else { g.pronto = 1; if (par.gp.pronto) { for (const q of [m, par]) { q.gp.f = 2; q.gp.t0 = now; q.path = null; } } }
+    return true; }
+  if (g.f === 2) { if (now - g.t0 < G0.prep - G0.trava) g.a = Math.atan2(p.y - m.y, p.x - m.x);
+    if (now - g.t0 >= G0.prep) { const l = dd || 1, k = Math.max(0, dd - 0.6) / l; g.f = 3; g.t0 = now; g.sx = m.x; g.sy = m.y; g.tx = m.x + (p.x - m.x) * k; g.ty = m.y + (p.y - m.y) * k; g.res = null; }
+    return true; }
+  if (g.f === 3) { const k = Math.min(1, (now - g.t0) / G0.salto), nx = g.sx + (g.tx - g.sx) * k, ny = g.sy + (g.ty - g.sy) * k;
+    if (g.res == null) { if (canStand(nx, ny, 0, 0.25)) { m.x = nx; m.y = ny; } if (k >= 1) g.res = gpAlvoOk(p, now) && !p.cav && now >= (p.dodgeUntil || 0) && Math.hypot(p.x - m.x, p.y - m.y) <= G0.alcance ? 1 : 0; }
+    if (g.res == null) return true;
+    if (parOk && par.gp.f === 3 && par.gp.res == null && now - g.t0 < G0.salto + 250) return true;   /* espera o outro pousar */
+    const dois = g.res === 1 && parOk && par.gp.f === 3 && par.gp.res === 1;
+    if (dois) { const a = g.lado === 1 ? m : par, b = g.lado === 1 ? par : m; gpDerruba(a, b, p, G0, now); return true; }
+    for (const q of parOk ? [m, par] : [m]) { const acertou = q.gp && q.gp.res === 1; gpLoboFim(q, G0, now, 1); if (acertou) q.nextAtk = now; }   /* só um acertou: vale a mordida comum; os dois erraram: voltam ao anel */
+    return false; }
+  gpLoboFim(m, G0, now); return false;
+}
 /* devolve true quando o golpe especial tomou conta do monstro neste passo */
 function gpPensa(m, now, dt) {
   const G0 = GOLPE[m.type]; if (!G0 || !(m.hp > 0)) return false;
+  if (G0.k === 'derrubada') return gpLobo(m, G0, now, dt);
   const g = m.gp;
   if (g && g.f === 4) { if (now >= (m.stunUntil || 0)) m.gp = null; return false; }   /* tonto: o atordoamento comum segura o bicho */
   if (g && now < (m.stunUntil || 0)) { m.gp = null; m.gpNext = now + 3000; return false; }   /* atordoado no meio (chute, magia): o golpe morre */
@@ -109,18 +172,22 @@ const GP_POSE = { 1: ['atk_raspa', 1000, 12, 0], 2: ['atk_investe', 360, 8, 1], 
 /* lê a fase e o ângulo que vieram na linha de estado */
 function gpCliLe(e, flags, now) { const gf = (flags >> 12) & 7; if (gf !== (e.gf || 0)) { e.gf = gf; e.gfT0 = now; }
   if (gf && typeof dirFromVec === 'function') { const a = ((flags >> 15) & 15) / 16 * GP_TAU; e.srvDir = dirFromVec(Math.cos(a), Math.sin(a), e.dir || 0); if (gf !== 2) e.dir = e.srvDir; } else if (e.srvDir != null && !gf) e.srvDir = null; }
-function gpCliPose(e, now) { const P = GP_POSE[e.gf]; if (!P || !GOLPE[e.type]) return null; const t = (now - (e.gfT0 || now)) / P[1]; return [P[0], P[3] ? Math.floor(t * P[2]) % P[2] : Math.min(P[2] - 1, Math.max(0, Math.floor(t * P[2])))]; }
+const GP_POSE_T = { wolf: { 2: ['atk_bote', 900, 12, 0], 3: ['atk_salto', 300, 8, 0], 4: ['atk_puxa', 620, 12, 1], 5: ['atk_puxa', 620, 12, 1], 6: ['atk_garganta', 700, 12, 1] } };   /* v1.418: fases próprias por criatura */
+function gpCliPose(e, now) { const P = (GP_POSE_T[e.type] || GP_POSE)[e.gf]; if (!P || !GOLPE[e.type]) return null; const t = (now - (e.gfT0 || now)) / P[1]; return [P[0], P[3] ? Math.floor(t * P[2]) % P[2] : Math.min(P[2] - 1, Math.max(0, Math.floor(t * P[2])))]; }
 /* poses da criatura para cada fase. Chamado sempre (ak nulo zera o que as poses mexem a mais). Devolve true se posou. */
 function gpPoseCriatura(type, C, ak, atk) {
   if (!C || !C.legs) return false; const K = C.knee || [];
   C.body.rotation.z = 0; C.body.position.x = 0; if (C.head) { C.head.rotation.z = 0; C.head.rotation.y = 0; } for (const j of C.legs) j.rotation.z = 0; for (const j of K) j.rotation.x = 0; if (C.tail && K.length) C.tail.rotation.x = 0;
+  if (C.nk) C.nk.rotation.x = 0; if (C.jaw) C.jaw.rotation.x = atk >= 0 && !ak ? 0.75 * Math.sin(Math.min(1, atk / 7) * Math.PI) : 0; if (C.ears) for (const o of C.ears) o.rotation.x = atk >= 0 && !ak ? -0.9 : 0;   /* v1.418: lobo novo (mordida comum: boca aberta, orelhas para trás) */
   if (!ak) return false;
+  if (C.jaw && gpPoseLobo(C, ak, atk)) return true;
   if (ak === 'atk_uivo' || ak === 'atk_bote') {   /* js/bandos.js: o uivo curto (chamado de socorro, alfa que escolheu o alvo) e o encolher das patas antes do bote; valem para qualquer criatura com cabeça */
     const H = C.head, L = C.legs; if (!H) return false; const by = C.by0 != null ? C.by0 : C.body.position.y, t = Math.max(0, atk) / 11, kn = (i, v) => { if (K[i]) K[i].rotation.x = v; }, pata = (i, v) => { if (L[i]) L[i].rotation.x = v; };
     if (ak === 'atk_uivo') { const k = Math.sin(Math.min(1, t * 3) * Math.PI / 2) * (1 - Math.max(0, (t - 0.8) / 0.2));   /* cabeça para o alto, o peito sobe um pouco, as patas de trás cedem */
-      H.rotation.x = -1.0 * k; if (C.neck) C.neck.rotation.x = -0.45 * k; C.body.rotation.x = -0.18 * k; C.body.position.z = -0.03 * k; C.body.position.y = by;
+      H.rotation.x = -1.0 * k; if (C.neck) C.neck.rotation.x = -0.45 * k; if (C.nk) C.nk.rotation.x = -0.5 * k; if (C.jaw) C.jaw.rotation.x = 0.4 * k; if (C.ears) for (const o of C.ears) o.rotation.x = -0.8 * k; if (C.tail && C.jaw) C.tail.rotation.x = 0.55 * k; C.body.rotation.x = -0.18 * k; C.body.position.z = -0.03 * k; C.body.position.y = by;
       if (L.length === 4) { pata(0, 0.1 * k); pata(1, 0.1 * k); pata(2, -0.22 * k); pata(3, -0.22 * k); kn(2, 0.4 * k); kn(3, 0.4 * k); } }
     else { const k = Math.sin(Math.min(1, t * 2.2) * Math.PI / 2);   /* senta nas patas de trás, cabeça baixa, pronto para saltar */
+      if (C.nk) C.nk.rotation.x = 0.3 * k; if (C.ears) for (const o of C.ears) o.rotation.x = -1.15 * k; if (C.tail && C.jaw) C.tail.rotation.x = -0.25 * k;
       H.rotation.x = 0.38 * k; C.body.rotation.x = -0.17 * k; C.body.position.z = -0.09 * k; C.body.position.y = by - 0.05 * k;
       if (L.length === 4) { pata(0, -0.28 * k); pata(1, -0.28 * k); pata(2, -0.55 * k); pata(3, -0.55 * k); kn(2, 1.1 * k); kn(3, 1.1 * k); } }
     return true; }
@@ -145,6 +212,23 @@ function gpPoseCriatura(type, C, ak, atk) {
     if (H) { H.rotation.x = 0.55 + 0.12 * Math.sin(ph * 2); H.rotation.z = 0.42 * Math.sin(ph); H.rotation.y = 0.18 * Math.sin(ph + 1.2); }
     C.body.rotation.z = 0.1 * Math.sin(ph + 0.8); C.body.rotation.x = 0.07; C.body.position.x = 0.03 * Math.sin(ph); C.body.position.y = by - 0.05; C.body.position.z = -0.05;
     L.forEach((j, i) => { j.rotation.z = (i % 2 ? -1 : 1) * 0.3; j.rotation.x = (i < 2 ? -0.22 : 0.2) + 0.05 * Math.sin(ph + i); kn(i, 0.18 + 0.08 * Math.sin(ph + i * 1.7)); }); }
+  return true;
+}
+/* v1.418: poses próprias do lobo (derrubada em par e mordida na garganta). Devolve true se posou. */
+function gpPoseLobo(C, ak, atk) {
+  if (!/^atk_(salto|puxa|garganta|espreita)$/.test(ak)) return false;
+  const L = C.legs, K = C.knee, H = C.head, by = C.by0 != null ? C.by0 : C.body.position.y, orelha = v => { for (const o of C.ears) o.rotation.x = v; };
+  if (ak === 'atk_salto') { const t = Math.max(0, atk) / 7, ar = Math.sin(Math.PI * Math.min(1, t));   /* o bote: corpo esticado no ar, patas da frente à frente, boca aberta */
+    L[0].rotation.x = L[1].rotation.x = -1.15; K[0].rotation.x = K[1].rotation.x = 0.35; L[2].rotation.x = L[3].rotation.x = 1.0 - 0.5 * t; K[2].rotation.x = K[3].rotation.x = 0.25;
+    C.body.rotation.x = -0.3 + 0.35 * t; C.body.position.y = by + 0.2 * ar; C.body.position.z = 0.1 * t; C.nk.rotation.x = 0.1; H.rotation.x = -0.25 + 0.35 * t; C.jaw.rotation.x = 0.8; orelha(-1.1); C.tail.rotation.x = 0.7; }
+  else if (ak === 'atk_puxa') { const ph = atk / 12 * GP_TAU, s = Math.sin(ph * 2);   /* dentes cravados, puxando para trás: traseira baixa, patas da frente fincadas, a cabeça sacode */
+    L[0].rotation.x = L[1].rotation.x = -0.6; K[0].rotation.x = K[1].rotation.x = 0.12; L[2].rotation.x = L[3].rotation.x = -0.55; K[2].rotation.x = K[3].rotation.x = 1.15;
+    C.body.rotation.x = -0.12; C.body.position.y = by - 0.11; C.body.position.z = -0.07 + 0.05 * Math.sin(ph); C.nk.rotation.x = 0.4; H.rotation.x = 0.42; H.rotation.z = 0.4 * s; H.rotation.y = 0.3 * s; C.jaw.rotation.x = 0.3; orelha(-1.15); C.tail.rotation.x = 0.35; }
+  else if (ak === 'atk_garganta') { const ph = atk / 12 * GP_TAU, s = Math.sin(ph * 2);   /* em cima do caído: patas da frente abertas, a cabeça desce e sacode */
+    L[0].rotation.z = 0.28; L[1].rotation.z = -0.28; L[0].rotation.x = L[1].rotation.x = -0.25; K[0].rotation.x = K[1].rotation.x = 0.3; L[2].rotation.x = L[3].rotation.x = 0.15;
+    C.body.rotation.x = 0.2; C.body.position.y = by - 0.05; C.nk.rotation.x = 0.75; H.rotation.x = 0.7; H.rotation.z = 0.45 * s; H.rotation.y = 0.25 * s; C.jaw.rotation.x = 0.35 + 0.1 * s; orelha(-1.0); C.tail.rotation.x = 0.5; }
+  else { const ph = atk / 12 * GP_TAU;   /* espreita: cabeça baixa na linha do dorso, orelhas deitadas, cauda baixa */
+    C.nk.rotation.x = 0.55; H.rotation.x = -0.2 + 0.04 * Math.sin(ph); C.body.position.y = by - 0.04; C.body.rotation.x = 0.04; orelha(-1.1); C.tail.rotation.x = -0.3; C.jaw.rotation.x = 0.12; L.forEach((j, i) => { K[i].rotation.x = 0.25; j.rotation.x = -0.12; }); }
   return true;
 }
 /* o herói arremessado voa em ragdoll: começa a queda no instante do golpe e o desenho a ergue no arco */

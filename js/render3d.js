@@ -838,17 +838,48 @@ function buildCreature(type) {
       for (const s of [-1, 1]) body.add(mesh(sphG(0.03), mat('#0c1a0a', 'gem'), s * 0.09, 0.08, 0.24));
       break;
     }
-    case 'wolf': {
-      const fur = mat('#6a6e76', 'fur'), dark = mat('#45484e', 'fur');
-      body.position.y = 0.5;
-      const b = mesh(capG(0.17, 0.5), fur, 0, 0, 0); b.rotation.x = Math.PI / 2; body.add(b);
-      const neck = mesh(capG(0.12, 0.14), fur, 0, 0.12, 0.36); neck.rotation.x = 0.9; body.add(neck);
-      const hd = joint(body, 0, 0.2, 0.48); R.head = hd;
-      const sk = mesh(sphG(0.12), fur, 0, 0, 0); sk.scale.set(0.9, 0.85, 1.1); hd.add(sk);
-      const snout = mesh(coneG(0.07, 0.2, 10), dark, 0, -0.03, 0.17); snout.rotation.x = Math.PI / 2; hd.add(snout);
-      for (const s of [-1, 1]) { const ear = mesh(coneG(0.04, 0.1, 6), dark, s * 0.07, 0.12, -0.02); hd.add(ear); hd.add(mesh(sphG(0.016), mat('#e0b040', 'gem', { emissive: '#6a4a10' }), s * 0.05, 0.03, 0.1)); }
-      const tail = mesh(capG(0.05, 0.3), fur, 0, 0.05, -0.45); tail.rotation.x = -0.9; body.add(tail);
-      for (const [x, z] of [[-0.1, 0.25], [0.1, 0.25], [-0.1, -0.25], [0.1, -0.25]]) legJ(x, z, 0.4, 0.045, dark);
+    case 'wolf_alfa':
+    case 'wolf': {   /* v1.418 (monstros, entrega 2): lobo-cinzento refeito. Peito fundo e estreito, cintura recolhida, pescoço com colar de pelo, focinho comprido com mandíbula que abre (R.jaw), orelhas que deitam (R.ears), cauda cheia (R.tail), pescoço articulado (R.nk) e patas de dois segmentos (R.knee). O alfa (wolf_alfa) é mais escuro, de peito mais largo e colar maior. */
+      const alfa = type === 'wolf_alfa';
+      const fur = mat(alfa ? '#3f4146' : '#696b6f', 'fur'), dk = mat(alfa ? '#1b1c1f' : '#3a3c40', 'fur'), lt = mat(alfa ? '#7d7a72' : '#a39f95', 'fur'), md = mat(alfa ? '#2c2e32' : '#515357', 'fur');
+      const nariz = mat('#0e0c0c', 'leather'), dente = mat('#f0ead8', 'bone'), boca = mat('#5a1c1c', 'skin'), olho = mat(alfa ? '#ffb020' : '#e8b440', 'gem', { emissive: alfa ? '#a05a00' : '#6a4a10', emissiveIntensity: alfa ? 1.6 : 1 });
+      body.position.y = 0.63; R.knee = []; R.ears = []; R.novo = 1; const W = alfa ? 1.12 : 1;
+      const peito = mesh(sphG(0.19), fur, 0, -0.02, 0.2); peito.scale.set(0.86 * W, 1.3, 1.15); body.add(peito);
+      const costela = mesh(sphG(0.17), fur, 0, 0.0, -0.03); costela.scale.set(0.82 * W, 1.02, 1.5); body.add(costela);
+      const lombo = mesh(sphG(0.14), fur, 0, 0.045, -0.3); lombo.scale.set(0.84 * W, 0.86, 1.3); body.add(lombo);
+      const sela = mesh(sphG(0.13), dk, 0, 0.115, -0.04); sela.scale.set(0.74 * W, 0.5, 2.7); body.add(sela);
+      const ventre = mesh(sphG(0.11), lt, 0, -0.135, 0.1); ventre.scale.set(0.72 * W, 0.6, 1.7); body.add(ventre);
+      const peitoral = mesh(sphG(0.12), lt, 0, -0.07, 0.32); peitoral.scale.set(0.8 * W, 1.0, 0.8); body.add(peitoral);
+      const cern = mesh(sphG(0.11), dk, 0, 0.15, 0.2); cern.scale.set(0.8 * W, 0.6, 1.3); body.add(cern);   /* cernelha */
+      const nk = joint(body, 0, 0.08, 0.3); R.nk = nk;
+      const pesc = mesh(capG(0.1 * W, 0.13), fur, 0, 0.07, 0.06); pesc.rotation.x = 0.75; nk.add(pesc);
+      const colar = mesh(sphG(0.125 * (alfa ? 1.15 : 1)), md, 0, 0.03, 0.02); colar.scale.set(1.05 * W, 1.05, 0.8); nk.add(colar);
+      for (const s of [-1, 1]) { const tufo = mesh(sphG(alfa ? 0.085 : 0.07), md, s * 0.085 * W, 0.0, 0.0); tufo.scale.set(0.8, 1.2, 0.9); nk.add(tufo); }   /* colar de pelo */
+      const gola = mesh(sphG(0.085), lt, 0, -0.03, 0.1); gola.scale.set(0.85, 1.1, 0.8); nk.add(gola);
+      const hd = joint(nk, 0, 0.17, 0.15); R.head = hd;
+      const cranio = mesh(sphG(0.105), fur, 0, 0, 0); cranio.scale.set(0.98, 0.9, 1.08); hd.add(cranio);
+      const testa = mesh(sphG(0.07), dk, 0, 0.05, 0.03); testa.scale.set(1, 0.55, 1.2); hd.add(testa);
+      const foc = mesh(cylG(0.038, 0.066, 0.2, 9), lt, 0, -0.018, 0.165); foc.rotation.x = Math.PI / 2; hd.add(foc);
+      const cana = mesh(boxG(0.045, 0.02, 0.19), md, 0, 0.022, 0.165); cana.rotation.x = 0.1; hd.add(cana);
+      hd.add(mesh(sphG(0.026), nariz, 0, -0.002, 0.268));
+      for (const s of [-1, 1]) {
+        const bo = mesh(coneG(0.045, 0.11, 5), lt, s * 0.09, -0.035, -0.01); bo.rotation.z = s * 1.9; bo.rotation.x = -0.3; hd.add(bo);   /* bochecha de pelo */
+        hd.add(mesh(sphG(0.017), olho, s * 0.052, 0.03, 0.085)); hd.add(mesh(sphG(0.009), nariz, s * 0.054, 0.031, 0.099));
+        const ej = joint(hd, s * 0.062, 0.075, -0.025); const o1 = mesh(coneG(0.04, 0.12, 5), dk, 0, 0.055, 0); o1.rotation.z = -s * 0.12; ej.add(o1); const o2 = mesh(coneG(0.022, 0.075, 4), mat('#b08a80', 'skin'), 0, 0.045, 0.014); o2.rotation.z = -s * 0.12; ej.add(o2); R.ears.push(ej);
+        const pr = mesh(coneG(0.011, 0.045, 5), dente, s * 0.034, -0.062, 0.225); pr.rotation.x = Math.PI; hd.add(pr);   /* presas de cima */
+        for (let k = 0; k < 3; k++) { const d = mesh(coneG(0.007, 0.02, 4), dente, s * 0.04, -0.052, 0.19 - k * 0.03); d.rotation.x = Math.PI; hd.add(d); }
+      }
+      const jw = joint(hd, 0, -0.045, 0.06); R.jaw = jw;
+      jw.add(mesh(boxG(0.062, 0.024, 0.19), md, 0, -0.012, 0.09)); jw.add(mesh(boxG(0.04, 0.006, 0.15), boca, 0, 0.002, 0.095));
+      for (const s of [-1, 1]) { const pr = mesh(coneG(0.009, 0.036, 5), dente, s * 0.026, 0.016, 0.17); jw.add(pr); for (let k = 0; k < 2; k++) jw.add(mesh(coneG(0.006, 0.016, 4), dente, s * 0.028, 0.008, 0.13 - k * 0.03)); }
+      const rabo = joint(body, 0, 0.05, -0.45); R.tail = rabo;
+      const r1 = mesh(capG(0.048, 0.16), fur, 0, -0.09, -0.08); r1.rotation.x = 0.72; rabo.add(r1); const r2 = mesh(sphG(0.07), md, 0, -0.2, -0.175); r2.scale.set(0.95, 1.75, 0.95); r2.rotation.x = 0.72; rabo.add(r2); const r3 = mesh(sphG(0.042), dk, 0, -0.3, -0.265); r3.scale.set(0.9, 1.5, 0.9); r3.rotation.x = 0.72; rabo.add(r3);
+      for (const [x, z, fr] of [[-0.095, 0.22, 1], [0.095, 0.22, 1], [-0.1, -0.31, 0], [0.1, -0.31, 0]]) {
+        const j = joint(body, x * W, -0.05, z); j.add(mesh(capG(fr ? 0.05 : 0.062, fr ? 0.2 : 0.19), fur, 0, -0.13, fr ? 0 : -0.01)); const om = mesh(sphG(fr ? 0.085 : 0.105), fur, 0, fr ? 0.0 : -0.01, fr ? 0.0 : 0.01); om.scale.set(0.7, 1.25, fr ? 1 : 1.15); j.add(om);   /* ombro e coxa */
+        const k = joint(j, 0, -0.29, fr ? 0 : -0.02); k.add(mesh(capG(0.027, 0.2), lt, 0, -0.12, 0)); const pt = mesh(sphG(0.042), lt, 0, -0.262, 0.025); pt.scale.set(1, 0.55, 1.45); k.add(pt);
+        for (const g of [-1, 0, 1]) k.add(mesh(coneG(0.006, 0.02, 4), nariz, g * 0.02, -0.275, 0.075));
+        R.legs.push(j); R.knee.push(k);
+      }
       break;
     }
     case 'spider': {
@@ -892,7 +923,7 @@ function monSprite3D(type, f, atk, dir, hurt = -1, ak = null, lost = 0) {
       return shoot3D(R, dir, 0);
     }
     let C = _rigs.get('crt:' + type);
-    if (!C) { const base = (MON[type] && MON[type].base) || type; C = buildCreature((MON[type] && MON[type].modelo) || base); scaryCreature(base, C);   /* modelo: desenho próprio de quem herda o comportamento de outro bicho (leão e tigre da arena) */ if (MON[type] && MON[type].cs) C.root.scale.setScalar(MON[type].cs); _rigs.set('crt:' + type, C); }
+    if (!C) { const base = (MON[type] && MON[type].base) || type; C = buildCreature((MON[type] && MON[type].modelo) || (type === 'wolf_alfa' ? type : base)); scaryCreature(base, C);   /* modelo: desenho próprio de quem herda o comportamento de outro bicho (leão e tigre da arena) */ if (MON[type] && MON[type].cs) C.root.scale.setScalar(MON[type].cs); _rigs.set('crt:' + type, C); }
     const ph = f / 8 * Math.PI * 2, lunge = atk >= 0 ? Math.sin(atk / 7 * Math.PI) : 0;
     C.legs.forEach((j, i) => { j.rotation.x = Math.sin(ph + (i % 2 ? Math.PI : 0) + (i >= 2 ? Math.PI : 0)) * (f >= 0 && atk < 0 ? 0.5 : 0.05); });
     C.body.position.z = lunge * 0.18;
@@ -904,6 +935,7 @@ function monSprite3D(type, f, atk, dir, hurt = -1, ak = null, lost = 0) {
     if (C.by0 == null) C.by0 = C.body.position.y; C.body.position.y = C.by0;
     if (C.neck) C.neck.rotation.x = 0; if (C.legs.length && C.legs[0].scale.y !== 1) C.legs.forEach(j => { j.scale.y = 1; });
     if (typeof gpPoseCriatura === 'function') gpPoseCriatura(type, C, ak, atk);   /* v1.417: poses dos golpes especiais (js/golpes.js) */
+    if (C.novo && C.knee && !ak && atk < 0 && hurt < 0) { if (f >= 0) { C.knee.forEach((k, i) => { k.rotation.x = Math.max(0, Math.cos(ph + (i % 2 ? Math.PI : 0) + (i >= 2 ? Math.PI : 0))) * 0.6; }); if (C.tail) C.tail.rotation.x = 0.12 + 0.06 * Math.sin(ph * 2); if (C.nk) C.nk.rotation.x = 0.18; if (C.head) C.head.rotation.x = -0.1; C.body.position.y = C.by0 + 0.012 * Math.sin(ph * 2); } }   /* v1.418: trote do lobo novo (joelhos dobram, cabeça na linha do dorso) */
     if (ak === 'pasta' && atk < 0) { if (C.neck) { C.neck.rotation.x = 2.0; if (C.head) C.head.rotation.x = -0.45; C.body.rotation.x = 0.18; } else { if (C.head) C.head.rotation.x = 0.95; C.body.rotation.x = 0.1; } }   /* v1.313: pastando, bebendo, comendo */
     else if (ak === 'deita' && atk < 0) { C.legs.forEach((j, i) => { j.rotation.x = i < 2 ? -0.5 : 0.5; j.scale.y = 0.22; }); C.body.position.y = C.by0 * 0.4; if (C.head) C.head.rotation.x = 0.35; C.body.rotation.x = 0; }   /* dormindo deitado */
     const { renderer, scene, cam, W, H } = R3;
@@ -996,7 +1028,7 @@ function scaryCreature(type, C) {
   const glowEye = c => mat(c, 'gem', { emissive: c, emissiveIntensity: 2.2 });
   const tooth = mat('#ece6d4', 'bone');
   const b = C.body;
-  if (type === 'wolf' && C.head) {
+  if (type === 'wolf' && C.head && !C.novo) {   /* v1.418: o lobo novo já tem dentes, olhos e colar */
     for (let k = 0; k < 6; k++) { const t = mesh(coneG(0.012, 0.05, 5), tooth, (k - 2.5) * 0.018, -0.07, 0.2 + (k % 2) * 0.02); t.rotation.x = Math.PI; C.head.add(t); }
     for (const s of [-1, 1]) C.head.add(mesh(sphG(0.02), glowEye('#ff5a2a'), s * 0.05, 0.03, 0.1));
     for (let k = 0; k < 8; k++) { const m = mesh(coneG(0.03, 0.12, 5), mat('#3a3c42', 'fur'), (k % 2 - 0.5) * 0.06, 0.18 - k * 0.01, 0.25 - k * 0.07); m.rotation.x = -0.6; b.add(m); }

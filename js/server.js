@@ -2795,7 +2795,7 @@ function captorTick(m, now, dt) {
 }
 function wolfDragTick(m, now, dt) {
   const q = S.players[m.dragging];
-  if (!q || !q.downed || q.carriedBy || now > m.dragUntil) { if (q && q.dragBy === 'w:' + m.id) { q.dragBy = null; q.dragMode = null; } m.dragging = null; return false; }
+  if (!q || !(q.downed || (q.gpArr || 0) > now) || q.carriedBy || now > m.dragUntil) {   /* v1.418: a derrubada em par arrasta quem está de costas no chão, ainda vivo (js/golpes.js) */ if (q && q.dragBy === 'w:' + m.id) { q.dragBy = null; q.dragMode = null; } m.dragging = null; return false; }
   // puxa para longe dos outros jogadores
   let ax = 0, ay = 0; for (const o of Object.values(S.players)) { if (o === q || o.downed) continue; const dd = dist(o.x, o.y, m.x, m.y); if (dd < 14) { ax += (m.x - o.x) / (dd + 0.5); ay += (m.y - o.y) / (dd + 0.5); } }
   if (Math.hypot(ax, ay) < 0.05) { m.dragA = m.dragA ?? Math.random() * Math.PI * 2; ax = Math.cos(m.dragA); ay = Math.sin(m.dragA); } const l = Math.hypot(ax, ay) || 1;
