@@ -16,7 +16,7 @@
    ============================================================ */
 const COLB = { voltas: 7, L: 8.5, rMin: 2.0, rMax: 8.4, faixa: 1.25, entrada: 100, premio: 250, premio2: 100, fama: 40, depois: 1,
   monta: 9000, larga: 3500, honra: 6500, desmonta: 4000, vCruz: 6.2, vMax: 7.5, acel: 2.4, freio: 6.5, curva: [3.7, 0.6], deriva: 1.0, capota: [1.1, 1.3], muro: 0.18, meta: 0.5,
-  fol: [0.10, 0.07], lado: 1.5, toque: [2.5, 0.85, 0.08], resgate: 5000, queda: 0.3, ferida: 0.35, prest: 4, favor: 3, casaAp: 0.88, teto: 150000, manda: 140, espera: 9000,
+  fol: [0.10, 0.07], pericia: 1.2, fecha: 1.5, lado: 1.5, toque: [2.5, 0.85, 0.08], resgate: 5000, queda: 0.3, ferida: 0.35, prest: 4, favor: 3, casaAp: 0.88, teto: 150000, manda: 140, espera: 9000,
   coliseu: ['#6a5236', '#e8dcc0'], aurigas: ['Diocles', 'Scorpus', 'Porphyrius', 'Eutychus', 'Musclosus', 'Pompeius', 'Thallus', 'Gutta', 'Fuscus', 'Polynices'], pels: ['baio', 'preto', 'alazao', 'tordilho'],
   gritos: ['Vai!', 'Por dentro!', 'Fecha a curva!', 'Chicote!', 'Olha a meta!', 'Naufrágio!', 'Mais uma volta!', 'É agora!'] };
 const colbP = () => 4 * COLB.L + 2 * Math.PI;
@@ -45,7 +45,7 @@ function colbComeca(now) { const E = S.colEv, R = colPlantel(), [cx, cz] = colCe
   let p = insc && S.players[insc.pid]; if (insc && (!p || p.downed || Math.hypot(p.x - cx, p.y - cz) > COL3.a + 10)) { colbDevolve(insc, 'Você não estava no Coliseu quando o arauto chamou. A inscrição foi devolvida.'); p = null; }
   const H = typeof hRec === 'function' ? hRec() : null, vow = p && H ? H.vow[estOwner(p)] : null, cavP = p && cvRec().h[insc.cav];
   const C = HOUSES.slice(0, 5).map((h, i) => { const st = H && H.st[h.id], a = colbAuriga(R, h.id), skill = Math.max(0, Math.min(1, 0.2 + 0.4 * Math.random() + 0.4 * ((st ? st.power : 50) / 100) + Math.min(0.1, a.vit * 0.02)));
-    return { k: i, casa: h.id, nome: a.nome + ', da ' + h.n, curto: h.n, c1: h.c1, c2: h.c2, pel: COLB.pels[i % 4], pel2: COLB.pels[(i + 1) % 4], kind: 'aur_' + h.id, skill, ous: -0.1 + Math.random() * 1.3, vmax: 6.7 + skill * 0.95 }; });
+    return { k: i, casa: h.id, nome: a.nome + ', da ' + h.n, curto: h.n, c1: h.c1, c2: h.c2, pel: COLB.pels[i % 4], pel2: COLB.pels[(i + 1) % 4], kind: 'aur_' + h.id, skill, ous: -0.1 + Math.random() * 1.3, vmax: 6.3 + skill * 2.0 }; });
   if (p) { const eu = { pl: 1, p, pid: p.id, cav: insc.cav, pago: insc.pago, nome: p.name, skill: 0.55, ous: 0, vmax: COLB.vMax, pel: cavP ? cavP.pel : 'baio', ctl: { a: 0, l: 0 }, bonus: cavP && cavP.vinc ? Math.min(0.3, cavP.vinc / 300) : 0 };
     const i = vow ? C.findIndex(c => c.casa === vow) : -1; if (i >= 0) C[i] = Object.assign(C[i], eu, { nome: p.name + ', pela ' + C[i].curto, pel2: C[i].pel2 }); else C.push(Object.assign({ k: 5, casa: null, curto: 'Coliseu', c1: COLB.coliseu[0], c2: COLB.coliseu[1], pel2: 'tordilho', kind: null }, eu)); }
   const ordem = C.map((c, i) => i).sort(() => Math.random() - 0.5); ordem.forEach((i, j) => Object.assign(C[i], { s: 0.4 + j * 0.3, laps: 0, r: COLB.rMin + j * COLB.faixa, v: 0, fol: 1, out: 0, fora: 0, fim: 0, pos: 0 })); for (const c of C) c.rA = c.r;
@@ -66,14 +66,14 @@ function colbFisica(Lu, now, dt) { const P = colbP(), L = COLB.L, at = Lu.C.filt
   for (const c of at) { const curva = colbCurva(c.s), vs = COLB.curva[0] + COLB.curva[1] * c.r; let vT, lat = 0;
     if (c.pl) { const a = c.ctl.a, teto = c.fol > 0.02 ? COLB.vMax + (c.bonus || 0) : COLB.vCruz; vT = a > 0 ? teto : a < 0 ? 3.0 : Math.min(COLB.vCruz, Math.max(c.v, 5.2)); if (c.v < 5.2 && a === 0) vT = COLB.vCruz;
       c.fol = Math.max(0, Math.min(1, c.fol + (a > 0 && c.v > COLB.vCruz - 0.4 ? -COLB.fol[0] : COLB.fol[1]) * dt)); lat = c.ctl.l; c.rA = c.r + lat; }
-    else { const ult = c.laps >= COLB.voltas - 1, vmax = c.vmax + (ult ? 0.3 : 0), vc = vs + c.ous * 0.7 + c.skill * 0.35 + (ult ? 0.2 : 0);
+    else { const ult = c.laps >= COLB.voltas - 1, vmax = c.vmax + (ult ? 0.3 : 0), vc = vs + c.ous * 0.4 + c.skill * COLB.pericia + (ult ? 0.2 : 0);   /* v1.417: a perícia vale velocidade de curva SEGURA (ver exc abaixo); antes só somava risco e não pesava no resultado */
       if (curva) vT = Math.min(vmax, vc); else { const fimReta = (c.s < 2 * L ? 2 * L : 4 * L + Math.PI) - c.s, dFreia = Math.max(0, (c.v * c.v - vc * vc) / (2 * COLB.freio)) + 0.5; vT = fimReta < dFreia ? Math.min(vmax, vc) : vmax; }
       let quer = COLB.rMin; for (const o of at) { if (o === c) continue; const d = colbGap(c, o);
         if (d > 0 && d < 4.6 && Math.abs(o.r - c.r) < COLB.faixa) { if (o.v <= c.v + 0.15) quer = Math.max(quer, o.r + COLB.faixa); if (d < 3.5) vT = Math.min(vT, Math.max(3, o.v - (d < 3 ? 0.6 : 0))); }   /* alcançou alguém: passa por fora */
-        if (Math.abs(d) < 3.6 && o.r < c.r - 0.3) quer = Math.max(quer, o.r + COLB.faixa); }   /* não fecha em cima de quem vai por dentro */
+        if (d < 3.6 && d > -COLB.fecha && o.r < c.r - 0.3) quer = Math.max(quer, o.r + COLB.faixa); }   /* não fecha em cima de quem vai por dentro */
       c.rA = Math.min(COLB.rMax - 0.3, quer); lat = Math.sign(c.rA - c.r) * Math.min(1, Math.abs(c.rA - c.r) * 3); }
     c.v += Math.max(-COLB.freio * dt, Math.min(COLB.acel * dt, vT - c.v)); c.r += lat * COLB.lado * (curva ? 0.4 : 1) * dt;
-    if (curva) { const exc = c.v - vs; if (exc > 0) { c.r += exc * COLB.deriva * dt; if (exc > COLB.capota[0] && Math.random() < (exc - COLB.capota[0]) * COLB.capota[1] * dt) { colbNaufragio(Lu, c, 'curva', now); continue; } }
+    if (curva) { const exc = c.v - vs - (c.pl ? 0 : c.skill * COLB.pericia); if (exc > 0) { c.r += exc * COLB.deriva * dt; if (exc > COLB.capota[0] && Math.random() < (exc - COLB.capota[0]) * COLB.capota[1] * dt) { colbNaufragio(Lu, c, 'curva', now); continue; } }
       if (c.pl && c.r <= COLB.rMin + 0.02 && c.ctl.l < 0 && exc > 0.4 && Math.random() < COLB.meta * dt) { colbNaufragio(Lu, c, 'meta', now); continue; } }
     if (c.r > COLB.rMax) { c.r = COLB.rMax; c.v *= Math.max(0, 1 - 1.5 * dt); if (Math.random() < COLB.muro * dt) { colbNaufragio(Lu, c, 'muro', now); continue; } } if (c.r < COLB.rMin) c.r = COLB.rMin;
     c.s += curva ? c.v * dt / Math.max(1, c.r) : c.v * dt; if (c.s >= P) { c.s -= P; c.laps++; if (c.laps >= COLB.voltas) { c.fim = now; Lu.chegada.push(c.k); c.pos = Lu.chegada.length; }
