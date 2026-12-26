@@ -1812,7 +1812,7 @@ function monsterThink(m, players, now, dt) {
       setTimeout(() => { if (!S.monsters[m.id] || tgt.downed || dist(tgt.x, tgt.y, tx, ty) > 1.1) return; damagePlayer(tgt, Math.round(rint(d.dmg[0], d.dmg[1]) * 1.15 * MON_DMG_K), m, 0); }, ms);
     } else if (pred && tgt.downed && dd <= reach + 0.5) {
       if (now >= m.nextAtk) { m.nextAtk = now + 1600; anim('m', m, 'bite', tgt.x, tgt.y); damagePlayer(tgt, 0, m, 0); }
-    } else if (dd <= reach + 0.25) {
+    } else if (dd <= (MON_MELEE[m.type] ? reach + 0.25 : Math.min(reach + 0.25, STRIKES.bite.reach + (d.big ? 0.5 : 0) - 0.1))) {   /* v1.417: quem morde chega dentro do alcance da mordida (1,25); antes parava a 1,55 e mordia o ar contra alvo parado */
       if (now >= m.nextAtk && now >= (m.stunUntil || 0)) startMonStrike(m, tgt, now);
     } else {
       chase(m, tgt.x, tgt.y, step, now);
