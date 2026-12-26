@@ -255,7 +255,7 @@ const EMP_FOODS = ['bread', 'cookedmeat', 'venison', 'pork', 'berries', 'apple',
 function empFoodNeed(r) { const rec = empRec(r), ch = (rec && rec.chest) || {}, have = EMP_FOODS.reduce((a, k) => a + (ch[k] || 0), 0), cap = Math.min(60, empSlots(r)); return cap - have; }   /* busca comida até encher o baú */
 function empForagePick(n, H) {
   const D = doorTiles()[H.bi], ox = D ? D.ox : H.x, oy = D ? D.oy : H.y; let best = null, bd = 1e9;
-  for (const m of Object.values(S.monsters)) { if ((m.type !== 'deer' && m.type !== 'boar') || m.hp <= 0 || m.empT) continue; const d = dist(m.x, m.y, ox, oy); if (d < 75 && d < bd) { bd = d; best = { k: 'hunt', id: m.id }; } }
+  for (const m of Object.values(S.monsters)) { if ((m.type !== 'deer' && m.type !== 'boar' && m.type !== 'boarf') || m.hp <= 0 || m.empT) continue; const d = dist(m.x, m.y, ox, oy); if (d < 75 && d < bd) { bd = d; best = { k: 'hunt', id: m.id }; } }
   for (let y = Math.round(oy) - 60; y <= Math.round(oy) + 60; y++) for (let x = Math.round(ox) - 60; x <= Math.round(ox) + 60; x++) { if (!inBounds(x, y)) continue; const i = y * MAP_W + x, o = WORLD.obj[i]; if (o !== O.BERRY && o !== O.HERB) continue; const d = dist(x, y, ox, oy) + 4; if (d < bd) { bd = d; best = { k: o === O.BERRY ? 'berry' : 'herb', i, x, y }; } }
   return best;
 }

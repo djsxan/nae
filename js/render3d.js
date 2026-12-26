@@ -746,15 +746,44 @@ function buildCreature(type) {
   const body = new THREE.Group(); root.add(body); R.body = body;
   const legJ = (x, z, len, r, m) => { const j = joint(body, x, 0, z); j.add(mesh(capG(r, len), m, 0, -len / 2, 0)); R.legs.push(j); return j; };
   switch (type) {
-    case 'rat': {
-      const fur = mat('#7a6e64', 'fur'), pink = mat('#d99a96', 'skin');
-      body.position.y = 0.16;
-      const b = mesh(sphG(0.2), fur, 0, 0, 0); b.scale.set(0.8, 0.7, 1.35); body.add(b);
-      const hd = mesh(sphG(0.11), fur, 0, 0.03, 0.27); hd.scale.set(0.85, 0.8, 1.2); body.add(hd);
-      body.add(mesh(sphG(0.025), pink, 0, 0.03, 0.4));
-      for (const s of [-1, 1]) { body.add(mesh(sphG(0.045), pink, s * 0.07, 0.11, 0.23)); body.add(mesh(sphG(0.014), mat('#100c08', 'gem'), s * 0.05, 0.07, 0.35)); }
-      const tail = mesh(cylG(0.012, 0.006, 0.45, 6), pink, 0, 0.0, -0.45); tail.rotation.x = Math.PI / 2 + 0.3; body.add(tail);
-      for (const [x, z] of [[-0.1, 0.15], [0.1, 0.15], [-0.1, -0.15], [0.1, -0.15]]) legJ(x, z, 0.1, 0.025, fur).position.y = -0.06;
+    case 'rat': {   /* v1.418 (monstros, Anel 1): ratazana da peste. Grande e magra, lombo arqueado, pelo falhado com pele doente à mostra, feridas, orelhas rasgadas (R.ears), incisivos amarelos à mostra com mandíbula que abre (R.jaw), pescoço (R.nk), patas de dois segmentos (R.knee) e cauda pelada comprida em cinco gomos articulados (R.tailS). As poses ficam em ratoPose. */
+      const fur = mat('#3b3430', 'fur'), dk = mat('#1f1b19', 'fur'), md = mat('#4d433b', 'fur'), lt = mat('#685c51', 'fur'), pele = mat('#a86a64', 'skin'), pele2 = mat('#8a5855', 'skin'), falha = mat('#6f5049', 'skin'), ferida = mat('#5e1a16', 'skin'), dente = mat('#e6d27a', 'bone'), boca = mat('#5a1818', 'skin'), olho = mat('#ff4a22', 'gem', { emissive: '#c02a0a', emissiveIntensity: 1.8 }), bigode = mat('#cfc6b8', 'bone');
+      body.position.y = 0.17; R.knee = []; R.ears = []; R.tailS = []; R.rato = 1;
+      const peito = mesh(sphG(0.072), fur, 0, -0.005, 0.125); peito.scale.set(0.8, 0.88, 1.35); body.add(peito);
+      const lombo = mesh(sphG(0.082), fur, 0, 0.05, -0.02); lombo.scale.set(0.74, 0.86, 1.6); body.add(lombo);   /* o lombo arqueado */
+      const anca = mesh(sphG(0.09), fur, 0, 0.012, -0.175); anca.scale.set(0.92, 0.9, 1.1); body.add(anca);
+      const ventre = mesh(sphG(0.06), lt, 0, -0.035, -0.03); ventre.scale.set(0.7, 0.5, 2.6); body.add(ventre);   /* barriga funda, magra */
+      const risca = mesh(sphG(0.05), dk, 0, 0.098, -0.04); risca.scale.set(0.55, 0.45, 3.0); body.add(risca);
+      for (let k = 0; k < 7; k++) { const c = mesh(coneG(0.012, 0.045 + (k % 3) * 0.014, 4), dk, (k % 2 ? 0.01 : -0.01), 0.108 + 0.02 * Math.sin(k * 0.55 + 0.6), 0.09 - k * 0.05); c.rotation.x = -0.75; body.add(c); }   /* pelo eriçado na espinha, em tufos desiguais */
+      for (const [x, y, z, r, sx, sy, sz] of [[0.05, 0.055, -0.03, 0.034, 0.3, 0.7, 1.5], [-0.07, 0.03, -0.17, 0.036, 0.3, 0.8, 1.1], [-0.047, 0.03, 0.1, 0.026, 0.3, 0.8, 1.2], [0.068, 0.045, -0.21, 0.024, 0.35, 0.7, 1.0]]) { const p = mesh(sphG(r), falha, x, y, z); p.scale.set(sx, sy, sz); body.add(p); }   /* falhas no pelo */
+      for (const [x, y, z] of [[0.059, 0.058, -0.04], [-0.08, 0.035, -0.175]]) body.add(mesh(sphG(0.007), ferida, x, y, z));
+      const nk = joint(body, 0, 0.0, 0.19); R.nk = nk;
+      const pesc = mesh(sphG(0.058), fur, 0, 0.0, 0.015); pesc.scale.set(0.85, 0.9, 1.1); nk.add(pesc);
+      const hd = joint(nk, 0, 0.012, 0.055); R.head = hd;
+      const cranio = mesh(sphG(0.06), fur, 0, 0, 0.02); cranio.scale.set(0.92, 0.86, 1.15); hd.add(cranio);
+      const foc = mesh(cylG(0.014, 0.043, 0.125, 8), md, 0, -0.008, 0.11); foc.rotation.x = Math.PI / 2; hd.add(foc);
+      hd.add(mesh(sphG(0.014), pele, 0, -0.006, 0.176));
+      for (const s of [-1, 1]) {
+        hd.add(mesh(sphG(0.0125), olho, s * 0.036, 0.022, 0.058)); hd.add(mesh(sphG(0.006), mat('#1a0806', 'gem'), s * 0.04, 0.023, 0.068));
+        const ej = joint(hd, s * 0.043, 0.04, -0.005); R.ears.push(ej);
+        if (s < 0) { const o = mesh(sphG(0.04), falha, 0, 0.03, 0); o.scale.set(1, 1.05, 0.22); o.rotation.y = s * 0.5; ej.add(o); const o2 = mesh(sphG(0.027), pele2, 0, 0.03, 0.006); o2.scale.set(1, 1.05, 0.2); o2.rotation.y = s * 0.5; ej.add(o2); }
+        else { for (const [ox, oy, r, rz] of [[-0.012, 0.022, 0.026, 0.3], [0.014, 0.03, 0.022, -0.4], [0.0, 0.012, 0.024, 0]]) { const o = mesh(sphG(r), falha, ox, oy, 0); o.scale.set(0.8, 1.25, 0.22); o.rotation.y = s * 0.5; o.rotation.z = rz; ej.add(o); } }   /* orelha rasgada: sobraram três pontas */
+        for (let k = 0; k < 2; k++) { const b = mesh(cylG(0.0022, 0.0012, 0.1, 3), bigode, s * 0.055, -0.01 + k * 0.014, 0.14); b.rotation.z = s * (1.25 + k * 0.3); b.rotation.y = -s * 0.25; hd.add(b); }
+        const inc = mesh(boxG(0.008, 0.034, 0.007), dente, s * 0.0065, -0.034, 0.16); inc.rotation.x = 0.12; hd.add(inc);   /* incisivos de cima, compridos e amarelos */
+      }
+      const jw = joint(hd, 0, -0.03, 0.045); R.jaw = jw;
+      jw.add(mesh(boxG(0.03, 0.012, 0.1), md, 0, -0.004, 0.05)); jw.add(mesh(boxG(0.02, 0.004, 0.08), boca, 0, 0.004, 0.052));
+      for (const s of [-1, 1]) jw.add(mesh(boxG(0.006, 0.022, 0.006), dente, s * 0.005, 0.012, 0.096));
+      let pai = body; const gomo = [0.115, 0.115, 0.11, 0.105, 0.1], raio = [0.017, 0.0135, 0.0105, 0.008, 0.0055];
+      for (let k = 0; k < 5; k++) { const j = joint(pai, 0, k ? 0 : -0.005, k ? -gomo[k - 1] : -0.265); const g = mesh(cylG(k < 4 ? raio[k + 1] : 0.003, raio[k], gomo[k] + 0.012, 6), k % 2 ? pele2 : pele, 0, 0, -gomo[k] / 2); g.rotation.x = -Math.PI / 2; j.add(g); R.tailS.push(j); pai = j; }
+      R.tail = R.tailS[0];
+      for (const [x, z, fr] of [[-0.062, 0.115, 1], [0.062, 0.115, 1], [-0.082, -0.165, 0], [0.082, -0.165, 0]]) {
+        const j = joint(body, x, fr ? -0.035 : -0.02, z); j.add(mesh(capG(fr ? 0.019 : 0.024, 0.05), fur, 0, -0.035, 0));
+        if (!fr) { const cx = mesh(sphG(0.052), fur, 0, 0.0, 0.01); cx.scale.set(0.6, 1.15, 1.1); j.add(cx); }   /* coxa */
+        const k = joint(j, 0, -0.075, 0); k.add(mesh(capG(0.011, 0.045), pele2, 0, -0.03, 0)); const pt = mesh(sphG(0.02), pele, 0, fr ? -0.056 : -0.064, 0.018); pt.scale.set(0.95, 0.4, 1.9); k.add(pt);
+        for (const g of [-1, 0, 1]) { const u = mesh(coneG(0.004, 0.02, 3), bigode, g * 0.011, fr ? -0.058 : -0.066, 0.055); u.rotation.x = Math.PI / 2; k.add(u); }
+        R.legs.push(j); R.knee.push(k);
+      }
       break;
     }
     case 'deer': {
@@ -778,34 +807,38 @@ function buildCreature(type) {
       for (const [x, z] of [[-0.08, 0.22], [0.08, 0.22], [-0.08, -0.24], [0.08, -0.24]]) legJ(x, z, 0.56, 0.028, fur);
       break;
     }
+    case 'boarf':   /* v1.418: a fêmea. Menor (85%), esguia, dorso reto sem cernelha nem crina alta (só uma risca de cerdas curtas), focinho mais comprido e fino, só os caninos pequenos, pelagem castanho-avermelhada com a barriga clara */
     case 'boar': {   /* v1.417 (redesenho dos monstros): javali de verdade. Peito alto e pesado, garupa baixa, crina eriçada, focinho comprido, presas grandes e patas de dois segmentos (R.knee) para as poses da investida (js/golpes.js) */
-      const fur = mat('#43311f', 'fur'), dk = mat('#1e1610', 'fur'), md = mat('#3a2a1b', 'fur'), lt = mat('#5e4a36', 'fur'), tusk = mat('#f2ead6', 'bone'), nose = mat('#5a4038', 'skin'), hoof = mat('#15100c', 'leather');
+      const fem = type === 'boarf';
+      const fur = mat(fem ? '#4a2f1e' : '#43311f', 'fur'), dk = mat(fem ? '#23150e' : '#1e1610', 'fur'), md = mat(fem ? '#3a2417' : '#3a2a1b', 'fur'), lt = mat(fem ? '#6e5038' : '#5e4a36', 'fur'), tusk = mat('#f2ead6', 'bone'), nose = mat(fem ? '#4e3833' : '#5a4038', 'skin'), hoof = mat('#15100c', 'leather');
       body.position.y = 0.66; R.knee = [];
-      const peito = mesh(sphG(0.31), fur, 0, 0.05, 0.2); peito.scale.set(0.92, 1.08, 1.2); body.add(peito);
-      const garupa = mesh(sphG(0.27), fur, 0, -0.02, -0.3); garupa.scale.set(0.9, 0.95, 1.25); body.add(garupa);
-      const meio = mesh(sphG(0.27), fur, 0, -0.02, -0.04); meio.scale.set(0.88, 0.98, 1.3); body.add(meio);
-      const barriga = mesh(sphG(0.2), lt, 0, -0.17, -0.02); barriga.scale.set(0.8, 0.6, 1.9); body.add(barriga);
-      const cernelha = mesh(sphG(0.2), dk, 0, 0.27, 0.22); cernelha.scale.set(0.75, 0.75, 1.15); body.add(cernelha);
-      for (let k = 0; k < 9; k++) { const z = 0.42 - k * 0.095, h = 0.17 - Math.abs(k - 2) * 0.016, c = mesh(coneG(0.035, h, 5), dk, 0, (k < 5 ? 0.4 : 0.36 - (k - 5) * 0.035) - Math.abs(k - 2) * 0.012, z); c.rotation.x = -0.35; body.add(c); }   /* crina eriçada */
-      const hd = joint(body, 0, 0.06, 0.47); R.head = hd;
-      const cranio = mesh(sphG(0.2), fur, 0, 0.0, 0.06); cranio.scale.set(0.9, 0.95, 1.05); hd.add(cranio);
-      const testa = mesh(sphG(0.13), dk, 0, 0.1, 0.1); testa.scale.set(0.9, 0.6, 1.2); hd.add(testa);
-      const foc = mesh(cylG(0.07, 0.135, 0.34, 10), md, 0, -0.045, 0.31); foc.rotation.x = Math.PI / 2; hd.add(foc);
-      const disco = mesh(cylG(0.075, 0.075, 0.03, 10), nose, 0, -0.045, 0.49); disco.rotation.x = Math.PI / 2; hd.add(disco);
-      const queixo = mesh(boxG(0.1, 0.05, 0.26), dk, 0, -0.13, 0.28); hd.add(queixo);
+      const peito = mesh(sphG(0.31), fur, 0, fem ? 0.0 : 0.05, 0.2); peito.scale.set(fem ? 0.8 : 0.92, fem ? 0.9 : 1.08, 1.2); body.add(peito);
+      const garupa = mesh(sphG(0.27), fur, 0, fem ? 0.0 : -0.02, -0.3); garupa.scale.set(fem ? 0.88 : 0.9, fem ? 1.0 : 0.95, 1.25); body.add(garupa);
+      const meio = mesh(sphG(0.27), fur, 0, -0.02, -0.04); meio.scale.set(fem ? 0.82 : 0.88, fem ? 0.96 : 0.98, fem ? 1.4 : 1.3); body.add(meio);
+      const barriga = mesh(sphG(0.2), lt, 0, fem ? -0.16 : -0.17, -0.02); barriga.scale.set(fem ? 0.78 : 0.8, fem ? 0.72 : 0.6, fem ? 2.05 : 1.9); body.add(barriga);
+      if (!fem) { const cernelha = mesh(sphG(0.2), dk, 0, 0.27, 0.22); cernelha.scale.set(0.75, 0.75, 1.15); body.add(cernelha); }
+      else { const dorso = mesh(sphG(0.16), dk, 0, 0.145, -0.04); dorso.scale.set(0.5, 0.6, 2.9); body.add(dorso); const pap = mesh(sphG(0.11), lt, 0, -0.13, 0.33); pap.scale.set(0.8, 0.8, 1.0); body.add(pap); }   /* fêmea: risca escura no dorso reto e papada clara */
+      for (let k = 0; k < 9; k++) { const z = 0.42 - k * 0.095, h = fem ? (k < 6 ? 0.095 - Math.abs(k - 2) * 0.008 : 0.05) : 0.17 - Math.abs(k - 2) * 0.016, c = mesh(coneG(fem ? 0.028 : 0.035, h, 5), dk, 0, fem ? 0.275 - Math.abs(k - 3) * 0.008 : (k < 5 ? 0.4 : 0.36 - (k - 5) * 0.035) - Math.abs(k - 2) * 0.012, z); c.rotation.x = -0.35; body.add(c); }   /* crina eriçada (na fêmea, cerdas curtas) */
+      const hd = joint(body, 0, fem ? 0.04 : 0.06, 0.47); R.head = hd;
+      const cranio = mesh(sphG(0.2), fur, 0, 0.0, 0.06); cranio.scale.set(fem ? 0.8 : 0.9, fem ? 0.86 : 0.95, 1.05); hd.add(cranio);
+      const testa = mesh(sphG(0.13), dk, 0, fem ? 0.08 : 0.1, 0.1); testa.scale.set(0.9, 0.6, 1.2); hd.add(testa);
+      const foc = mesh(cylG(fem ? 0.058 : 0.07, fem ? 0.12 : 0.135, 0.34, 10), md, 0, -0.045, 0.31); foc.rotation.x = Math.PI / 2; hd.add(foc);
+      const disco = mesh(cylG(fem ? 0.062 : 0.075, fem ? 0.062 : 0.075, 0.03, 10), nose, 0, -0.045, 0.49); disco.rotation.x = Math.PI / 2; hd.add(disco);
+      const queixo = mesh(boxG(fem ? 0.08 : 0.1, fem ? 0.04 : 0.05, fem ? 0.3 : 0.26), fem ? md : dk, 0, fem ? -0.115 : -0.13, 0.28); hd.add(queixo);
       for (const s of [-1, 1]) {
-        const p1 = mesh(coneG(0.03, 0.2, 7), tusk, s * 0.095, -0.03, 0.37); p1.rotation.x = -0.5; p1.rotation.z = -s * 0.5; hd.add(p1);   /* presa de baixo: grande, para cima e para fora */
-        const p2 = mesh(coneG(0.02, 0.09, 6), tusk, s * 0.085, -0.02, 0.3); p2.rotation.x = -0.2; p2.rotation.z = -s * 0.9; hd.add(p2);
-        const or = mesh(coneG(0.06, 0.15, 6), dk, s * 0.14, 0.17, -0.02); or.rotation.z = -s * 0.55; or.rotation.x = -0.25; hd.add(or);
-        hd.add(mesh(sphG(0.02), mat('#0c0806', 'gem'), s * 0.115, 0.07, 0.18));
-        hd.add(mesh(sphG(0.012), nose, s * 0.03, -0.045, 0.507));
+        if (!fem) { const p1 = mesh(coneG(0.03, 0.2, 7), tusk, s * 0.095, -0.03, 0.37); p1.rotation.x = -0.5; p1.rotation.z = -s * 0.5; hd.add(p1); }   /* presa de baixo: grande, para cima e para fora (só o macho) */
+        const p2 = mesh(coneG(fem ? 0.013 : 0.02, fem ? 0.055 : 0.09, 6), tusk, s * (fem ? 0.07 : 0.085), -0.02, fem ? 0.33 : 0.3); p2.rotation.x = -0.2; p2.rotation.z = -s * 0.9; hd.add(p2);
+        const or = mesh(coneG(fem ? 0.066 : 0.06, fem ? 0.19 : 0.15, 6), dk, s * (fem ? 0.125 : 0.14), fem ? 0.16 : 0.17, -0.02); or.rotation.z = -s * (fem ? 0.4 : 0.55); or.rotation.x = -0.25; hd.add(or);
+        hd.add(mesh(sphG(0.02), mat('#0c0806', 'gem'), s * (fem ? 0.1 : 0.115), 0.07, 0.18));
+        hd.add(mesh(sphG(0.012), fem ? dk : nose, s * 0.03, -0.045, 0.507));
       }
       const rabo = joint(body, 0, 0.08, -0.6); const r1 = mesh(capG(0.014, 0.16), dk, 0, -0.09, -0.02); r1.rotation.x = 0.35; rabo.add(r1); rabo.add(mesh(sphG(0.03), dk, 0, -0.2, -0.05)); R.tail = rabo;
       for (const [x, z, fr] of [[-0.17, 0.26, 1], [0.17, 0.26, 1], [-0.16, -0.36, 0], [0.16, -0.36, 0]]) {
-        const j = joint(body, x, -0.06, z); j.add(mesh(capG(fr ? 0.07 : 0.085, 0.2), fr ? md : fur, 0, -0.14, 0));
-        const k = joint(j, 0, -0.3, 0); k.add(mesh(capG(0.04, 0.18), dk, 0, -0.12, 0)); k.add(mesh(cylG(0.045, 0.055, 0.07, 8), hoof, 0, -0.265, 0.005));
+        const j = joint(body, x * (fem ? 0.86 : 1), -0.06, z); j.add(mesh(capG((fr ? 0.07 : 0.085) * (fem ? 0.8 : 1), 0.2), fr ? md : fur, 0, -0.14, 0));
+        const k = joint(j, 0, -0.3, 0); k.add(mesh(capG(fem ? 0.032 : 0.04, 0.18), dk, 0, -0.12, 0)); k.add(mesh(cylG(fem ? 0.037 : 0.045, fem ? 0.046 : 0.055, 0.07, 8), hoof, 0, -0.265, 0.005));
         R.legs.push(j); R.knee.push(k);
       }
+      if (fem) { body.scale.setScalar(0.85); body.position.y = 0.66 * 0.85; }
       break;
     }
     case 'bear': {   /* v1.313: urso-pardo (js/fauna.js) */
@@ -911,6 +944,28 @@ function buildCreature(type) {
   }
   return R;
 }
+/* v1.418: poses da ratazana da peste. A cauda são cinco gomos (C.tailS); o resto usa as juntas de sempre. */
+function ratoPose(C, f, atk, ak, hurt, ph) {
+  const S = C.tailS, L = C.legs, K = C.knee, H = C.head, by = C.by0, TAU = Math.PI * 2;
+  const rx = [-0.42, 0.2, 0.22, 0.12, 0.1], ry = [0.12, 0.42, -0.5, -0.55, 0.35];   /* cauda em repouso: desce até o chão e serpenteia */
+  S.forEach((j, i) => { j.rotation.set(rx[i], ry[i], 0); }); if (ak && ak !== 'atk_roe') return;   /* as poses comuns (o guincho de socorro) ficam com gpPoseCriatura */
+  C.nk.rotation.set(0, 0, 0); H.rotation.y = 0; H.rotation.z = 0; L.forEach(j => { j.rotation.z = 0; }); K.forEach(k => { k.rotation.x = 0.25; });
+  if (ak === 'atk_roe') {   /* em cima do caído: patas abertas, traseira alta, o focinho mergulha e arranca, a cauda chicoteia */
+    const p2 = Math.max(0, atk) / 12 * TAU, s = Math.sin(p2 * 2), puxa = Math.max(0, Math.sin(p2 * 2 + 0.6));
+    C.body.position.y = by + 0.19 + 0.012 * s; C.body.rotation.x = 0.38 + 0.08 * puxa; C.body.position.z = 0.02 * s;
+    C.nk.rotation.x = 0.5 + 0.2 * puxa; H.rotation.x = 0.42 - 0.3 * puxa; H.rotation.z = 0.4 * Math.sin(p2 * 4); H.rotation.y = 0.2 * s; C.jaw.rotation.x = 0.3 + 0.3 * Math.max(0, Math.sin(p2 * 4 + 1));
+    for (const o of C.ears) o.rotation.x = -0.6;
+    L.forEach((j, i) => { j.rotation.z = (i % 2 ? -1 : 1) * (i < 2 ? 0.55 : 0.7); j.rotation.x = i < 2 ? -0.5 - 0.15 * s : 0.35; K[i].rotation.x = i < 2 ? 0.9 + 0.2 * s : 0.7; });
+    S.forEach((j, i) => { j.rotation.set(i ? 0.16 : 0.55, 0.55 * Math.sin(p2 * 2 - i * 0.85), 0); });
+    return; }
+  if (atk >= 0) { const t = Math.sin(Math.min(1, atk / 7) * Math.PI); C.nk.rotation.x = -0.25 * t; S.forEach((j, i) => { j.rotation.x = rx[i] + (i ? 0.1 : 0.7) * t; }); L[0].rotation.x = L[1].rotation.x = -0.7 * t; K[0].rotation.x = K[1].rotation.x = 0.25 + 0.5 * t; return; }   /* a mordida: salta com as patas da frente, cauda para cima */
+  if (f >= 0) {   /* corrida rasteira: as patas vão e voltam depressa, o lombo ondula, a cauda serpenteia atrás */
+    L.forEach((j, i) => { const a = ph + (i % 2 ? Math.PI : 0) + (i >= 2 ? Math.PI : 0); j.rotation.x = Math.sin(a) * 0.85; K[i].rotation.x = 0.3 + Math.max(0, Math.cos(a)) * 0.95; });
+    C.body.position.y = by - 0.012 + 0.012 * Math.sin(ph * 2); C.body.rotation.x = 0.05 + 0.05 * Math.sin(ph * 2 + 1); C.nk.rotation.x = 0.12; H.rotation.x = -0.12; H.rotation.y = 0.1 * Math.sin(ph);
+    S.forEach((j, i) => { j.rotation.set(i ? 0.1 : -0.12, 0.42 * Math.sin(ph - i * 0.95) * (0.5 + i * 0.2), 0); });
+    return; }
+  C.nk.rotation.x = -0.18; H.rotation.x = -0.12; C.jaw.rotation.x = 0.16;   /* parada: focinho erguido farejando, dentes à mostra */
+}
 function monSprite3D(type, f, atk, dir, hurt = -1, ak = null, lost = 0) {
   return cache3(`m3|${type}|${f}|${atk}|${dir}|${hurt}|${ak || ''}|${lost}`, () => {
     if (MON_LOOK[type]) {
@@ -936,6 +991,7 @@ function monSprite3D(type, f, atk, dir, hurt = -1, ak = null, lost = 0) {
     if (C.neck) C.neck.rotation.x = 0; if (C.legs.length && C.legs[0].scale.y !== 1) C.legs.forEach(j => { j.scale.y = 1; });
     if (typeof gpPoseCriatura === 'function') gpPoseCriatura(type, C, ak, atk);   /* v1.417: poses dos golpes especiais (js/golpes.js) */
     if (C.novo && C.knee && !ak && atk < 0 && hurt < 0) { if (f >= 0) { C.knee.forEach((k, i) => { k.rotation.x = Math.max(0, Math.cos(ph + (i % 2 ? Math.PI : 0) + (i >= 2 ? Math.PI : 0))) * 0.6; }); if (C.tail) C.tail.rotation.x = 0.12 + 0.06 * Math.sin(ph * 2); if (C.nk) C.nk.rotation.x = 0.18; if (C.head) C.head.rotation.x = -0.1; C.body.position.y = C.by0 + 0.012 * Math.sin(ph * 2); } }   /* v1.418: trote do lobo novo (joelhos dobram, cabeça na linha do dorso) */
+    if (C.rato) ratoPose(C, f, atk, ak, hurt, ph);   /* v1.418: ratazana da peste (corrida, mordida, roendo em cima do caído) */
     if (ak === 'pasta' && atk < 0) { if (C.neck) { C.neck.rotation.x = 2.0; if (C.head) C.head.rotation.x = -0.45; C.body.rotation.x = 0.18; } else { if (C.head) C.head.rotation.x = 0.95; C.body.rotation.x = 0.1; } }   /* v1.313: pastando, bebendo, comendo */
     else if (ak === 'deita' && atk < 0) { C.legs.forEach((j, i) => { j.rotation.x = i < 2 ? -0.5 : 0.5; j.scale.y = 0.22; }); C.body.position.y = C.by0 * 0.4; if (C.head) C.head.rotation.x = 0.35; C.body.rotation.x = 0; }   /* dormindo deitado */
     const { renderer, scene, cam, W, H } = R3;
@@ -1033,7 +1089,7 @@ function scaryCreature(type, C) {
     for (const s of [-1, 1]) C.head.add(mesh(sphG(0.02), glowEye('#ff5a2a'), s * 0.05, 0.03, 0.1));
     for (let k = 0; k < 8; k++) { const m = mesh(coneG(0.03, 0.12, 5), mat('#3a3c42', 'fur'), (k % 2 - 0.5) * 0.06, 0.18 - k * 0.01, 0.25 - k * 0.07); m.rotation.x = -0.6; b.add(m); }
   }
-  if (type === 'rat') { for (const s of [-1, 1]) b.add(mesh(sphG(0.016), glowEye('#ff3a2a'), s * 0.05, 0.07, 0.355)); b.add(mesh(boxG(0.03, 0.04, 0.01), tooth, 0, -0.01, 0.39)); }
+  if (type === 'rat' && !C.rato) { for (const s of [-1, 1]) b.add(mesh(sphG(0.016), glowEye('#ff3a2a'), s * 0.05, 0.07, 0.355)); b.add(mesh(boxG(0.03, 0.04, 0.01), tooth, 0, -0.01, 0.39)); }
   if (type === 'spider') {
     for (let k = 0; k < 40; k++) { const h = mesh(coneG(0.008, 0.06, 4), mat('#1e1a18', 'fur'), Math.sin(k * 2.4) * 0.24, 0.05 + Math.cos(k * 1.3) * 0.2, -0.25 + Math.cos(k * 2.4) * 0.28); h.lookAt(0, 0.05, -0.25); h.rotateX(-Math.PI / 2); b.add(h); }
     for (const s of [-1, 1]) { const f = mesh(coneG(0.02, 0.1, 6), tooth, s * 0.05, -0.06, 0.24); f.rotation.x = Math.PI * 0.85; b.add(f); }

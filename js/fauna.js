@@ -11,7 +11,7 @@
 //  Servidor: gancho no monsterThink. Cliente: o bit m.ac (1 = cabeça baixa, 2 = deitado) vem na linha do monstro.
 // ============================================================================================================
 const FNA = {
-  presas: ['deer', 'rabbit'], herb: ['deer', 'rabbit', 'boar'], caca: ['wolf', 'bear'],
+  presas: ['deer', 'rabbit'], herb: ['deer', 'rabbit', 'boar', 'boarf'], caca: ['wolf', 'bear'],
   medo: { deer: 7, rabbit: 5.5 },           /* distância em que fogem de gente em pé */
   sede: [240000, 480000], aguaR: 26, bebe: 7000,
   fome: { wolf: [140000, 280000], bear: [220000, 400000] }, cacaR: { wolf: 16, bear: 11 }, cacaMax: 22000, come: 10000,
@@ -34,7 +34,7 @@ function fnaAgua(m) {   /* água mais perto da toca (calculada uma vez por bicho
 }
 function fnaBando(m) {   /* ponto de dormir: a toca do mais velho (menor id) da mesma espécie por perto */
   let lid = m.id, L = m;
-  for (const q of Object.values(S.monsters)) { if (q.type !== m.type || q.hp <= 0 || q.bs || dist(q.homeX, q.homeY, m.homeX, m.homeY) > FNA.bandoR) continue; if (+q.id < +lid) { lid = q.id; L = q; } }
+  for (const q of Object.values(S.monsters)) { if ((q.type !== m.type && !(/^boar/.test(q.type) && /^boar/.test(m.type)) /* v1.418: a fêmea dorme com o macho */) || q.hp <= 0 || q.bs || dist(q.homeX, q.homeY, m.homeX, m.homeY) > FNA.bandoR) continue; if (+q.id < +lid) { lid = q.id; L = q; } }
   const h = (m._h ?? (m._h = [...String(m.id)].reduce((a, c) => a + c.charCodeAt(0), 0))), a = h * 2.4;
   const x = L.homeX + (L === m ? 0 : Math.cos(a) * (0.9 + (h % 3) * 0.35)), y = L.homeY + (L === m ? 0 : Math.sin(a) * (0.9 + (h % 3) * 0.35));
   return canStand(x, y, 0, 0.3) ? [x, y] : [L.homeX, L.homeY];
@@ -110,6 +110,6 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof monsterThin
   }, 39530);
 }
 /* itens novos: peso na mochila e quem compra */
-if (typeof ITEM_KG !== 'undefined') Object.assign(ITEM_KG, { pele_coelho: 0.2, pele_urso: 4, garra_urso: 0.2, carne_coelho: 0.4, carne_urso: 1.5 });
+if (typeof ITEM_KG !== 'undefined') Object.assign(ITEM_KG, { couro_javali: 1.5, pele_coelho: 0.2, pele_urso: 4, garra_urso: 0.2, carne_coelho: 0.4, carne_urso: 1.5 });
 if (typeof TRADE !== 'undefined') { const add = (k, its) => { const t = TRADE[k]; if (t && Array.isArray(t.buys)) for (const i of its) if (!t.buys.includes(i)) t.buys.push(i); };
-  add('innkeeper', ['carne_coelho', 'carne_urso']); add('st_tailor', ['pele_coelho', 'pele_urso']); }
+  add('innkeeper', ['carne_coelho', 'carne_urso']); add('st_tailor', ['pele_coelho', 'pele_urso', 'couro_javali']); }

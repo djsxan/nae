@@ -168,9 +168,9 @@ const SKILLS = {
 // Monstros. speed em tiles/s · aggro = distância em que percebe o jogador
 const MON = {
   // fauna (beh: flee = foge ao ser atacada · retal = revida · pred = predador que só caça os fracos). Animais não carregam ouro: o lucro vem dos recursos.
-  rat:      { name: 'Ratazana',          hp: 18,  dmg: [1, 3],   xp: 5,   gold: [0, 0],   speed: 2.2, atk: 1400, aggro: 0, beh: 'retal' },   /* trilha (29/11): revida quando atacada (era 'flee': fugia e nunca mordia) */
+  rat:      { name: 'Ratazana da Peste', hp: 14,  dmg: [1, 3],   xp: 4,   gold: [0, 0],   speed: 2.6, atk: 1100, aggro: 5, beh: 'retal' },   /* v1.418 (monstros, Anel 1): só ataca sozinha quem está em enxame (js/bandos.js); a ratazana solta (a da missão Praga nos Celeiros) continua mansa e só revida */
   deer:     { name: 'Cervo',             hp: 45,  dmg: [0, 0],   xp: 14,  gold: [0, 0],   speed: 3.6, atk: 1400, aggro: 0, beh: 'flee' },
-  boar:     { name: 'Javali',            hp: 85,  dmg: [5, 11],  xp: 30,  gold: [0, 0],   speed: 2.6, atk: 1300, aggro: 0, beh: 'retal' },
+  boar:     { name: 'Javali',            hp: 95,  dmg: [5, 11],  xp: 30,  gold: [0, 0],   speed: 2.6, atk: 1300, aggro: 0, beh: 'retal' },
   slime:    { name: 'Lodo Vivo',         hp: 32,  dmg: [2, 5],   xp: 12,  gold: [2, 5],   speed: 1.2, atk: 1500, aggro: 4 },
   wolf:     { name: 'Lobo Cinzento',     hp: 60,  dmg: [4, 10],  xp: 28,  gold: [0, 0],   speed: 2.8, atk: 1100, aggro: 7, beh: 'pred' },
   spider:   { name: 'Aranha-Tecelã',     hp: 50,  dmg: [3, 7],   xp: 20,  gold: [0, 0],   speed: 2.4, atk: 1200, aggro: 0, beh: 'flee' },
@@ -194,6 +194,7 @@ const MON = {
   smugglercap: { name: 'Capitão Duarte da Enseada', hp: 640, dmg: [15, 27], xp: 400, gold: [80, 140], speed: 2.1, atk: 1200, aggro: 7, big: true, boss: true, base: 'bandit', trophy: 'covekey' },
   rabbit:   { name: 'Coelho',            hp: 12,  dmg: [0, 0],   xp: 6,   gold: [0, 0],   speed: 3.4, atk: 1400, aggro: 0, beh: 'flee' },   /* v1.313: fauna viva (js/fauna.js) */
   bear:     { name: 'Urso-Pardo',        hp: 300, dmg: [14, 26], xp: 120, gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 0, beh: 'retal' },
+  boarf:    { name: 'Javali Fêmea',      hp: 65,  dmg: [4, 8],   xp: 22,  gold: [0, 0],   speed: 2.8, atk: 1300, aggro: 0, beh: 'retal' },   /* v1.418 (monstros, Anel 1): anda com o macho (bando 'vara', js/bandos.js); não tem a investida de presas */
 };
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
@@ -268,6 +269,7 @@ const LOOT = {
   hide:     { name: 'Couro de Cervo',   price: 16,  icon: '▰', color: '#b08050', desc: 'Couro macio, bom para botas e luvas.' },
   venison:  { name: 'Carne de Cervo',   price: 9,   icon: '◖', color: '#c85a4a', desc: 'Carne crua. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
   boartusk: { name: 'Presa de Javali',  price: 18,  icon: '◣', color: '#e8dcc0', desc: 'Curva e afiada como faca.' },
+  couro_javali: { name: 'Couro de Javali', price: 20, icon: '▰', color: '#5a4230', desc: 'Grosso e cerdoso. Aguenta chuva, espinho e muita estrada.' },
   pork:     { name: 'Carne de Javali',  price: 11,  icon: '◖', color: '#d87a6a', desc: 'Carne crua. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
   pouch:    { name: 'Bolsa Roubada',    price: 26,  icon: '◍', color: '#a8844a', desc: 'Moedas de algum viajante azarado.' },
   rustblade: { name: 'Lâmina Enferrujada', price: 24, icon: '⟋', color: '#a87a5a', desc: 'Espada de um soldado que fugiu da guerra.' },
@@ -314,7 +316,7 @@ const WAND_WOODS = [['Carvalho', 0, 0], ['Salgueiro', 0, 0], ['Bétula', 0, 0], 
 const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio de prata', 0, 0], ['cristal', 0, 0], ['resina', 0, 0]];   /* v1.288: o núcleo muda o comportamento do feitiço */
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
-  rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8]], wolf: [['pelt', 0.95]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
+  rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
   bandit: [['pouch', 0.35]], deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
   spider: [['silk', 0.85]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
@@ -332,7 +334,7 @@ const PART_STATE = h => h > 70 ? 0 : h > 40 ? 1 : h > 15 ? 2 : 3;   // 0 saudáv
 const PART_STATE_NAMES = ['saudável', 'ferido', 'grave', 'quebrado'];
 // onde cada porte de inimigo costuma acertar: [cabeça, tronco, braços, pernas]
 const HIT_ZONES = { low: [0.04, 0.3, 0.16, 0.5], mid: [0.14, 0.42, 0.24, 0.2], high: [0.26, 0.46, 0.2, 0.08] };
-const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'deer', 'slime', 'elderslime', 'rabbit'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen'].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
+const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen'].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
 // mira com o mouse: cabeça erra mais e machuca mais; pernas deixam o alvo lento
 const AIM_ACC = { head: 0.7, torso: 0.95, legs: 0.85 }, AIM_DMG = { head: 1.5, torso: 1, legs: 0.8 };
 const BLEED_RATE = [0, 0.25, 0.6, 1.0];   // % da vida por segundo, por ferida (ferido / grave / quebrado)

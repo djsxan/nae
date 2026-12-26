@@ -11,11 +11,13 @@
    reta, mete as presas entre as pernas e levanta: o herói voa por cima e cai atrás. Pode rasgar a coxa (artéria:
    sangra até a morte se não for estancado). Montado, quem cai é o cavalo. Esquivar de lado no último instante faz
    o javali passar direto; se bater em árvore, rocha ou muro, fica tonto.
+   v1.418: o lobo ganhou a derrubada em par e a mordida na garganta (gpLobo); as ratazanas da peste cobrem o caído e o devoram (gpRato, fase 5).
    gpMata(p, m, txt): morte direta, sem passar pelo estado caído (para os golpes que matam de vida cheia).
    Números em GOLPE.
    ============================================================ */
 const GOLPE = {
   wolf: { k: 'derrubada', chega: 2.7, aprox: 2400, prep: 900, trava: 200, salto: 300, alcance: 1.35, puxa: 1100, arrasta: 2600, dano: 1.2, cd: [15000, 22000], chance: 0.6, recua: 600, garg: { espera: 4000, prep: 1600, cd: 6000, raio: 1.4 } },   /* v1.418: derrubada em par e mordida na garganta (gpLobo) */
+  rat: { k: 'cobre', raio: 1.2, vai: 9, corre: 1.5, espalha: [0.12, 0.42], morde: [550, 850], dano: 1, min: 4, devora: 5000, desce: 1500, recua: 300 },   /* v1.418: o enxame cobre o caído (gpRato) */
   boar: { k: 'investida', prep: 1000, trava: 250, vel: 8.5, max: 10, dmin: 2.6, dmax: 8.5, cd: [6500, 9500], raio: 0.8, voo: 2.6, alto: 40, ergue: 420, tonto: 2600, dano: 1.6, arteria: 0.3, recua: 700, bate: 0.06 },
 };
 const GP_TAU = Math.PI * 2;
@@ -131,10 +133,48 @@ function gpLobo(m, G0, now, dt) {
     return false; }
   gpLoboFim(m, G0, now); return false;
 }
+/* ---------- ratazanas da peste: cobrir o caído (v1.418) ----------
+   Só o enxame (bando 'enxame', js/bandos.js). Com o alvo derrubado (knockUntil) ou caído de vez (downed), as que estão a até G0.vai casas
+   correm para ele e, a G0.raio, sobem no corpo (fase 5: cada uma num lugar em cima dele, roendo). Em quem só foi derrubado, mordem mais rápido.
+   Em quem caiu de vez: com G0.min ou mais em cima corre o tempo G0.devora; chegou ao fim, devoram (gpMata). Ferida, a ratazana pula fora e
+   leva G0.desce para voltar; com menos de G0.min o tempo zera. Fogo e água espantam todas (bdSusto). */
+function gpRatoDesce(m, G0, now, ms) { const g = m.gp; m.gp = null; m.gpNext = now + (ms || 0); m.nextAtk = Math.max(m.nextAtk || 0, now + G0.recua); if (!g || g.f !== 5 || g.px == null) return;
+  const s = g.s | 0, a = (s % 12) * GP_TAU / 12 + 0.4; for (const r of s < 12 ? [1.25, 1.9, 2.6] : [1.9, 2.6]) { const x = g.px + Math.cos(a) * r, y = g.py + Math.sin(a) * r; let livre = canStand(x, y, 0, 0.3) && !monsterAtPos(x, y, m) /* nem em cima de outra que já estava em volta */; if (livre) for (const id in S.players) { const o = S.players[id]; if (!o.downed && Math.abs(o.x - x) < 0.8 && Math.abs(o.y - y) < 0.8) { livre = false; break; } }   /* nem em cima de quem está de pé (ficaria presa nele) */ if (livre) { m.x = x; m.y = y; m.path = null; break; } } }   /* pula para fora, cada uma para o seu lado (o lugar em cima do corpo vira um ângulo da roda): em cima elas ficam empilhadas, e empilhadas não conseguiriam andar */
+function gpRatoSai(m, now, ms) { if (m.gp) gpRatoDesce(m, GOLPE.rat, now, ms || 0); }
+function gpRato(m, G0, now, dt) {
+  const g = m.gp, B = typeof bdEnx === 'function' ? bdEnx(m) : null;
+  if (!B) { if (g) m.gp = null; return false; }
+  const p = S.players[g ? g.id : B.alvo], queima = (m._burnT || 0) > now || (m.est && ((m.est.burn || 0) > now || (m.est.wet || 0) > now));
+  if (!bdCaido(p, now) || queima || now < (m.stunUntil || 0) || m.gripBy || (m.flee && m.flee.until > now)) { if (g) gpRatoDesce(m, G0, now, 400); return false; }
+  if (!g) {
+    if (now < (m.gpNext || 0) || m.atk || (m.aggro && m.aggro !== p.id && S.players[m.aggro])) return false;   /* espantada há pouco, ou brigando com quem veio acudir */
+    const dd = Math.hypot(p.x - m.x, p.y - m.y); if (dd > G0.vai) return false;
+    m.ac = 0; m.wander = null;
+    if (dd > G0.raio) { chase(m, p.x, p.y, bdVel(m, MON[m.type], now) * (dt || 0.1) * G0.corre, now); return true; }
+    let usados = 0; for (const id of B.ids) { const o = S.monsters[id]; if (o && o.gp && o.gp.f === 5 && o.gp.id === p.id) usados |= 1 << o.gp.s; }
+    let s = 0; while (s < 15 && (usados >> s) & 1) s++;
+    m.gp = { f: 5, t0: now, a: 0, id: p.id, hp0: m.hp, s, d: 0, prox: now + G0.morde[0] * Math.random() }; m.path = null; if (m.bF) m.bF = 'roda';
+  }
+  const q = m.gp;
+  q.px = p.x; q.py = p.y;   /* onde está o corpo (para pular fora dele depois, mesmo que o herói renasça longe) */
+  if (m.hp < q.hp0) { gpRatoDesce(m, G0, now, G0.desce); return false; }   /* ferida: pula fora */
+  const as = -Math.PI / 4 + 0.25 + ((q.s * 0.618 + 0.3) % 1) * (Math.PI - 0.5), rs = G0.espalha[0] + (G0.espalha[1] - G0.espalha[0]) * ((q.s * 0.382 + 0.15) % 1), tx = p.x + Math.cos(as) * rs, ty = p.y + Math.sin(as) * rs;   /* sempre do lado da câmera (x + y maior que o do herói): são desenhadas depois do corpo; o cliente as sobe para cima dele (gpCliRato) */
+  m.x += (tx - m.x) * 0.4; m.y += (ty - m.y) * 0.4; q.a = q.s * 2.39996 + 0.6; m.atk = null;   /* cada uma no seu lugar em cima do corpo, virada para um lado */
+  if (p.gpMorto) return true;   /* já o devoraram: continuam em cima até o corpo sumir */
+  if (now >= (B.cobProx || 0)) { B.cobProx = now + 250;
+    if (bdSusto(p)) { bdEspanta(B, bdVivos(B), p, now); return false; }
+    if (p.downed) { let n = 0; for (const id of B.ids) { const o = S.monsters[id]; if (o && o.hp > 0 && o.gp && o.gp.f === 5 && o.gp.id === p.id) n++; }
+      if (n < G0.min) B.cobT = 0;
+      else { if (!B.cobT || B.cobId !== p.id) { B.cobT = now; B.cobId = p.id; if (!p.downed.ratAviso) { p.downed.ratAviso = 1; tell(p, '🐀 As ratazanas sobem em você e começam a roer: se ninguém as espantar, vão devorá-lo.'); } }
+        if (now - B.cobT >= G0.devora) { B.cobT = 0; gpMata(p, m, '🐀 As ratazanas o cobriram e o devoraram.'); return true; } } } }
+  if (!p.downed && now >= q.prox) { const d = MON[m.type]; q.prox = now + G0.morde[0] + Math.random() * (G0.morde[1] - G0.morde[0]); damagePlayer(p, Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * G0.dano), m, 0); }   /* só derrubado: mordem mais rápido */
+  return true;
+}
 /* devolve true quando o golpe especial tomou conta do monstro neste passo */
 function gpPensa(m, now, dt) {
   const G0 = GOLPE[m.type]; if (!G0 || !(m.hp > 0)) return false;
   if (G0.k === 'derrubada') return gpLobo(m, G0, now, dt);
+  if (G0.k === 'cobre') return gpRato(m, G0, now, dt);
   const g = m.gp;
   if (g && g.f === 4) { if (now >= (m.stunUntil || 0)) m.gp = null; return false; }   /* tonto: o atordoamento comum segura o bicho */
   if (g && now < (m.stunUntil || 0)) { m.gp = null; m.gpNext = now + 3000; return false; }   /* atordoado no meio (chute, magia): o golpe morre */
@@ -172,7 +212,7 @@ const GP_POSE = { 1: ['atk_raspa', 1000, 12, 0], 2: ['atk_investe', 360, 8, 1], 
 /* lê a fase e o ângulo que vieram na linha de estado */
 function gpCliLe(e, flags, now) { const gf = (flags >> 12) & 7; if (gf !== (e.gf || 0)) { e.gf = gf; e.gfT0 = now; }
   if (gf && typeof dirFromVec === 'function') { const a = ((flags >> 15) & 15) / 16 * GP_TAU; e.srvDir = dirFromVec(Math.cos(a), Math.sin(a), e.dir || 0); if (gf !== 2) e.dir = e.srvDir; } else if (e.srvDir != null && !gf) e.srvDir = null; }
-const GP_POSE_T = { wolf: { 2: ['atk_bote', 900, 12, 0], 3: ['atk_salto', 300, 8, 0], 4: ['atk_puxa', 620, 12, 1], 5: ['atk_puxa', 620, 12, 1], 6: ['atk_garganta', 700, 12, 1] } };   /* v1.418: fases próprias por criatura */
+const GP_POSE_T = { rat: { 5: ['atk_roe', 620, 12, 1] } /* v1.418: roendo em cima do caído (a pose é ratoPose, em js/render3d.js) */, wolf: { 2: ['atk_bote', 900, 12, 0], 3: ['atk_salto', 300, 8, 0], 4: ['atk_puxa', 620, 12, 1], 5: ['atk_puxa', 620, 12, 1], 6: ['atk_garganta', 700, 12, 1] } };   /* v1.418: fases próprias por criatura */
 function gpCliPose(e, now) { const P = (GP_POSE_T[e.type] || GP_POSE)[e.gf]; if (!P || !GOLPE[e.type]) return null; const t = (now - (e.gfT0 || now)) / P[1]; return [P[0], P[3] ? Math.floor(t * P[2]) % P[2] : Math.min(P[2] - 1, Math.max(0, Math.floor(t * P[2])))]; }
 /* poses da criatura para cada fase. Chamado sempre (ak nulo zera o que as poses mexem a mais). Devolve true se posou. */
 function gpPoseCriatura(type, C, ak, atk) {
@@ -231,6 +271,13 @@ function gpPoseLobo(C, ak, atk) {
     C.nk.rotation.x = 0.55; H.rotation.x = -0.2 + 0.04 * Math.sin(ph); C.body.position.y = by - 0.04; C.body.rotation.x = 0.04; orelha(-1.1); C.tail.rotation.x = -0.3; C.jaw.rotation.x = 0.12; L.forEach((j, i) => { K[i].rotation.x = 0.25; j.rotation.x = -0.12; }); }
   return true;
 }
+/* v1.418: ratazana roendo em cima do caído: o servidor a põe colada no herói, do lado da câmera; aqui ela sobe para cima do corpo deitado (que o ragdoll pode ter levado um pouco para o lado) */
+function gpCliRato(e, sx, sy) { let F = null, bd = 1.1; for (const id in G.players) { const q = G.players[id], d = Math.hypot(q.rx - e.rx, q.ry - e.ry); if (d < bd) { bd = d; F = FALLS['p' + id] || FALLS['kp' + id] || null; } }
+  const a = iso(0, 0), b = iso(0.28, 0.28); return [sx + (F ? F.ox || 0 : 0), sy + (F ? F.oy || 0 : 0) - (b.sy - a.sy)]; }
+if (typeof drawMonsterEntity === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('drawMonsterEntity', 'golpes.rato', function (next, ctx, e, sx, sy, now) {
+  if (e && e.type === 'rat') { if (e.gf === 5) { try { const q = gpCliRato(e, sx, sy); sx = q[0]; sy = q[1]; } catch (err) { } }
+    if (G.lights && e.visible && !e.dieAt && !FALLS['m' + e.id] && e.hp > 0) G.lights.push({ x: sx, y: sy - 7, r: 6, c: '255,80,50', a: 0.55 }); }   /* um brilho fraco e avermelhado em cada ratazana: no escuro da noite dá para ver o enxame (os olhos) */
+  return next(ctx, e, sx, sy, now); }, 46178);
 /* o herói arremessado voa em ragdoll: começa a queda no instante do golpe e o desenho a ergue no arco */
 function gpCliVoo(e, m) { if (typeof startFall !== 'function' || typeof R3 === 'undefined' || !R3.ok || !e.fling) return; const key = 'fl' + e.id; delete FALLS[key];
   const F = startFall({ key, hero: { cls: e.cls, skin: e.skin, color: e.color }, cls: e.cls || 'knight', x: e.rx, y: e.ry, dir: e.dir || 0, ix: m.tx - m.fx, iy: m.ty - m.fy, force: 1.3, lost: e.lost || 0, pro: e.pro || 0, stand: e._spr });

@@ -570,8 +570,8 @@ function fallAngle(ms) {
   const t = ms / 1100; if (t >= 1) return 0;
   return (t < 0.25 ? t / 0.25 : t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35) * 1.15;
 }
-const PAINT_AS = { dragon: 'troll', deer: 'wolf', boar: 'wolf', rabbit: 'rat', bear: 'wolf', bandit: 'goblin', deserter: 'goblin', deserterchief: 'goblin', orcchief: 'orc', cryptlord: 'skeleton', elderslime: 'slime', wisp: 'slime' };
-const MON_H = { dragon: 420, bandit: 84, deserter: 90, wisp: 70, orcchief: 140, cryptlord: 120, deserterchief: 104, elderslime: 70, deer: 70, boar: 58 /* v1.417: modelo novo, mais alto (era 46) */, rat: 30, rabbit: 26, bear: 92, slime: 40, wolf: 58, spider: 52, toad: 44, goblin: 68, skeleton: 92, orc: 104, troll: 150, spiderqueen: 110, smugglercap: 104, orcshaman: 100, swampwitch: 88, leao: 66, tigre: 62 /* v1.417 */ };
+const PAINT_AS = { dragon: 'troll', deer: 'wolf', boar: 'wolf', boarf: 'wolf', rabbit: 'rat', bear: 'wolf', bandit: 'goblin', deserter: 'goblin', deserterchief: 'goblin', orcchief: 'orc', cryptlord: 'skeleton', elderslime: 'slime', wisp: 'slime' };
+const MON_H = { dragon: 420, bandit: 84, deserter: 90, wisp: 70, orcchief: 140, cryptlord: 120, deserterchief: 104, elderslime: 70, deer: 70, boar: 58 /* v1.417: modelo novo, mais alto (era 46) */, boarf: 50, rat: 30, rabbit: 26, bear: 92, slime: 40, wolf: 58, spider: 52, toad: 44, goblin: 68, skeleton: 92, orc: 104, troll: 150, spiderqueen: 110, smugglercap: 104, orcshaman: 100, swampwitch: 88, leao: 66, tigre: 62 /* v1.417 */ };
 // aviso do golpe inimigo: arco vermelho no chão que enche durante a preparação (dá tempo de aparar ou esquivar)
 function drawTelegraph(ctx, e, sx, sy, now) {
   const an = e.anim, k = Math.min(1, (now - an.t0) / an.W), seg = 10, pts = [[sx, sy]], mode = SET.tele || 'soft';
