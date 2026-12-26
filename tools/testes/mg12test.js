@@ -26,7 +26,7 @@ J.run(`(function () {
     M.infect = 2; M.sickUntil = t() + 60000; lanca('benzer'); ok(M.infect === 0 && !(M.sickUntil > t()), 'sem alvo, benze a si mesmo: infecção e mal-estar se vão'); n1.x += 60; }
   /* Fechar o Corpo */
   { lanca('fechar'); ok(vidFechado(M, t()) && Math.abs(M.buffs.ocuFechado - t() - ESTATE_DAY_MS) < 50 && M.mp === M.maxMp - 35, 'Fechar o Corpo em si mesmo: 1 dia do jogo'); lanca('fechar'); ok(msgs.some(s => /uma vez por dia/.test(s)) && M.mp === M.maxMp, 'uma vez por dia');
-    M.maxHp = Math.max(M.maxHp, 500); M.hp = M.maxHp; estPoe(M, 'poison', 8000, null); S.estT = 0; const h0 = M.hp; estTick(Date.now()); const comF = h0 - M.hp; M.buffs.ocuFechado = 0; S.estT = 0; const h1 = M.hp; estTick(Date.now()); const semF = h1 - M.hp; ok(comF > 0 && semF >= comF * 2 - 1 && semF > comF, 'de corpo fechado o veneno tira a metade (' + comF + ' contra ' + semF + ')'); estTira(M, 'poison');
+    M.maxHp = Math.max(M.maxHp, 500); M.hp = M.maxHp; estPoe(M, 'poison', 8000, null); S.estadoT = 0; const h0 = M.hp; estTick(Date.now()); const comF = h0 - M.hp; M.buffs.ocuFechado = 0; S.estadoT = 0; const h1 = M.hp; estTick(Date.now()); const semF = h1 - M.hp; ok(comF > 0 && semF >= comF * 2 - 1 && semF > comF, 'de corpo fechado o veneno tira a metade (' + comF + ' contra ' + semF + ')'); estTira(M, 'poison');
     dia++; poe(n2, M.x + 1.5, M.y + 1); lanca('fechar', { tx: n2.x, ty: n2.y }); ok(vidFechado(n2, t()) && !vidFechado(M, t()), 'dá para fechar o corpo de um morador');
     lanca('sono', { tx: n2.x, ty: n2.y }); ok(true, 'ok'); out.pop(); n2.x += 60; }
   /* Quebrar Maldição */

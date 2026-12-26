@@ -26,8 +26,8 @@ J.run(`(function () {
   { limpa(); const a = mon(303, 300); a.mudUntil = t() + 2500; a.fslowUntil = t() + 900; bate(M, a, 'ice'); ok(estTem(a, 'root') && a.stunUntil > t() + 2000, 'enlameado + frio: preso no lugar'); }
   { limpa(); const a = mon(303, 300); a.mudUntil = t() + 2500; a.fslowUntil = t() + 900; bate(M, a, 'fire'); ok(!estTem(a, 'mud') && !(a.fslowUntil > t()), 'enlameado + fogo: a lama seca e a lentidão acaba'); }
   { limpa(); const a = mon(303, 300), b = mon(304, 300); estPoe(a, 'poison', 0, M); bate(M, a, 'fire'); ok(estTem(b, 'poison') && fx.some(s => /nuvem tóxica/.test(s)), 'envenenado + fogo: nuvem tóxica envenena os vizinhos'); }
-  { limpa(); const a = mon(303, 300); estPoe(a, 'poison', 0, M); const h0 = a.hp; S.estT = 0; estTick(Date.now()); ok(a.hp < h0, 'o veneno tira vida aos poucos'); }
-  { limpa(); const a = mon(303, 300), b = mon(304, 300); estPoe(a, 'shock', 0, M); bate(M, b, 'water'); S.estT = 0; estTick(Date.now()); ok(estTem(b, 'shock'), 'eletrizado ao lado de alvo molhado: o choque passa adiante'); }
+  { limpa(); const a = mon(303, 300); estPoe(a, 'poison', 0, M); const h0 = a.hp; S.estadoT = 0; estTick(Date.now()); ok(a.hp < h0, 'o veneno tira vida aos poucos'); }
+  { limpa(); const a = mon(303, 300), b = mon(304, 300); estPoe(a, 'shock', 0, M); bate(M, b, 'water'); S.estadoT = 0; estTick(Date.now()); ok(estTem(b, 'shock'), 'eletrizado ao lado de alvo molhado: o choque passa adiante'); }
   /* jogadores */
   { Object.assign(K, { x: 302, y: 300.5 }); estPoe(K, 'poison', 0, M); estPoe(K, 'oil', 0, M); M.cds = []; M.mp = M.maxMp; Object.assign(M, { x: 301, y: 300.5 }); hostOnClient('M', { t: 'skill', i: 3 }); ok(!estTem(K, 'poison') && !estTem(K, 'oil'), 'Luz (Fé Inabalável) limpa os estados ruins dos aliados por perto'); }
   { estPoe(K, 'wet', 0, M); K.hp = K.maxHp; M._el = 'fire'; damagePlayer(K, 10, { x: M.x, y: M.y, name: M.name }); M._el = null; ok(!estTem(K, 'wet') && K.stunUntil > t(), 'as reações valem em jogadores: molhado + fogo dá vapor'); }

@@ -49,7 +49,7 @@ function estRecebe(e, tipo, by, forte) { if (!e || S._estIn || e.dead || e.court
 const EST_EL = { fire: 'fogo', ice: 'frio', water: 'agua', wind: 'vento', earth: 'terra', holy: 'luz' };
 function estDoGolpe(p, mult) { const el = p && p._el; if (el && EST_EL[el]) return [EST_EL[el] === 'luz' ? null : EST_EL[el], (mult || 1) >= 1.2]; if (!p || p.cls !== 'mage' || p._melee) return ['golpe', (mult || 1) >= 1.3]; return [null, false]; }
 /* veneno e choque ao longo do tempo */
-function estTick(now) { if (now - (S.estT || 0) < 1000) return; S.estT = now; const t = now_();
+function estTick(now) { if (now - (S.estadoT || 0) < 1000) return; S.estadoT = now;   /* 26/12: relógio próprio (S.estT é do estateTick; dividido, o tique das propriedades nunca passava dos 2 s) */ const t = now_();
   const todos = Object.values(S.monsters || {}).filter(m => m.hp > 0 && m.est).concat(Object.values(S.players).filter(p => p.est && !p.downed), Object.values(S.npcs || {}).filter(n => n.est && !n.dead));
   for (const e of todos) { const by = e.estBy && S.players[e.estBy];
     if ((e.est.burn || 0) > t && estTipo(e) === 'p') { e.hp = Math.max(1, e.hp - Math.max(1, Math.round(e.maxHp * 0.01))); sendStat(e); }   /* v1.290: jogador em chamas perde 1% da vida por segundo */
