@@ -23,7 +23,7 @@ const DESERT = {
   lanca: { alc: 2.3, para: 2.0, perto: 1.15, foge: 0.9, luta: 3.2, estoca: { k: 'stab', W: 470, R: 130, C: 430, arc: 0.24 }, cima: { k: 'stab', W: 560, R: 130, C: 430, arc: 0.3 }, varre: { k: 'under', W: 460, R: 160, C: 460, arc: 0.95, alc: 1.6 }, pVarre: 0.6 },
   parede: { junta: 9, perto: 9, lado: 0.23, chega: 1.0, tras: 0.56, ladoL: 0.27, tras2: 1.05, vel: 0.95, corre: 1.6, gira: 1.0, certo: 0.35, solto: 0.7, arco: 1.05, bloq: 0.9, bloqL: 0.75, espada: [3200, 4600], desfaz: 4000, longe: 13, cad: 1.7 },
   emp: { ini: 1.7, mira: 0.5, primeiro: 2500, prep: 1000, trava: 200, passo: 0.2, dist: 2.5, vel: 7, larg: 0.68, frente: 0.75, voo: 1.5, alto: 15, queda: 2000, dano: 0.7, cd: [9000, 13000], cdQuebra: 6000, quebra: 2500, tonto: 900, recua: 700 },
-  crava: { ve: 6, corre: 1.7, chega: 0.2 /* o corpo escorrega para longe do ponto: ele pisa ao lado das pernas e a ponta cai no tronco */, prep: 900, alcance: 1.2, folga: 150, fica: 600, dano: 2, cd: [4000, 6500], espera: 2500 },
+  crava: { ve: 6, corre: 1.7, chega: 0.12, passa: 0.5 /* o corpo fica estendido para longe do ponto: ele passa das pernas e a ponta cai no peito */, prep: 900, alcance: 1.2, folga: 150, fica: 600, dano: 2, cd: [4000, 6500], espera: 2500 },
   lider: { foge: 0.3 },
 };
 const dsE = t => t === 'deserter' || t === 'desesc';
@@ -96,7 +96,7 @@ function dsEmpComeca(B, P, p, now) { const E = DESERT.emp, V = P.e.map(id => S.m
 function dsJoga(m, p, a, now) {
   const E = DESERT.emp, d = MON.desesc, dano = Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * E.dano), mid = m.id, ux = Math.cos(a), uy = Math.sin(a);
   if (p.dev || (typeof buffOn === 'function' && buffOn(p, 'iron'))) { damagePlayer(p, dano, m, 0, 'torso'); return; }
-  const ms = gpArremessa(p, ux, uy, E.voo, { rag: 1, h: E.alto, por: m.id }); if (ms == null) return; p.parry = null; p.drawT = null; p.casting = null; p.knockUntil = now + ms + E.queda; p.stunUntil = now + ms + E.queda; near(p.x, p.y, { t: 'shake', s: 5 });
+  const ms = gpArremessa(p, ux, uy, E.voo, { rag: 1, h: E.alto, por: m.id }); if (ms == null) return; p.parry = null; p.drawT = null; p.casting = null; p.dsAng = Math.atan2(uy, ux); p.dsAngT = now; p.knockUntil = now + ms + E.queda; p.stunUntil = now + ms + E.queda; near(p.x, p.y, { t: 'shake', s: 5 });
   tell(p, '🛡️ Os dois escudos bateram em você ao mesmo tempo e o jogaram de costas!');
   setTimeout(() => { try { if (S.players[p.id] !== p || p.downed || p.gpMorto) return; damagePlayer(p, dano, S.monsters[mid] || null, 0, 'torso'); if (p.downed || p.gpMorto) return; near(p.x, p.y, { t: 'knock', k: 'p', id: p.id, ax: p.x - ux, ay: p.y - uy, ms: Math.max(300, p.knockUntil - now_()) }); sendStat(p); } catch (e) { } }, ms);
 }
@@ -132,7 +132,7 @@ function dsCrava(m, B, d, now, dt) {
   const C = DESERT.crava, g = m.gp, p = S.players[g.id]; m.wander = null; m.ac = 0; m.atk = null;
   if (g.f === 5) { if (now - g.t0 >= C.fica) { m.gp = null; m.nextAtk = Math.max(m.nextAtk || 0, now + 300); } return true; }
   if (!p || p.gpMorto || m.hp < g.hp0) { m.gp = null; m.dsCd = now + dsRnd(C.cd); m.nextAtk = Math.max(m.nextAtk || 0, now + 600); if (p && p.dsCrv === m.id) p.dsCrv = null; if (p && p.downed && p.downed.dsT) p.downed.dsT = now; return false; }   /* feriram o lanceiro: interrompe */
-  if (dsChao(p, now)) { g.a = Math.atan2(p.y - m.y, p.x - m.x); p.dsCrvT = now + 1000; }
+  if (dsChao(p, now)) p.dsCrvT = now + 1000;
   if (now - g.t0 < C.prep) return true;
   g.f = 5; g.t0 = now; m.dsCd = now + dsRnd(C.cd); p.dsCrv = null;
   const pegou = !p.gpMorto && (p.downed || now < (p.knockUntil || 0) + C.folga) && now >= (p.dodgeUntil || 0) && !p.carriedBy && dist(m.x, m.y, p.x, p.y) <= C.alcance; near(m.x, m.y, { t: 'shake', s: 3 });
@@ -163,8 +163,8 @@ function dsPensa(m, players, now, dt) {
   if (m.gp && (m.gp.f === 4 || m.gp.f === 5)) { if (dsCrava(m, B, d, now, dt)) return true; }
   if (m.aggro && S.players[m.aggro]) { if (!(m.dsUlt && S.players[m.dsUlt] && S.players[m.dsUlt].downed && S.players[m.aggro].downed)) m.dsUlt = m.aggro; }
   if (m.type === 'deserter') { const q = dsAlvoChao(m, B, now);
-    if (q) { m.wander = null; m.ac = 0; q.dsCrv = m.id; q.dsCrvT = now + 800; const dd = dist(m.x, m.y, q.x, q.y), C = DESERT.crava, a = Math.atan2(q.y - m.y, q.x - m.x);
-      if (dd > C.chega) { if (m.gp) m.gp = null; const s = Math.min(dd - C.chega + 0.02, bdVel(m, d, now) * dt * C.corre); if (!clearLine(m.x, m.y, q.x, q.y)) chase(m, q.x, q.y, s, now); else dsAnda(m, q.x, q.y, s); return true; }
+    if (q) { m.wander = null; m.ac = 0; const C = DESERT.crava; if (q.dsCrv !== m.id || m.dsRum == null) m.dsRum = now - (q.dsAngT || 0) < 6000 ? q.dsAng : Math.atan2(q.y - m.y, q.x - m.x); q.dsCrv = m.id; q.dsCrvT = now + 800; const a = m.dsRum; let tx = q.x + Math.cos(a) * C.passa, ty = q.y + Math.sin(a) * C.passa; if (!clearLine(q.x, q.y, tx, ty)) { tx = q.x; ty = q.y; } const dd = dist(m.x, m.y, tx, ty);
+      if (dd > C.chega) { if (m.gp) m.gp = null; const s = Math.min(dd - C.chega + 0.02, bdVel(m, d, now) * dt * C.corre); if (!clearLine(m.x, m.y, tx, ty)) chase(m, tx, ty, s, now); else dsAnda(m, tx, ty, s); return true; }
       m.gp = { f: 4, t0: now, a, id: q.id, hp0: m.hp, d: 0 }; m.path = null; return true; } }
   const p = m.aggro && S.players[m.aggro];
   if (!p || p.downed) { if (m.gp) m.gp = null; dsSepara(m, B, d.speed * dt); return false; }

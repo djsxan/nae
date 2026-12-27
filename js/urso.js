@@ -204,15 +204,15 @@ function fotoLarga(root, larg, alto, baixo) {
   return { c, w: cw / k, h: ch / k, ax: larg / 2, ay: alto, painted: true, hd: true };
 }
 /* junta muitas peças pequenas da mesma cor numa malha só */
-function urFunde(L, m) { let n = 0; const G0 = L.map(([g, M]) => { const q = (g.index ? g.toNonIndexed() : g.clone()); q.applyMatrix4(M); n += q.attributes.position.count; return q; }), P = new Float32Array(n * 3), N = new Float32Array(n * 3); let i = 0;
+function urFunde(L, m) { let n = 0; const G0 = L.map(([g, M, Nc]) => { const q = (g.index ? g.toNonIndexed() : g.clone()); q.applyMatrix4(M); if (Nc) { const A = q.attributes.normal.array; for (let k = 0; k < A.length; k += 3) { const x = A[k] * 0.22 + Nc.x, y = A[k + 1] * 0.22 + Nc.y, z = A[k + 2] * 0.22 + Nc.z, l = Math.hypot(x, y, z) || 1; A[k] = x / l; A[k + 1] = y / l; A[k + 2] = z / l; } } /* a luz segue o corpo, não cada mecha: o pelo fica macio */ n += q.attributes.position.count; return q; }), P = new Float32Array(n * 3), N = new Float32Array(n * 3); let i = 0;
   for (const g of G0) { P.set(g.attributes.position.array, i); N.set(g.attributes.normal.array, i); i += g.attributes.position.array.length; } const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.BufferAttribute(P, 3)); B.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return new THREE.Mesh(B, m); }
 /* mechas de pelo deitadas para trás sobre um elipsoide: c = centro, r = raios, cor pela altura (as pontas claras em cima) */
 function urPelo(pai, c, r, n, M, o = {}) {
   const L = M.map(() => []), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), rx = (o.semente || 1) * 12.9898; let s = rx; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * (1.55 + (o.baixo || 0)), a = i * 2.39996 + (o.semente || 0), k = Math.sqrt(Math.max(0, 1 - y * y)), u = new THREE.Vector3(Math.cos(a) * k, y, Math.sin(a) * k); if (o.fora && o.fora(u)) continue;
-    const N = new THREE.Vector3(u.x / r[0], u.y / r[1], u.z / r[2]).normalize(), fl = new THREE.Vector3(...(o.rumo || [0, -0.5, -1])).normalize(), T = fl.addScaledVector(N, -fl.dot(N)); if (T.lengthSq() < 0.02) T.set(0, -1, 0); T.normalize().addScaledVector(N, o.erica || 0.13).normalize();
-    const h = (o.h || 0.18) * (0.75 + rnd() * 0.5), w = (o.w || 0.05) * (0.8 + rnd() * 0.4), g = coneG(0.05, 0.17, 5); q.setFromUnitVectors(up, T);
-    const P = new THREE.Vector3(c[0] + u.x * r[0], c[1] + u.y * r[1], c[2] + u.z * r[2]).addScaledVector(T, h * 0.3), t = u.y + (rnd() - 0.5) * 0.7; L[t > 0.45 ? 2 : t > -0.15 ? 1 : 0].push([g, new THREE.Matrix4().compose(P, q, new THREE.Vector3(w / 0.05, h / 0.17, w / 0.05 * 0.8))]); }
+  n = Math.round(n * 1.7); for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * (1.55 + (o.baixo || 0)), a = i * 2.39996 + (o.semente || 0), k = Math.sqrt(Math.max(0, 1 - y * y)), u = new THREE.Vector3(Math.cos(a) * k, y, Math.sin(a) * k); if (o.fora && o.fora(u)) continue;
+    const N = new THREE.Vector3(u.x / r[0], u.y / r[1], u.z / r[2]).normalize(), fl = new THREE.Vector3(...(o.rumo || [0, -0.5, -1])).normalize(), T = fl.addScaledVector(N, -fl.dot(N)); if (T.lengthSq() < 0.02) T.set(0, -1, 0); T.normalize(); const lado = new THREE.Vector3().crossVectors(N, T); T.addScaledVector(lado, (rnd() - 0.5) * 0.42).addScaledVector(N, (o.erica || 0.13) * 0.7).normalize();
+    const h = (o.h || 0.18) * (1.05 + rnd() * 0.65), w = (o.w || 0.05) * (0.6 + rnd() * 0.35), g = coneG(0.05, 0.17, 5); q.setFromUnitVectors(up, T);
+    const P = new THREE.Vector3(c[0] + u.x * r[0], c[1] + u.y * r[1], c[2] + u.z * r[2]).addScaledVector(T, h * 0.3), t = u.y + (rnd() - 0.5) * 0.7; L[t > 0.45 ? 2 : t > -0.15 ? 1 : 0].push([g, new THREE.Matrix4().compose(P, q, new THREE.Vector3(w / 0.05, h / 0.17, w / 0.05 * 0.8)), N]); }
   L.forEach((l, i) => { if (l.length) pai.add(urFunde(l, M[i])); });
 }
 const UR_K = 1.15 /* enorme */, UR_H = 0.76;   /* altura do centro do corpo, de quatro */
