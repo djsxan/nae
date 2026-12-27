@@ -748,7 +748,7 @@ function weaverExtras(R) {
   for (const s of [-1, 1]) h.add(mesh(sphG(0.016 * S), mat('#fff0b0', 'gem', { emissive: '#ffd060', emissiveIntensity: 3.5 }), s * 0.036 * S, 0.012 * S, 0.11 * S));
   for (let k = 0; k < 7; k++) { const t = mesh(cylG(0.004 * S, 0.002 * S, (0.25 + (k % 3) * 0.1) * S, 4), mat('#e8c860', 'gold', { emissive: '#8a6a10', emissiveIntensity: 1.2 }), (k - 3) * 0.04 * S, -0.25 * S, -0.06 * S); t.rotation.z = (k - 3) * 0.08; R.chest.add(t); }
 }
-const MON_SCALE = { smugglercap: 1.1, goblin: 0.72, skeleton: 0.98, orc: 1.18, troll: 1.7, bandit: 0.98, saltesc: 1.0, besteiro: 0.95, saltlider: 1.1 /* v1.418: o líder é o mais alto do pelotão */, deserter: 1.0, desesc: 1.02, deserterchief: 1.12, orcchief: 1.45, cryptlord: 1.25 };
+const MON_SCALE = { smugglercap: 1.1, goblin: 0.72, skeleton: 0.98, orc: 1.18, troll: 1.7, bandit: 0.98, saltesc: 1.0, estepe: 1.0, besteiro: 0.95, saltlider: 1.1 /* v1.418: o líder é o mais alto do pelotão */, deserter: 1.0, desesc: 1.02, deserterchief: 1.12, orcchief: 1.45, cryptlord: 1.25 };
 function buildCreature(type) {
   const root = new THREE.Group(), R = { root, legs: [], type };
   const body = new THREE.Group(); root.add(body); R.body = body;

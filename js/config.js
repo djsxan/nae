@@ -206,6 +206,8 @@ const MON = {
   trasgo:   { name: 'Trasgo',            hp: 45,  dmg: [3, 3],   xp: 35,  gold: [0, 0],   speed: 3.4, atk: 1200, aggro: 0, ve: 8 },
   /* v1.419 (monstros, Anel 2): o kappa (js/kappa.js) mora dentro da água doce, agarra pelo tornozelo quem chega à beira e afoga. Entrou no lugar do sapo-boi e do lodo vivo */
   kappa:    { name: 'Kappa',             hp: 190, dmg: [8, 16],  xp: 90,  gold: [0, 0],   speed: 2.3, atk: 1250, aggro: 0, beh: 'retal' },
+  /* v1.419 (monstros, Anel 2): o cavaleiro-bandido das estepes (js/estepes.js), em bandos de 3 a cavalo nas Terras do Oeste. dmg é a flecha (e o sabre, a pé, com 30% a menos); speed é a dele a pé */
+  estepe:   { name: 'Cavaleiro das Estepes', hp: 180, dmg: [8, 15], xp: 95, gold: [6, 14], speed: 2.8, atk: 1250, aggro: 10, rad: 0.42 },
 };
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
@@ -295,6 +297,8 @@ const LOOT = {
   cryptcrown: { name: 'Coroa do Senhor da Cripta', price: 180, icon: '♛', color: '#d8c070', desc: 'Ouro velho e frio, tirado de um morto.' },
   insignia: { name: 'Insígnia do Capitão', price: 170, icon: '✠', color: '#c8c8d0', desc: 'Prova de que Varrick caiu.' },
   fiandeira: { name: 'Fiandeira de Tecelã', price: 55, icon: '❈', color: '#c9b48a', desc: 'A glândula que tece o fio mais forte do reino. Os alfaiates disputam cada uma.' },   /* v1.419 */
+  laco_estepe: { name: 'Laço de Crina', price: 30, icon: '➰', color: '#a98a5a', desc: 'Corda comprida de crina trançada, com o nó que corre e a argola de osso. É o laço dos cavaleiros das estepes. Alfaiates e mercadores compram.' },   /* v1.419 */
+  arreio_estepe: { name: 'Arreio das Estepes', price: 50, icon: '🐎', color: '#7a4a2a', desc: 'Cabeçada, rédeas e peitoral de couro com botões de latão, de um pônei das estepes. Pequeno demais para um cavalo da cidade, mas ferreiros e mercadores pagam bem.' },   /* v1.419 */
   figa_meiga: { name: 'Figa de Azeviche', price: 60, icon: '🧿', color: '#3a3f55', desc: 'Um punho fechado de pedra negra, polido por muitas mãos. A meiga o traz ao pescoço contra o mau-olhado dos outros. Curandeiras e alfaiates pagam bem.' },   /* v1.419 */
   agua_kappa: { name: 'Água do Kappa', price: 60, icon: '⚱', color: '#6aa8b0', desc: 'Um frasco da água que o kappa guarda no prato da cabeça. É dela que vem a força dele. Curandeiras e boticários pagam bem.' },   /* v1.419 */
   queensilk: { name: 'Seda da Rainha-Aranha', price: 150, icon: '🕸', color: '#d8d8e8', desc: 'Fio de prata do fundo da mina abandonada.' },
@@ -338,7 +342,7 @@ const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'mu
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95], ['presa_lobo', 0.4]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
   bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
-  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
+  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
 const invCapOf = p => typeof invCap === 'function' ? invCap(p) : INV_SLOTS;   /* mochila (02/12): espaços da mochila + 4 bolsos (js/mochila.js); sem ela carregada, os 24 de antes */
@@ -458,7 +462,7 @@ const DODGE = { dist: 1.4, ms: 230, iframe: 280, cost: 18, cd: 650 }, KICK = { r
 // monstros com arma: golpes que usam, chance de bloquear e quanto a preparação é mais lenta (dá tempo de reagir)
 const MON_MELEE = {
   goblin: { s: ['slashL', 'slashR', 'stab'], blk: 0.1, W: 1.2 }, orc: { s: ['over', 'slashL', 'slashR'], blk: 0.2, W: 1.35 }, skeleton: { s: ['slashL', 'slashR', 'over', 'stab'], blk: 0.15, W: 1.25 },
-  bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, saltesc: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.35, W: 1.15 }, besteiro: { s: ['stab', 'slashL'], blk: 0, W: 1.2 }, saltlider: { s: ['over', 'stab', 'slashL', 'slashR', 'under'], blk: 0.2, W: 1.05 }, /* v1.418: salteadores */ deserter: { s: ['stab', 'stab', 'under'], blk: 0.15, W: 1.3 } /* v1.419: a lança (alcance e golpes em DESERT.lanca, js/desertores.js) */, desesc: { s: ['stab', 'slashL', 'over'], blk: 0.4, W: 1.15 },
+  estepe: { s: ['slashL', 'slashR', 'over'], blk: 0.1, W: 1.25 }, bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, saltesc: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.35, W: 1.15 }, besteiro: { s: ['stab', 'slashL'], blk: 0, W: 1.2 }, saltlider: { s: ['over', 'stab', 'slashL', 'slashR', 'under'], blk: 0.2, W: 1.05 }, /* v1.418: salteadores */ deserter: { s: ['stab', 'stab', 'under'], blk: 0.15, W: 1.3 } /* v1.419: a lança (alcance e golpes em DESERT.lanca, js/desertores.js) */, desesc: { s: ['stab', 'slashL', 'over'], blk: 0.4, W: 1.15 },
   deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, smugglercap: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.05 }, /* v1.417: o capitão pirata luta armado */ orcchief: { s: ['over', 'slashL', 'slashR', 'under'], blk: 0.3, W: 1.3 },
   cryptlord: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.15 }, troll: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.55 },
 };

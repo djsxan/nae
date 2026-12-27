@@ -2292,7 +2292,7 @@ function flingPlayer(p, fx, fy, D) {
 }
 
 // ---------------- arco (estilo caçada): puxar, soltar, flecha com voo real, fincar no corpo ----------------
-const MON_HT = { rat: 0.4, kappa: 1.3, slime: 0.6, toad: 0.5, spider: 1.1, wolf: 0.95, boar: 0.9, boarf: 0.78, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, bandit: 1.8, saltesc: 1.8, besteiro: 1.75, saltlider: 1.95 /* v1.418: salteadores */, trasgo: 1.05, deserter: 1.85, desesc: 1.8, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.5, leao: 1.1, tigre: 1.05 /* v1.417 */ };
+const MON_HT = { rat: 0.4, kappa: 1.3, slime: 0.6, toad: 0.5, spider: 1.1, wolf: 0.95, boar: 0.9, boarf: 0.78, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, bandit: 1.8, saltesc: 1.8, besteiro: 1.75, saltlider: 1.95 /* v1.418: salteadores */, trasgo: 1.05, deserter: 1.85, desesc: 1.8, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.5, estepe: 1.75, leao: 1.1, tigre: 1.05 /* v1.417 */ };
 const OBST_H = o => [O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE].includes(o) ? 6 : [O.WALL, O.TOWER, O.GATE, O.RUINTOWER].includes(o) ? 7 : [O.ROCK, O.BOULDER, O.BARREL, O.CRATE, O.HAY, O.STUMP, O.LOG, O.BUSH, O.BERRY, O.PART].includes(o) ? 1.1 : 2.2;   /* móveis de dentro (balcão, mesa) também: a flecha passa por cima */
 const groundH = (x, y) => { const t = tileAt(x, y); return WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 3.5 : 0; };
 let _arrowId = 1;
@@ -2347,7 +2347,7 @@ function arrowTick(now, dt) {
       const sameFl = q => (q.fl || 0) === (A.fl || 0) && (!(A.fl || 0) || q.fb === A.fb);
       for (const q of Object.values(S.players)) { if (q.dev || (q.id === A.by && now - A.t0 < 250) || !sameFl(q)) continue; tgts.push({ q, k: 'p', r: 0.32, H: q.downed ? 0.45 : 1.8, base: q.z >= 0.5 ? 3.5 : q.cav ? 1.6 : 0 }); }
       for (const q of Object.values(S.npcs || {})) { if (q.dead || q.onBack || !sameFl(q)) continue; tgts.push({ q, k: 'n', r: 0.32, H: q.downed ? 0.45 : 1.8, base: 0 }); }
-      for (const q of Object.values(S.monsters)) { if ((q.alt || 0) > 1.2 || (A.fl || 0)) continue; tgts.push({ q, k: 'm', r: Math.max(0.3, Math.min(1.6, MON[q.type].rad || 0.35)), H: MON_HT[q.type] || 1.6, base: (q.z || 0) >= 0.5 ? 3.5 : 0 }); }
+      for (const q of Object.values(S.monsters)) { if ((q.alt || 0) > 1.2 || (A.fl || 0)) continue; tgts.push({ q, k: 'm', r: Math.max(0.3, Math.min(1.6, MON[q.type].rad || 0.35)), H: q.ep && q.ep.mont ? ESTE.altura /* v1.419: a cavalo (js/estepes.js) */ : MON_HT[q.type] || 1.6, base: (q.z || 0) >= 0.5 ? 3.5 : 0 }); }
       if (typeof cvAlvos === 'function') { if (A.cavId === undefined) A.cavId = shooter && shooter.cav || null; for (const T1 of cvAlvos(A)) tgts.push(T1); }   /* cavalos (v1.233.0) */
       for (const T0 of tgts) {
         const q = T0.q, dx = A.x - q.x, dy = A.y - q.y; if (dx * dx + dy * dy > T0.r * T0.r) continue;
@@ -2407,11 +2407,11 @@ function arrowBleedTick(now) {
 
 // ---------------- puxar (braços / pé), carregar nas costas e agarrão ----------------
 // peso: 0-1 vai em qualquer forma; 2 (gente, orc, cervo) nas costas só com fôlego; 3 (troll, chefes, dragão) não se move
-const WEIGHT = { rat: 0, kappa: 2, swampwitch: 1, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 2, troll: 3, orcchief: 3, cryptlord: 3, deserterchief: 3, elderslime: 3, dragon: 3 };
+const WEIGHT = { rat: 0, kappa: 2, swampwitch: 1, estepe: 2, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 2, troll: 3, orcchief: 3, cryptlord: 3, deserterchief: 3, elderslime: 3, dragon: 3 };
 const dirVec = d => { const th = (d || 0) * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), vx = (sx + 2 * sy) / 2, vy = (2 * sy - sx) / 2, l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; };
 const dragTarget = (k, id) => k === 'p' ? S.players[id] : k === 'c' ? (S.corpses || {})[id] : k === 'n' ? (S.npcs || {})[id] : k === 'm' ? S.monsters[id] : null;
 const weightOf = (k, t) => k === 'c' || k === 'm' ? (WEIGHT[t.type] ?? 2) : 2;
-const GRIP_HUMANOID = new Set(['bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'skeleton', 'orc']);
+const GRIP_HUMANOID = new Set(['bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'estepe', 'skeleton', 'orc']);
 function startGrab(p, m) {
   if (p.downed || p.carriedBy || p.gripBy || p.dragBy) return;
   if (p.drag || p.carrying || p.lifted) { tell(p, 'Você já está segurando alguém: solte primeiro.'); return; }   /* clareza (28/11): diz por que não deu */
