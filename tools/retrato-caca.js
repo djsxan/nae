@@ -2,19 +2,20 @@
    Anda até a presa mais perto (3 casas/s, em linha reta, sem desviar de obstáculo), luta (Cavaleiro: golpe lateral sem defender; Arqueiro e Mago: ataque
    automático), saqueia o corpo e segue. Abaixo de 45% de vida, sem ninguém em cima, para e se cura com poções compradas (o custo é descontado).
    Conta o ouro e o preço de venda do saque (preço do mercador, sem impostos) por hora. Meta do plano: perto da coleta, 3.300 a 3.600 por hora.
+   ZONA='Pinhal do Norte,Terras do Oeste' mede outras zonas (v1.419, Anel 2).
    Uso: CLS=knight LVL=10 MIN=10 HORA=dia|noite node tools/retrato-caca.js */
 const { carregarJogo } = require('./carregar-jogo');
 const J = carregarJogo();
 if (J.loadErr.length) console.log('falhas ao carregar: ' + J.loadErr.join(' | '));
 J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
-Object.assign(J.ctx, { __MIN: +(process.env.MIN || 10), __CLS: process.env.CLS || 'knight', __LVL: +(process.env.LVL || 10), __NOITE: process.env.HORA === 'noite' });
+Object.assign(J.ctx, { __MIN: +(process.env.MIN || 10), __CLS: process.env.CLS || 'knight', __LVL: +(process.env.LVL || 10), __NOITE: process.env.HORA === 'noite', __ZONA: process.env.ZONA || '' });
 J.run(`(function () {
   Net.toOne = () => { }; Net.toAll = () => { }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
   initNpcs(); estateLoad(); if (typeof SARQ !== 'undefined') SARQ.alcance = 0;
   const erros = {}, passo = () => { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { } } try { hostTick(); } catch (e) { erros[e.message] = 1; } };
   const DIA = ESTATE_DAY_MS, fixa = () => simSet((Math.floor(gameNow() / DIA)) * DIA + (__NOITE ? 0.5 : 0.2) * DIA, 1, false); fixa(); for (let k = 0; k < 30; k++) passo();
-  const TIPOS = ['wolf', 'boar', 'boarf', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'rat', 'trasgo', 'deer', 'rabbit'], longe = __CLS === 'knight' ? new Set(['deer', 'rabbit', 'trasgo']) : new Set(['trasgo']);
-  const zonas = new Set(['Campos de Nae', 'Olivais e Vinhas']), naZona = m => { const z = ZONES[zoneAt(m.x, m.y)]; return z && zonas.has(z.name); };
+  const TIPOS = ['wolf', 'boar', 'boarf', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'rat', 'trasgo', 'deer', 'rabbit', 'bear', 'deserter', 'desesc', 'spider', 'kappa', 'swampwitch', 'estepe', 'skeleton'], longe = __CLS === 'knight' ? new Set(['deer', 'rabbit', 'trasgo']) : new Set(['trasgo']);
+  const zonas = new Set(__ZONA ? __ZONA.split(',') : ['Campos de Nae', 'Olivais e Vinhas']), naZona = m => { const z = ZONES[zoneAt(m.x, m.y)]; return z && zonas.has(z.name); };
   hostOnClient('C', { t: 'hello', name: 'Cacador', cls: __CLS, lvl: __LVL, skin: '', ver: VERSION }); const p = S.players.C; p.inv = {}; p.pk = p.pk || null;
   let m0 = Object.values(S.monsters).filter(m => naZona(m) && !inSafe(m.x, m.y) && TIPOS.includes(m.type))[0]; Object.assign(p, { x: m0.x + 6, y: m0.y, z: 0, fl: 0, fb: -1, sheathed: false }); p.gold = 0; p.hp = p.maxHp;
   try { hostOnClient('C', { t: 'auto', on: 1 }); } catch (e) { }
