@@ -52,8 +52,8 @@
   I.an_guarda = () => anel('#8a8e96', '#3a6ad0'); I.anel_sinete = () => anel('#c9a24a', '#7a1a14');   /* v1.418: anel de sinete roubado (líder dos salteadores) */ I.an_trevo = () => anel('#d9a441', '#3aa040'); I.goldring = () => anel('#e8b84a', '#e8e8f0');
   const colar = (contas, cor) => { const g = gr(); for (let i = 0; i <= 26; i++) { const a = PI * 0.15 + i / 26 * PI * 1.7, r = 0.6; g.add(me(contas ? esf(0.07, 16) : toro(0.04, 0.014), contas ? m('brilho', i % 3 ? cor : '#e8e0c8', { clearcoat: 1 }) : m('ouro', '#d8dce4'), Math.cos(a) * r, -Math.sin(a) * r * 0.85, 0, contas ? 0 : PI / 2, 0, a)); } if (!contas) g.add(me(tornoR([[0, 0.16], [0.1, 0.05], [0, -0.16]], 4), m('brilho', '#c8d8f0', { flatShading: true, clearcoat: 1 }), 0, -0.68)); return [g, [0.6, 0, 0]]; };
   I.colar = () => colar(0); I.beads = () => colar(1, '#3a9ab0');
-  /* v1.418: gorro vermelho do trasgo (js/trasgo.js): pontudo, caído para o lado, de pompom e remendo */
+  /* v1.418: gorro vermelho do trasgo (js/trasgo.js): pontudo, caído para o lado, com remendo */
   I.gorro_trasgo = () => { const v = m('pano', '#c8201a'), ve = m('pano', '#8e1410'); return [gr(me(torno([[0.44, -0.42], [0.43, -0.3], [0.36, -0.05], [0.26, 0.2], [0.2, 0.34]]), v), me(toro(0.435, 0.07), ve, 0, -0.38, 0, PI / 2),
-    em(gr(me(tornoR([[0.2, 0], [0.13, 0.26], [0.1, 0.32]]), v), me(esf(0.2), v), em(gr(me(cone(0.105, 0.34, 24), v, 0, 0.17), me(esf(0.1), v), me(amassa(esf(0.11), 0.12, 5), m('pelo', '#ece6d6'), 0, 0.38)), 0, 0.3, 0, 0, 0, -0.9)), 0, 0.33, 0, 0, 0, -0.6),
+    em(gr(me(tornoR([[0.2, 0], [0.13, 0.26], [0.1, 0.32]]), v), me(esf(0.2), v), em(gr(me(cone(0.105, 0.34, 24), v, 0, 0.17), me(esf(0.1), v), me(esf(0.06), ve, 0, 0.34)), 0, 0.3, 0, 0, 0, -0.9)), 0, 0.33, 0, 0, 0, -0.6),
     me(caixa(0.15, 0.13, 0.02), m('pano', '#7a1a10'), -0.19, -0.1, 0.34, -0.25, -0.5, 0.2)), [0.25, 0.5, 0]]; };
 })();

@@ -47,4 +47,7 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
   /* ---- garganta com outro lobo arrastando: um do anel vai até o caído ---- */
   { const [a, b, B, c] = par(); a.x = p.x + 0.9; a.y = p.y; goDown(p, a); a.dragging = p.id; a.dragUntil = getT() + 60000; p.dragBy = 'w:' + a.id; p.dragMode = 'foot'; b.x = p.x - 4; b.y = p.y + 3; c.x = p.x + 5; c.y = p.y - 3;
     let q = null; for (let i = 0; i < 140 && !q; i++) { passo(1); q = Object.values(S.monsters).find(m => m.gp && m.gp.f === 6) || null; } ok(q && q !== a, 'com um lobo arrastando o caído, outro sai do anel e vai à garganta'); for (let i = 0; i < 60 && !p.gpMorto; i++) passo(1); ok(p.gpMorto, 'e mata'); passo(40); }
+  /* ---- saque: presa e pele do alfa ---- */
+  { cena(false); const pega = alfa => { const c = {}; for (let i = 0; i < 200; i++) { const m = mk('wolf', X + 30, Y); if (alfa) m.alfa = 1; killMonster(m, p, 0); for (const k of S.corpses[m.id].items) c[k] = (c[k] || 0) + 1; delete S.corpses[m.id]; } return c; }; const a = pega(1), n = pega(0);
+    ok(a.pele_alfa === 200 && !a.pelt, 'o alfa deixa sempre a pele dele, no lugar da comum'); ok(!n.pele_alfa && n.pelt > 170 && n.presa_lobo > 50 && n.presa_lobo < 110, 'os outros deixam a pele comum e, às vezes, uma presa (' + n.pelt + ', ' + n.presa_lobo + ' em 200)'); ok(LOOT.presa_lobo.price === 14 && LOOT.pele_alfa.price === 70, 'preços aprovados'); }
 })();`);

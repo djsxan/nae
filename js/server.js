@@ -642,6 +642,7 @@ function killMonster(m, p, delay) {
   const gold = rint(def.gold[0], def.gold[1]), drops = [];
   const lk = p && p.buffs && buffOn(p, 'hypno') ? 1.25 : 1;   /* hipnotizado: um pouco mais de sorte */
   for (const [k, ch] of MON_LOOT[m.type] || []) if (Math.random() < ch * (ch < 0.2 ? lk : 1)) drops.push(k);
+  if (m.alfa && m.type === 'wolf') { const i = drops.indexOf('pelt'); if (i >= 0) drops.splice(i, 1); drops.push('pele_alfa'); }   /* v1.418: o alfa deixa a pele dele no lugar da comum */
   if (Math.random() < 0.03 * lk) drops.push('gem');
   if (m.type !== 'wisp') (S.corpses = S.corpses || {})[m.id] = { lost: m.lost || 0, id: m.id, type: m.type, x: m.x, y: m.y, z: m.z || 0, gold, items: drops, looted: !gold && !drops.length, until: now_() + Math.max(1800000, (m.bs && (BASTIONS.find(b => b.id === m.bs) || {}).fast ? 20000 : def.dragon ? (BASTIONS.find(b => b.id === 'dragon') || {}).respawn || BOSS_RESPAWN : def.boss ? BOSS_RESPAWN : BASTION_RESPAWN)), ix: m.x - p.x, iy: m.y - p.y };
   { const c = S.corpses && S.corpses[m.id]; if (c && !c.looted && p && S.players[p.id] && !p.downed && dist(p.x, p.y, c.x, c.y) < 16) setTimeout(() => { if (!c.looted && S.players[p.id]) lootCorpse(p, c, true); }, (delay || 0) + 250); }
