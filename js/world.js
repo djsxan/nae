@@ -1051,7 +1051,7 @@ const CAVE_POS = (() => { const dx = CENTER - MOUNTAIN.x, dy = CENTER - MOUNTAIN
 /* v1.421: a Viúva, o baleeiro do Capitão Duarte, atracado na beira do mar ao lado da Enseada (js/duarte.js). x0 a x1 e y0 a y1 = convés; prancha = linha de cima da prancha */
 const BALE = { x0: 704, x1: 708, y0: 292, y1: 306, eixo: 706, prancha: 299, mastros: [[706, 295], [706, 302]], escotilha: [706, 299], forno: [705, 305], arpoes: [705, 293], pos: [705, 300], tab: new Set() };
 const BASTIONS = TEST3D ? [] : [
-  { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 8 }, boss: 'orcchief', patrol: ['orc', 'orc'] },   /* v1.418: os goblins saíram do mapa (eram orc: 5, goblin: 6 e patrulha goblin, goblin, orc); o acampamento será refeito numa entrega futura */
+  { id: 'orc', name: 'Acampamento do Oeste', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 3, kooni: 5 }, boss: 'orcchief', patrol: ['kooni', 'kooni', 'orc'] },   /* v1.423: oni no lugar dos orcs (eram orc: 8 e patrulha orc, orc); as vagas dobram (MON_MULT): 6 brutos, 10 kooni; mais 2 yamabushi em js/inimigos.js */
   { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 52, y: 224, r: 9, mons: { draugr: 2 }, boss: 'cryptlord' },   /* v1.420: eram 9 esqueletos e 2 de patrulha */
   { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 2, desesc: 2 } /* v1.419: metade dos desertores de escudo (eram deserter: 4) */, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
   { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { kappa: 2 } /* v1.419: eram 7 lodos */, boss: 'elderslime', night: { wisp: 4 } },

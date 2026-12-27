@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.422.0';
-const VERSION_TIT = 'Chefes de Lenda';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.423.0';
+const VERSION_TIT = 'O Acampamento dos Oni';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -178,7 +178,8 @@ const MON = {
   toad:     { name: 'Sapo-Boi do Brejo', hp: 55,  dmg: [3, 7],   xp: 20,  gold: [0, 0],   speed: 1.8, atk: 1300, aggro: 0, beh: 'flee' },
   goblin:   { name: 'Saqueador Goblin',  hp: 90,  dmg: [6, 14],  xp: 45,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },   /* LEGADO (v1.418): o goblin saiu do mapa e não nasce mais em lugar nenhum; a definição e o desenho ficam para os mundos guardados que ainda têm goblins vivos */
   skeleton: { name: 'Esqueleto Errante', hp: 120, dmg: [8, 16],  xp: 60,  gold: [6, 14],  speed: 1.7, atk: 1300, aggro: 6 },
-  orc:      { thrower: true, name: 'Orc Guerreiro',     hp: 180, dmg: [10, 22], xp: 95,  gold: [12, 25], speed: 2.0, atk: 1300, aggro: 7 },
+  orc:      { name: 'Oni Bruto' /* v1.423: era o Orc Guerreiro (180 de vida, dano 10 a 22) */, hp: 330, dmg: [13, 23], xp: 170,  gold: [24, 44], speed: 1.8, atk: 1700, aggro: 7, big: true, rad: 0.42 },
+  kooni:    { name: 'Kooni', hp: 110, dmg: [7, 12], xp: 70,  gold: [10, 20], speed: 2.7, atk: 1100, aggro: 8 },   /* v1.423: o oni pequeno */
   // thrower: arremessa pedras de longe
   troll:    { name: 'Rei dos Trolls' /* v1.422: era o Troll da Garganta (420 de vida, dano 18 a 36) */, hp: 900, dmg: [20, 36], xp: 480, gold: [80, 140], speed: 1.6, atk: 1900, aggro: 9, big: true, boss: true, rad: 0.7, trophy: 'trolltusk' },
   // inimigos dos bastiões
@@ -186,7 +187,7 @@ const MON = {
   deserter: { name: 'Desertor Lanceiro', hp: 170, dmg: [9, 19],  xp: 80,  gold: [10, 22], speed: 2.0, atk: 1250, aggro: 6 },
   wisp:     { name: 'Fogo-Fátuo',        hp: 60,  dmg: [4, 8],   xp: 45,  gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 7, drain: 10, cs: 1.7 },
   // chefes (ao morrer deixam um baú para quem lutou)
-  orcchief: { thrower: true, name: 'Grukk, Chefe Orc',  hp: 750, dmg: [16, 30], xp: 420, gold: [60, 100], speed: 1.9, atk: 1400, aggro: 7, big: true, boss: true, base: 'orc', trophy: 'orcbanner' },
+  orcchief: { name: 'Shuten-dōji' /* v1.423: era Grukk, Chefe Orc (750 de vida, dano 16 a 30) */,  hp: 950, dmg: [18, 30], xp: 520, gold: [90, 150], speed: 2.0, atk: 1700, aggro: 9, big: true, boss: true, rad: 0.6, trophy: 'orcbanner' },
   cryptlord: { name: 'Dullahan' /* v1.422: era o Senhor da Cripta */, hp: 620, dmg: [14, 26], xp: 400, gold: [40, 80], speed: 1.7, atk: 1350, aggro: 7, big: true, boss: true, base: 'skeleton', trophy: 'cryptcrown' },
   deserterchief: { name: 'Capitão Varrick', hp: 680, dmg: [15, 28], xp: 410, gold: [70, 120], speed: 2.0, atk: 1250, aggro: 7, big: true, boss: true, base: 'deserter', trophy: 'insignia' },
   dragon:   { name: 'Drakhar, o Flagelo Rubro', hp: 3400, dmg: [32, 50], xp: 2000, gold: [180, 300], speed: 2.1, atk: 1700, aggro: 6, big: true, boss: true, dragon: true, rad: 3.6, trophy: 'dragonscale' },
@@ -223,7 +224,7 @@ const QUESTS = [
   { id: 'q_toad', name: 'O Brejo Inquieto', mon: 'kappa', count: 3, xp: 300, gold: 80, desc: 'Gente some na beira das lagoas das Salinas Podres, e só ficam bolhas. Mate 3 kappas. Não vá só: um amigo que fira a criatura faz ela largar você. E dizem que ela responde a uma reverência.' },   /* v1.419: o id continua q_toad */
   { id: 'q_goblin', name: 'Limpar as Estradas', mon: 'bandit', count: 8, xp: 520, gold: 120, desc: 'Salteadores armam emboscadas nas estradas dos Campos e dos Olivais e roubaram uma caravana. Derrube 8 deles (o de escudo, o besteiro e o líder também contam).' },   /* v1.418: o id continua q_goblin (há quem a tenha em andamento); os goblins saíram do mapa */
   { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'draugr', count: 4, xp: 700, gold: 180, desc: 'Os draugar da Necrópole dos Primeiros Reis se levantaram dos túmulos. Devolva 4 deles ao descanso: só morrem de vez sem a cabeça ou queimados.' },
-  { id: 'q_orc', name: 'Lâminas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Orcs guerreiros preparam um ataque. Enfraqueça as fileiras: 6 orcs.' },
+  { id: 'q_orc', name: 'Clavas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Os oni do Acampamento do Oeste preparam um ataque. Derrube 6 oni brutos, os vermelhos de clava de ferro.' },
   { id: 'q_troll', name: 'O Rei da Garganta', mon: 'troll', count: 1, xp: 1000, gold: 250, desc: 'O Rei dos Trolls derruba a montanha sobre os lenhadores, na Garganta, atrás da cachoeira do Véu. Vença-o.' },
 ];
 const MAX_ACTIVE_QUESTS = 3;
@@ -279,7 +280,7 @@ const LOOT = {
   toadskin: { name: 'Couro de Sapo',    price: 13,  icon: '◆', color: '#7a9a4a', desc: 'Úmido e elástico.' },
   trinket:  { name: 'Bugiganga Goblin', price: 20,  icon: '✧', color: '#e8c040', desc: 'Roubada de alguém, com certeza.' },
   bone:     { name: 'Osso Antigo',      price: 18,  icon: '✕', color: '#e8dcc0', desc: 'Velho, mas ainda inteiro.' },
-  tusk:     { name: 'Presa de Orc',     price: 28,  icon: '◣', color: '#f0e8d0', desc: 'Troféu de guerra.' },
+  tusk:     { name: 'Presa de Orc',     price: 28,  icon: '◣', color: '#f0e8d0', desc: 'Troféu do tempo em que havia orcs no Oeste. Só serve para vender.' },
   trollheart: { name: 'Coração de Troll', price: 120, icon: '♥', color: '#c83a3a', desc: 'Ainda quente. Raríssimo.' },
   hide:     { name: 'Couro de Cervo',   price: 16,  icon: '▰', color: '#b08050', desc: 'Couro macio, bom para botas e luvas.' },
   venison:  { name: 'Carne de Cervo',   price: 9,   icon: '◖', color: '#c85a4a', desc: 'Carne crua. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
@@ -293,7 +294,10 @@ const LOOT = {
   anel_sinete: { name: 'Anel de Sinete Roubado', price: 80, icon: '◉', color: '#c9a24a', desc: 'Ouro pesado com o brasão de uma das casas nobres de Nae. O líder dos salteadores o tirou do dedo de alguém.' },   /* v1.418: saque do líder dos salteadores */
   rustblade: { name: 'Lâmina Enferrujada', price: 24, icon: '⟋', color: '#a87a5a', desc: 'Espada de um soldado que fugiu da guerra.' },
   wispdust: { name: 'Pó Fantasma',      price: 32,  icon: '✺', color: '#8affd0', desc: 'Brilha fraquinho no escuro.' },
-  orcbanner: { name: 'Estandarte de Grukk', price: 160, icon: '⚑', color: '#c83a2a', desc: 'Troféu do chefe do Acampamento Orc.' },
+  orcbanner: { name: 'Cabaça de Shuten-dōji' /* v1.423: era o Estandarte de Grukk; a chave ficou */, price: 210, icon: '🍶', color: '#a8642a', desc: 'Remendada com laca e ouro. Por mais que se vire, sempre sobra um gole.' },
+  chifre_oni: { name: 'Chifre de Oni', price: 58, icon: '👹', color: '#e2d2a6', desc: 'Curvo, anelado e quente ao toque. Os boticários raspam, os ferreiros encabam.' },   /* v1.423 */
+  chain_oni: { name: 'Corrente de Kooni', price: 30, icon: '⛓', color: '#86807a', desc: 'Um palmo de elos amassados, da corrente que derrubou muita gente.' },
+  talisma: { name: 'Talismã Riscado', price: 42, icon: '📜', color: '#e6d8b0', desc: 'Tira de papel com um sinal em vermelho. A tinta não é tinta.' },
   cryptcrown: { name: 'Espinha do Dullahan' /* v1.422: era a Coroa do Senhor da Cripta; a chave ficou */, price: 180, icon: '🦴', color: '#cfc5a6', desc: 'Vinte e quatro vértebras presas num cabo de ferro frio. Estala sozinha quando alguém diz um nome em voz alta.' },
   insignia: { name: 'Insígnia do Capitão', price: 170, icon: '✠', color: '#c8c8d0', desc: 'Prova de que Varrick caiu.' },
   fiandeira: { name: 'Fiandeira de Tecelã', price: 55, icon: '❈', color: '#c9b48a', desc: 'A glândula que tece o fio mais forte do reino. Os alfaiates disputam cada uma.' },   /* v1.419 */
@@ -350,7 +354,7 @@ const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'mu
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95], ['presa_lobo', 0.4]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
   bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], marujo: [['pouch', 0.35], ['rope', 0.35]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6], ['chama_fria', 0.45]], lobis: [['pele_lobis', 0.75]], harpia: [['pena_harpia', 0.6]],
-  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], draugr: [['bone', 0.7], ['anel_tumulo', 0.45]], ghul: [['bolsa_viajante', 0.35], ['bone', 0.25]], trollm: [['pedra_troll', 0.6]], trollpedra: [['pedra_troll', 0.6]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
+  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], draugr: [['bone', 0.7], ['anel_tumulo', 0.45]], ghul: [['bolsa_viajante', 0.35], ['bone', 0.25]], trollm: [['pedra_troll', 0.6]], trollpedra: [['pedra_troll', 0.6]], orc: [['chifre_oni', 0.45]], kooni: [['chifre_oni', 0.12], ['chain_oni', 0.3]], orcshaman: [['talisma', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
 const invCapOf = p => typeof invCap === 'function' ? invCap(p) : INV_SLOTS;   /* mochila (02/12): espaços da mochila + 4 bolsos (js/mochila.js); sem ela carregada, os 24 de antes */
@@ -366,7 +370,7 @@ const PART_STATE = h => h > 70 ? 0 : h > 40 ? 1 : h > 15 ? 2 : 3;   // 0 saudáv
 const PART_STATE_NAMES = ['saudável', 'ferido', 'grave', 'quebrado'];
 // onde cada porte de inimigo costuma acertar: [cabeça, tronco, braços, pernas]
 const HIT_ZONES = { low: [0.04, 0.3, 0.16, 0.5], mid: [0.14, 0.42, 0.24, 0.2], high: [0.26, 0.46, 0.2, 0.08] };
-const HIT_CAT = t => ['rat', 'wolf', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit', 'trasgo' /* v1.418 */].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen', 'saltlider' /* v1.418: o líder dos salteadores é mais alto */].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
+const HIT_CAT = t => ['rat', 'wolf', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit', 'trasgo' /* v1.418 */, 'kooni'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen', 'saltlider' /* v1.418: o líder dos salteadores é mais alto */].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
 // mira com o mouse: cabeça erra mais e machuca mais; pernas deixam o alvo lento
 const AIM_ACC = { head: 0.7, torso: 0.95, legs: 0.85 }, AIM_DMG = { head: 1.5, torso: 1, legs: 0.8 };
 const BLEED_RATE = [0, 0.25, 0.6, 1.0];   // % da vida por segundo, por ferida (ferido / grave / quebrado)
@@ -469,9 +473,9 @@ const PARRY_PERFECT = 300, PARRY_ARC = 1.15, RIPOSTE_MS = 1300, FEINT_COST = 10,
 const DODGE = { dist: 1.4, ms: 230, iframe: 280, cost: 18, cd: 650 }, KICK = { reach: 1.35, arc: 0.6, W: 240, stun: 1000, cost: 12, push: 1.8 };
 // monstros com arma: golpes que usam, chance de bloquear e quanto a preparação é mais lenta (dá tempo de reagir)
 const MON_MELEE = {
-  goblin: { s: ['slashL', 'slashR', 'stab'], blk: 0.1, W: 1.2 }, orc: { s: ['over', 'slashL', 'slashR'], blk: 0.2, W: 1.35 }, skeleton: { s: ['slashL', 'slashR', 'over', 'stab'], blk: 0.15, W: 1.25 },
+  goblin: { s: ['slashL', 'slashR', 'stab'], blk: 0.1, W: 1.2 }, orc: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.35 }, kooni: { s: ['slashL', 'slashR', 'over'], blk: 0, W: 1.05 }, orcshaman: { s: ['slashL', 'slashR'], blk: 0, W: 1.2 }, skeleton: { s: ['slashL', 'slashR', 'over', 'stab'], blk: 0.15, W: 1.25 },
   estepe: { s: ['slashL', 'slashR', 'over'], blk: 0.1, W: 1.25 }, bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, saltesc: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.35, W: 1.15 }, besteiro: { s: ['stab', 'slashL'], blk: 0, W: 1.2 }, saltlider: { s: ['over', 'stab', 'slashL', 'slashR', 'under'], blk: 0.2, W: 1.05 }, /* v1.418: salteadores */ deserter: { s: ['stab', 'stab', 'under'], blk: 0.15, W: 1.3 } /* v1.419: a lança (alcance e golpes em DESERT.lanca, js/desertores.js) */, desesc: { s: ['stab', 'slashL', 'over'], blk: 0.4, W: 1.15 },
-  deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, smugglercap: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.05 }, /* v1.417: o capitão pirata luta armado */ orcchief: { s: ['over', 'slashL', 'slashR', 'under'], blk: 0.3, W: 1.3 },
+  deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, smugglercap: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.05 }, /* v1.417: o capitão pirata luta armado */ orcchief: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.3 },
   cryptlord: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.15 }, troll: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.55 },
 };
 // membros perdidos (bits) — decepados por golpe crítico cortante na direção certa

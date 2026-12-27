@@ -18,7 +18,7 @@ J.run(`(function () {
   Object.assign(M, { x: dn.x + 0.7, y: dn.y, fl: -1, fb: bi }); for (const [k, n] of [['sonho', 2], ['empata', 3]]) for (let i = 0; i < n; i++) { dia++; npcAction(M, { n: 'oc_mestra', a: 'oclicao', k }); }
   ok(['sono', 'sonho', 'coracao', 'acalma', 'multidao'].every(id => camSabe(M, id)), 'cinco lições, cinco magias'); Object.assign(M, { x: 300.5, y: 300.5, fl: 0, fb: -1 });
   /* Sono */
-  { const o = nasce('orc', 303.5, 300.5); o.aggro = 'M'; lanca('sono', { tx: o.x, ty: o.y }); ok(o.stunUntil >= t() + 7900 && !o.aggro && M.mp === M.maxMp - 22, 'Sono: o monstro fraco dorme 8 s e larga o mago'); for (const k in S.monsters) delete S.monsters[k];
+  { const o = nasce('bandit', 303.5, 300.5); o.aggro = 'M'; lanca('sono', { tx: o.x, ty: o.y }); ok(o.stunUntil >= t() + 7900 && !o.aggro && M.mp === M.maxMp - 22, 'Sono: o monstro fraco dorme 8 s e larga o mago'); for (const k in S.monsters) delete S.monsters[k];
     const chefe = Object.keys(MON).find(k => MON[k].boss); if (chefe) { const b = nasce(chefe, 303.5, 300.5); lanca('sono', { tx: b.x, ty: b.y }); ok(!(b.stunUntil > t()) && M.mp === M.maxMp && msgs.some(s => /forte demais/.test(s)), 'chefe não dorme (e a tentativa não gasta mana)'); for (const k in S.monsters) delete S.monsters[k]; }
     Object.assign(K, { x: 303.5, y: 300.5 }); para.K = []; lanca('sono', { tx: K.x, ty: K.y }); ok(K.stunUntil >= t() + 2900 && K.stunUntil <= t() + 3100 && para.K.some(s => /adormeceu você/.test(s)), 'num jogador o Sono dura 3 s, e ele é avisado'); K.stunUntil = 0; K.ocuSono = 0; K.x = 340.5; }
   /* Entrar no Sonho */

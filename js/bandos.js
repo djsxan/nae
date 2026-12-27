@@ -52,9 +52,9 @@ const BANDO = {
     espanta: [4000, 6500], fogoR: 3, tochaR: 2.5, some: 22, toca: [5000, 9000], cada: 3000, zonas: ['Campos de Nae', 'Olivais e Vinhas'],
     noite: { cada: 15000, chance: 0.5, perto: 80, porJogador: 1, total: 6, dist: [28, 55], longe: 28, extra: 40, novato: 45 },   /* à noite o servidor põe enxames perto de quem joga (o sorteio comum só repõe quem morreu) */
     missao: { min: 5, raio: 60, grupo: [3, 4], dist: [14, 40], distMax: 120, longe: 12 } },   /* ratazanas soltas para quem tem o contrato Praga nos Celeiros */
-  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras', marujo: 'foras', estepe: 'foras',
+  familia: { goblin: 'orcs', orc: 'orcs', kooni: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'trolls', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras', marujo: 'foras', estepe: 'foras',
     skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas', kappa: 'kappas', swampwitch: 'meigas', draugr: 'mortos', ghul: 'ghuls', trollm: 'trolls', trollpedra: 'trolls', lobis: 'lobisomens', harpia: 'harpias' },
-  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'marujo', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
+  pelotao: ['goblin', 'orc', 'kooni', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'marujo', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
   bicho: ['rat', 'deer', 'boar', 'boarf', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
   semMedo: ['skeleton', 'draugr', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp', 'kappa'],   /* não reagem ao fogo */
   /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:

@@ -11,7 +11,7 @@
 //  mais favor. Casa de lorde que não aparece fica parada (sem renda) até ele voltar.
 // ============================================================
 const L2 = { gap: 3, grantFavor: 50, taskMax: 3, taskDays: 1, guardMs: 60000, escortMs: 90000, guardH: 2, escortR: 5, guardR: 6,
-  mons: [['bandit', 'salteadores'], ['wolf', 'lobos'], ['boar', 'javalis'] /* v1.418: era goblins (saíram do mapa); a posição na lista não muda */, ['draugr', 'draugar'] /* v1.420: era esqueletos */, ['orc', 'orcs']], items: ['log', 'ore', 'flaxraw', 'wheat', 'firewood', 'cookedmeat', 'hardwood'],
+  mons: [['bandit', 'salteadores'], ['wolf', 'lobos'], ['boar', 'javalis'] /* v1.418: era goblins (saíram do mapa); a posição na lista não muda */, ['draugr', 'draugar'] /* v1.420: era esqueletos */, ['orc', 'oni brutos'] /* v1.423: era orcs */], items: ['log', 'ore', 'flaxraw', 'wheat', 'firewood', 'cookedmeat', 'hardwood'],
   gold: [0, 50, 150, 300], favor: [0, 5, 10, 20] };
 
 // ---------------- SERVIDOR ----------------

@@ -7,11 +7,11 @@
    Reaproveita o corpo do orc, com roupa própria.
    ============================================================ */
 const INI = { cd: { faiscas: 5500, pedra: 14000, totem: 26000 }, alc: 7.5 };
-if (typeof MON !== 'undefined') { MON.orcshaman = { name: 'Xamã Orc', hp: 150, dmg: [8, 16], xp: 135, gold: [14, 28], speed: 2.0 * 0.75, atk: 1500, aggro: 8, base: 'orc', mago: 'xama' };
+if (typeof MON !== 'undefined') { MON.orcshaman = { name: 'Yamabushi Caído' /* v1.423: era o Xamã Orc; as magias dele saíram, js/oni.js cuida de tudo */, hp: 150, dmg: [8, 14], xp: 135, gold: [20, 38], speed: 2.2, atk: 1500, aggro: 9 };
   if (typeof MON_TYPES !== 'undefined') for (const k of ['orcshaman']) if (!MON_TYPES.includes(k)) MON_TYPES.push(k); }
-if (typeof MON_LOOK !== 'undefined' && typeof tone === 'function') { MON_LOOK.orcshaman = () => ({ skin: tone('#5e7f42'), hair: tone('#d8d0b8'), armor: 'robe', body: tone('#5a1a14'), body2: tone('#2a1408'), accent: tone('#d8a028'), legs: tone('#3d2b1a'), boots: tone('#27180d'), trim: tone('#d8c070'), head: 'horned', headTone: tone('#d8d0b8'), weapon: 'staff', capeTone: tone('#3a1a14') });
+if (0) { MON_LOOK.orcshaman = () => ({ skin: tone('#5e7f42'), hair: tone('#d8d0b8'), armor: 'robe', body: tone('#5a1a14'), body2: tone('#2a1408'), accent: tone('#d8a028'), legs: tone('#3d2b1a'), boots: tone('#27180d'), trim: tone('#d8c070'), head: 'horned', headTone: tone('#d8d0b8'), weapon: 'staff', capeTone: tone('#3a1a14') });
   if (typeof MON_SCALE !== 'undefined') { MON_SCALE.orcshaman = 1.12; } }
-if (typeof BASTIONS !== 'undefined') { const o = BASTIONS.find(c => c.id === 'orc'); if (o && o.mons && !o.mons.orcshaman) o.mons.orcshaman = 2; }
+if (typeof BASTIONS !== 'undefined') { const o = BASTIONS.find(c => c.id === 'orc'); if (o && o.mons && !o.mons.orcshaman) o.mons.orcshaman = 1;   /* v1.423: um por vaga, dois no acampamento */ }
 
 /* ---------------- ANFITRIÃO ---------------- */
 function iniFala(m, txt, cor) { sfx(m.x, m.y, txt, cor || '#e0c8ff'); }

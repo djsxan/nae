@@ -1701,7 +1701,7 @@ function npcAction(p, m) {
     p.buffs.whet = now + 240000;
     say('Pronto. Fio de navalha. Vai cortar como se fosse nova por uns quatro minutos (+15% de dano).');
   } else if (n.id === 'smith' && m.a === 'talk') {
-    say(pick(['Aço bom não se apressa. Nem guerreiro bom.', 'Os orcs a oeste usam ferro ruim, mas batem forte. Mantenha o escudo alto.', 'Essa cidadela já caiu uma vez. Não vai cair de novo enquanto eu tiver carvão.']));
+    say(pick(['Aço bom não se apressa. Nem guerreiro bom.', 'Os oni a oeste usam ferro ruim, mas batem forte. Mantenha o escudo alto.', 'Essa cidadela já caiu uma vez. Não vai cair de novo enquanto eu tiver carvão.']));
   } else if (n.id === 'captain' && m.a === 'quest') {
     const q = QUESTS.find(x => x.id === m.id);
     if (!q) return;
@@ -2292,7 +2292,7 @@ function flingPlayer(p, fx, fy, D) {
 }
 
 // ---------------- arco (estilo caçada): puxar, soltar, flecha com voo real, fincar no corpo ----------------
-const MON_HT = { rat: 0.4, kappa: 1.3, slime: 0.6, toad: 0.5, spider: 1.1, wolf: 0.95, boar: 0.9, boarf: 0.78, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, draugr: 2.1, ghul: 1.5, trollm: 2.7, trollpedra: 2.5, lobis: 2.1, harpia: 1.6, marujo: 1.8, bandit: 1.8, saltesc: 1.8, besteiro: 1.75, saltlider: 1.95 /* v1.418: salteadores */, trasgo: 1.05, deserter: 1.85, desesc: 1.8, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.5, estepe: 1.75, leao: 1.1, tigre: 1.05 /* v1.417 */ };
+const MON_HT = { rat: 0.4, kappa: 1.3, slime: 0.6, toad: 0.5, spider: 1.1, wolf: 0.95, boar: 0.9, boarf: 0.78, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, draugr: 2.1, ghul: 1.5, trollm: 2.7, trollpedra: 2.5, lobis: 2.1, harpia: 1.6, marujo: 1.8, bandit: 1.8, saltesc: 1.8, besteiro: 1.75, saltlider: 1.95 /* v1.418: salteadores */, trasgo: 1.05, deserter: 1.85, desesc: 1.8, deserterchief: 1.95, orc: 2.3, kooni: 1.35, orcshaman: 1.9, orcchief: 3.0, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.5, estepe: 1.75, leao: 1.1, tigre: 1.05 /* v1.417 */ };
 const OBST_H = o => [O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE].includes(o) ? 6 : [O.WALL, O.TOWER, O.GATE, O.RUINTOWER].includes(o) ? 7 : [O.ROCK, O.BOULDER, O.BARREL, O.CRATE, O.HAY, O.STUMP, O.LOG, O.BUSH, O.BERRY, O.PART].includes(o) ? 1.1 : 2.2;   /* móveis de dentro (balcão, mesa) também: a flecha passa por cima */
 const groundH = (x, y) => { const t = tileAt(x, y); return WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 3.5 : 0; };
 let _arrowId = 1;
@@ -2407,11 +2407,11 @@ function arrowBleedTick(now) {
 
 // ---------------- puxar (braços / pé), carregar nas costas e agarrão ----------------
 // peso: 0-1 vai em qualquer forma; 2 (gente, orc, cervo) nas costas só com fôlego; 3 (troll, chefes, dragão) não se move
-const WEIGHT = { rat: 0, kappa: 2, swampwitch: 1, estepe: 2, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, draugr: 3, ghul: 1, trollm: 3, trollpedra: 3, lobis: 3, harpia: 1, marujo: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 2, troll: 3, orcchief: 3, cryptlord: 3, deserterchief: 3, elderslime: 3, dragon: 3 };
+const WEIGHT = { rat: 0, kappa: 2, swampwitch: 1, estepe: 2, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, draugr: 3, ghul: 1, trollm: 3, trollpedra: 3, lobis: 3, harpia: 1, marujo: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 3, kooni: 1, orcshaman: 2, troll: 3, orcchief: 3, cryptlord: 3, deserterchief: 3, elderslime: 3, dragon: 3 };
 const dirVec = d => { const th = (d || 0) * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), vx = (sx + 2 * sy) / 2, vy = (2 * sy - sx) / 2, l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; };
 const dragTarget = (k, id) => k === 'p' ? S.players[id] : k === 'c' ? (S.corpses || {})[id] : k === 'n' ? (S.npcs || {})[id] : k === 'm' ? S.monsters[id] : null;
 const weightOf = (k, t) => k === 'c' || k === 'm' ? (WEIGHT[t.type] ?? 2) : 2;
-const GRIP_HUMANOID = new Set(['bandit', 'marujo', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'estepe', 'skeleton', 'orc', 'ghul']);
+const GRIP_HUMANOID = new Set(['bandit', 'marujo', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'estepe', 'skeleton', 'kooni', 'orcshaman', 'ghul']);
 function startGrab(p, m) {
   if (p.downed || p.carriedBy || p.gripBy || p.dragBy) return;
   if (p.drag || p.carrying || p.lifted) { tell(p, 'Você já está segurando alguém: solte primeiro.'); return; }   /* clareza (28/11): diz por que não deu */
@@ -2762,7 +2762,7 @@ function npcTick(now, dt) {
   }
 }
 // ---------- monstros: orcs/bandidos levam prisioneiros, lobos arrastam a presa ----------
-const CAPTORS = new Set(['orc', 'bandit', 'marujo', 'saltesc', 'besteiro', 'saltlider' /* v1.418: o pelotão de salteadores inteiro captura */, 'deserter', 'desesc', 'goblin' /* legado */, 'orcchief', 'deserterchief']);   /* v1.422: o troll chefe virou o Rei dos Trolls, que mata em vez de capturar */
+const CAPTORS = new Set([/* v1.423: os oni não fazem prisioneiros */ 'bandit', 'marujo', 'saltesc', 'besteiro', 'saltlider' /* v1.418: o pelotão de salteadores inteiro captura */, 'deserter', 'desesc', 'goblin' /* legado */, 'deserterchief']);   /* v1.422: o troll chefe virou o Rei dos Trolls, que mata em vez de capturar */
 function captorTick(m, now, dt) {
   const d = MON[m.type];
   if (m.leadP) {   // levando o prisioneiro amarrado, andando na frente
@@ -3245,7 +3245,7 @@ function obsControl(p, m) {
   else if (m.a === 'ev') {
     if (m.k === 'party') { ev.party = gameNow() + 3 * H; for (const n of Object.values(S.npcs || {})) if (!n.transient) moodAdd(n, 8); sys('🎉 Festa na cidade! Os moradores largaram tudo e foram para o Ronco do Dragão (3 horas do jogo).'); }
     else if (m.k === 'short') { const g = ['wheat', 'wood', 'ore', 'herb', 'flax'].includes(m.g) ? m.g : 'wheat'; ev.short = { g, until: gameNow() + 24 * H }; for (const pid in N) if (N[pid].store[g]) N[pid].store[g] = 0; sys('⚠ Falta de ' + GOODS[g].n + ' na região: ninguém produz por um dia e o fornecedor cobra 2,5× mais.'); }
-    else if (m.k === 'attack') { const types = Object.keys(MON).filter(t => /orc|bandit/.test(t));   /* v1.418: sem goblins (saíram do mapa) */ let n0 = 0; for (let k = 0; k < 60 && n0 < 8; k++) { const x = C + (Math.random() - 0.5) * 10, y = C + 42 + Math.random() * 5; if (REACH[Math.round(y) * MAP_W + Math.round(x)] && monStand(x, y, null)) { spawnAt(pick(types.length ? types : ['bandit']), x, y); n0++; } } sys('⚔ Ataque! ' + n0 + ' monstros apareceram diante do portão sul.'); }
+    else if (m.k === 'attack') { const types = Object.keys(MON).filter(t => /^(orc|kooni|bandit)$/.test(t));   /* v1.418: sem goblins (saíram do mapa) */ let n0 = 0; for (let k = 0; k < 60 && n0 < 8; k++) { const x = C + (Math.random() - 0.5) * 10, y = C + 42 + Math.random() * 5; if (REACH[Math.round(y) * MAP_W + Math.round(x)] && monStand(x, y, null)) { spawnAt(pick(types.length ? types : ['bandit']), x, y); n0++; } } sys('⚔ Ataque! ' + n0 + ' monstros apareceram diante do portão sul.'); }
     else if (m.k === 'caravan') { for (let k = 0; k < 6; k++) visSpawn(now_(), 'trav'); for (const pid in N) if (PROPS_BY[pid].kind === 'shop' && !N[pid].closed) { const v = 40 + Math.round(Math.random() * 60); N[pid].cofre += v; N[pid].today.rev += v; N[pid].today.sold += 4; } sys('🐪 Uma caravana de mercadores chegou: seis viajantes nas ruas e as lojas venderam bem.'); }
     else if (m.k === 'fire') { const ids = Object.keys(N).filter(id => PROPS_BY[id].kind === 'workshop' && !N[id].closed); if (!ids.length) return; const id = pick(ids), B = N[id], P0 = PROPS_BY[id]; for (const g in B.store) B.store[g] = Math.floor(B.store[g] * 0.4); B.cofre -= 120; B.today.cost += 120; B.closed = 1; npcbLog(B, 'Incêndio! Perdeu boa parte do estoque e pagou 120 de reparos.'); for (const n of Object.values(S.npcs || {})) if (n.bi === P0.bi) moodAdd(n, -15); sys('🔥 Incêndio na ' + P0.name + '! Fechada por um dia para reparos.'); }
     estateSave();
