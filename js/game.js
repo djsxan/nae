@@ -425,6 +425,7 @@ function updateLocal(now, dt) {
       const lf = k => ((me.lost || 0) & LOST[k]) ? (((me.pro || 0) & LOST[k]) ? 0.72 : 0.28) : LEG_SPEED[PART_STATE(me.body[k])], a1 = lf('legL'), a2 = lf('legR');
       sp *= Math.min(a1, a2) * (a1 < 0.7 && a2 < 0.7 ? 0.55 : 1);
     }
+    if (G.cpQ && G.cpQ === G.myId && typeof CPA !== 'undefined') sp *= CPA.lento;   /* v1.420: com a cruz da Santa Compaña */
     if (now < (G.slowUntil || 0)) sp *= 0.5;   // rugido do dragão
     if (G.riding) { const I = G.ents && G.ents[G.riding]; sp = 2.6 * (1 + ((I && I.st) || 2) * 0.12); }   /* montado: o passo da guardiã */
     if (G.cav && G.cav.id && typeof cavVel === 'function') sp = cavVel();   /* montado a cavalo: o passo da andadura */
@@ -1210,7 +1211,7 @@ window.addEventListener('keydown', e => {
   if (k === 't') { if (!e.repeat) { if (document.body.classList.contains('touch')) { if (G.wheel) closeEmoteWheel(false); else { openEmoteWheel(); if (G.wheel) G.wheel.tap = true; } } else openEmoteWheel(); } return; }   /* no celular a roda fica aberta até tocar num gesto (ou no botão de novo) */
   if (k === ' ' && G.pick) { e.preventDefault(); if (!e.repeat) lockpickKey(); return; }
   if (k === ' ' && G.me && G.me.bound) { e.preventDefault(); if (!e.repeat) Net.send({ t: 'struggle' }); return; }
-  if (k === ' ' && G.me && (G.me.gripped || G.me.tied)) { e.preventDefault(); Net.send({ t: 'struggle' }); return; }   // agarrado: martelar espaço
+  if (k === ' ' && G.me && (G.me.gripped || G.me.tied || (G.cpQ && G.cpQ === G.myId))) { e.preventDefault(); Net.send({ t: 'struggle' }); return; }   // agarrado: martelar espaço
   if (k === ' ' && !e.repeat && typeof cavEspaco === 'function' && cavEspaco()) { e.preventDefault(); return; }   /* montado: empinar / derrapar (vínculo) */
   if (k === ' ') { e.preventDefault(); if (!e.repeat) cycleTarget(); return; }   /* Espaço: próximo monstro mais perto */
   if (k === 'c' && inCombatZone()) { e.preventDefault(); if (!e.repeat) { const me = G.me, iv = myInput(); const v = iv || (me.fa != null ? [-Math.cos(me.fa), -Math.sin(me.fa)] : [0, 1]); G.dodge = { t0: performance.now(), v }; Net.send({ t: 'dodge' }); } return; }
