@@ -36,7 +36,7 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
     for (let d = 0; d < 30; d++) for (const ph of [0.2, 0.5]) { simSet((dia0 + d) * DIA + ph * DIA, 1, false); const k = dayInfoS().night ? 'n' : 'd';
       for (let z = 0; z < ZONES.length; z++) for (let i = 0; i < 40; i++) { const g = bdSorteia(z); if (!g) continue; if (g.g.some(a => a[0] === 'goblin')) gob++; if (zs.includes(z)) { tot[k]++; if (g.salt) salt[k]++; } } }
     ok(gob === 0, '30 dias de sorteio (dia e noite, todas as zonas): nenhum goblin');
-    ok(salt.d > 0 && salt.n / tot.n > salt.d / tot.d * 1.5, 'pelotões de salteadores saem nos Campos, Olivais e Terras do Oeste, e mais à noite (dia ' + (salt.d / tot.d * 100).toFixed(1) + '%, noite ' + (salt.n / tot.n * 100).toFixed(1) + '% dos grupos)');
+    ok(salt.d > 0 && salt.n / tot.n > salt.d / tot.d * 1.25 /* pelos pesos, o esperado é cerca de 1,5 */, 'pelotões de salteadores saem nos Campos, Olivais e Terras do Oeste, e mais à noite (dia ' + (salt.d / tot.d * 100).toFixed(1) + '%, noite ' + (salt.n / tot.n * 100).toFixed(1) + '% dos grupos)');
     let certo = true; for (const n of ['Campos de Nae', 'Olivais e Vinhas', 'Terras do Oeste']) { const g = BANDO.zonas[n].filter(q => q.salt); if (g.length !== 1 || g[0].k !== 'pelotao' || !(g[0].noite > 1) || JSON.stringify(g[0].g) !== '[["saltlider",1,1],["saltesc",1,1],["besteiro",1,1],["bandit",0,2]]') certo = false; }
     ok(certo, 'grupo: líder + escudo + besteiro + 0 a 2 salteadores, pelotão, peso maior à noite'); }
   /* campo aberto nos Campos de Nae ou nos Olivais, sem estrada por perto */
@@ -123,7 +123,7 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
   { const Q = gar(); env.length = 0; ate(Q.c, 1); ok(!env.some(m => m && m.t === 'stfolha'), 'em campo aberto, sem folhas'); }
   /* ---- corda na estrada ---- */
   const monta = (q, n) => { const L = cvRec(); const id = 'cvT'; L.h[id] = { id, dono: estOwner(q), nomeDono: q.name, nome: 'Teste', pel: Object.keys(CV_PEL)[0], est: 'solto', x: q.x, y: q.y, fol: CAVJ.fol.max, vida: 100, vinc: 0 }; cvMigra(L.h[id]); delete S.cvR[id]; const r = cvRt(L.h[id]); r.rider = q.id; r.n = n; r.x = q.x; r.y = q.y; r.st = null; q.cav = id; return [L.h[id], r]; };
-  const corda = (n, desvia) => { cena(); const Q = pel(30, 2); for (const m of Q.V) m.waitUntil = 0; ok2 = stArma(Q.B, [[X + 8, Y - 2], [X + 8, Y + 2]]); poe(p, X - 4, Y); const [h, r] = monta(p, n); const v = CAVJ.vel[n] / 10; let viu = 0, tViu = -1, caiu = -1; passo(3);
+  const corda = (n, desvia) => { cena(); const Q = pel(30, 2); for (const m of Q.V) m.waitUntil = 0; ok2 = stArma(Q.B, [[X + 8, Y - 2], [X + 8, Y + 2]]); poe(p, X - 4, Y); const [h, r] = monta(p, n); r.sustoCd = getT() + 1e9; /* o susto sorteado do cavalo diante de monstros derrubaria o cavaleiro sem a corda */ const v = CAVJ.vel[n] / 10; let viu = 0, tViu = -1, caiu = -1; passo(3);
     for (let i = 0; i < 110 && caiu < 0; i++) { if (p.cav) { r.n = n; r.dir = 0; if (desvia && p.x > X + 4.5) p.y += v; else p.x += v; p.lastMv = getT(); } passo(1); if (Q.B.corda && tViu < 0) { tViu = i; viu = X + 8 - p.x; } if (!p.cav) caiu = i; if (p.x > X + 12 || p.y > Y + 8) break; } return { Q, h, r, viu, tViu, caiu }; };
   let ok2 = false;
   { const R = corda(3); ok(ok2 && R.Q.B.stCorda && R.Q.c.every(m => m.stPosto != null), 'os dois salteadores comuns ficam nos postos, um de cada lado do caminho'); ok(R.tViu >= 0 && R.viu > 2 && R.viu < 6, 'cavaleiro a galope: a corda sobe quando ele está a ' + R.viu.toFixed(1) + ' casas');
