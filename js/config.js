@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.420.0';
-const VERSION_TIT = 'O Terceiro Anel';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.421.0';
+const VERSION_TIT = 'Os Dois Capitães';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -212,7 +212,7 @@ const MON = {
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
 /* v1.418: quem pede "bandit" (contrato, tarefa de casa, contrato real) aceita qualquer salteador do pelotão */
-const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider')) || (pedido === 'deserter' && tipo === 'desesc') || (pedido === 'skeleton' && tipo === 'draugr' /* v1.420: tarefas antigas */);   /* v1.419: quem pede desertores aceita também o de escudo */
+const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider' || tipo === 'marujo')) || (pedido === 'deserter' && tipo === 'desesc') || (pedido === 'skeleton' && tipo === 'draugr' /* v1.420: tarefas antigas */);   /* v1.419: quem pede desertores aceita também o de escudo */
 
 // Missões secundárias (repetíveis) dadas pela Capitã no pátio do castelo
 const QUESTS = [
@@ -349,7 +349,7 @@ const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio d
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95], ['presa_lobo', 0.4]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
-  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6], ['chama_fria', 0.45]], lobis: [['pele_lobis', 0.75]], harpia: [['pena_harpia', 0.6]],
+  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], marujo: [['pouch', 0.35], ['rope', 0.35]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6], ['chama_fria', 0.45]], lobis: [['pele_lobis', 0.75]], harpia: [['pena_harpia', 0.6]],
   spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], draugr: [['bone', 0.7], ['anel_tumulo', 0.45]], ghul: [['bolsa_viajante', 0.35], ['bone', 0.25]], trollm: [['pedra_troll', 0.6]], trollpedra: [['pedra_troll', 0.6]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;

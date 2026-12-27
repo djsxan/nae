@@ -7,7 +7,7 @@
 
 /* ---------- as tábuas: borda reta, com a água aparecendo embaixo ---------- */
 const PALAF_COR = ['#8a6440', '#7d5937', '#956d47', '#735030', '#84603d'];
-function palafTabua(g, p, x, y, i) {
+function palafTabua(g, p, x, y, i) { if (typeof baleTabua === 'function' && x >= BALE.x0 && BALE.tab.has(i)) return baleTabua(g, p, x, y, i);   /* v1.421: o convés da Viúva (js/duarte.js) */
   const P = (dx, dy) => [p.sx + (dx - dy) * 32, p.sy + (dx + dy) * 16], tem = (a, b) => PALAF.tab.has((y + b) * MAP_W + x + a), agua = (a, b) => WORLD.ground[(y + b) * MAP_W + x + a] === T.WATER;
   const poli = (pts, cor) => { g.fillStyle = cor; g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); };
   const estaca = (dx, dy, alt) => {

@@ -21,7 +21,7 @@ function l33Livra(p) { if (!p) return; const tinha = p.dragBy || p.gripBy || p.g
 const L33_GAR = new Set(['tecela', 'kappa', 'estepe', 'draugr', 'ghul', 'lobis', 'trollm', 'harpia', 'fatuo']);
 /* quem segura este jogador ainda existe e ainda o segura? */
 function l33Segura(tag, p, campo) { tag = String(tag); if (tag[0] === 'w' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && m.dragging === p.id; }
-  if (tag[0] === 'm' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && (m[campo] === p.id || !!(p.gar && p.gar.m === m.id && (L33_GAR.has(p.gar.k) /* v1.419: preso pela tecelã (js/tecela.js) ou pelo kappa (js/kappa.js) */ || m.gp && m.gp.f === 3) /* v1.418: preso no garrote de um salteador (js/salteadores.js) */)); }
+  if (tag[0] === 'm' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && (m[campo] === p.id || !!(p.gar && p.gar.m === m.id && (L33_GAR.has(p.gar.k) || typeof PRESA !== 'undefined' && !!PRESA[p.gar.k] /* v1.421: todo agarrão de js/presa.js, chefes incluídos */ /* v1.419: preso pela tecelã (js/tecela.js) ou pelo kappa (js/kappa.js) */ || m.gp && m.gp.f === 3) /* v1.418: preso no garrote de um salteador (js/salteadores.js) */)); }
   if (tag[0] === 'n' && tag[1] === ':') { const n = S.npcs[tag.slice(2)]; return !!n && !n.dead && (campo !== 'carrying' || n.carrying === p.id); }
   const q = S.players[tag]; return !!q && (campo === 'carrying' ? q.carrying === p.id : !!q.drag && q.drag.id === p.id); }
 function l33Vigia() { let n = 0; for (const p of Object.values(S.players || {})) { let solta = false;

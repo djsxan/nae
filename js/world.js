@@ -1048,6 +1048,8 @@ const MOUNTAIN = TEST3D ? { x: -100, y: -100, r: 1 } : { x: 644, y: 212, r: 7 };
 // ---------- bastiões: lugares onde os inimigos se concentram (o resto do mundo é da fauna) ----------
 const bpos = (a, d) => { const r = d * Math.SQRT2; return { x: Math.round(CENTER + r * (Math.cos(a) + Math.sin(a)) / 2), y: Math.round(CENTER + r * (Math.sin(a) - Math.cos(a)) / 2) }; };
 const CAVE_POS = (() => { const dx = CENTER - MOUNTAIN.x, dy = CENTER - MOUNTAIN.y, l = Math.hypot(dx, dy); return { x: Math.round(MOUNTAIN.x + dx / l * (MOUNTAIN.r + 1)), y: Math.round(MOUNTAIN.y + dy / l * (MOUNTAIN.r + 1)), ux: dx / l, uy: dy / l }; })();
+/* v1.421: a Viúva, o baleeiro do Capitão Duarte, atracado na beira do mar ao lado da Enseada (js/duarte.js). x0 a x1 e y0 a y1 = convés; prancha = linha de cima da prancha */
+const BALE = { x0: 704, x1: 708, y0: 292, y1: 306, eixo: 706, prancha: 299, mastros: [[706, 295], [706, 302]], escotilha: [706, 299], forno: [705, 305], arpoes: [705, 293], pos: [705, 300], tab: new Set() };
 const BASTIONS = TEST3D ? [] : [
   { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 8 }, boss: 'orcchief', patrol: ['orc', 'orc'] },   /* v1.418: os goblins saíram do mapa (eram orc: 5, goblin: 6 e patrulha goblin, goblin, orc); o acampamento será refeito numa entrega futura */
   { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 52, y: 224, r: 9, mons: { draugr: 2 }, boss: 'cryptlord' },   /* v1.420: eram 9 esqueletos e 2 de patrulha */
@@ -1055,7 +1057,7 @@ const BASTIONS = TEST3D ? [] : [
   { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { kappa: 2 } /* v1.419: eram 7 lodos */, boss: 'elderslime', night: { wisp: 4 } },
   // TEMPORÁRIO (testes do combate): acampamento de bandidos logo depois do portão sul, repovoa rápido
   { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 452, y: 112, r: 8, mons: { spider: 2 }, boss: 'spiderqueen' },   /* v1.419: eram 9 aranhas fracas e 2 de patrulha; a tecelã-gigante é solitária */
-  { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 6, deserter: 2, desesc: 1 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },
+  { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 4, marujo: 5 } /* v1.421: a tripulação da Viúva no lugar dos desertores (eram bandit: 6, deserter: 2, desesc: 1) */, boss: 'smugglercap', bossPos: BALE.pos, patrol: ['marujo', 'bandit'] },
   { id: 'dragon', name: 'Covil do Dragão', kind: 'dragon', x: 648, y: 120, r: 9, mons: {}, boss: 'dragon', respawn: 1800000 },
   { id: 'cave', name: 'Garganta do Troll', kind: 'cave', x: CAVE_POS.x + Math.round(CAVE_POS.ux * 6), y: CAVE_POS.y + Math.round(CAVE_POS.uy * 6), r: 6, mons: {}, boss: 'troll' },
 ];
@@ -1179,6 +1181,11 @@ function arrCaveira(W) { const { ground, obj, rdir, zone, river, idx, inb } = W,
    `deck` são retângulos de tábuas [x0, y0, x1, y1]; `tab` guarda as casas do deque (o chão delas é desenhado em js/palafitas.js). */
 const PALAF = { deck: [[603, 684, 634, 686], [619, 680, 621, 699], [605, 683, 616, 685], [617, 683, 618, 685], [622, 681, 631, 683], [633, 676, 634, 683], [618, 697, 624, 699]],
   lojas: [['corda', 604.6, 683.5], ['isca', 615.0, 683.5],   /* 15/12: afastadas para abrir a entrada da Casa de Banhos */ ['amuleto', 624.5, 681.5]], torre: [629.5, 681.5], navio: [615.4, 693.6], vizinho: [643, 692.4], inicio: [620.6, 693.4], costa: 680, tab: new Set() };
+function arrBaleeiro(W) { const { ground, obj, rdir, river, idx } = W, K = BALE; if (MAP_W < 768) return;
+  const poe = (x, y, r) => { const i = idx(x, y); ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = r; river[i] = 0; K.tab.add(i); PALAF.tab.add(i); };
+  for (let y = K.y0; y <= K.y1; y++) { const n = Math.min(2, y - K.y0); for (let x = K.eixo - n; x <= K.eixo + n; x++) poe(x, y, 0); }
+  for (let y = K.prancha; y <= K.prancha + 1; y++) for (let x = K.x0 - 8; x < K.x0; x++) { const i = idx(x, y); if (ground[i] === T.WATER || ground[i] === T.SHALLOW) poe(x, y, 1); else obj[i] = O.NONE; }
+  obj[idx(698, 294)] = O.NONE; /* capim que aparecia na ponta do mastro */ for (const [x, y] of K.mastros) obj[idx(x, y)] = O.PART; for (let x = K.forno[0]; x <= K.forno[0] + 1; x++) obj[idx(x, K.forno[1])] = O.PART; obj[idx(...K.arpoes)] = O.PART; obj[idx(K.x1, K.y1 - 5)] = O.BARREL; obj[idx(K.x0, K.y1 - 1)] = O.CRATE; }
 function arrPalafitas(W) { const { ground, obj, rdir, zone, river, idx, inb } = W, K = PALAF;
   for (let y = 677; y <= 692; y++) for (let x = 584; x <= 650; x++) { const i = idx(x, y), lim = K.costa + Math.round((vnoise(x / 4.5, 3.3, 611) - 0.5) * 2.6); if (y >= lim && ground[i] !== T.WATER && !(x >= 634 && y < 680)) { ground[i] = T.WATER; obj[i] = O.NONE; rdir[i] = 0; river[i] = 0; } }   /* a areia termina antes da passarela */
   for (let y = 673; y < K.costa; y++) for (let x = 619; x <= 621; x++)   /* 15/12 (Prancheta): começa 2 casas ao sul, fora da rua */ { const i = idx(x, y); if (ground[i] === T.WATER) continue; ground[i] = T.BRIDGE; obj[i] = O.NONE; rdir[i] = 2; river[i] = 0; zone[i] = Z.VILLAGE; K.tab.add(i); }   /* lista 41 (12C): a descida da rua virou calçadão de tábuas até o deque */
@@ -1490,7 +1497,7 @@ function generateWorld() {
       const px = Math.abs(ex) === 2 ? ex + Math.sign(ex) : 0, py = Math.abs(ey) === 2 ? ey + Math.sign(ey) : 0;
       if (px) { put(px, -1, O.BRAZIER); put(px, 1, O.BRAZIER); } else { put(-1, py, O.BRAZIER); put(1, py, O.BRAZIER); }
     } else if (B.kind === 'fort') {
-      ring(8, O.LOWWALL, 0.28, 0.8, O.RUBBLEBIG);
+      ring(8, O.LOWWALL, 0.28, 0.8, O.RUBBLEBIG); ring(10, O.SPIKES, 0.34, 0.9);   /* v1.421: estacas do lado de fora da muralha; o chute do Capitão Varrick joga gente nelas (js/varrick.js) */
       for (const [x, y] of [[-3, -3], [3, -3], [0, 4], [-4, 2]]) put(x, y, O.TENT);
       put(0, 0, O.CAMPFIRE); put(0, -2, O.BANNER); put(-5, 1, O.WEAPONRACK); put(5, 1, O.WEAPONRACK); put(2, 5, O.DUMMY); put(3, 5, O.DUMMY);
       for (const [x, y] of [[4, -5], [5, -4]]) put(x, y, O.CRATE); for (const [x, y] of [[-4, -5], [-5, -4]]) put(x, y, O.BARREL); put(5, -1, O.CART);
@@ -1591,7 +1598,7 @@ function generateWorld() {
   if (ARRON) for (const P of ARR.roads) { const pts0 = arrCurve(P), pts = []; for (let k = 0; k < pts0.length - 1; k++) { const a = pts0[k], b = pts0[k + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8)); for (let q = 0; q < n; q++) pts.push([a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n]); } pts.push(pts0[pts0.length - 1]);   /* v1.415: pontos a cada 0,8 casa (nos trechos longos a trilha saía tracejada) */ for (let k = 0; k < pts.length; k++) { const [px, py] = pts[k], n = pts[Math.min(pts.length - 1, k + 1)], dir = Math.abs(n[0] - px) >= Math.abs(n[1] - py) ? 1 : 2; for (const [ox, oy] of [[0, 0], [1, 0], [0, 1]]) road(Math.round(px) + ox, Math.round(py) + oy, dir); } }   /* trilhas: à mina, à enseada, ao lago e à necrópole */
   if (ARRON) arrPort({ ground, obj, rdir, idx, inb, C, y1 });
   if (ARRON) arrHarbor({ ground, obj, rdir, zone, river, idx, inb });
-  if (ARRON) arrGaivotas({ ground, obj, rdir, zone, river, idx, inb });   /* Ponta das Gaivotas e a estrada da Travessia */   /* Bairro do Porto na baía (mapa 768) */   /* Porto de Nae (cais no fim da estrada sul) e o Farol do Cabo */
+  if (ARRON) arrGaivotas({ ground, obj, rdir, zone, river, idx, inb }); if (ARRON) arrBaleeiro({ ground, obj, rdir, river, idx });   /* Ponta das Gaivotas e a estrada da Travessia */   /* Bairro do Porto na baía (mapa 768) */   /* Porto de Nae (cais no fim da estrada sul) e o Farol do Cabo */
 
   // chão da cidade: calçamento com canteiros de grama
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, vnoise(x / 5, y / 5, 610) > 0.7 ? T.GRASS : T.COBBLE, O.NONE);

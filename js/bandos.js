@@ -52,9 +52,9 @@ const BANDO = {
     espanta: [4000, 6500], fogoR: 3, tochaR: 2.5, some: 22, toca: [5000, 9000], cada: 3000, zonas: ['Campos de Nae', 'Olivais e Vinhas'],
     noite: { cada: 15000, chance: 0.5, perto: 80, porJogador: 1, total: 6, dist: [28, 55], longe: 28, extra: 40, novato: 45 },   /* à noite o servidor põe enxames perto de quem joga (o sorteio comum só repõe quem morreu) */
     missao: { min: 5, raio: 60, grupo: [3, 4], dist: [14, 40], distMax: 120, longe: 12 } },   /* ratazanas soltas para quem tem o contrato Praga nos Celeiros */
-  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras', estepe: 'foras',
+  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras', marujo: 'foras', estepe: 'foras',
     skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas', kappa: 'kappas', swampwitch: 'meigas', draugr: 'mortos', ghul: 'ghuls', trollm: 'trolls', trollpedra: 'trolls', lobis: 'lobisomens', harpia: 'harpias' },
-  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
+  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'marujo', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
   bicho: ['rat', 'deer', 'boar', 'boarf', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
   semMedo: ['skeleton', 'draugr', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp', 'kappa'],   /* não reagem ao fogo */
   /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:
@@ -180,7 +180,7 @@ function bdBastiao(m) {
 function bdFamilia(t) { return BANDO.familia[t] || t; }
 function bdSocorro(m, d, now) {
   const p = S.players[m.aggro]; if (!p || d.beh === 'flee' || d.dragon) return;
-  if (m.type === 'spider' || m.type === 'kappa' || m.type === 'swampwitch' || m.type === 'ghul' || m.type === 'trollpedra' || m.type === 'wisp' || m.type === 'lobis' || m.type === 'harpia') return;   /* v1.419: a tecelã é solitária; o kappa resolve as coisas dentro d'água; a meiga chama por conta própria (js/meiga.js) */
+  if (m.type === 'spider' || m.type === 'kappa' || m.type === 'swampwitch' || m.type === 'ghul' || m.type === 'trollpedra' || m.type === 'wisp' || m.type === 'lobis' || m.type === 'harpia' || m.type === 'smugglercap') return;   /* v1.419: a tecelã é solitária; o kappa resolve as coisas dentro d'água; a meiga chama por conta própria (js/meiga.js) */
   if (m.type === 'rat' && !m.bando) return;   /* v1.418: a ratazana solta (a da missão do começo) briga sozinha: não chama nem acode */
   m.socT = now + BANDO.socCd;
   if (!m.atk && !m.gp && !bdFoge(m, now) && now >= (m.stunUntil || 0)) { anim('m', m, 'atk_uivo', p.x, p.y, { ms: BANDO.socMs }); m.bPara = now + BANDO.socMs - 50; }   /* o chamado: cabeça para o alto (bicho) ou arma erguida (gente) */

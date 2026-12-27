@@ -33,7 +33,7 @@ function aguaFundo(ctx, minX, maxX, minY, maxY, now, day) { if (AGUA.off) return
 let AGUA_CAM = null, AGUA_ENT = null;
 function aguaCamada(w, h) { if (!AGUA_CAM) AGUA_CAM = document.createElement('canvas'); if (AGUA_CAM.width !== w || AGUA_CAM.height !== h) { AGUA_CAM.width = w; AGUA_CAM.height = h; } return AGUA_CAM; }
 /* tem água logo abaixo (na tela) desta casa? */
-function aguaAbaixo(x, y) { for (let r = 1; r <= AGUA.raioRefl; r++) if (aguaEm(x + r, y + r) || aguaEm(x + r, y + r - 1) || aguaEm(x + r - 1, y + r)) return true; return aguaEm(x, y); }
+function aguaAbaixo(x, y) { if (typeof BALE !== 'undefined' && x >= BALE.x0 && BALE.tab.has(y * MAP_W + x)) return false; /* o casco da Viúva fica na frente (v1.421) */ for (let r = 1; r <= AGUA.raioRefl; r++) if (aguaEm(x + r, y + r) || aguaEm(x + r, y + r - 1) || aguaEm(x + r - 1, y + r)) return true; return aguaEm(x, y); }
 /* linha da água abaixo desta casa (na tela): o reflexo espelha ali, não nos pés (o pedaço de areia entre os dois fica sem reflexo, como na vida) */
 function aguaLinha(x, y) { if (aguaEm(x, y)) return iso(x, y).sy; for (let r = 1; r <= AGUA.raioRefl + 1; r++) for (const [a, b] of [[r, r], [r, r - 1], [r - 1, r]]) if (aguaEm(x + a, y + b)) return iso(x + a, y + b).sy - HTH * 0.9; return null; }
 const AGUA_CX = [0, 0, 0, 0];   /* caixa da tela onde há reflexo: só ela é limpa e desenhada */
