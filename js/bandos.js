@@ -53,10 +53,10 @@ const BANDO = {
     noite: { cada: 15000, chance: 0.5, perto: 80, porJogador: 1, total: 6, dist: [28, 55], longe: 28, extra: 40, novato: 45 },   /* à noite o servidor põe enxames perto de quem joga (o sorteio comum só repõe quem morreu) */
     missao: { min: 5, raio: 60, grupo: [3, 4], dist: [14, 40], distMax: 120, longe: 12 } },   /* ratazanas soltas para quem tem o contrato Praga nos Celeiros */
   familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras', estepe: 'foras',
-    skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas', kappa: 'kappas', swampwitch: 'meigas' },
+    skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas', kappa: 'kappas', swampwitch: 'meigas', draugr: 'mortos' },
   pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
   bicho: ['rat', 'deer', 'boar', 'boarf', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
-  semMedo: ['skeleton', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp', 'kappa'],   /* não reagem ao fogo */
+  semMedo: ['skeleton', 'draugr', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp', 'kappa'],   /* não reagem ao fogo */
   /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:
      dia, noite, primavera, verao, outono, inverno, chuva. Os pesos seguem as listas antigas de cada zona (indivíduos ÷ tamanho médio). */
   zonas: {
@@ -77,7 +77,8 @@ const BANDO = {
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.5 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.25, primavera: 1.6 }, { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, noite: 1.3, inverno: 1.5 }],
     'Colinas da Necrópole': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 },
-      { g: [['skeleton', 2, 4]], k: 'pelotao', peso: 0.33, noite: 1.5 }],
+      { g: [['draugr', 1, 1]], k: 'solto', peso: 0.4, noite: 1.5 }, { g: [['draugr', 2, 2]], k: 'solto', peso: 0.16, noite: 1.5 },   /* v1.420: o draugr (js/draugr.js) no lugar dos esqueletos; de dia dorme em covas rasas */
+      { g: [['deer', 2, 4]], k: 'solto', peso: 0.2, primavera: 1.6 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.15, primavera: 1.6 }],
     'Terras do Oeste': [
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.3, noite: 1.6 },   /* v1.418: no lugar dos goblins, que saíram do mapa */

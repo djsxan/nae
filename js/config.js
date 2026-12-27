@@ -212,7 +212,7 @@ const MON = {
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
 /* v1.418: quem pede "bandit" (contrato, tarefa de casa, contrato real) aceita qualquer salteador do pelotão */
-const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider')) || (pedido === 'deserter' && tipo === 'desesc');   /* v1.419: quem pede desertores aceita também o de escudo */
+const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider')) || (pedido === 'deserter' && tipo === 'desesc') || (pedido === 'skeleton' && tipo === 'draugr' /* v1.420: tarefas antigas */);   /* v1.419: quem pede desertores aceita também o de escudo */
 
 // Missões secundárias (repetíveis) dadas pela Capitã no pátio do castelo
 const QUESTS = [
@@ -222,7 +222,7 @@ const QUESTS = [
   { id: 'q_spider', name: 'Teias na Trilha', mon: 'spider', count: 3, xp: 280, gold: 75, desc: 'Tecelãs-gigantes saíram da Mina de Prata e armam teias entre os pinheiros. Leve uma tocha acesa e mate 3.' },
   { id: 'q_toad', name: 'O Brejo Inquieto', mon: 'kappa', count: 3, xp: 300, gold: 80, desc: 'Gente some na beira das lagoas das Salinas Podres, e só ficam bolhas. Mate 3 kappas. Não vá só: um amigo que fira a criatura faz ela largar você. E dizem que ela responde a uma reverência.' },   /* v1.419: o id continua q_toad */
   { id: 'q_goblin', name: 'Limpar as Estradas', mon: 'bandit', count: 8, xp: 520, gold: 120, desc: 'Salteadores armam emboscadas nas estradas dos Campos e dos Olivais e roubaram uma caravana. Derrube 8 deles (o de escudo, o besteiro e o líder também contam).' },   /* v1.418: o id continua q_goblin (há quem a tenha em andamento); os goblins saíram do mapa */
-  { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'skeleton', count: 8, xp: 600, gold: 130, desc: 'Os mortos da Necrópole dos Primeiros Reis se levantaram. Devolva 8 deles ao descanso.' },
+  { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'draugr', count: 4, xp: 700, gold: 180, desc: 'Os draugar da Necrópole dos Primeiros Reis se levantaram dos túmulos. Devolva 4 deles ao descanso: só morrem de vez sem a cabeça ou queimados.' },
   { id: 'q_orc', name: 'Lâminas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Orcs guerreiros preparam um ataque. Enfraqueça as fileiras: 6 orcs.' },
   { id: 'q_troll', name: 'O Troll da Garganta', mon: 'troll', count: 1, xp: 1000, gold: 250, desc: 'Um troll ataca os lenhadores na Garganta, atrás da cachoeira do Véu. Derrube-o.' },
 ];
@@ -299,6 +299,7 @@ const LOOT = {
   fiandeira: { name: 'Fiandeira de Tecelã', price: 55, icon: '❈', color: '#c9b48a', desc: 'A glândula que tece o fio mais forte do reino. Os alfaiates disputam cada uma.' },   /* v1.419 */
   laco_estepe: { name: 'Laço de Crina', price: 30, icon: '➰', color: '#a98a5a', desc: 'Corda comprida de crina trançada, com o nó que corre e a argola de osso. É o laço dos cavaleiros das estepes. Alfaiates e mercadores compram.' },   /* v1.419 */
   arreio_estepe: { name: 'Arreio das Estepes', price: 50, icon: '🐎', color: '#7a4a2a', desc: 'Cabeçada, rédeas e peitoral de couro com botões de latão, de um pônei das estepes. Pequeno demais para um cavalo da cidade, mas ferreiros e mercadores pagam bem.' },   /* v1.419 */
+  anel_tumulo: { name: 'Anel de Túmulo', price: 70, icon: '💍', color: '#a8843a', desc: 'Ouro escurecido de um bracelete de rei, com runas que ninguém mais lê. Ainda está frio. Ferreiros e mercadores pagam bem.' },   /* v1.420 */
   figa_meiga: { name: 'Figa de Azeviche', price: 60, icon: '🧿', color: '#3a3f55', desc: 'Um punho fechado de pedra negra, polido por muitas mãos. A meiga o traz ao pescoço contra o mau-olhado dos outros. Curandeiras e alfaiates pagam bem.' },   /* v1.419 */
   agua_kappa: { name: 'Água do Kappa', price: 60, icon: '⚱', color: '#6aa8b0', desc: 'Um frasco da água que o kappa guarda no prato da cabeça. É dela que vem a força dele. Curandeiras e boticários pagam bem.' },   /* v1.419 */
   queensilk: { name: 'Seda da Rainha-Aranha', price: 150, icon: '🕸', color: '#d8d8e8', desc: 'Fio de prata do fundo da mina abandonada.' },
@@ -342,7 +343,7 @@ const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'mu
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95], ['presa_lobo', 0.4]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
   bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
-  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
+  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], draugr: [['bone', 0.7], ['anel_tumulo', 0.45]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
 const invCapOf = p => typeof invCap === 'function' ? invCap(p) : INV_SLOTS;   /* mochila (02/12): espaços da mochila + 4 bolsos (js/mochila.js); sem ela carregada, os 24 de antes */

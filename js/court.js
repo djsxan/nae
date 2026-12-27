@@ -104,7 +104,7 @@ function conTurnin(p, C, k, n) { const L = conList(C, k), done = L.filter(c => c
 function conOffers(p) {   /* contratos reais do dia: um fácil, um médio, um difícil */
   const d = estDay(), pick = (arr, k) => arr[(d * 7 + k * 13 + p.name.length) % arr.length];
   return [Object.assign({ t: 0 }, pick([{ mon: 'wolf', n: 6, g: 70, f: 10 }, { mon: 'boar', n: 6, g: 80, f: 10 } /* v1.418: era goblin */, { mon: 'bandit', n: 5, g: 90, f: 12 }], 0)),
-    Object.assign({ t: 1 }, pick([{ mon: 'skeleton', n: 8, g: 180, f: 18 }, { mon: 'orc', n: 5, g: 200, f: 20 }, { mon: 'deserter', n: 4, g: 190, f: 18 }], 1)),
+    Object.assign({ t: 1 }, pick([{ mon: 'draugr', n: 4, g: 200, f: 18 }, { mon: 'orc', n: 5, g: 200, f: 20 }, { mon: 'deserter', n: 4, g: 190, f: 18 }], 1)),
     Object.assign({ t: 2 }, pick([{ mon: 'orcchief', n: 1, g: 420, f: 35 }, { mon: 'deserterchief', n: 1, g: 400, f: 32 }, { mon: 'cryptlord', n: 1, g: 450, f: 35 }], 2))]; }
 if (typeof killMonster === 'function') { const _kmC = killMonster; killMonster = function (m, p) { try { if (p && S.estate && S.estate.crown) { const c = conList(crownRec(), crownKey(p)).find(q => monConta(q.mon, m.type) && q.got < q.n); if (c) { c.got++; tell(p, 'Contrato real: ' + c.got + '/' + c.n + ' ' + ((MON[c.mon] || {}).name || c.mon) + '.' + (c.got >= c.n ? ' Entregue ao Mestre Bram, o arauto, na entrada do castelo.' : '')); estateSave(); } } } catch (e) { } return _kmC.apply(this, arguments); }; }
 if (typeof featAdd === 'function') { const _faC = featAdd; featAdd = function (p, k, n) { const r = _faC.apply(this, arguments); try { if (k === 'rent' && p && S.estate) crownFavor(p, 2 * (n || 1), 'impostos em dia'); } catch (e) { } return r; }; }
