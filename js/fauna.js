@@ -110,6 +110,6 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && typeof monsterThin
   }, 39530);
 }
 /* itens novos: peso na mochila e quem compra */
-if (typeof ITEM_KG !== 'undefined') Object.assign(ITEM_KG, { couro_javali: 1.5, presa_lobo: 0.1, pele_alfa: 1.5, pele_coelho: 0.2, pele_urso: 4, garra_urso: 0.2, carne_coelho: 0.4, carne_urso: 1.5 });
+if (typeof ITEM_KG !== 'undefined') Object.assign(ITEM_KG, { couro_javali: 1.5, presa_lobo: 0.1, pele_alfa: 1.5, pele_coelho: 0.2, pele_urso: 4, garra_urso: 0.2, fiandeira: 0.3, carne_coelho: 0.4, carne_urso: 1.5 });
 if (typeof TRADE !== 'undefined') { const add = (k, its) => { const t = TRADE[k]; if (t && Array.isArray(t.buys)) for (const i of its) if (!t.buys.includes(i)) t.buys.push(i); };
-  add('innkeeper', ['carne_coelho', 'carne_urso']); add('st_tailor', ['pele_coelho', 'pele_urso', 'couro_javali', 'pele_alfa', 'presa_lobo']); }
+  add('innkeeper', ['carne_coelho', 'carne_urso']); add('st_tailor', ['pele_coelho', 'pele_urso', 'couro_javali', 'pele_alfa', 'presa_lobo', 'fiandeira']); }

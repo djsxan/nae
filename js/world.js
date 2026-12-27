@@ -77,13 +77,13 @@ const ZONES = [
   { name: 'Campos de Nae', stars: 1, mons: ['rat', 'deer', 'deer', 'boar', 'rabbit', 'rabbit'] },
   { name: 'Pinhal do Norte', stars: 2, mons: ['wolf', 'wolf', 'spider', 'deer', 'deer', 'boar', 'rabbit', 'bear'] },
   { name: 'Salinas Podres', stars: 2, mons: ['toad', 'toad', 'rat', 'slime'] },
-  { name: 'Colinas da Necrópole', stars: 4, mons: ['spider', 'wolf', 'skeleton'] },
+  { name: 'Colinas da Necrópole', stars: 4, mons: ['wolf', 'skeleton'] },
   { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'bandit'] },   /* v1.418: sem goblins; o sorteio troca o salteador pelo pelotão (BANDO.zonas, js/bandos.js) */
-  { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'spider', 'spider'] },
+  { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'deer', 'deer', 'rabbit', 'spider'] },
   { name: 'Arredores de Nae', stars: 0, mons: [] },
   { name: 'Olivais e Vinhas', stars: 1, mons: ['rat', 'deer', 'boar', 'rabbit', 'rabbit'] },
   { name: 'Bosque dos Sobreiros', stars: 2, mons: ['boar', 'boar', 'deer', 'deer', 'wolf', 'rabbit'] },
-  { name: 'Serra do Norte', stars: 3, mons: ['wolf', 'wolf', 'spider', 'boar'] },
+  { name: 'Serra do Norte', stars: 3, mons: ['wolf', 'wolf', 'boar'] },
   { name: 'Mata Antiga', stars: 4, mons: ['wolf', 'spider', 'boar', 'deer', 'deer', 'rabbit', 'bear'] },
 ];
 
@@ -1054,7 +1054,7 @@ const BASTIONS = TEST3D ? [] : [
   { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 2, desesc: 2 } /* v1.419: metade dos desertores de escudo (eram deserter: 4) */, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
   { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { slime: 7 }, boss: 'elderslime', night: { wisp: 4 } },
   // TEMPORÁRIO (testes do combate): acampamento de bandidos logo depois do portão sul, repovoa rápido
-  { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 452, y: 112, r: 8, mons: { spider: 9 }, boss: 'spiderqueen', patrol: ['spider', 'spider'] },
+  { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 452, y: 112, r: 8, mons: { spider: 2 }, boss: 'spiderqueen' },   /* v1.419: eram 9 aranhas fracas e 2 de patrulha; a tecelã-gigante é solitária */
   { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 6, deserter: 2, desesc: 1 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },
   { id: 'dragon', name: 'Covil do Dragão', kind: 'dragon', x: 648, y: 120, r: 9, mons: {}, boss: 'dragon', respawn: 1800000 },
   { id: 'cave', name: 'Garganta do Troll', kind: 'cave', x: CAVE_POS.x + Math.round(CAVE_POS.ux * 6), y: CAVE_POS.y + Math.round(CAVE_POS.uy * 6), r: 6, mons: {}, boss: 'troll' },

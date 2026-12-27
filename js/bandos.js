@@ -67,21 +67,22 @@ const BANDO = {
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.14, dia: 0, inverno: 1.5 },
       { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.07, noite: 2.5 }],   /* v1.418: pelotão de salteadores (líder, escudo, besteiro e 0 a 2 comuns); mais deles à noite */
     'Pinhal do Norte': [
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 0.5 },
       { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 }, { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
       { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 },
       { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],   /* v1.419: desertores (js/desertores.js): um lanceiro líder, dois de escudo e mais 1 ou 2 lanceiros */
     'Salinas Podres': [
       { g: [['toad', 1, 1]], k: 'solto', peso: 2, chuva: 1.4 }, { g: [['slime', 1, 1]], k: 'solto', peso: 1, chuva: 1.3 }],
     'Colinas da Necrópole': [
-      { g: [['spider', 1, 1]], k: 'solto', peso: 1 }, { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 },
       { g: [['skeleton', 2, 4]], k: 'pelotao', peso: 0.33, noite: 1.5 }],
     'Terras do Oeste': [
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.3, noite: 1.6 },   /* v1.418: no lugar dos goblins, que saíram do mapa */
       { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],
-    'Pico Cinzento': [
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 2 }, { g: [['bear', 1, 1]], k: 'solto', peso: 0.15 }],
+    'Pico Cinzento': [   /* v1.419: a tecelã é rara aqui (eram 5 em cada 6 bichos, quando ela fugia); veados e coelhos ocupam o lugar */
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 0.12 }, { g: [['bear', 1, 1]], k: 'solto', peso: 0.1 },
+      { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }],
     'Olivais e Vinhas': [
       { g: [['rat', 8, 12]], k: 'enxame', peso: 0.1, dia: 0 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 },
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
@@ -93,10 +94,10 @@ const BANDO = {
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 },
       { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],
     'Serra do Norte': [
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 },
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 }],
     'Mata Antiga': [
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 0.35 },
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
       { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 }],
   },
@@ -150,6 +151,7 @@ function bdNasce(m, certo) {
   const tipos = []; for (const [t, a, b] of G0.g) { if (!MON[t]) continue; for (let n = rint(a, b); n > 0; n--) tipos.push(t); }
   if (!tipos.length) return true;
   m.type = tipos[0]; m.hp = MON[m.type].hp;
+  if (m.type === 'spider' && typeof tcLugar === 'function' && !tcLugar(m, 14) && !certo) { delete S.monsters[m.id]; return false; }   /* v1.419: a tecelã só mora onde há árvores juntas (js/tecela.js) */
   if (G0.salt && typeof stLugar === 'function') stLugar(m);   /* v1.418: os salteadores procuram a beira de uma estrada, com árvore ou muro por perto (js/salteadores.js) */
   const ids = [m.id]; let vagas = MAX_WILD + BANDO.folga - wildCount();
   for (let i = 1; i < tipos.length && vagas > 0; i++) { const v = bdVaga(m, ids); if (!v) continue; ids.push(spawnAt(tipos[i], v[0], v[1])); vagas--; }
@@ -169,6 +171,7 @@ function bdBastiao(m) {
 function bdFamilia(t) { return BANDO.familia[t] || t; }
 function bdSocorro(m, d, now) {
   const p = S.players[m.aggro]; if (!p || d.beh === 'flee' || d.dragon) return;
+  if (m.type === 'spider') return;   /* v1.419: a tecelã é solitária */
   if (m.type === 'rat' && !m.bando) return;   /* v1.418: a ratazana solta (a da missão do começo) briga sozinha: não chama nem acode */
   m.socT = now + BANDO.socCd;
   if (!m.atk && !m.gp && !bdFoge(m, now) && now >= (m.stunUntil || 0)) { anim('m', m, 'atk_uivo', p.x, p.y, { ms: BANDO.socMs }); m.bPara = now + BANDO.socMs - 50; }   /* o chamado: cabeça para o alto (bicho) ou arma erguida (gente) */

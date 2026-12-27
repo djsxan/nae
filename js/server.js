@@ -2292,7 +2292,7 @@ function flingPlayer(p, fx, fy, D) {
 }
 
 // ---------------- arco (estilo caçada): puxar, soltar, flecha com voo real, fincar no corpo ----------------
-const MON_HT = { rat: 0.4, slime: 0.6, toad: 0.5, spider: 0.7, wolf: 0.95, boar: 0.9, boarf: 0.78, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, bandit: 1.8, saltesc: 1.8, besteiro: 1.75, saltlider: 1.95 /* v1.418: salteadores */, trasgo: 1.05, deserter: 1.85, desesc: 1.8, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.75, leao: 1.1, tigre: 1.05 /* v1.417 */ };
+const MON_HT = { rat: 0.4, slime: 0.6, toad: 0.5, spider: 1.1, wolf: 0.95, boar: 0.9, boarf: 0.78, deer: 1.5, rabbit: 0.3, bear: 1.6, goblin: 1.15, skeleton: 1.8, bandit: 1.8, saltesc: 1.8, besteiro: 1.75, saltlider: 1.95 /* v1.418: salteadores */, trasgo: 1.05, deserter: 1.85, desesc: 1.8, deserterchief: 1.95, orc: 2.05, orcchief: 2.4, troll: 3.0, cryptlord: 2.1, wisp: 1.2, elderslime: 1.3, dragon: 5, spiderqueen: 1.5, smugglercap: 1.95, orcshaman: 2.0, swampwitch: 1.75, leao: 1.1, tigre: 1.05 /* v1.417 */ };
 const OBST_H = o => [O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE].includes(o) ? 6 : [O.WALL, O.TOWER, O.GATE, O.RUINTOWER].includes(o) ? 7 : [O.ROCK, O.BOULDER, O.BARREL, O.CRATE, O.HAY, O.STUMP, O.LOG, O.BUSH, O.BERRY, O.PART].includes(o) ? 1.1 : 2.2;   /* móveis de dentro (balcão, mesa) também: a flecha passa por cima */
 const groundH = (x, y) => { const t = tileAt(x, y); return WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 3.5 : 0; };
 let _arrowId = 1;
@@ -2407,7 +2407,7 @@ function arrowBleedTick(now) {
 
 // ---------------- puxar (braços / pé), carregar nas costas e agarrão ----------------
 // peso: 0-1 vai em qualquer forma; 2 (gente, orc, cervo) nas costas só com fôlego; 3 (troll, chefes, dragão) não se move
-const WEIGHT = { rat: 0, toad: 0, slime: 0, spider: 0, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 2, troll: 3, orcchief: 3, cryptlord: 3, deserterchief: 3, elderslime: 3, dragon: 3 };
+const WEIGHT = { rat: 0, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 2, troll: 3, orcchief: 3, cryptlord: 3, deserterchief: 3, elderslime: 3, dragon: 3 };
 const dirVec = d => { const th = (d || 0) * Math.PI / 4, sx = Math.sin(th), sy = Math.cos(th), vx = (sx + 2 * sy) / 2, vy = (2 * sy - sx) / 2, l = Math.hypot(vx, vy) || 1; return [vx / l, vy / l]; };
 const dragTarget = (k, id) => k === 'p' ? S.players[id] : k === 'c' ? (S.corpses || {})[id] : k === 'n' ? (S.npcs || {})[id] : k === 'm' ? S.monsters[id] : null;
 const weightOf = (k, t) => k === 'c' || k === 'm' ? (WEIGHT[t.type] ?? 2) : 2;
@@ -3397,6 +3397,7 @@ function hostTick() {
       pl.push([p.id, Math.round(p.x * 100), Math.round(p.y * 100), Math.round(p.z * 100), p.dir | 0, fl, Math.round(p.hp / p.maxHp * 100), p.carrying || 0, p.lifted || 0, bodyBits(p), (p.lost || 0) | ((p.pro || 0) << 5), p.drag ? p.drag.k + ':' + p.drag.id : 0, (p.surrendered ? 1 : 0) | (p.bound && p.bound.kind === 'rope' ? 2 : 0) | (p.bound && p.bound.kind === 'cuffs' ? 4 : 0) | (p.dragBy && (/^(n:|m:)/.test(String(p.dragBy)) || p.dragMode === 'lead') && !p.downed ? 8 : 0) | (p.pkg ? 16 : 0) | (p.shift ? 32 : 0) | (wpnKey(p) === 'halberd' ? 64 : 0) | (wpnKey(p) === 'dagger' ? 33554432 : 0) | (Math.max(0, WPN_CODE.indexOf(typeof wpnBase === 'function' ? wpnBase(wpnKey(p)) : wpnKey(p))) << 26) | ((p.uni || 0) << 7) | (((p.cloak || 0) & 15) << 16) | (p.inMenu ? 1024 : 0) | (p.sheathed ? 2048 : 0) | (maoVazia(p) ? 8192 : 0) | (p.parry ? 1 << 12 : 0) | ((p.shieldHp ?? 100) <= 0 && p.cls === 'knight' ? 32768 : 0) | (p.buffs && p.buffs.tipsy > now_() ? 1048576 : 0) | (p.outfit === 'cas' ? 2097152 : 0) | (p.helmOff ? 4194304 : 0) | ((p.pkg ? ({ water: 1, crates: 2, sacks: 3 })[(p.job || {}).type] || 0 : 0) << 23), p.fl || 0, typeof affRow === 'function' ? affRow(p) : 0, typeof packCodeOf === 'function' ? packCodeOf(p) : 0]);   /* andar exato no fim (o campo de bits só cabe até o 2º andar) */
     }
     for (const m of mons) {
+      if (m.tcOc) continue;   /* v1.419: tecelã escondida na copa (js/tecela.js) */
       if (Math.abs(m.x - r.x) > VIEW_RADIUS || Math.abs(m.y - r.y) > VIEW_RADIUS) continue;
       ml.push([m.id, MON_TYPES.indexOf(m.type), Math.round(m.x * 100), Math.round(m.y * 100), m.hp, (m.slowUntil > now ? 1 : 0) | (m.stunUntil > now ? 2 : 0) | (m.sleep ? 4 : 0) | (m.fury ? 8 : 0) | ((m.lost || 0) << 5) | ((m.ac || 0) << 10) | (m.gp ? gpBits(m) : 0) | (m.bb || 0) /* bandos.js: bit 19 alfa, bit 20 líder */, m.face, MON[m.type].dragon ? dragonDir(m) : -1, Math.round((m.alt || 0) * 10), m.carrying || 0]);
     }
