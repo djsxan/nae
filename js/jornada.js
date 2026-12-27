@@ -8,7 +8,7 @@
 //  Cliente: Em andamento, Cumpridas e Avisos. "Ver no mapa" abre o mapa no destino; "Mostrar o caminho" acende a seta no mundo.
 // ============================================================
 const JR = {
-  mon: { rat: ['ratazana', 'ratazanas'], slime: ['lodo', 'lodos'], wolf: ['lobo', 'lobos'], spider: ['tecelã-gigante', 'tecelãs-gigantes'], toad: ['sapo-boi', 'sapos-boi'], goblin: ['saqueador goblin', 'saqueadores goblins'], bandit: ['salteador', 'salteadores'], boar: ['javali', 'javalis'], skeleton: ['esqueleto', 'esqueletos'], orc: ['orc guerreiro', 'orcs guerreiros'], troll: ['troll', 'trolls'] },
+  mon: { rat: ['ratazana', 'ratazanas'], slime: ['lodo', 'lodos'], wolf: ['lobo', 'lobos'], spider: ['tecelã-gigante', 'tecelãs-gigantes'], toad: ['sapo-boi', 'sapos-boi'], kappa: ['kappa', 'kappas'], goblin: ['saqueador goblin', 'saqueadores goblins'], bandit: ['salteador', 'salteadores'], boar: ['javali', 'javalis'], skeleton: ['esqueleto', 'esqueletos'], orc: ['orc guerreiro', 'orcs guerreiros'], troll: ['troll', 'trolls'] },
   tv: { 1: 'tv_oren', 2: 'tv_benta', 3: 'tv_benta', 4: 'tv_ze', 5: 'cv_dario', 6: 'tv_oren', 7: 'tv_oren', 8: 'cv_rubra', 9: 'tv_guarda', 10: 'tv_guarda' },
   camp: { thermae: 'Fique perto dele, na piscina das Termas, por uns 20 segundos.', club: 'Pague taças a ele (F) até ele soltar a língua.', office: 'Entre sem ser visto e aperte F na escrivaninha, no 1º andar.', safe: 'Entre sem ser visto e aperte F no cofre do quarto do casal, no 1º andar.' },
 };
@@ -39,7 +39,7 @@ const JR_FONTES = {
     if (v.eq === 1) { n = TV_EQ.n; d = TV_EQ.d; ps = [['Vestir o gorro', (v.eqs || [])[0]], ['Pôr o pão no cinto', (v.eqs || [])[1]]]; pr = { g: TV_EQ.premio }; q = 'tv_oren'; }
     else if (v.cv === 1) { n = TV_CAV.n; d = TV_CAV.d; pr = { tx: 'um cavalo' }; q = 'tv_oren'; } else if (v.her === 1 && s === 9) { n = TV_HER.n; d = TV_HER.d; pr = { tx: 'a casa da costa' }; q = 'cv_rubra'; }
     else if (s === 1) ps = [['Ganhar o saco de viagem', b[0]], ['Tirar o saco (B)', b[1]], ['Pôr de volta (B)', b[2]]]; else if (s === 2) ps = [['Falar com a Ti Benta', b[0]], ['Comer o prato', b[1]], ['Beber do odre (0)', b[2]]]; else if (s === 3) ps = [[b[0] + ' de ' + b[1] + ' molhos de linho', b[0] >= b[1]]];
-    else if (s === 4) ps = [['Pegar o machado com o Zé', b[0]], [b[1] + ' de ' + b[2] + ' toras', b[1] >= b[2]], [(b[4] || 0) + ' de ' + (b[5] || 2) + ' minérios', b[3] && b[4] >= b[5]]]; else if (s === 5) ps = [['Vender a colher de prata', b[0]]]; else if (s === 7) ps = [[b[0] + ' de ' + b[1] + ' lodos', b[0] >= b[1]]];
+    else if (s === 4) ps = [['Pegar o machado com o Zé', b[0]], [b[1] + ' de ' + b[2] + ' toras', b[1] >= b[2]], [(b[4] || 0) + ' de ' + (b[5] || 2) + ' minérios', b[3] && b[4] >= b[5]]]; else if (s === 5) ps = [['Vender a colher de prata', b[0]]]; else if (s === 7) ps = [[b[0] + ' de ' + b[1] + ' ratazanas', b[0] >= b[1]]];
     L.push({ id: 'travessia', tipo: 'História', n: 'A Travessia', pz: n, d, ps, v: [s - 1, TRAV.N], de: jrDe(q), pos: a ? jrPt(...a) : null, pr, seta: 1 }); },
   trilha(p, L) {
     const T = p.feats && p.feats.tr; if (!T || (typeof tvOn === 'function' && tvOn(p))) return;

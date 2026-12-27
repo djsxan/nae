@@ -19,7 +19,7 @@ function l33Livra(p) { if (!p) return; const tinha = p.dragBy || p.gripBy || p.g
   p.dragBy = null; p.dragBy2 = null; p.dragMode = null; p.gripBy = null; p.grabbed = null; if (tinha) near(p.x, p.y, { t: 'drag', by: d || 0, k: 'p', id: p.id, mode: null }); }
 /* quem segura este jogador ainda existe e ainda o segura? */
 function l33Segura(tag, p, campo) { tag = String(tag); if (tag[0] === 'w' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && m.dragging === p.id; }
-  if (tag[0] === 'm' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && (m[campo] === p.id || !!(p.gar && p.gar.m === m.id && (p.gar.k === 'tecela' /* v1.419: preso pela tecelã (js/tecela.js) */ || m.gp && m.gp.f === 3) /* v1.418: preso no garrote de um salteador (js/salteadores.js) */)); }
+  if (tag[0] === 'm' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && (m[campo] === p.id || !!(p.gar && p.gar.m === m.id && (p.gar.k === 'tecela' || p.gar.k === 'kappa' /* v1.419: preso pela tecelã (js/tecela.js) ou pelo kappa (js/kappa.js) */ || m.gp && m.gp.f === 3) /* v1.418: preso no garrote de um salteador (js/salteadores.js) */)); }
   if (tag[0] === 'n' && tag[1] === ':') { const n = S.npcs[tag.slice(2)]; return !!n && !n.dead && (campo !== 'carrying' || n.carrying === p.id); }
   const q = S.players[tag]; return !!q && (campo === 'carrying' ? q.carrying === p.id : !!q.drag && q.drag.id === p.id); }
 function l33Vigia() { let n = 0; for (const p of Object.values(S.players || {})) { let solta = false;

@@ -53,10 +53,10 @@ const BANDO = {
     noite: { cada: 15000, chance: 0.5, perto: 80, porJogador: 1, total: 6, dist: [28, 55], longe: 28, extra: 40, novato: 45 },   /* à noite o servidor põe enxames perto de quem joga (o sorteio comum só repõe quem morreu) */
     missao: { min: 5, raio: 60, grupo: [3, 4], dist: [14, 40], distMax: 120, longe: 12 } },   /* ratazanas soltas para quem tem o contrato Praga nos Celeiros */
   familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras',
-    skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas' },
+    skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas', kappa: 'kappas' },
   pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
   bicho: ['rat', 'deer', 'boar', 'boarf', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
-  semMedo: ['skeleton', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp'],   /* não reagem ao fogo */
+  semMedo: ['skeleton', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp', 'kappa'],   /* não reagem ao fogo */
   /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:
      dia, noite, primavera, verao, outono, inverno, chuva. Os pesos seguem as listas antigas de cada zona (indivíduos ÷ tamanho médio). */
   zonas: {
@@ -69,10 +69,11 @@ const BANDO = {
     'Pinhal do Norte': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 0.5 },
       { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 }, { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
-      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 }, { g: [['kappa', 1, 1]], k: 'solto', peso: 0.4, chuva: 1.7 }, { g: [['kappa', 2, 2]], k: 'solto', peso: 0.08, chuva: 1.7 } /* só na beira do rio */,
       { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],   /* v1.419: desertores (js/desertores.js): um lanceiro líder, dois de escudo e mais 1 ou 2 lanceiros */
     'Salinas Podres': [
-      { g: [['toad', 1, 1]], k: 'solto', peso: 2, chuva: 1.4 }, { g: [['slime', 1, 1]], k: 'solto', peso: 1, chuva: 1.3 }],
+      { g: [['kappa', 1, 1]], k: 'solto', peso: 1.1, chuva: 1.7 }, { g: [['kappa', 2, 2]], k: 'solto', peso: 0.25, chuva: 1.7 },   /* v1.419: kappas nas lagoas (js/kappa.js), no lugar de sapos e lodos; um pouco de caça em terra */
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.5 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.25, primavera: 1.6 }, { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, noite: 1.3, inverno: 1.5 }],
     'Colinas da Necrópole': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 },
       { g: [['skeleton', 2, 4]], k: 'pelotao', peso: 0.33, noite: 1.5 }],
@@ -90,6 +91,7 @@ const BANDO = {
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, dia: 0, inverno: 1.5 },
       { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.07, noite: 2.5 }],
     'Bosque dos Sobreiros': [
+      { g: [['kappa', 1, 1]], k: 'solto', peso: 0.4, chuva: 1.7 }, { g: [['kappa', 2, 2]], k: 'solto', peso: 0.08, chuva: 1.7 },   /* v1.419: só na beira dos rios */
       { g: [['boar', 1, 1]], k: 'solto', peso: 1.2 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.32 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 },
       { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],
@@ -152,6 +154,7 @@ function bdNasce(m, certo) {
   if (!tipos.length) return true;
   m.type = tipos[0]; m.hp = MON[m.type].hp;
   if (m.type === 'spider' && typeof tcLugar === 'function' && !tcLugar(m, 14) && !certo) { delete S.monsters[m.id]; return false; }   /* v1.419: a tecelã só mora onde há árvores juntas (js/tecela.js) */
+  if (m.type === 'kappa' && (typeof kpLugar !== 'function' || !kpLugar(m, certo ? 60 : 14))) { delete S.monsters[m.id]; return false; }   /* v1.419: o kappa só mora na beira da água doce (js/kappa.js) */
   if (G0.salt && typeof stLugar === 'function') stLugar(m);   /* v1.418: os salteadores procuram a beira de uma estrada, com árvore ou muro por perto (js/salteadores.js) */
   const ids = [m.id]; let vagas = MAX_WILD + BANDO.folga - wildCount();
   for (let i = 1; i < tipos.length && vagas > 0; i++) { const v = bdVaga(m, ids); if (!v) continue; ids.push(spawnAt(tipos[i], v[0], v[1])); vagas--; }
@@ -171,7 +174,7 @@ function bdBastiao(m) {
 function bdFamilia(t) { return BANDO.familia[t] || t; }
 function bdSocorro(m, d, now) {
   const p = S.players[m.aggro]; if (!p || d.beh === 'flee' || d.dragon) return;
-  if (m.type === 'spider') return;   /* v1.419: a tecelã é solitária */
+  if (m.type === 'spider' || m.type === 'kappa') return;   /* v1.419: a tecelã é solitária; o kappa resolve as coisas dentro d'água */
   if (m.type === 'rat' && !m.bando) return;   /* v1.418: a ratazana solta (a da missão do começo) briga sozinha: não chama nem acode */
   m.socT = now + BANDO.socCd;
   if (!m.atk && !m.gp && !bdFoge(m, now) && now >= (m.stunUntil || 0)) { anim('m', m, 'atk_uivo', p.x, p.y, { ms: BANDO.socMs }); m.bPara = now + BANDO.socMs - 50; }   /* o chamado: cabeça para o alto (bicho) ou arma erguida (gente) */

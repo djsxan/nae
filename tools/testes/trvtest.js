@@ -41,8 +41,8 @@ code += `
   goTo(p, 'cv_dario'); npcAction(p, { n: 'cv_dario', a: 'cvsell' }); ok(!p.inv.tv_colher, 'feira compra a colher'); tick(); ok(T.s === 6, '5 feira: vendeu a colher');
   talk(p, 'tv_oren'); ok(p.inv.tv_adaga === 1 && T.s === 7, '6 adaga: o Oren dá a adaga de pescador');
   p.sheathed = true; hostOnClient('Novo', { t: 'sheathe' }); runT(); ok(!p.sheathed && p.wpn === 'dagger', 'plebeu com a adaga saca com G'); hostOnClient('Novo', { t: 'sheathe' }); runT(); ok(p.sheathed, 'e guarda de novo');
-  ok(T.w && T.w.length === 2 && T.w.every(id => S.monsters[id] && S.monsters[id].type === 'slime' && dist(S.monsters[id].x, S.monsters[id].y, CAVEIRA.careen[0], CAVEIRA.careen[1]) < 9), '7 carenagem: dois lodos perto do casco');
-  const m1 = S.monsters[T.w[0]]; m1.hp = 0; killMonster(m1, p, 0); tick(); ok(tvView(p).sub[0] === 1, 'contagem sobe a cada lodo: ' + JSON.stringify(tvView(p).sub)); const m2 = S.monsters[T.w[1]]; m2.hp = 0; killMonster(m2, p, 0); tick(); ok(T.s === 8, 'casco limpo');
+  ok(T.w && T.w.length === 2 && T.w.every(id => S.monsters[id] && S.monsters[id].type === 'rat' && dist(S.monsters[id].x, S.monsters[id].y, CAVEIRA.careen[0], CAVEIRA.careen[1]) < 9), '7 carenagem: duas ratazanas perto do casco');
+  const m1 = S.monsters[T.w[0]]; m1.hp = 0; killMonster(m1, p, 0); tick(); ok(tvView(p).sub[0] === 1, 'contagem sobe a cada ratazana: ' + JSON.stringify(tvView(p).sub)); const m2 = S.monsters[T.w[1]]; m2.hp = 0; killMonster(m2, p, 0); tick(); ok(T.s === 8, 'casco limpo');
   goTo(p, 'cv_rubra'); npcAction(p, { n: 'cv_rubra', a: 'cvcarta' }); ok(!p.inv.tv_carta, 'sem passe a Capita nao da a carta');
   npcAction(p, { n: 'cv_rubra', a: 'cvtalk' }); ok(T.s === 9 && p.inv.tv_passe === 1 && /Código/.test(say('Novo')), '8 corte: a Capita le o Codigo e da o passe');
   npcAction(p, { n: 'cv_rubra', a: 'cvcarta' }); ok(p.inv.tv_carta === 1, 'carta para o Corvin');

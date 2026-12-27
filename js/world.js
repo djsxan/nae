@@ -76,7 +76,7 @@ const ZONES = [
   { name: 'Cidadela de Nae', stars: 0, mons: [] },
   { name: 'Campos de Nae', stars: 1, mons: ['rat', 'deer', 'deer', 'boar', 'rabbit', 'rabbit'] },
   { name: 'Pinhal do Norte', stars: 2, mons: ['wolf', 'wolf', 'spider', 'deer', 'deer', 'boar', 'rabbit', 'bear'] },
-  { name: 'Salinas Podres', stars: 2, mons: ['toad', 'toad', 'rat', 'slime'] },
+  { name: 'Salinas Podres', stars: 2, mons: ['kappa', 'boar', 'wolf', 'deer'] },   /* v1.419: sem sapos nem lodos (js/kappa.js); quem vale é a tabela BANDO.zonas */
   { name: 'Colinas da Necrópole', stars: 4, mons: ['wolf', 'skeleton'] },
   { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'bandit'] },   /* v1.418: sem goblins; o sorteio troca o salteador pelo pelotão (BANDO.zonas, js/bandos.js) */
   { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'deer', 'deer', 'rabbit', 'spider'] },
@@ -1052,7 +1052,7 @@ const BASTIONS = TEST3D ? [] : [
   { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 8 }, boss: 'orcchief', patrol: ['orc', 'orc'] },   /* v1.418: os goblins saíram do mapa (eram orc: 5, goblin: 6 e patrulha goblin, goblin, orc); o acampamento será refeito numa entrega futura */
   { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 52, y: 224, r: 9, mons: { skeleton: 9 }, boss: 'cryptlord', patrol: ['skeleton', 'skeleton'] },
   { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 2, desesc: 2 } /* v1.419: metade dos desertores de escudo (eram deserter: 4) */, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
-  { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { slime: 7 }, boss: 'elderslime', night: { wisp: 4 } },
+  { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { kappa: 2 } /* v1.419: eram 7 lodos */, boss: 'elderslime', night: { wisp: 4 } },
   // TEMPORÁRIO (testes do combate): acampamento de bandidos logo depois do portão sul, repovoa rápido
   { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 452, y: 112, r: 8, mons: { spider: 2 }, boss: 'spiderqueen' },   /* v1.419: eram 9 aranhas fracas e 2 de patrulha; a tecelã-gigante é solitária */
   { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 6, deserter: 2, desesc: 1 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },

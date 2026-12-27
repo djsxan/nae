@@ -8,7 +8,7 @@
 //  Primeiros Passos. Quem já tem outro herói pode começar direto no porto. Nada é travado: quem quiser corta caminho.
 // ============================================================
 const TRAV = {
-  premio: { 4: 12, 7: 15, 9: 20 }, lobos: 2, loboHp: 18, bicho: 'slime', barris: 3, molhos: 5, toras: 4, minerio: 2, N: 10,
+  premio: { 4: 12, 7: 15, 9: 20 }, lobos: 2, loboHp: 18, bicho: 'rat' /* v1.419: eram lodos, que saíram do mapa */, barris: 3, molhos: 5, toras: 4, minerio: 2, N: 10,
   passos: [null,
     { n: 'O resgate', d: 'Você acorda largado no píer, ao lado do Bom Ganho. Fale com o contramestre Oren Salgado (F perto dele): ele devolve o seu saco de viagem. Depois tire o saco com B e ponha de volta com B.' },
     { n: 'Comida e água', d: 'Coma o prato da Ti Benta no Caldeirão, na Rua da Baía (abra a mochila com I), e beba do odre que ela dá (0). Odre vazio enche em poços, rios e fontes.' },
@@ -16,7 +16,7 @@ const TRAV = {
     { n: 'O machado e a picareta', f: ['Fale com o Zé Gaivota no píer: ele dá um machado.', 'Corte madeira no bosque perto do Defumadouro: segure F perto de uma árvore. Leve 4 toras ao depósito, o telheiro ao lado da porta do Defumadouro. Lenha pesa: repare na mochila.', 'O depósito deu uma picareta. Quebre uma pedra (segure F perto dela) e traga 2 minérios para o caixote de pedra do mesmo depósito.'], d: 'Fale com o Zé Gaivota no píer: ele dá um machado. Corte madeira no bosque perto do Defumadouro (segure F perto de uma árvore) e leve 4 toras até o depósito, o telheiro ao lado da porta do Defumadouro. Lá você ganha uma picareta: quebre uma pedra (segure F perto dela) e traga 2 minérios para o caixote de pedra do mesmo depósito. Lenha e pedra pesam: repare na mochila.' },
     { n: 'A Feira do Butim', d: 'Venda a colher de prata ao Dário, na Feira do Butim (a pracinha morro acima). Ele compra também o linho que sobrou.' },
     { n: 'A adaga', d: 'Volte ao Oren, no píer: ele guardou uma lâmina para você.' },
-    { n: 'A carenagem', d: 'Raspe os dois lodos grudados no casco deitado da carenagem, na ponta leste da praia. Saque a adaga com G, clique num lodo e bata com 1 a 4, na barra Arma; depois se afaste: o fôlego manda na luta.' },
+    { n: 'A carenagem', d: 'Mate as duas ratazanas que saíram do porão e roem o casco deitado da carenagem, na ponta leste da praia. Saque a adaga com G, clique numa ratazana e bata com 1 a 4, na barra Arma; depois se afaste: o fôlego manda na luta.' },
     { n: 'A corte da Capitã', d: 'Entre no Encalhado, o navio deitado na areia, e fale com a Capitã Rubra.' },
     { n: 'A Ponte da Guarda', d: 'Suba a estrada para o norte, passe o poste da caveira e fale com o guarda na ponte do Canal do Porto. Aperte M para ver o mapa.' },
     { n: 'O portão', d: 'Atravesse o Bairro do Porto, suba a rua e entre em Nae pelo portão leste.' }] };
@@ -72,7 +72,7 @@ function tvLobos(p, T) { const F = tvCar(); T.w = []; T.k = 0;
     const id = S.nextMid++; S.monsters[id] = { id, type: TRAV.bicho, zone: zoneAt(Math.round(x), Math.round(y)), x, y, homeX: x, homeY: y, hp: TRAV.loboHp, nextAtk: 0, stunUntil: 0, slowUntil: 0, taunt: null, aggro: null, returning: false, face: 1, path: null, pathT: 0, wander: null, waitUntil: 0, trav: p.id }; T.w.push(id); } }
 /* a adaga velha: o plebeu saca com G e bate mais forte que com os punhos (some da conta quando ele entra numa guilda) */
 function tvAdaga(p) { if (p.inv.tv_adaga || p.voc !== 0) return false; p.inv.tv_adaga = 1; p.wpn = 'dagger'; p.sheathed = true; p.autoShea = false; p.sheT = 0;   /* lista 25: depois de coletar o jogo dava a 'arma' por sacada (punhos), e o primeiro G guardava a adaga em vez de sacar */ sendStat(p); return true; }
-/* conta a morte de verdade: o lodo da missão (morto por qualquer um) ou qualquer lodo que o jogador mate perto da carenagem */
+/* conta a morte de verdade: a ratazana da missão (morta por qualquer um) ou qualquer outra que o jogador mate perto da carenagem */
 if (typeof killMonster === 'function' && typeof S !== 'undefined') { const _kmTV = killMonster; killMonster = function (m, p) { try { const o = m && m.trav ? S.players[m.trav] : null, F = tvCar();
   const conta = q => { if (q && tvOn(q) && q.feats.trav.s === 7 && q.feats.trav.w && q.feats.trav.w.length) { q.feats.trav.k = (q.feats.trav.k || 0) + 1; q._tvK = null; } };
   if (o) conta(o); else if (p && m.type === TRAV.bicho && dist(m.x, m.y, F[0], F[1]) < 14) conta(p); } catch (e) { } return _kmTV.apply(this, arguments); }; }
@@ -90,7 +90,7 @@ function tvTalk(p, id, say) { const T = p.feats.trav || {}, s = tvOn(p) ? T.s : 
   if (id === 'tv_oren') { if (s === 1 && !T.pk) { T.pk = 1; if (!p.pk) p.pk = { sz: 'saco', sk: 'rustico' }; p._tvK = null; sendStat(p); say('Acordou, marujo? Pois é: o Bom Ganho agora é da Capitã Rubra, e ninguém pagou o seu resgate. Na Caveira, quem não tem dono trabalha. Tome o seu saco de viagem, que eu salvei do saque. Aprenda logo: tire com B e ponha de volta com B. Mochila largada aqui some. E a colher no seu bolso? Eu não vi nada. Venda na feira.'); return; }
     if (tvOn(p) && T.pk && !p.pk && !Object.keys(p.inv || {}).some(k => /^pk_/.test(k) && p.inv[k] > 0) && !(typeof packMinhas === 'function' && packMinhas(p).length)) { p.pk = { sz: 'saco', sk: 'rustico' }; sendStat(p); say('Perdeu o saco? Marujo novo perde até a sombra. Tome outro, e não desgrude dele.'); return; }   /* v1.336 */
     if (s === 1) { say(!T.poff ? 'Tire o saco das costas (B). Perto de uma mesa, ele vai para a mesa.' : 'Agora ponha de volta (B, perto dele).'); return; }
-    if (s === 6) { tvAdaga(p); say('Agora sim, uma lâmina: adaga de pescador, G saca e guarda. O Gancho, na carenagem, paga quem raspa os lodos do casco.'); tvNext(p); return; }
+    if (s === 6) { tvAdaga(p); say('Agora sim, uma lâmina: adaga de pescador, G saca e guarda. O Gancho, na carenagem, paga quem der cabo das ratazanas do casco.'); tvNext(p); return; }
     say(['A maré sobe à tarde. O Bom Ganho vai ganhar bandeira nova.', 'Fui contramestre de mercante por vinte anos. Pirata paga melhor e chicoteia menos.', 'Nae fica ao norte, subindo a estrada. Mas quem sai da Caveira sem o passe da Capitã não volta.'][Math.floor(Math.random() * 3)]); return; }
   if (id === 'tv_benta') { if (s === 2 && !T.benta) { T.benta = 1; p.inv.caldeirada = (p.inv.caldeirada || 0) + 1; p.hasSkin = true; p.pots = p.pots || {}; p.pots.water = Math.max(p.pots.water || 0, 3); p._tvK = null; sendStat(p); say('Mais um que o mar trouxe, coitado. Tome uma caldeirada quente e este odre com água. Abra a mochila (I), coma, e beba do odre (0). Vazio, ele enche em poço, rio ou fonte.'); return; }
     if (s === 2 && !T.ate) { say('Coma primeiro! Mochila (I), clique na caldeirada.'); return; }
@@ -191,7 +191,7 @@ if (typeof G !== 'undefined' && typeof document !== 'undefined') {
       if (i === T.s) { h += '<div class="tr-d">' + (P[i].f && T.sub ? P[i].f[!T.sub[0] ? 0 : !T.sub[3] ? 1 : 2] : P[i].d) + '</div>'; const sb = trTarefas;   /* v1.416: passo comprido mostra só a parte de agora */
         if (T.sub && i === 1) h += sb(['Ganhar o saco', 'Tirar (B)', 'Pôr de volta (B)'], T.sub); if (T.sub && i === 2) h += sb(['Ti Benta', 'Comer', 'Beber (0)'], T.sub);
         if (T.sub && i === 3) h += sb(['Linho: ' + T.sub[0] + ' de ' + T.sub[1]], [T.sub[0] >= T.sub[1]]); if (T.sub && i === 4) h += sb(['Machado do Zé', 'Toras ' + T.sub[1] + '/' + T.sub[2], 'Picareta: minério ' + (T.sub[4] || 0) + '/' + (T.sub[5] || 2)], [T.sub[0], T.sub[1] >= T.sub[2], T.sub[3] && T.sub[4] >= T.sub[5]]);
-        if (T.sub && i === 5) h += sb(['Vender a colher'], T.sub); if (T.sub && i === 7) h += sb(['Lodos: ' + T.sub[0] + ' de ' + T.sub[1]], [T.sub[0] >= T.sub[1]]); if (TRAV.premio[i]) h += '<div class="tr-pr">Recompensa: ' + TRAV.premio[i] + ' de ouro</div>'; }
+        if (T.sub && i === 5) h += sb(['Vender a colher'], T.sub); if (T.sub && i === 7) h += sb(['Ratazanas: ' + T.sub[0] + ' de ' + T.sub[1]], [T.sub[0] >= T.sub[1]]); if (TRAV.premio[i]) h += '<div class="tr-pr">Recompensa: ' + TRAV.premio[i] + ' de ouro</div>'; }
       h += '</li>'; }
     d.innerHTML = h + '</ol><button class="tr-skip" data-tr="pular">Pular a Travessia</button>'; }; }
   if (typeof NPC_LOOKS !== 'undefined' && typeof heroLook === 'function' && typeof tone === 'function') {
