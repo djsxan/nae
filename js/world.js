@@ -79,7 +79,7 @@ const ZONES = [
   { name: 'Salinas Podres', stars: 2, mons: ['kappa', 'boar', 'wolf', 'deer', 'wisp'] },   /* v1.419: sem sapos nem lodos (js/kappa.js); quem vale é a tabela BANDO.zonas */
   { name: 'Colinas da Necrópole', stars: 4, mons: ['wolf', 'draugr', 'ghul'] },
   { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'bandit'] },   /* v1.418: sem goblins; o sorteio troca o salteador pelo pelotão (BANDO.zonas, js/bandos.js) */
-  { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'deer', 'deer', 'rabbit', 'spider', 'ghul', 'trollm'] },
+  { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'deer', 'deer', 'rabbit', 'spider', 'ghul', 'trollm', 'harpia'] },
   { name: 'Arredores de Nae', stars: 0, mons: [] },
   { name: 'Olivais e Vinhas', stars: 1, mons: ['rat', 'deer', 'boar', 'rabbit', 'rabbit'] },
   { name: 'Bosque dos Sobreiros', stars: 2, mons: ['boar', 'boar', 'deer', 'deer', 'wolf', 'rabbit'] },

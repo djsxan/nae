@@ -19,7 +19,7 @@ function psPrende(p, m, k, now, f, txt) {
 function psTroca(p, m) { p.gar.m = m.id; p.gripBy = 'm:' + m.id; p.dragBy = 'm:' + m.id; }
 function psSolta(p) { if (!psTem(p)) return; const g = p.gar; p.gar = null; if (p.gripBy === 'm:' + g.m) p.gripBy = null; if (p.dragBy === 'm:' + g.m) p.dragBy = null; p.choked = false; p.esc = 0; p.lastMv = now_(); psManda(p, g.k, 0); sendStat(p); }
 function psDebate(p, chute) {
-  const g = p.gar, C = PRESA[g.k], now = now_(), m = S.monsters[g.m]; if (!m || !C.vale(p, m)) { psSolta(p); return; }
+  if ((p.psCai || 0) > now_()) return; const g = p.gar, C = PRESA[g.k], now = now_(), m = S.monsters[g.m]; if (!m || !C.vale(p, m)) { psSolta(p); return; }
   if (chute) { if (now < (p.kickT || 0)) return; p.kickT = now + 900; } else { if (now - (g.deb || 0) < C.toque) return; g.deb = now; }
   p.esc = (p.esc || 0) + (chute ? C.chute : C.esc); if (p.esc >= 100) C.solto(p, m, now); else sendStat(p);
 }
@@ -33,7 +33,7 @@ function psFere(p, raw, m, parte, piso) { const t = Math.floor((p.hp - p.maxHp *
 const PS_NAO = new Set(['mv', 'sit', 'sleep', 'cv', 'floor', 'carry', 'atk', 'skill', 'tskill', 'pskill', 'dodge', 'shoot', 'draw', 'loose', 'grab', 'parry', 'throw', 'lift', 'use', 'jump', 'medit', 'flame']);
 if (typeof S !== 'undefined' && typeof Nae !== 'undefined') {
   if (typeof hostOnClient === 'function') Nae.gancho('hostOnClient', 'presa.preso', function (next, from, m) { const p = S.players && S.players[from]; if (m && psTem(p)) { if (m.t === 'struggle' || m.t === 'kick') { try { psDebate(p, m.t === 'kick'); } catch (e) { console.warn('presa', e); } return; } if (PS_NAO.has(m.t)) return; } return next(from, m); }, 46311);
-  if (typeof hostTick === 'function') Nae.gancho('hostTick', 'presa.tique', function (next, ...a) { const r = next(...a); try { for (const id in S.players) { const p = S.players[id]; if (!psTem(p)) continue; const m = S.monsters[p.gar.m]; if (!m || !(m.hp > 0) || p.downed || p.gpMorto || !PRESA[p.gar.k].vale(p, m)) psSolta(p); } } catch (e) { console.warn('presa', e); } return r; }, 46312);
+  if (typeof hostTick === 'function') Nae.gancho('hostTick', 'presa.tique', function (next, ...a) { const r = next(...a); try { for (const id in S.players) { const p = S.players[id]; if (!psTem(p) || (p.psCai || 0) > now_()) continue; /* caindo de uma harpia */ const m = S.monsters[p.gar.m]; if (!m || !(m.hp > 0) || p.downed || p.gpMorto || !PRESA[p.gar.k].vale(p, m)) psSolta(p); } } catch (e) { console.warn('presa', e); } return r; }, 46312);
 }
 
 /* ---------- poses ----------
