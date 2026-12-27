@@ -76,7 +76,7 @@ const ZONES = [
   { name: 'Cidadela de Nae', stars: 0, mons: [] },
   { name: 'Campos de Nae', stars: 1, mons: ['rat', 'deer', 'deer', 'boar', 'rabbit', 'rabbit'] },
   { name: 'Pinhal do Norte', stars: 2, mons: ['wolf', 'wolf', 'spider', 'deer', 'deer', 'boar', 'rabbit', 'bear'] },
-  { name: 'Salinas Podres', stars: 2, mons: ['kappa', 'boar', 'wolf', 'deer'] },   /* v1.419: sem sapos nem lodos (js/kappa.js); quem vale é a tabela BANDO.zonas */
+  { name: 'Salinas Podres', stars: 2, mons: ['kappa', 'boar', 'wolf', 'deer', 'wisp'] },   /* v1.419: sem sapos nem lodos (js/kappa.js); quem vale é a tabela BANDO.zonas */
   { name: 'Colinas da Necrópole', stars: 4, mons: ['wolf', 'draugr', 'ghul'] },
   { name: 'Terras do Oeste', stars: 3, mons: ['boar', 'wolf', 'bandit'] },   /* v1.418: sem goblins; o sorteio troca o salteador pelo pelotão (BANDO.zonas, js/bandos.js) */
   { name: 'Pico Cinzento', stars: 4, mons: ['wolf', 'deer', 'deer', 'rabbit', 'spider', 'ghul', 'trollm'] },

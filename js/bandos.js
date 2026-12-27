@@ -74,7 +74,7 @@ const BANDO = {
     'Salinas Podres': [
       { g: [['kappa', 1, 1]], k: 'solto', peso: 1.1, chuva: 1.7 }, { g: [['kappa', 2, 2]], k: 'solto', peso: 0.25, chuva: 1.7 },   /* v1.419: kappas nas lagoas (js/kappa.js), no lugar de sapos e lodos; um pouco de caça em terra */
       { g: [['swampwitch', 1, 1], ['kappa', 1, 2]], k: 'solto', peso: 0.22, chuva: 1.4 },   /* v1.419: a meiga (js/meiga.js), sempre perto da toca de um kappa e com um ou dois deles */
-      { g: [['boar', 1, 1]], k: 'solto', peso: 0.5 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.25, primavera: 1.6 }, { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, noite: 1.3, inverno: 1.5 }],
+      { g: [['boar', 1, 1]], k: 'solto', peso: 0.5 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.25, primavera: 1.6 }, { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.12, noite: 1.3, inverno: 1.5 }, { g: [['wisp', 1, 1]], k: 'solto', peso: 0.45, dia: 0 }],   /* v1.420: fogo-fátuo (js/fatuo.js), só à noite */
     'Colinas da Necrópole': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 },
       { g: [['draugr', 1, 1]], k: 'solto', peso: 0.4, noite: 1.5 }, { g: [['draugr', 2, 2]], k: 'solto', peso: 0.16, noite: 1.5 },   { g: [['ghul', 4, 5]], k: 'solto', gh: 1, peso: 0.05 },   /* v1.420: ghūls (js/ghul.js) na beira das estradas; e o draugr (js/draugr.js) no lugar dos esqueletos; de dia dorme em covas rasas */
@@ -180,7 +180,7 @@ function bdBastiao(m) {
 function bdFamilia(t) { return BANDO.familia[t] || t; }
 function bdSocorro(m, d, now) {
   const p = S.players[m.aggro]; if (!p || d.beh === 'flee' || d.dragon) return;
-  if (m.type === 'spider' || m.type === 'kappa' || m.type === 'swampwitch' || m.type === 'ghul' || m.type === 'trollpedra') return;   /* v1.419: a tecelã é solitária; o kappa resolve as coisas dentro d'água; a meiga chama por conta própria (js/meiga.js) */
+  if (m.type === 'spider' || m.type === 'kappa' || m.type === 'swampwitch' || m.type === 'ghul' || m.type === 'trollpedra' || m.type === 'wisp') return;   /* v1.419: a tecelã é solitária; o kappa resolve as coisas dentro d'água; a meiga chama por conta própria (js/meiga.js) */
   if (m.type === 'rat' && !m.bando) return;   /* v1.418: a ratazana solta (a da missão do começo) briga sozinha: não chama nem acode */
   m.socT = now + BANDO.socCd;
   if (!m.atk && !m.gp && !bdFoge(m, now) && now >= (m.stunUntil || 0)) { anim('m', m, 'atk_uivo', p.x, p.y, { ms: BANDO.socMs }); m.bPara = now + BANDO.socMs - 50; }   /* o chamado: cabeça para o alto (bicho) ou arma erguida (gente) */

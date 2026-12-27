@@ -18,7 +18,7 @@ function l33Livra(p) { if (!p) return; const tinha = p.dragBy || p.gripBy || p.g
   for (const q of Object.values(S.players || {})) if (q.drag && q.drag.k === 'p' && q.drag.id === p.id) { try { stopDrag(q); } catch (e) { q.drag = null; } }
   p.dragBy = null; p.dragBy2 = null; p.dragMode = null; p.gripBy = null; p.grabbed = null; if (tinha) near(p.x, p.y, { t: 'drag', by: d || 0, k: 'p', id: p.id, mode: null }); }
 /* criaturas que agarram e cuidam sozinhas de soltar (cada arquivo tem a sua conferência a cada passo); v1.420: draugr, ghūl, lobisomem, troll e harpia */
-const L33_GAR = new Set(['tecela', 'kappa', 'estepe', 'draugr', 'ghul', 'lobis', 'trollm', 'harpia']);
+const L33_GAR = new Set(['tecela', 'kappa', 'estepe', 'draugr', 'ghul', 'lobis', 'trollm', 'harpia', 'fatuo']);
 /* quem segura este jogador ainda existe e ainda o segura? */
 function l33Segura(tag, p, campo) { tag = String(tag); if (tag[0] === 'w' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && m.dragging === p.id; }
   if (tag[0] === 'm' && tag[1] === ':') { const m = S.monsters[tag.slice(2)]; return !!m && (m[campo] === p.id || !!(p.gar && p.gar.m === m.id && (L33_GAR.has(p.gar.k) /* v1.419: preso pela tecelã (js/tecela.js) ou pelo kappa (js/kappa.js) */ || m.gp && m.gp.f === 3) /* v1.418: preso no garrote de um salteador (js/salteadores.js) */)); }

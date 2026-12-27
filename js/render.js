@@ -607,7 +607,7 @@ function drawMonsterEntity(ctx, e, sx, sy, now) {
     if (e.dieAt && now > e.dieAt) { const t = Math.min(1, (now - e.dieAt) / 600); alpha = 1 - t; sink = t * 8; }
     ctx.imageSmoothingEnabled = true;
     softDab(ctx, sx, sy, MON[e.type].big ? 34 : 18, '#000000', 0.35 * alpha);
-    if (e.type === 'wisp') G.lights.push({ x: sx, y: sy - 46, r: 70, c: '140,255,200', a: 0.9 * alpha });
+    if (e.type === 'wisp' && typeof FATUO === 'undefined') G.lights.push({ x: sx, y: sy - 46, r: 70, c: '140,255,200', a: 0.9 * alpha });
     const fall = e.fallAt ? fallAngle(now - e.fallAt) * (kb.dx >= 0 ? 1 : -1) : 0;
     const chC = typeof charOf === 'function' ? charOf(e.id, now) : 0; if (chC > 0.02) { ctx.save(); ctx.filter = charFilter(chC); }   /* carbonizado pelo fogo */
     if (fall) { ctx.save(); ctx.translate(sx, sy + sink); ctx.rotate(fall); pblit(ctx, s, 0, 0, alpha); ctx.restore(); }
