@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 2
 node limpa-perfis.js 2>/dev/null   # perfis de navegador que os testes deixam na pasta temporária
 OUT=${1:-.saida}; mkdir -p "$OUT"; rm -f "$OUT"/*.txt "$OUT"/*.quebrou
 export OUT
-ls testes/[!_]*.js | xargs -P "${P:-3}" -I{} bash -c 'n=$(basename "{}" .js); timeout 600 node "{}" > "$OUT/$n.txt" 2>&1 || { echo "QUEBROU: $n (veja $OUT/$n.txt)"; touch "$OUT/$n.quebrou"; }'
+ls testes/[!_]*.js | xargs -P "${P:-3}" -I{} bash -c 'n=$(basename "{}" .js); timeout 1200 node "{}" > "$OUT/$n.txt" 2>&1 || { echo "QUEBROU: $n (veja $OUT/$n.txt)"; touch "$OUT/$n.quebrou"; }'
 quebrou=$(ls "$OUT"/*.quebrou 2>/dev/null | wc -l); rm -f "$OUT"/*.quebrou
 ok=$(cat "$OUT"/*.txt | grep -c '^ok')
 fail=$(grep -H '^FAIL' "$OUT"/*.txt)

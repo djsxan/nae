@@ -100,7 +100,7 @@ function gpLobo(m, G0, now, dt) {
     const o = p.gpGarg != null && S.monsters[p.gpGarg]; if (o && o !== m && o.gp && o.gp.f === 6) return false;
     const dg = Math.hypot(p.x - m.x, p.y - m.y);
     if (dg > G0.garg.raio) {   /* v1.418: um lobo do anel (um só) vai até o caído, mesmo que outro o esteja arrastando */
-      const v = p.gpVai != null && S.monsters[p.gpVai]; if (v && v !== m && v.hp > 0 && v.aggro === p.id && now < (p.gpVaiT || 0)) return false;
+      const v = p.gpVai != null && S.monsters[p.gpVai]; if (v && v !== m && v.hp > 0 && v.aggro === p.id && now < (p.gpVaiT || 0) && Math.hypot(p.x - v.x, p.y - v.y) <= dg + 0.3 /* v1.420: o mais perto toma a vez; o de trás ficava barrado pela alcateia e ninguém chegava */) return false;
       if (dg > 9) return false; p.gpVai = m.id; p.gpVaiT = now + 1500; m.wander = null;
       if (dg < 2.2) { const v = Math.min(dg - 1, (d.speed || 2.8) * 1.5 * (dt || 0.1)), nx = m.x + (p.x - m.x) / dg * v, ny = m.y + (p.y - m.y) / dg * v; if (canStand(nx, ny)) { m.x = nx; m.y = ny; return true; } }   /* os outros do anel não deixavam o último passo acontecer: a alcateia ficava parada em volta do caído */
       chase(m, p.x, p.y, (d.speed || 2.8) * 1.5 * (dt || 0.1), now); return true; }

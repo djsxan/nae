@@ -33,10 +33,10 @@ J.run(`(function () {
   let antes = (p.inv.ore || 0) + (p.inv.gem || 0); minaCava(p); ok((p.inv.ore || 0) + (p.inv.gem || 0) === antes + 1, 'um golpe no veio tira uma pedra');
   Math.random = () => 0.2;   /* rende, e sai minério */
   for (let k = 0; k < 6; k++) { p.gatherT = 0; p.cst = 400; minaCava(p); }
-  ok((p.inv.ore || 0) + (p.inv.gem || 0) === MINA.veio[0], 'o veio dá ' + MINA.veio[0] + ' no dia e para (' + ((p.inv.ore || 0) + (p.inv.gem || 0)) + ')');
+  ok((p.inv.ore || 0) + (p.inv.gem || 0) + (p.inv.prata || 0) === MINA.veio[0], 'o veio dá ' + MINA.veio[0] + ' no dia e para (' + ((p.inv.ore || 0) + (p.inv.gem || 0) + (p.inv.prata || 0)) + ', ' + (p.inv.prata || 0) + ' de prata)');
   ok(msgs.some(t => /raspado hoje/.test(t)), 'avisa que o veio esgotou');
   const k0 = v.i + ',' + v.j; S.minaVeio[k0].d -= 1; p.gatherT = 0; p.cst = 400; minaCava(p);
-  ok((p.inv.ore || 0) + (p.inv.gem || 0) === MINA.veio[0] + 1, 'no dia seguinte o veio dá de novo');
+  ok((p.inv.ore || 0) + (p.inv.gem || 0) + (p.inv.prata || 0) === MINA.veio[0] + 1, 'no dia seguinte o veio dá de novo');
   const c = veios.find(f => f.c), [cx, cy] = localToWorld(b, c.i + 0.5, c.j + 0.5);
   for (const [a, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = c.i + a, nj = c.j + d; if (seen[nj * w + ni]) { [p.x, p.y] = localToWorld(b, ni + 0.5, nj + 0.5); break; } }
   const g0 = p.inv.gem || 0; p.gatherT = 0; p.cst = 400; minaCava(p); ok((p.inv.gem || 0) === g0 + 1, 'o veio de cristal dá Gema Bruta');
