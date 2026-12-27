@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.421.0';
-const VERSION_TIT = 'Os Dois Capitães';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.422.0';
+const VERSION_TIT = 'Chefes de Lenda';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -180,18 +180,18 @@ const MON = {
   skeleton: { name: 'Esqueleto Errante', hp: 120, dmg: [8, 16],  xp: 60,  gold: [6, 14],  speed: 1.7, atk: 1300, aggro: 6 },
   orc:      { thrower: true, name: 'Orc Guerreiro',     hp: 180, dmg: [10, 22], xp: 95,  gold: [12, 25], speed: 2.0, atk: 1300, aggro: 7 },
   // thrower: arremessa pedras de longe
-  troll:    { thrower: true, name: 'Troll da Garganta', hp: 420, dmg: [18, 36], xp: 260, gold: [30, 60], speed: 1.5, atk: 1700, aggro: 6, big: true, boss: true, trophy: 'trolltusk' },
+  troll:    { name: 'Rei dos Trolls' /* v1.422: era o Troll da Garganta (420 de vida, dano 18 a 36) */, hp: 900, dmg: [20, 36], xp: 480, gold: [80, 140], speed: 1.6, atk: 1900, aggro: 9, big: true, boss: true, rad: 0.7, trophy: 'trolltusk' },
   // inimigos dos bastiões
   bandit:   { name: 'Salteador',         hp: 90,  dmg: [6, 13],  xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },   /* v1.418 (monstros, Anel 1): o bandido virou o salteador comum (pelotões em js/salteadores.js); a chave continua 'bandit' */
   deserter: { name: 'Desertor Lanceiro', hp: 170, dmg: [9, 19],  xp: 80,  gold: [10, 22], speed: 2.0, atk: 1250, aggro: 6 },
   wisp:     { name: 'Fogo-Fátuo',        hp: 60,  dmg: [4, 8],   xp: 45,  gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 7, drain: 10, cs: 1.7 },
   // chefes (ao morrer deixam um baú para quem lutou)
   orcchief: { thrower: true, name: 'Grukk, Chefe Orc',  hp: 750, dmg: [16, 30], xp: 420, gold: [60, 100], speed: 1.9, atk: 1400, aggro: 7, big: true, boss: true, base: 'orc', trophy: 'orcbanner' },
-  cryptlord: { name: 'Senhor da Cripta', hp: 620, dmg: [14, 26], xp: 400, gold: [40, 80], speed: 1.7, atk: 1350, aggro: 7, big: true, boss: true, base: 'skeleton', trophy: 'cryptcrown' },
+  cryptlord: { name: 'Dullahan' /* v1.422: era o Senhor da Cripta */, hp: 620, dmg: [14, 26], xp: 400, gold: [40, 80], speed: 1.7, atk: 1350, aggro: 7, big: true, boss: true, base: 'skeleton', trophy: 'cryptcrown' },
   deserterchief: { name: 'Capitão Varrick', hp: 680, dmg: [15, 28], xp: 410, gold: [70, 120], speed: 2.0, atk: 1250, aggro: 7, big: true, boss: true, base: 'deserter', trophy: 'insignia' },
   dragon:   { name: 'Drakhar, o Flagelo Rubro', hp: 3400, dmg: [32, 50], xp: 2000, gold: [180, 300], speed: 2.1, atk: 1700, aggro: 6, big: true, boss: true, dragon: true, rad: 3.6, trophy: 'dragonscale' },
-  elderslime: { name: 'Lodo Ancião',     hp: 480, dmg: [10, 20], xp: 300, gold: [0, 0],   speed: 1.1, atk: 1600, aggro: 6, big: true, boss: true, base: 'slime', cs: 1.9, trophy: 'slimecore' },
-  spiderqueen: { name: 'Rainha-Aranha', hp: 560, dmg: [14, 26], xp: 380, gold: [40, 90], speed: 2.3, atk: 1250, aggro: 7, big: true, boss: true, base: 'spider', cs: 2.3, trophy: 'queensilk' },
+  elderslime: { name: 'Cuélebre' /* v1.422: era o Lodo Ancião (480 de vida, dano 10 a 20) */, hp: 700, dmg: [13, 24], xp: 420, gold: [60, 120], speed: 2.0, atk: 1500, aggro: 9, big: true, boss: true, rad: 0.5, trophy: 'slimecore' },
+  spiderqueen: { name: 'Jorōgumo' /* v1.422: era a Rainha-Aranha (560 de vida) */, hp: 640, dmg: [14, 26], xp: 420, gold: [50, 100], speed: 2.2, atk: 1250, aggro: 9, big: true, boss: true, rad: 0.55, trophy: 'queensilk' },
   smugglercap: { name: 'Capitão Duarte da Enseada', hp: 640, dmg: [15, 27], xp: 400, gold: [80, 140], speed: 2.1, atk: 1200, aggro: 7, big: true, boss: true, base: 'bandit', trophy: 'covekey' },
   rabbit:   { name: 'Coelho',            hp: 12,  dmg: [0, 0],   xp: 6,   gold: [0, 0],   speed: 3.4, atk: 1400, aggro: 0, beh: 'flee' },   /* v1.313: fauna viva (js/fauna.js) */
   bear:     { name: 'Urso-Pardo',        hp: 300, dmg: [14, 26], xp: 120, gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 0, beh: 'retal' },
@@ -224,7 +224,7 @@ const QUESTS = [
   { id: 'q_goblin', name: 'Limpar as Estradas', mon: 'bandit', count: 8, xp: 520, gold: 120, desc: 'Salteadores armam emboscadas nas estradas dos Campos e dos Olivais e roubaram uma caravana. Derrube 8 deles (o de escudo, o besteiro e o líder também contam).' },   /* v1.418: o id continua q_goblin (há quem a tenha em andamento); os goblins saíram do mapa */
   { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'draugr', count: 4, xp: 700, gold: 180, desc: 'Os draugar da Necrópole dos Primeiros Reis se levantaram dos túmulos. Devolva 4 deles ao descanso: só morrem de vez sem a cabeça ou queimados.' },
   { id: 'q_orc', name: 'Lâminas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Orcs guerreiros preparam um ataque. Enfraqueça as fileiras: 6 orcs.' },
-  { id: 'q_troll', name: 'O Troll da Garganta', mon: 'troll', count: 1, xp: 1000, gold: 250, desc: 'Um troll ataca os lenhadores na Garganta, atrás da cachoeira do Véu. Derrube-o.' },
+  { id: 'q_troll', name: 'O Rei da Garganta', mon: 'troll', count: 1, xp: 1000, gold: 250, desc: 'O Rei dos Trolls derruba a montanha sobre os lenhadores, na Garganta, atrás da cachoeira do Véu. Vença-o.' },
 ];
 const MAX_ACTIVE_QUESTS = 3;
 
@@ -294,7 +294,7 @@ const LOOT = {
   rustblade: { name: 'Lâmina Enferrujada', price: 24, icon: '⟋', color: '#a87a5a', desc: 'Espada de um soldado que fugiu da guerra.' },
   wispdust: { name: 'Pó Fantasma',      price: 32,  icon: '✺', color: '#8affd0', desc: 'Brilha fraquinho no escuro.' },
   orcbanner: { name: 'Estandarte de Grukk', price: 160, icon: '⚑', color: '#c83a2a', desc: 'Troféu do chefe do Acampamento Orc.' },
-  cryptcrown: { name: 'Coroa do Senhor da Cripta', price: 180, icon: '♛', color: '#d8c070', desc: 'Ouro velho e frio, tirado de um morto.' },
+  cryptcrown: { name: 'Espinha do Dullahan' /* v1.422: era a Coroa do Senhor da Cripta; a chave ficou */, price: 180, icon: '🦴', color: '#cfc5a6', desc: 'Vinte e quatro vértebras presas num cabo de ferro frio. Estala sozinha quando alguém diz um nome em voz alta.' },
   insignia: { name: 'Insígnia do Capitão', price: 170, icon: '✠', color: '#c8c8d0', desc: 'Prova de que Varrick caiu.' },
   fiandeira: { name: 'Fiandeira de Tecelã', price: 55, icon: '❈', color: '#c9b48a', desc: 'A glândula que tece o fio mais forte do reino. Os alfaiates disputam cada uma.' },   /* v1.419 */
   laco_estepe: { name: 'Laço de Crina', price: 30, icon: '➰', color: '#a98a5a', desc: 'Corda comprida de crina trançada, com o nó que corre e a argola de osso. É o laço dos cavaleiros das estepes. Alfaiates e mercadores compram.' },   /* v1.419 */
@@ -309,10 +309,10 @@ const LOOT = {
   anel_tumulo: { name: 'Anel de Túmulo', price: 70, icon: '💍', color: '#a8843a', desc: 'Ouro escurecido de um bracelete de rei, com runas que ninguém mais lê. Ainda está frio. Ferreiros e mercadores pagam bem.' },   /* v1.420 */
   figa_meiga: { name: 'Figa de Azeviche', price: 60, icon: '🧿', color: '#3a3f55', desc: 'Um punho fechado de pedra negra, polido por muitas mãos. A meiga o traz ao pescoço contra o mau-olhado dos outros. Curandeiras e alfaiates pagam bem.' },   /* v1.419 */
   agua_kappa: { name: 'Água do Kappa', price: 60, icon: '⚱', color: '#6aa8b0', desc: 'Um frasco da água que o kappa guarda no prato da cabeça. É dela que vem a força dele. Curandeiras e boticários pagam bem.' },   /* v1.419 */
-  queensilk: { name: 'Seda da Rainha-Aranha', price: 150, icon: '🕸', color: '#d8d8e8', desc: 'Fio de prata do fundo da mina abandonada.' },
+  queensilk: { name: 'Seda da Jorōgumo' /* v1.422: era a Seda da Rainha-Aranha */, price: 150, icon: '🕸', color: '#d8d8e8', desc: 'Fio de prata do fundo da mina abandonada. Esticado, ainda dá uma nota.' },
   covekey: { name: 'Chave da Enseada', price: 160, icon: '🗝', color: '#c8a050', desc: 'Abria o baú dos contrabandistas. Agora é sua.' },
-  slimecore: { name: 'Núcleo do Lodo Ancião', price: 130, icon: '◉', color: '#5ad84a', desc: 'Pulsa como um coração verde.' },
-  trolltusk: { name: 'Presa do Troll',  price: 150, icon: '◣', color: '#f0e8d0', desc: 'Do tamanho de um braço.' },
+  slimecore: { name: 'Escama de Cuélebre' /* v1.422: era o Núcleo do Lodo Ancião; a chave ficou */, price: 170, icon: '🐉', color: '#2c4a3a', desc: 'Do tamanho de um prato, verde-negra e fria. Dizem que cura quem bebe a água onde ela ficou de molho, e que o dono volta para buscar.' },
+  trolltusk: { name: 'Presa do Rei dos Trolls' /* v1.422 */, price: 200, icon: '◣', color: '#f0e8d0', desc: 'Do tamanho de um braço, com um anel de ouro cravado na raiz.' },
   dragonscale: { name: 'Escama de Dragão', price: 420, icon: '⬢', color: '#c83a2a', desc: 'Dura como aço e ainda morna. O troféu mais raro de Nae.' },
   bread:    { name: 'Pão',              price: 4,   icon: '◒', color: '#d8a860', desc: 'Pão dormido da taverna. Mata a fome. Clique para comer.' },
   cookedmeat: { name: 'Carne Assada',   price: 12,  icon: '◖', color: '#a8582a', desc: 'Carne de caça assada no fogo. Alimenta bem. Clique para comer.' },

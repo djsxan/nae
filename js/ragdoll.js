@@ -78,7 +78,7 @@ function rigidStart(f, R) {
   f.rig = { th: 0, w: 1.2 * f.force, axis: v3(iz, 0, -ix).normalize(), bounce: 0, slide: 0, sv: 0.8 * f.force, ix, iz };
 }
 function rigidStep(f) {
-  const r = f.rig, T = Math.PI / 2 * (f.type === 'slime' || f.type === 'elderslime' ? 0.25 : 0.95);
+  const r = f.rig, T = Math.PI / 2 * (f.type === 'slime' ? 0.25 : 0.95);
   r.w += Math.sin(r.th + 0.25) * 9 * RAG_DT; r.th += r.w * RAG_DT;
   if (r.th >= T) { r.th = T; if (Math.abs(r.w) > 0.6 && r.bounce < 2) { r.w = -r.w * 0.32; r.bounce++; if (f.big) G.shake = Math.max(G.shake, 7); } else r.w = 0; }
   r.slide += r.sv * RAG_DT; r.sv *= 0.9;

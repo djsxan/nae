@@ -1884,7 +1884,7 @@ function resolveMonStrike(m, A, now) {
     else if (d.big && !p.downed && Math.random() < 0.35 * Math.max(0, 1 - treeEff(p, 'knockRes'))) knockPlayer(p, m, now);
     if (d.drain && !p.downed) { p.mp = Math.max(0, p.mp - d.drain); sendStat(p); }
     if (p.atk && !p.atk.done) { p.atk = null; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt' }); }   // levar golpe interrompe a preparação
-    if (A.k !== 'stab' && A.k !== 'bite') break;   // golpes de arma acertam um alvo
+    if (!A.todos && A.k !== 'stab' && A.k !== 'bite') break;   /* v1.422: A.todos = varre quem estiver em volta */   // golpes de arma acertam um alvo
   }
 }
 function guardBreak(p, now) { p.parry = null; p.cst = 0; p.stunUntil = now + 950; near(p.x, p.y, { t: 'anim', w: 'p', id: p.id, a: 'hurt', ms: 950 }); tell(p, 'Sua guarda quebrou!'); sendStat(p); }
@@ -2762,7 +2762,7 @@ function npcTick(now, dt) {
   }
 }
 // ---------- monstros: orcs/bandidos levam prisioneiros, lobos arrastam a presa ----------
-const CAPTORS = new Set(['orc', 'bandit', 'marujo', 'saltesc', 'besteiro', 'saltlider' /* v1.418: o pelotão de salteadores inteiro captura */, 'deserter', 'desesc', 'goblin' /* legado */, 'orcchief', 'deserterchief', 'troll']);
+const CAPTORS = new Set(['orc', 'bandit', 'marujo', 'saltesc', 'besteiro', 'saltlider' /* v1.418: o pelotão de salteadores inteiro captura */, 'deserter', 'desesc', 'goblin' /* legado */, 'orcchief', 'deserterchief']);   /* v1.422: o troll chefe virou o Rei dos Trolls, que mata em vez de capturar */
 function captorTick(m, now, dt) {
   const d = MON[m.type];
   if (m.leadP) {   // levando o prisioneiro amarrado, andando na frente

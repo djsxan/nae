@@ -107,7 +107,7 @@ if (typeof NPC_DIALOG !== 'undefined') {
 // ============================================================
 const VV_IN = { vv_ines: 'banhos', vv_dariush: 'bazar', vv_mei: 'cha', vv_bogdan: 'igreja', vv_fatou: 'celeiro', vv_wen: 'pagode' };
 const VV_Q = {
-  vv_shirin: { need: { queensilk: 1 }, gold: 180, item: ['carpet', 1], txt: 'Seda da Rainha-Aranha para o tear (1)' },
+  vv_shirin: { need: { queensilk: 1 }, gold: 180, item: ['carpet', 1], txt: 'Seda da Jorōgumo para o tear (1)' },
   vv_lucia: { need: { hardwood: 5 }, gold: 120, txt: 'Madeira nobre para a gôndola (5)' },
   vv_fatou: { need: { wheat: 10 }, gold: 60, item: ['shea', 1], txt: 'Trigo para o celeiro (10)' },
   vv_vasilisa: { need: { boartusk: 4 }, gold: 40, item: ['cape_fur', 1], txt: 'Presas de javali para os botões das capas (4)' },
