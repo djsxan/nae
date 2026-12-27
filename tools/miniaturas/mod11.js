@@ -9,4 +9,14 @@
     g.add(em(me(caixa(0.34, 0.2, 0.09, 0.04), ou), 0, -R, 0.09), em(me(esf(0.085, 24), gr0), 0, -R, 0.14, 0, 0, 0, [1.1, 0.9, 0.6])); for (const x of [-0.12, 0.12]) g.add(me(caixa(0.014, 0.12, 0.02, 0.004), es, x, -R, 0.14, 0, 0, x * 2), me(caixa(0.014, 0.06, 0.02, 0.004), es, x + 0.02, -R + 0.03, 0.14, 0, 0, 0.8));   /* runas */
     const te = m('massa', '#3a2a1c', { roughness: 1 }), ge = m('brilho', '#cfeaf6', { roughness: 0.3, luz: '#3a7a98', emissiveIntensity: 0.25 }); for (let i = 0; i < 26; i++) { const a = a0 + rnd() * (a1 - a0), r = R + (rnd() - 0.5) * 0.16; g.add(me(rep(amassa(esf(0.022 + rnd() * 0.03), 0.02, 3), 1), i % 3 ? te : ge, ...P(a, r, 0.05 + rnd() * 0.05))); }
     return [g, [0.35, 0.3, 0]]; };
+
+  /* bolsa de viajante: couro cru gasto, aba com fivela, manta enrolada em cima, remendo, carta molhada e um pente de osso saindo */
+  I.bolsa_viajante = () => { semente('bolsa_viajante'); const co = m('couro', '#6e4a28', { roughness: 0.78 }), ce = m('couro', '#3c2614', { roughness: 0.85 }), la = m('metal', '#a88a4a', { roughness: 0.45 }), pn = m('pano', '#7c2f2a', { roughness: 1 }), pa = m('papel', '#d8c8a0', { roughness: 0.95 }), os = m('osso', '#d9ccaa', { roughness: 0.5 }), g = gr();
+    const bo = rep(amassa(caixa(1.15, 0.86, 0.42, 0.16), 0.05, 3), 1); g.add(em(me(bo, co), 0, -0.12, 0)); g.add(em(me(rep(amassa(caixa(1.2, 0.52, 0.07, 0.03), 0.03, 4), 1), ce), 0, 0.1, 0.235, -0.08), em(me(caixa(1.2, 0.07, 0.46, 0.03), ce), 0, 0.345, 0.02));
+    for (const x of [-0.3, 0.3]) g.add(em(me(caixa(0.12, 0.62, 0.03, 0.012), co), x, 0.02, 0.29, -0.06), em(me(toro(0.075, 0.016), la), x, -0.2, 0.32, 0, 0, 0, [1, 0.85, 1]), em(me(cil(0.01, 0.01, 0.14, 8), la), x, -0.2, 0.33));
+    g.add(em(me(cil(0.17, 0.17, 1.25, 28), pn), 0, 0.53, 0, 0, 0, PI / 2)); for (const x of [-0.36, 0.36]) g.add(em(me(toro(0.178, 0.022), ce), x, 0.53, 0, 0, PI / 2)); for (const s of [-1, 1]) for (const r of [0.05, 0.1, 0.145]) g.add(em(me(toro(r, 0.012), ce), s * 0.627, 0.53, 0, 0, PI / 2));
+    g.add(em(me(caixa(0.34, 0.24, 0.012, 0.004), pa), 0.05, 0.36, 0.265, -0.1, 0, 0.18), em(me(cil(0.035, 0.035, 0.014, 16), m('cera', '#8c1a18', { roughness: 0.4 })), 0.07, 0.38, 0.28, PI / 2));   /* a carta */
+    const pe = gr(me(caixa(0.3, 0.06, 0.03, 0.01), os)); for (let i = 0; i < 11; i++) pe.add(em(me(caixa(0.012, 0.12, 0.018, 0.003), os), -0.13 + i * 0.026, 0.08, 0)); g.add(em(pe, -0.42, -0.02, 0.32, 0, 0, 2.5));
+    const re = me(caixa(0.26, 0.22, 0.014, 0.004), m('pano', '#8a6c44', { roughness: 1 })); g.add(em(re, 0.4, -0.38, 0.225, 0.02, 0, 0.14)); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; g.add(em(me(caixa(0.012, 0.05, 0.012, 0.003), ce), 0.4 + Math.cos(a) * 0.13, -0.38 + Math.sin(a) * 0.11, 0.236, 0, 0, a)); }
+    const L = []; for (let i = 0; i <= 40; i++) { const t = i / 40; L.push([-0.6 + 1.2 * t, 0.28 + Math.sin(t * PI) * 0.72, -0.2]); } g.add(me(tubo(L, 0.034, 80), ce)); return [g, [0.22, 0.42, 0]]; };
 })();
