@@ -12,7 +12,7 @@
      no dia seguinte do jogo.
    · As aranhas e a rainha continuam do lado de fora, na boca (monstros só existem no térreo).
    ============================================================ */
-const MINA = { veio: [4, 2], raroMinerio: 0.08, perto: 1.7 };
+const MINA = { veio: [4, 2], raroMinerio: 0.08, prata: 0.3 /* v1.420: parte do minério dos veios é de prata (js/lobis.js) */, perto: 1.7 };
 const MINA_PLANTA = [
   'RRRRRRRRRRRRRRRR',
   'RRvv.tRRRRkxxkRR',
@@ -140,11 +140,11 @@ function minaCava(p) { const now = now_(), stop = t => { if (t) tell(p, t); Net.
   if (!((p.inv || {}).pickaxe > 0)) return stop('Você precisa de picareta (Empório do Borin).');
   const k = V.f.i + ',' + V.f.j, dia = minaDia(); S.minaVeio = S.minaVeio || {}; let R = S.minaVeio[k]; if (!R || R.d !== dia) R = S.minaVeio[k] = { d: dia, n: 0 };
   if (R.n >= MINA.veio[V.f.c ? 1 : 0]) return stop(V.f.c ? 'O cristal deste veio já foi tirado hoje. Amanhã aparece mais.' : 'Este veio já foi raspado hoje. Amanhã dá para tirar mais.');
-  const item = V.f.c || Math.random() < MINA.raroMinerio ? 'gem' : 'ore';
+  const item = V.f.c || Math.random() < MINA.raroMinerio ? 'gem' : Math.random() < MINA.prata ? 'prata' : 'ore';
   if (!p.inv[item] && Object.keys(p.inv).length >= invCapOf(p)) return stop('Sua mochila está cheia.');
   if ((p.cst ?? 0) < COLETA.cst) return stop('Cansado demais: descanse um pouco antes de continuar.');
   p.cst -= COLETA.cst; p.cstT = now + COLETA.ms - 600; p.food = Math.max(0, (p.food ?? 100) - COLETA.fome); p.gatherT = now + COLETA.ms;
   if (Math.random() > (COLETA.rende.pickaxe ?? 0.22) * 1.6) { sendStat(p); return; }   /* o veio rende mais que pedra solta */
   R.n++; p.inv[item] = (p.inv[item] || 0) + 1; if (typeof profGain === 'function') profGain(p, 'minerador', 1);
-  tell(p, item === 'gem' ? '◈ Gema Bruta! (' + (MINA.veio[V.f.c ? 1 : 0] - R.n) + ' ainda neste veio hoje)' : '🪨 Minério (' + (MINA.veio[0] - R.n) + ' ainda neste veio hoje)');
+  tell(p, item === 'gem' ? '◈ Gema Bruta! (' + (MINA.veio[V.f.c ? 1 : 0] - R.n) + ' ainda neste veio hoje)' : (item === 'prata' ? '🥈 Minério de Prata (' : '🪨 Minério (') + (MINA.veio[0] - R.n) + ' ainda neste veio hoje)');
   sendStat(p); if (R.n >= MINA.veio[V.f.c ? 1 : 0]) stop(); }

@@ -92,3 +92,13 @@ function psMao(s, k, co, pele, unha, o = {}) { const g = new THREE.Group(), D = 
   [[-0.031, -0.082, 0.1], [-0.011, -0.088, 0.116], [0.01, -0.087, 0.11], [0.03, -0.08, 0.09]].forEach(([x, y, l]) => { const [a, j] = ded(l, 0.0098 * e); a.position.set(-s * x, y, 0.002); g.add(a); D.push([a, j, 0, -s * x]); }); const [pg, pj] = ded(0.082, 0.0115 * e); pg.position.set(-s * 0.031, -0.026, 0.006); g.add(pg); g.scale.setScalar(k); return { g, D, pg, pj }; }
 /* fotografa o modelo todo em pedra */
 function psPetrea(f) { const M = psPetrea.m || (psPetrea.m = new THREE.MeshStandardMaterial({ color: kpCor('#4d4a43'), roughness: 0.96, flatShading: true, side: THREE.DoubleSide })), a = R3.scene.overrideMaterial; R3.scene.overrideMaterial = M; try { return f(); } finally { R3.scene.overrideMaterial = a; } }
+/* ---------- criaturas que só existem em certas horas ----------
+   O sorteio comum só repõe quem morreu, e as vagas estão quase sempre cheias: sem isto os bichos da noite mal apareceriam.
+   PS_NOITE = [{ tipo, zonas, quando(), cada (chance a cada volta), perto (não põe outro a menos de N casas), dist, total }] */
+const PS_NOITE = [], PS_NOITE_MS = 15000;
+function psNoite(now) {
+  if (now < (S.psNT || 0)) return; S.psNT = now + PS_NOITE_MS; const J = Object.values(S.players).filter(p => !p.downed && !p.dev && !p.devHidden && !(p.fl || 0) && !inSafe(p.x, p.y) && !psNovo(p)); if (!J.length) return;
+  for (const C of PS_NOITE) { if (!C.quando()) continue; const V = Object.values(S.monsters).filter(m => m.type === C.tipo && !m.bs); let n = V.length; for (const p of J) { if (n >= C.total) break; if (!C.zonas.includes((ZONES[zoneAt(p.x, p.y)] || {}).name) || Math.random() > C.cada || V.some(m => dist(m.x, m.y, p.x, p.y) < C.perto)) continue;
+    for (let k = 0; k < 30; k++) { const a = Math.random() * 6.283, r = psRnd(C.dist), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r, i = Math.round(y) * MAP_W + Math.round(x); if (x < 6 || y < 6 || x > MAP_W - 7 || y > MAP_H - 7 || !C.zonas.includes((ZONES[zoneAt(x, y)] || {}).name) || !REACH[i] || !monStand(x, y, null) || inSafe(x, y) || J.some(q => dist(q.x, q.y, x, y) < C.dist[0] - 4)) continue; const m = S.monsters[spawnAt(C.tipo, x, y)]; m.psN = 1; V.push(m); n++; break; } } }
+}
+if (typeof S !== 'undefined' && typeof Nae !== 'undefined' && typeof hostTick === 'function') Nae.gancho('hostTick', 'presa.noite', function (next, ...a) { const r = next(...a); try { psNoite(now_()); } catch (e) { console.warn('presa.noite', e); } return r; }, 46319);
