@@ -186,6 +186,6 @@ function drawFall(ctx, f, sx, sy, now, alpha = 1, wound = 0) {
   const s = fallSprite(f, now); if (!s) return;
   const sh = f.type === 'dragon' ? 90 : MON[f.type] && MON[f.type].big ? 34 : 16;
   softDab(ctx, sx + (f.ox || 0), sy + (f.oy || 0), sh, '#000000', 0.3 * alpha);
-  const img = wound && f.done ? woundOf(s, wound) : s;
+  const img = wound && f.done && !(f.type && !f.hero && NO_BLOOD.has(f.type)) ? woundOf(s, wound) : s;   /* v1.420: morto-vivo e bicho sem sangue não ficam vermelhos no chão */
   pblit(ctx, img, sx + (f.ox || 0), sy + (f.oy || 0), alpha);
 }

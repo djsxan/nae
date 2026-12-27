@@ -1172,7 +1172,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   };
   const drawItem = it => {
     if (it.fig) { it.fig(ctx); return; }   /* 16/12: figura solta na ordem de profundidade (arqueiros da muralha) */
-    if (it.gib) { const g = it.gib; ctx.imageSmoothingEnabled = true; if (it.gk >= 1 && !g.landed) { g.landed = 1; addBlood(g.x + g.dx * g.d, g.y + g.dy * g.d, g.z, 0.35, 300000); } ctx.save(); ctx.translate(it.sx, it.sy); ctx.rotate(g.rot + (it.gk < 1 ? g.spin * it.gk : g.spin)); pblit(ctx, g.s, 0, g.s.h * 0.12); ctx.restore(); return; }
+    if (it.gib) { const g = it.gib; ctx.imageSmoothingEnabled = true; if (it.gk >= 1 && !g.landed) { g.landed = 1; if (!g.seco) addBlood(g.x + g.dx * g.d, g.y + g.dy * g.d, g.z, 0.35, 300000); } ctx.save(); ctx.translate(it.sx, it.sy); ctx.rotate(g.rot + (it.gk < 1 ? g.spin * it.gk : g.spin)); pblit(ctx, g.s, 0, g.s.h * 0.12); ctx.restore(); return; }
     if (it.sap) { if (typeof drawSapling === 'function') drawSapling(ctx, it.sap, it.sx, it.sy, now); return; }
     if (it.corpse) {
       const c = it.corpse; if (c.onBack) return; if (typeof TOWS !== 'undefined' && TOWS['c:' + c.id]) { drawTow(ctx, 'c:' + c.id, now); return; } let f = FALLS['m' + c.id];

@@ -249,7 +249,7 @@ function clientOnServer(m) {
     case 'sever': {
       const e = m.k === 'm' ? G.monsters[m.id] : G.players[m.id]; if (!e) break;
       e.lost = (e.lost || 0) | LOST[m.part]; spawnGib(e, m.k, m.part, m.x - m.ax, m.y - m.ay);
-      const w = tileW(e.rx, e.ry, 30 + (e.z || 0) * FLOOR_PX); sprayBlood(w.x, w.y, m.x - m.ax, m.y - m.ay, 30); addBlood(e.rx, e.ry, e.z || 0, 0.7, 300000);
+      const w = tileW(e.rx, e.ry, 30 + (e.z || 0) * FLOOR_PX); if (!(m.k === 'm' && NO_BLOOD.has(e.type))) { sprayBlood(w.x, w.y, m.x - m.ax, m.y - m.ay, 30); addBlood(e.rx, e.ry, e.z || 0, 0.7, 300000); }
       if (dist(e.rx, e.ry, G.me.x, G.me.y) < 8) G.shake = Math.max(G.shake, 6);
       if (m.k === 'p' && m.id === G.myId) { G.me.lost = e.lost; flashDamage(); showBanner(m.part === 'head' ? 'Decapitado' : 'Você perdeu ' + LOST_NAMES[m.part], m.part === 'head' ? '' : 'Estanque o sangue com B. Prótese no ferreiro, ritual na catedral.', true); }
       break;
@@ -1965,7 +1965,7 @@ function sprayBlood(x, y, dx, dy, n) { if (!bloodOn()) return; if (typeof bloodK
 function spawnGib(e, k, part, dx, dy) {
   const s = gibSprite(e, k, part); if (!s) return;
   const l = Math.hypot(dx, dy) || 1; G.gibs = (G.gibs || []).filter(g => performance.now() < g.until).slice(-40);
-  G.gibs.push({ s, x: e.rx, y: e.ry, z: e.z || 0, dx: dx / l, dy: dy / l, d: 1 + Math.random() * 1.2, t0: performance.now(), spin: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 4), until: performance.now() + 300000, rot: Math.random() * 6 });
+  G.gibs.push({ s, seco: k === 'm' && NO_BLOOD.has(e.type), x: e.rx, y: e.ry, z: e.z || 0, dx: dx / l, dy: dy / l, d: 1 + Math.random() * 1.2, t0: performance.now(), spin: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 4), until: performance.now() + 300000, rot: Math.random() * 6 });
 }
 // ---------- quedas: monstros e jogadores caídos ----------
 function beginMonsterFall(e) {
