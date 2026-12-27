@@ -71,7 +71,7 @@ function colNpcTick(n, now, dt) { const A = n.colAt; if (!A) return false;
   if (A.fase === 'vai') { if (now < A.t) { n.walk = false; return true; }
     if (!colVisto(n.x, n.y) || (n.fl || 0) !== 0 || bldAt(n.x, n.y) >= 0 || Math.hypot(n.x - A.ent[0], n.y - A.ent[1]) < 0.8 || now - A.t > 60000) { colSenta(n); return true; }   /* dentro de prédio ou num andar de cima (o caminho dos NPCs é só no térreo): sai direto */
     if (typeof npcWalk === 'function' && npcWalk(n, A.ent[0], A.ent[1], 1.25, dt)) colSenta(n); return true; }
-  if (A.fase === 'sentado') { if (n.colTorAte && now > n.colTorAte) { n.colTorAte = 0; n.sitting = 1; } return true; }
+  if (A.fase === 'sentado') { const s = WORLD.seats[A.k]; if (s && (n.x !== s.x || n.y !== s.y || n.fl !== s.fl || n.fb !== COLI.bi)) { n.x = s.x; n.y = s.y; n.fl = s.fl; n.fb = COLI.bi; n.walk = false; }   /* v1.419: outra rotina (serviço, empurrão) tirava alguns do lugar */ if (n.colTorAte && now > n.colTorAte) { n.colTorAte = 0; n.sitting = 1; } return true; }
   if (A.fase === 'sai') { if (now >= A.t) colSolta(n); return true; }
   return true; }
 /* o rodízio: nos intervalos, quem já viu o seu turno vai embora; os lugares vagos chamam quem ainda não veio (e, mais tarde, quem saiu há tempo) */
@@ -92,7 +92,9 @@ function colTorcida(now) { const E = S.colEv; if (!E || now - E.torT < COLP.torc
     if (jogos && r < 0.75) { n.sitting = 0; n.colTorAte = now + COLP.levanta; L.push([n.id, r < 0.5 ? 'cheer' : r < 0.62 ? 'shout' : 'surprise', COLP.levanta, r >= 0.5 && r < 0.62 ? COLP.gritos[Math.floor(Math.random() * COLP.gritos.length)] : '']); }
     else if (r < 0.9) L.push([n.id, 'talk', 1800, '']); }
   if (L.length) { const Lt = colLote(); near(Lt.x0 + 20, Lt.y0 + 18, { t: 'colTor', l: L }, 45); } }
-function colPubTick(now) { if (COLI.bi == null || COLI.s0 == null || typeof S === 'undefined' || !S.npcs) return; if (now - (S.colPT || 0) < 400) return; S.colPT = now;
+/* v1.419: quem é trocado ou some da cidade sentado no Coliseu (ex.: um filho das casas nobres) deixava o lugar reservado para ninguém: solta */
+function colLimpaLugares() { for (const k in S.seatTaken || {}) { if (+k < COLI.s0 || +k >= COLI.s1) continue; const n = S.npcs[S.seatTaken[k]]; if (!n || !n.colAt && n.seatK !== +k || n.colAt && n.colAt.k !== +k) delete S.seatTaken[k]; } }
+function colPubTick(now) { if (COLI.bi == null || COLI.s0 == null || typeof S === 'undefined' || !S.npcs) return; if (now - (S.colPT || 0) < 400) return; S.colPT = now; if (now - (S.colLT || 0) > 5000) { S.colLT = now; colLimpaLugares(); }
   const on = colJogosAgora(); if (on && !S.colEv) colComeca(now); else if (!on && S.colEv) colTermina(now); if (S.colEv) { colTorcida(now); colRodizio(now); } }
 if (typeof npcTick === 'function') Nae.gancho('npcTick', 'coliseu.publico', function (next, now, dt) { try { colPubTick(now); } catch (e) { console.warn('coliseu público', e); } return next(now, dt); }, 46030);
 /* cliente: a torcida (uma mensagem com vários) vira as animações comuns dos NPCs */
