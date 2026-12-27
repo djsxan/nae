@@ -199,6 +199,8 @@ const MON = {
   saltesc:  { name: 'Salteador de Escudo', hp: 110, dmg: [6, 12], xp: 55,  gold: [8, 16],  speed: 2.1, atk: 1200, aggro: 6, base: 'bandit' },
   besteiro: { name: 'Besteiro',          hp: 70,  dmg: [3, 6],   xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1300, aggro: 9, base: 'bandit', virote: [8, 16] },
   saltlider: { name: 'Líder dos Salteadores', hp: 140, dmg: [8, 16], xp: 95, gold: [25, 40], speed: 2.4, atk: 1050, aggro: 7, base: 'bandit', lider: 1 },
+  /* v1.418 (monstros, Anel 1): o trasgo (js/trasgo.js). Não luta de frente: furta um item e foge para perto de lobos ou salteadores. dmg é a mordida na mão; ve é a distância a que percebe um herói (aggro 0: o ciclo comum não escolhe alvo para ele) */
+  trasgo:   { name: 'Trasgo',            hp: 45,  dmg: [3, 3],   xp: 35,  gold: [0, 0],   speed: 3.4, atk: 1200, aggro: 0, ve: 8 },
 };
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
@@ -278,6 +280,7 @@ const LOOT = {
   couro_javali: { name: 'Couro de Javali', price: 20, icon: '▰', color: '#5a4230', desc: 'Grosso e cerdoso. Aguenta chuva, espinho e muita estrada.' },
   pork:     { name: 'Carne de Javali',  price: 11,  icon: '◖', color: '#d87a6a', desc: 'Carne crua. Asse no fogo (F perto de uma fogueira) ou coma crua (pode passar mal).' },
   pouch:    { name: 'Bolsa Roubada',    price: 26,  icon: '◍', color: '#a8844a', desc: 'Moedas de algum viajante azarado.' },
+  gorro_trasgo: { name: 'Gorro Vermelho do Trasgo', price: 45, icon: '🧢', color: '#c8201a', desc: 'Lã vermelha, pontudo, remendado e ainda morno. Quem volta com um destes para a taverna não paga a primeira rodada: dizem que o dono dele não resiste a contar grãos derramados.' },   /* v1.418: saque do trasgo (js/trasgo.js) */
   anel_sinete: { name: 'Anel de Sinete Roubado', price: 80, icon: '◉', color: '#c9a24a', desc: 'Ouro pesado com o brasão de uma das casas nobres de Nae. O líder dos salteadores o tirou do dedo de alguém.' },   /* v1.418: saque do líder dos salteadores */
   rustblade: { name: 'Lâmina Enferrujada', price: 24, icon: '⟋', color: '#a87a5a', desc: 'Espada de um soldado que fugiu da guerra.' },
   wispdust: { name: 'Pó Fantasma',      price: 32,  icon: '✺', color: '#8affd0', desc: 'Brilha fraquinho no escuro.' },
@@ -324,7 +327,7 @@ const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio d
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
-  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
+  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
   spider: [['silk', 0.85]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
@@ -341,7 +344,7 @@ const PART_STATE = h => h > 70 ? 0 : h > 40 ? 1 : h > 15 ? 2 : 3;   // 0 saudáv
 const PART_STATE_NAMES = ['saudável', 'ferido', 'grave', 'quebrado'];
 // onde cada porte de inimigo costuma acertar: [cabeça, tronco, braços, pernas]
 const HIT_ZONES = { low: [0.04, 0.3, 0.16, 0.5], mid: [0.14, 0.42, 0.24, 0.2], high: [0.26, 0.46, 0.2, 0.08] };
-const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit'].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen', 'saltlider' /* v1.418: o líder dos salteadores é mais alto */].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
+const HIT_CAT = t => ['rat', 'wolf', 'spider', 'toad', 'boar', 'boarf', 'deer', 'slime', 'elderslime', 'rabbit', 'trasgo' /* v1.418 */].includes(t) ? 'low' : ['troll', 'orc', 'orcchief', 'dragon', 'deserterchief', 'cryptlord', 'bear', 'smugglercap', 'spiderqueen', 'saltlider' /* v1.418: o líder dos salteadores é mais alto */].includes(t) ? 'high' : 'mid';   /* v1.417: coelho baixo; urso, Capitão Duarte e Rainha-Aranha altos; leão e tigre ficam no meio */
 // mira com o mouse: cabeça erra mais e machuca mais; pernas deixam o alvo lento
 const AIM_ACC = { head: 0.7, torso: 0.95, legs: 0.85 }, AIM_DMG = { head: 1.5, torso: 1, legs: 0.8 };
 const BLEED_RATE = [0, 0.25, 0.6, 1.0];   // % da vida por segundo, por ferida (ferido / grave / quebrado)

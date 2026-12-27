@@ -180,7 +180,7 @@ function gpPensa(m, now, dt) {
   const G0 = GOLPE[m.type]; if (!G0 || !(m.hp > 0)) return false;
   if (G0.k === 'derrubada') return gpLobo(m, G0, now, dt);
   if (G0.k === 'cobre') return gpRato(m, G0, now, dt);
-  if (G0.k === 'salt') return false;   /* v1.418: js/salteadores.js */
+  if (G0.k === 'salt' || G0.k === 'trasgo') return false;   /* v1.418: js/salteadores.js e js/trasgo.js */
   const g = m.gp;
   if (g && g.f === 4) { if (now >= (m.stunUntil || 0)) m.gp = null; return false; }   /* tonto: o atordoamento comum segura o bicho */
   if (g && now < (m.stunUntil || 0)) { m.gp = null; m.gpNext = now + 3000; return false; }   /* atordoado no meio (chute, magia): o golpe morre */
