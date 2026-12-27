@@ -182,7 +182,7 @@ function gpPensa(m, now, dt) {
   const G0 = GOLPE[m.type]; if (!G0 || !(m.hp > 0)) return false;
   if (G0.k === 'derrubada') return gpLobo(m, G0, now, dt);
   if (G0.k === 'cobre') return gpRato(m, G0, now, dt);
-  if (G0.k === 'salt' || G0.k === 'trasgo' || G0.k === 'urso' || G0.k === 'desert' || G0.k === 'tecela' || G0.k === 'kappa') return false;   /* js/salteadores.js, js/trasgo.js, js/urso.js, js/desertores.js, js/tecela.js e js/kappa.js cuidam das fases */
+  if (G0.k === 'salt' || G0.k === 'trasgo' || G0.k === 'urso' || G0.k === 'desert' || G0.k === 'tecela' || G0.k === 'kappa' || G0.k === 'meiga') return false;   /* js/salteadores.js, js/trasgo.js, js/urso.js, js/desertores.js, js/tecela.js, js/kappa.js e js/meiga.js cuidam das fases */
   const g = m.gp;
   if (g && g.f === 4) { if (now >= (m.stunUntil || 0)) m.gp = null; return false; }   /* tonto: o atordoamento comum segura o bicho */
   if (g && now < (m.stunUntil || 0)) { m.gp = null; m.gpNext = now + 3000; return false; }   /* atordoado no meio (chute, magia): o golpe morre */

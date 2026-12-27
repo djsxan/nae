@@ -76,13 +76,14 @@ function kpAfogadouro(m, p) {
   let b = [m.x, m.y], bv = -1e9; for (let k = 0; k < 40; k++) { const a = k * 2.39996, r = 0.15 + 1.5 * (k / 40), x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r; if (!kpNada(x, y)) continue; const mg = kpMargem(x, y, 2); if (!mg || dist(x, y, mg[0], mg[1]) > KAPE.presa.fundo) continue;
     let ok = true; for (let s = 0.2; s < 1; s += 0.2) { const X = p.x + (x - p.x) * s, Y = p.y + (y - p.y) * s; if (!kpAgua(X, Y) && !canStand(X, Y, 0, 0.12) && !nadoTile(X, Y)) { ok = false; break; } } if (!ok) continue;
     const v = (DEPTH[tileAt(Math.round(x), Math.round(y))] > 0 ? 1 : 0) - r * 0.2 + Math.min(1, dist(x, y, p.x, p.y) * 0.3); if (v > bv) { bv = v; b = [x, y]; } } return b; }
-function kpPega(m, p, now) {
-  const k = m.kp, B = kpAfogadouro(m, p), nov = typeof bdNovato === 'function' && bdNovato(p) ? 1 : 0; if (p.drag && typeof stopDrag === 'function') stopDrag(p); if (p.carrying && typeof dropCarried === 'function') dropCarried(p); if (p.lifted) p.lifted = 0;
+function kpPega(m, p, now, Bx, mais) {   /* Bx, mais: ponto na água e tempo extra do arrasto quando ele vem buscar quem a meiga adormeceu (js/meiga.js) */
+  const k = m.kp, dorme = !!p.mgS, B = Bx || kpAfogadouro(m, p), nov = typeof bdNovato === 'function' && bdNovato(p) ? 1 : 0; if (p.drag && typeof stopDrag === 'function') stopDrag(p); if (p.carrying && typeof dropCarried === 'function') dropCarried(p); if (p.lifted) p.lifted = 0;
   const seco = kpSeco(p.x, p.y) ? [p.x, p.y] : kpMargem(p.x, p.y, 6) || nadoMargem(p.x, p.y) || [p.x, p.y];
-  p.gar = { k: 'kappa', m: m.id, t0: now, f: 1, ft: now, x0: p.x, y0: p.y, x: p.x, y: p.y, ax: B[0], ay: B[1], mx: seco[0], my: seco[1], a: Math.atan2(B[1] - p.y, B[0] - p.x), deb: 0, n: 0, nov, kx: m.x, ky: m.y };
+  p.gar = { k: 'kappa', m: m.id, t0: now, f: 1, ft: now, x0: p.x, y0: p.y, x: p.x, y: p.y, ax: B[0], ay: B[1], mx: seco[0], my: seco[1], a: Math.atan2(B[1] - p.y, B[0] - p.x), deb: 0, n: 0, nov, kx: m.x, ky: m.y, px: KAPE.presa.puxa + (mais || 0), longe: Bx ? 1 : 0 };
   Object.assign(p, { gripBy: 'm:' + m.id, dragBy: 'm:' + m.id, choked: false, esc: 0, atk: null, atkQ: null, parry: null, drawT: null, casting: null, flame: null, sit: null, medit: null, walking: false, running: false, knockUntil: 0 });
   k.e = 'puxa'; k.vit = p.id; k.t0 = now; m.ac = 1; m.gp = { f: 2, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id, d: 0 };
-  kpManda(p, 1, 0); kpFere(p, KAPE.garra.dano, nov ? KAPE.nov.piso : 0.2, m); if (p.body) woundPart(p, Math.random() < 0.5 ? 'legL' : 'legR', Math.round(p.maxHp * 0.08));
+  kpManda(p, 1, 0); if (dorme) { sendStat(p); return; }   /* adormecido: a mão fecha de leve e ele só acorda na água */
+  kpFere(p, KAPE.garra.dano, nov ? KAPE.nov.piso : 0.2, m); if (p.body) woundPart(p, Math.random() < 0.5 ? 'legL' : 'legR', Math.round(p.maxHp * 0.08));
   tell(p, '💧 Uma mão gelada fechou no seu tornozelo e puxa você para a água! Martele ESPAÇO para se soltar.'); sendStat(p);
 }
 /* solta o preso. como: 'solto' (ele mesmo), 'ferido' (feriram o kappa), 'cede', 'nov', 'morreu' (o kappa), 'some' (levado, teleporte, desconexão: fica onde está) */
@@ -98,6 +99,7 @@ function kpSolta(p, como, now) {
 }
 function kpLargou(m, p, como, now, g) {
   const k = m.kp, C = KAPE.garra; k.vit = null; m.gp = null; k.garT = now + kpRnd(C.cd) + (como === 'nov' ? 8000 : 0); if (como === 'morreu') return;
+  if (g.longe && !kpAgua(m.x, m.y)) { k.e = 'terra'; k.seco = 0; k.so = 0; k.vol = 0; m.ac = 0; m.aggro = k.fer || p.id; m.nextAtk = now + 600; return; }   /* soltou ainda em terra, vindo buscar quem dormia */
   if (g.nov) { (k.calmo = k.calmo || {})[p.id] = now + KAPE.nov.calma; kpFundo(m, now); return; }
   if (como === 'solto') { m.ac = 3; k.e = 'agua'; k.prov = { id: p.id, t: now + 700, ate: now + KAPE.sai.prov }; return; }   /* escaparam dele: sai atrás */
   if (como === 'ferido') { k.prov = { id: k.fer || p.id, t: now + 1400, ate: now + KAPE.sai.prov + 2000 }; kpFundo(m, now, 1100); return; } kpFundo(m, now);
@@ -108,15 +110,15 @@ function kpDebate(p, chute) {
 }
 /* o arrasto e o afogamento, a cada passo do kappa */
 function kpCaptura(m, p, now) {
-  const g = p.gar, C = KAPE.presa, el = now - g.t0; m.atk = null; m.wander = null; m.path = null; m.ac = 1; m.aggro = null;
+  const g = p.gar, C = KAPE.presa, PX = g.px || C.puxa, el = now - g.t0; m.atk = null; m.wander = null; m.path = null; m.ac = g.longe && !kpAgua(m.x, m.y) ? 0 : 1; m.aggro = null;
   if (g.nov && el >= KAPE.nov.larga) { kpFere(p, KAPE.nov.dano, KAPE.nov.piso, m); kpSolta(p, 'nov', now); return; }
   const l = Math.hypot(g.ax - g.x0, g.ay - g.y0) || 1, ux = (g.ax - g.x0) / l, uy = (g.ay - g.y0) / l;
-  let q = Math.max(0, Math.min(1, (el - C.cai) / C.puxa)); q = (Math.floor(q * 4) + Math.pow(q * 4 % 1, 0.6)) / 4; if (el >= C.cai + C.puxa) q = 1;   /* aos trancos */
+  let q = Math.max(0, Math.min(1, (el - C.cai) / PX)); q = (Math.floor(q * 4) + Math.pow(q * 4 % 1, 0.6)) / 4; if (el >= C.cai + PX) q = 1;   /* aos trancos */
   p.x = g.x = g.x0 + (g.ax - g.x0) * q; p.y = g.y = g.y0 + (g.ay - g.y0) * q; p.lastMv = now;
   /* o kappa vai na frente, de costas para o fundo */
-  let kx = p.x + ux * 0.6, ky = p.y + uy * 0.6; if (!kpAgua(kx, ky)) { kx = g.kx; ky = g.ky; } m.x += (kx - m.x) * 0.3; m.y += (ky - m.y) * 0.3; m.gp.a = Math.atan2(p.y - m.y, p.x - m.x);
+  let kx = p.x + ux * 0.6, ky = p.y + uy * 0.6; if (!kpAgua(kx, ky) && !(g.longe && canStand(kx, ky, 0, 0.15))) { kx = g.longe ? m.x : g.kx; ky = g.longe ? m.y : g.ky; } m.x += (kx - m.x) * 0.3; m.y += (ky - m.y) * 0.3; m.gp.a = Math.atan2(p.y - m.y, p.x - m.x);
   if (g.f === 1 && el >= C.cai) { g.f = 2; g.ft = now; kpManda(p, 2, 0); }
-  if (g.f === 2 && el >= C.cai + C.puxa) { g.f = 3; g.ft = now; m.gp = { f: 3, t0: now, a: m.gp.a, id: p.id, d: 0 }; k_apaga(p); kpManda(p, 3, 0); tell(p, '🌊 Ele segura você debaixo d\u2019água!'); }
+  if (g.f === 2 && el >= C.cai + PX) { g.f = 3; g.ft = now; m.gp = { f: 3, t0: now, a: m.gp.a, id: p.id, d: 0 }; k_apaga(p); kpManda(p, 3, 0); tell(p, '🌊 Ele segura você debaixo d\u2019água!'); }
   if (g.f === 3) { const t = now - g.ft; if (g.n < C.goles.length && t >= C.goles[g.n]) { g.n++; kpFere(p, C.gole, C.piso, m); }
     if (t >= C.afoga) { const mi = m.id; kpManda(p, 4, 0); p.gar = null; p.gripBy = null; if (p.dragBy === 'm:' + mi) p.dragBy = null; p.esc = 0; m.kp.vit = null; m.kp.garT = now + kpRnd(KAPE.garra.cd) * 2; if (gpMata(p, m, '🌊 O kappa segurou você no fundo até o ar acabar.')) p.kpMorto = 1; kpFundo(m, now); return; } }
   if (now >= (g.rep || 0)) { g.rep = now + C.rep; kpManda(p, g.f, now - g.ft); }
@@ -378,7 +380,7 @@ function kpAssenta(R, sob) {
 function kpSprite(f, atk, dir, ak, parte, sob) {
   if (ak === 'getup' || ak === 'deita' || ak === 'pasta' || ak === 'parry') { ak = null; atk = -1; } if (ak === 'atk_uivo') ak = 'kp_sumo'; if (atk >= 0 && !/^kp_(fraco)$/.test(ak || '')) f = -1; if (ak === 'kp_fraco' && f >= 0) atk = 0; if (!ak && KAPE._dor != null && atk < 0) { ak = 'kp_dor'; f = -1; atk = KAPE._dor; } if (!ak && atk < 0 && KAPE._fer) ak = 'kp_ferido'; sob = sob ? Math.round(sob * 20) / 20 : 0;
   return cache3('m3|kappa|' + f + '|' + atk + '|' + dir + '|' + (ak || '') + '|' + (parte || '') + sob, () => {
-    let R = _rigs.get('crt:kappa'); if (!R || !R.kappa) { R = kpRig(); _rigs.set('crt:kappa', R); } kpPose(R, f, atk, ak); const a = dir * Math.PI / 4; R.root.rotation.set(0, Math.atan2(0.5 * Math.sin(a), Math.cos(a)), 0); kpAssenta(R, sob); const rd = R3.renderer; if (parte) rd.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, parte === 'a' ? 1 : -1, 0), 0)];
+    let R = _rigs.get('crt:kappa'); if (!R || !R.kappa) { R = kpRig(); _rigs.set('crt:kappa', R); } kpPose(R, f, atk, ak); if (!parte && ak === 'kp_puxa') R.nivel = null;   /* arrastando em terra firme */ const a = dir * Math.PI / 4; R.root.rotation.set(0, Math.atan2(0.5 * Math.sin(a), Math.cos(a)), 0); kpAssenta(R, sob); const rd = R3.renderer; if (parte) rd.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, parte === 'a' ? 1 : -1, 0), 0)];
     try { return /^kp_(investe|morre|braco|puxa|afoga|rever)$/.test(ak || '') ? fotoLarga(R.root, 104, 48, 44) : fotoLarga(R.root, 78, 56, 32); } finally { rd.clippingPlanes = []; } }, 'm|kappa' + dir + (parte || ''));
 }
 
@@ -431,7 +433,7 @@ if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
     const el = now - T.t0, f = T.f, na = nadoTile(e.rx, e.ry), lon = dirFromVec(-Math.cos(T.a), -Math.sin(T.a), e.dir || 0); let s = null; ctx.save(); ctx.imageSmoothingEnabled = true;
     if (T.x0 != null && f <= 3 && !nadoTile(T.x0, T.y0)) { const a = iso(T.x0, T.y0), c = iso(e.rx, e.ry), dx = a.sx - c.sx, dy = a.sy - c.sy, al = f < 3 ? 0.5 : 0.5 * Math.max(0, 1 - el / 3000), L = Math.hypot(dx, dy); if (L > 3) { let k = 0.02; for (let q = 0; q <= 1; q += 0.05) { const x = T.x0 + (e.rx - T.x0) * q, y = T.y0 + (e.ry - T.y0) * q; if (nadoTile(x, y)) break; k = q; } for (const l of [-1, 1]) { ctx.strokeStyle = 'rgba(38,28,16,' + (al * 0.8).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); const nx = -dy / L * 3.5 * l, ny = dx / L * 2 * l; ctx.moveTo(sx + dx + nx, sy + dy + ny); ctx.quadraticCurveTo(sx + dx * (1 - k / 2) + nx * 1.6, sy + dy * (1 - k / 2) + ny * 1.4, sx + dx * (1 - k) + nx, sy + dy * (1 - k) + ny); ctx.stroke(); } } }   /* os sulcos dos dedos na terra */
     if (f === 1) { if (el < 260) { s = kpHeroi(e, 1, 0, lon, 0, '', now); softDab(ctx, sx, sy, 15, '#000000', 0.3); const k = el / 260; ctx.translate(sx, sy); ctx.rotate((lon >= 1 && lon <= 3 ? 1 : lon >= 5 ? -1 : 0) * 0.5 * k * k); pblit(ctx, s, 0, 0); } else { const k = Math.min(1, (el - 260) / 140); s = kpHeroi(e, 2, 0, lon, 0, '', now); softDab(ctx, sx, sy, 17, '#000000', 0.3); pblit(ctx, s, sx, sy - 5 * (1 - k)); if (!T.po && k >= 1) { T.po = 1; for (let i = 0; i < 6; i++) spawnPart('dust', sx - G.view.ox + (Math.random() - 0.5) * 24, sy - G.view.oy - 2); } } }
-    else if (f === 2) { const k = Math.floor(now / 95) % 6; if (!na) { s = kpHeroi(e, 2, k, lon, 0, '', now); softDab(ctx, sx, sy, 17, '#000000', 0.3); pblit(ctx, s, sx, sy); if (Math.random() < 0.25) spawnPart('dust', sx - G.view.ox + (Math.random() - 0.5) * 20, sy - G.view.oy); } else { const h = 0.14; s = kpHeroi(e, 2, k, lon, h, 'a', now); const b = kpHeroi(e, 2, k, lon, h, 'b', now); kpEspuma(ctx, sx, sy, now, 24, 0.9); pblit(ctx, b, sx, sy + h * CY, 0.3); pblit(ctx, s, sx, sy + h * CY); nadoAnel(ctx, sx, sy + 1, now, 520, 3, 10, 18, 0.6); kpGotas(ctx, sx, sy, now, 11, 18, 1); } }
+    else if (f === 2) { const k = G.mgP && G.mgP[e.id] && G.mgP[e.id].k === 's' ? 0 : Math.floor(now / 95) % 6;   /* adormecido pela meiga: o corpo vai mole */ if (!na) { s = kpHeroi(e, 2, k, lon, 0, '', now); softDab(ctx, sx, sy, 17, '#000000', 0.3); pblit(ctx, s, sx, sy); if (Math.random() < 0.25) spawnPart('dust', sx - G.view.ox + (Math.random() - 0.5) * 20, sy - G.view.oy); } else { const h = 0.14; s = kpHeroi(e, 2, k, lon, h, 'a', now); const b = kpHeroi(e, 2, k, lon, h, 'b', now); kpEspuma(ctx, sx, sy, now, 24, 0.9); pblit(ctx, b, sx, sy + h * CY, 0.3); pblit(ctx, s, sx, sy + h * CY); nadoAnel(ctx, sx, sy + 1, now, 520, 3, 10, 18, 0.6); kpGotas(ctx, sx, sy, now, 11, 18, 1); } }
     else if (f === 3) { const pr = Math.min(1, el / KAPE.presa.afoga), h = Math.round((1.32 + 0.5 * pr + 0.17 * Math.sin(el / 330) + 0.3 * Math.pow(pr, 4)) * 10) / 10, k = Math.floor(now / (95 + 80 * pr)) % 6, d = lon >= 4 ? 7 : 1; kpEspuma(ctx, sx, sy, now, 22, 1 - 0.45 * pr); if (h < 2.2) { s = kpHeroi(e, 3, k, d, h, 'a', now); const b = kpHeroi(e, 3, k, d, h, 'b', now); pblit(ctx, b, sx, sy + h * CY, 0.26); pblit(ctx, s, sx, sy + h * CY); } nadoAnel(ctx, sx, sy + 1, now, 480, 3, 8, 20, 0.65); kpBolhas(ctx, sx, sy + 2, now, 5 + Math.round(9 * pr), 13, 3, 520); kpGotas(ctx, sx, sy, now, Math.round(12 * (1 - pr)), 20, 2); }
     else { const h = 0.24, b = kpHeroi(e, 4, 0, lon, h, 'b', now), y = sy + h * CY + 0.8 * Math.sin(now / 700), a = Math.min(1, el / 500); s = kpHeroi(e, 4, 0, lon, h, 'a', now); pblit(ctx, b, sx, y, 0.42 * a); pblit(ctx, s, sx, y, a); nadoAnel(ctx, sx, sy + 1, now, 2200, 2, 11, 16, 0.4); kpBolhas(ctx, sx, sy + 2, now, el < 1500 ? 6 : 2, 12, 3, 1100); }
     ctx.restore(); if (s && e.hitAt && now - e.hitAt < 110 && f !== 1) { const h = f === 3 ? 0 : 0; pblit(ctx, whiteOf(s, 'wkh|' + e.id + f + Math.floor(e.hitAt)), sx, sy + h, 0.001); } e._spr = null;

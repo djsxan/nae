@@ -18,7 +18,7 @@ J.run(`(function () {
   for (let k = 0; k < 50; k++) passo();
   let X = 0, Y = 0; for (let r = 6; r < 40 && !X; r++) for (let a = 0; a < 16 && !X; a++) { const x = Math.round(CENTER + 95 + Math.cos(a / 16 * 6.283) * r), y = Math.round(CENTER + Math.sin(a / 16 * 6.283) * r); if (REACH[y * MAP_W + x] && monStand(x, y, null) && monStand(x + 2, y, null) && monStand(x + 2, y + 1, null)) { X = x + 0.5; Y = y + 0.5; } }
   const nivel = t => Math.max(1, Math.round((MON[t].hp / 4 - 7.5) / 2));
-  const LUTAS = [['kappa'], ['slime'], ['wolf'], ['goblin'], ['bandit'], ['skeleton'], ['deserter'], ['goblin', 'goblin'], ['saltesc'], ['besteiro'], ['saltlider'], ['desesc'], ['bear'], ['spider']];   /* v1.418: os três tipos novos do pelotão de salteadores (o goblin fica como boneco de comparação: não nasce mais) */
+  const LUTAS = [['swampwitch'], ['kappa'], ['slime'], ['wolf'], ['goblin'], ['bandit'], ['skeleton'], ['deserter'], ['goblin', 'goblin'], ['saltesc'], ['besteiro'], ['saltlider'], ['desesc'], ['bear'], ['spider']];   /* v1.418: os três tipos novos do pelotão de salteadores (o goblin fica como boneco de comparação: não nasce mais) */
   out.push('monstro e nível: ' + ['slime', 'wolf', 'goblin', 'bandit', 'skeleton', 'deserter'].map(t => MON[t].name + ' ' + nivel(t) + ' (vida ' + MON[t].hp + ')').join(' · '));
   out.push('(' + (typeof __TENT !== 'undefined' ? __TENT : 5) + ' lutas por linha; golpes e duração = mediana; vida perdida e fôlego gasto = média; arqueiro: golpes = flechas disparadas)');
   out.push('vocação   nível  contra              | golpes  duração   vitórias     vida perdida   fôlego gasto');
