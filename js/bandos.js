@@ -52,9 +52,9 @@ const BANDO = {
     espanta: [4000, 6500], fogoR: 3, tochaR: 2.5, some: 22, toca: [5000, 9000], cada: 3000, zonas: ['Campos de Nae', 'Olivais e Vinhas'],
     noite: { cada: 15000, chance: 0.5, perto: 80, porJogador: 1, total: 6, dist: [28, 55], longe: 28, extra: 40, novato: 45 },   /* à noite o servidor põe enxames perto de quem joga (o sorteio comum só repõe quem morreu) */
     missao: { min: 5, raio: 60, grupo: [3, 4], dist: [14, 40], distMax: 120, longe: 12 } },   /* ratazanas soltas para quem tem o contrato Praga nos Celeiros */
-  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', deserterchief: 'foras', smugglercap: 'foras',
+  familia: { goblin: 'orcs', orc: 'orcs', orcshaman: 'orcs', orcchief: 'orcs', troll: 'orcs', bandit: 'foras', saltesc: 'foras', besteiro: 'foras', saltlider: 'foras', deserter: 'foras', desesc: 'foras', deserterchief: 'foras', smugglercap: 'foras',
     skeleton: 'mortos', cryptlord: 'mortos', wolf: 'lobos', boar: 'javalis', boarf: 'javalis', rat: 'ratos', bear: 'ursos', slime: 'lodos', elderslime: 'lodos', spider: 'aranhas', spiderqueen: 'aranhas' },
-  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
+  pelotao: ['goblin', 'orc', 'orcshaman', 'orcchief', 'bandit', 'saltesc', 'besteiro', 'saltlider', 'deserter', 'desesc', 'deserterchief', 'smugglercap', 'skeleton', 'cryptlord'],   /* tipos de bastião que formam pelotão */
   bicho: ['rat', 'deer', 'boar', 'boarf', 'wolf', 'spider', 'toad', 'rabbit', 'bear', 'spiderqueen', 'leao', 'tigre'],   /* sem água por perto, fogem em pânico enquanto queimam */
   semMedo: ['skeleton', 'cryptlord', 'dragon', 'slime', 'elderslime', 'wisp'],   /* não reagem ao fogo */
   /* grupos por zona. g: [[tipo, mín, máx], ...] (o primeiro é o líder); peso × multiplicadores opcionais:
@@ -69,7 +69,8 @@ const BANDO = {
     'Pinhal do Norte': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
       { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 }, { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
-      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 }],
+      { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }, { g: [['bear', 1, 1]], k: 'solto', peso: 1 },
+      { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],   /* v1.419: desertores (js/desertores.js): um lanceiro líder, dois de escudo e mais 1 ou 2 lanceiros */
     'Salinas Podres': [
       { g: [['toad', 1, 1]], k: 'solto', peso: 2, chuva: 1.4 }, { g: [['slime', 1, 1]], k: 'solto', peso: 1, chuva: 1.3 }],
     'Colinas da Necrópole': [
@@ -77,7 +78,8 @@ const BANDO = {
       { g: [['skeleton', 2, 4]], k: 'pelotao', peso: 0.33, noite: 1.5 }],
     'Terras do Oeste': [
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 },
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.3, noite: 1.6 }],   /* v1.418: no lugar dos goblins, que saíram do mapa */
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.3, noite: 1.6 },   /* v1.418: no lugar dos goblins, que saíram do mapa */
+      { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],
     'Pico Cinzento': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 2 }, { g: [['bear', 1, 1]], k: 'solto', peso: 0.15 }],
     'Olivais e Vinhas': [
@@ -88,7 +90,8 @@ const BANDO = {
       { g: [['saltlider', 1, 1], ['saltesc', 1, 1], ['besteiro', 1, 1], ['bandit', 0, 2]], k: 'pelotao', salt: 1, peso: 0.07, noite: 2.5 }],
     'Bosque dos Sobreiros': [
       { g: [['boar', 1, 1]], k: 'solto', peso: 1.2 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.32 }, { g: [['deer', 2, 4]], k: 'solto', peso: 0.67, primavera: 1.6 },
-      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 }],
+      { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.25, noite: 1.3, inverno: 1.5 }, { g: [['rabbit', 2, 4]], k: 'solto', peso: 0.33, primavera: 1.6 },
+      { g: [['deserter', 1, 1], ['desesc', 2, 2], ['deserter', 1, 2]], k: 'pelotao', des: 1, peso: 0.12 }],
     'Serra do Norte': [
       { g: [['wolf', 3, 5]], k: 'alcateia', peso: 0.5, noite: 1.3, inverno: 1.5 }, { g: [['spider', 1, 1]], k: 'solto', peso: 1 },
       { g: [['boar', 1, 1]], k: 'solto', peso: 0.6 }, { g: [['boar', 1, 1], ['boarf', 1, 2]], k: 'vara', peso: 0.16 }],
@@ -143,7 +146,7 @@ function bdVaga(m, ids) {
 function bdNasce(m, certo) {
   const G0 = bdSorteia(m.zone); if (!G0) { if (m.type === 'rat') { delete S.monsters[m.id]; return false; } return true; }   /* v1.418: ratazana não nasce mais pelo sorteio comum (só o enxame da tabela, à noite) */
   if (!certo && BANDO._E > 1 && Math.random() > 1 / BANDO._E) { delete S.monsters[m.id]; return false; }
-  if ((G0.k === 'enxame' || G0.salt) && !certo) { for (const id in S.players) if (bdNovato(S.players[id]) && dist(m.x, m.y, S.players[id].x, S.players[id].y) < BANDO.enx.noite.novato) { delete S.monsters[m.id]; return false; } }   /* longe de quem ainda faz a primeira missão */   /* um grupo vale várias cabeças: sorteia menos vezes, para cada zona continuar com a população de antes */
+  if ((G0.k === 'enxame' || G0.salt || G0.des) && !certo) { for (const id in S.players) if (bdNovato(S.players[id]) && dist(m.x, m.y, S.players[id].x, S.players[id].y) < BANDO.enx.noite.novato) { delete S.monsters[m.id]; return false; } }   /* longe de quem ainda faz a primeira missão */   /* um grupo vale várias cabeças: sorteia menos vezes, para cada zona continuar com a população de antes */
   const tipos = []; for (const [t, a, b] of G0.g) { if (!MON[t]) continue; for (let n = rint(a, b); n > 0; n--) tipos.push(t); }
   if (!tipos.length) return true;
   m.type = tipos[0]; m.hp = MON[m.type].hp;
@@ -151,7 +154,7 @@ function bdNasce(m, certo) {
   const ids = [m.id]; let vagas = MAX_WILD + BANDO.folga - wildCount();
   for (let i = 1; i < tipos.length && vagas > 0; i++) { const v = bdVaga(m, ids); if (!v) continue; ids.push(spawnAt(tipos[i], v[0], v[1])); vagas--; }
   if (m.type === 'bear' && bdEstacao() === 'winter') m.hib = 1;   /* dorme o inverno; quem chega perto o acorda furioso */
-  if (G0.k !== 'solto' || ids.length > 1) { const B = bdCria(G0.k, ids); if (G0.salt) { B.salt = 1; if (typeof stArma === 'function') stArma(B); } }
+  if (G0.k !== 'solto' || ids.length > 1) { const B = bdCria(G0.k, ids); if (G0.des) B.des = 1; if (G0.salt) { B.salt = 1; if (typeof stArma === 'function') stArma(B); } }
   return true;
 }
 /* bastião: orcs, bandidos, desertores e esqueletos formam um pelotão cujo líder é o chefe, enquanto vivo */
@@ -210,7 +213,7 @@ function bdPelotao(B, V, players, now) {
   else if (B.lider != null && !B.caiu) {   /* o líder caiu: a maioria perde a coragem */
     B.caiu = 1;
     if (B.salt && typeof stLiderCaiu === 'function') { stLiderCaiu(B, V, now); return; }   /* v1.418: salteadores se rendem ou fogem (js/salteadores.js) */
-    for (const m of V) { if (Math.random() >= BANDO.pelFoge) continue; const pid = m.aggro && S.players[m.aggro] ? m.aggro : B.alvo && S.players[B.alvo] ? B.alvo : null, until = now + bdRnd(BANDO.pelFogeMs);
+    for (const m of V) { if (Math.random() >= (typeof dsE === 'function' && dsE(m.type) ? DESERT.lider.foge : BANDO.pelFoge)) continue;   /* v1.419: desertor é soldado: só uns 30% correm */ const pid = m.aggro && S.players[m.aggro] ? m.aggro : B.alvo && S.players[B.alvo] ? B.alvo : null, until = now + bdRnd(BANDO.pelFogeMs);
       m.flee = pid ? { from: pid, until } : { x: B.lx ?? m.x, y: B.ly ?? m.y, until }; m.aggro = null; m.taunt = null; m.socAl = null; m.calmUntil = Math.max(m.calmUntil || 0, until); m.wander = null; }
     return;
   }

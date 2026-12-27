@@ -1051,11 +1051,11 @@ const CAVE_POS = (() => { const dx = CENTER - MOUNTAIN.x, dy = CENTER - MOUNTAIN
 const BASTIONS = TEST3D ? [] : [
   { id: 'orc', name: 'Acampamento Orc', kind: 'camp', x: 48, y: 436, r: 9, mons: { orc: 8 }, boss: 'orcchief', patrol: ['orc', 'orc'] },   /* v1.418: os goblins saíram do mapa (eram orc: 5, goblin: 6 e patrulha goblin, goblin, orc); o acampamento será refeito numa entrega futura */
   { id: 'crypt', name: 'Necrópole dos Primeiros Reis', kind: 'crypt', x: 52, y: 224, r: 9, mons: { skeleton: 9 }, boss: 'cryptlord', patrol: ['skeleton', 'skeleton'] },
-  { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 4 }, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
+  { id: 'fort', name: 'Torre dos Desertores', kind: 'fort', x: 652, y: 392, r: 9, mons: { bandit: 6, deserter: 2, desesc: 2 } /* v1.419: metade dos desertores de escudo (eram deserter: 4) */, boss: 'deserterchief', patrol: ['bandit', 'bandit', 'deserter'] },
   { id: 'pools', name: 'Salinas Podres', kind: 'pools', x: 156, y: 648, r: 9, mons: { slime: 7 }, boss: 'elderslime', night: { wisp: 4 } },
   // TEMPORÁRIO (testes do combate): acampamento de bandidos logo depois do portão sul, repovoa rápido
   { id: 'mine', name: 'Mina de Prata Abandonada', kind: 'mine', x: 452, y: 112, r: 8, mons: { spider: 9 }, boss: 'spiderqueen', patrol: ['spider', 'spider'] },
-  { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 6, deserter: 3 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },
+  { id: 'cove', name: 'Enseada dos Contrabandistas', kind: 'cove', x: 688, y: 300, r: 8, mons: { bandit: 6, deserter: 2, desesc: 1 }, boss: 'smugglercap', patrol: ['bandit', 'bandit'] },
   { id: 'dragon', name: 'Covil do Dragão', kind: 'dragon', x: 648, y: 120, r: 9, mons: {}, boss: 'dragon', respawn: 1800000 },
   { id: 'cave', name: 'Garganta do Troll', kind: 'cave', x: CAVE_POS.x + Math.round(CAVE_POS.ux * 6), y: CAVE_POS.y + Math.round(CAVE_POS.uy * 6), r: 6, mons: {}, boss: 'troll' },
 ];

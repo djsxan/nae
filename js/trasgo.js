@@ -612,7 +612,7 @@ if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
       ctx.strokeStyle = '#3a2412'; ctx.lineWidth = 1.6 * k; ctx.beginPath(); ctx.moveTo(-L * (longa ? 1 : 0.62), 0); ctx.lineTo(-L * 0.25, 0); ctx.stroke(); ctx.strokeStyle = '#b08a3a'; ctx.lineWidth = 1.1 * k; ctx.beginPath(); ctx.moveTo(-L * 0.25, -1.7 * k); ctx.lineTo(-L * 0.25, 1.7 * k); ctx.stroke(); }
     ctx.restore(); };
   if (typeof drawHerdade === 'function') Nae.gancho('drawHerdade', 'trasgo.chao', function (next, ctx, P, now) { const r = next(ctx, P, now);
-    try { for (const id in G.tgChao) { const c = G.tgChao[id]; if (now > c.ate) { delete G.tgChao[id]; continue; } if (now - c.t0 < c.voo) continue; const [x, y] = P(c.x, c.y, 0), some = Math.min(1, (c.ate - now) / 1200);
+    try { for (const id in G.tgChao) { const c = G.tgChao[id]; if (now > c.ate) { delete G.tgChao[id]; continue; } if (now - c.t0 < c.voo || (c.k !== 'g' && c.k !== 'a')) continue; const [x, y] = P(c.x, c.y, 0), some = Math.min(1, (c.ate - now) / 1200);
         if (c.k === 'g') { let s = c.seed * 233280; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; ctx.save(); ctx.globalAlpha = some;
           for (let i = 0; i < 80; i++) { const a = rnd() * 6.283, r = Math.pow(rnd(), 0.7) * 13, gx = x + Math.cos(a) * r, gy = y + Math.sin(a) * r * 0.5, rot = rnd() * 3.14; ctx.fillStyle = 'rgba(50,34,8,0.5)'; ctx.beginPath(); ctx.ellipse(gx + 0.25, gy + 0.35, 1.0, 0.6, rot, 0, 7); ctx.fill(); ctx.fillStyle = ['#f0d070', '#e2b84c', '#f8e49a', '#d8a83c'][i % 4]; ctx.beginPath(); ctx.ellipse(gx, gy, 0.9, 0.5, rot, 0, 7); ctx.fill(); }
           ctx.restore(); }
@@ -620,7 +620,7 @@ if (typeof Nae !== 'undefined' && typeof G !== 'undefined') {
     return r; }, 46191);
   /* no ar: a arma girando da mão até o chão; os grãos caindo da mão */
   if (typeof drawParticles === 'function') Nae.gancho('drawParticles', 'trasgo.voo', function (next, ctx, ox, oy, now, dt) { const r = next(ctx, ox, oy, now, dt);
-    try { for (const id in G.tgChao) { const c = G.tgChao[id]; if (!c.voo || now - c.t0 >= c.voo) continue; const k = (now - c.t0) / c.voo, a = iso(c.fx, c.fy), b = iso(c.x, c.y), x = a.sx + (b.sx - a.sx) * k + ox, y0 = a.sy + (b.sy - a.sy) * k + oy;
+    try { for (const id in G.tgChao) { const c = G.tgChao[id]; if (!c.voo || now - c.t0 >= c.voo || (c.k !== 'g' && c.k !== 'a')) continue; const k = (now - c.t0) / c.voo, a = iso(c.fx, c.fy), b = iso(c.x, c.y), x = a.sx + (b.sx - a.sx) * k + ox, y0 = a.sy + (b.sy - a.sy) * k + oy;
         if (c.k === 'a') { const y = y0 - 26 * (1 - k) - 22 * Math.sin(Math.PI * k); tgArmaDes(ctx, x, y, c.w, k * 15, 1.1); }
         else { let s = c.seed * 233280; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 20; i++) { const gx = x + (rnd() - 0.5) * 22 * k, gy = y0 - 18 * (1 - k) * (0.6 + rnd() * 0.6) + (rnd() - 0.5) * 6 * k; ctx.fillStyle = ['#f0d070', '#e2b84c', '#f8e49a'][i % 3]; ctx.beginPath(); ctx.ellipse(gx, gy, 0.9, 0.55, rnd() * 3, 0, 7); ctx.fill(); } } } } catch (e) { }
     return r; }, 46192);

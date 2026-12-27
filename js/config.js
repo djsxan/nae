@@ -182,7 +182,7 @@ const MON = {
   troll:    { thrower: true, name: 'Troll da Montanha', hp: 420, dmg: [18, 36], xp: 260, gold: [30, 60], speed: 1.5, atk: 1700, aggro: 6, big: true, boss: true, trophy: 'trolltusk' },
   // inimigos dos bastiões
   bandit:   { name: 'Salteador',         hp: 90,  dmg: [6, 13],  xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },   /* v1.418 (monstros, Anel 1): o bandido virou o salteador comum (pelotões em js/salteadores.js); a chave continua 'bandit' */
-  deserter: { name: 'Desertor',          hp: 170, dmg: [9, 19],  xp: 80,  gold: [10, 22], speed: 2.0, atk: 1250, aggro: 6 },
+  deserter: { name: 'Desertor Lanceiro', hp: 170, dmg: [9, 19],  xp: 80,  gold: [10, 22], speed: 2.0, atk: 1250, aggro: 6 },
   wisp:     { name: 'Fogo-Fátuo',        hp: 60,  dmg: [4, 8],   xp: 45,  gold: [0, 0],   speed: 2.6, atk: 1500, aggro: 7, drain: 10, cs: 1.7 },
   // chefes (ao morrer deixam um baú para quem lutou)
   orcchief: { thrower: true, name: 'Grukk, Chefe Orc',  hp: 750, dmg: [16, 30], xp: 420, gold: [60, 100], speed: 1.9, atk: 1400, aggro: 7, big: true, boss: true, base: 'orc', trophy: 'orcbanner' },
@@ -199,13 +199,15 @@ const MON = {
   saltesc:  { name: 'Salteador de Escudo', hp: 110, dmg: [6, 12], xp: 55,  gold: [8, 16],  speed: 2.1, atk: 1200, aggro: 6, base: 'bandit' },
   besteiro: { name: 'Besteiro',          hp: 70,  dmg: [3, 6],   xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1300, aggro: 9, base: 'bandit', virote: [8, 16] },
   saltlider: { name: 'Líder dos Salteadores', hp: 140, dmg: [8, 16], xp: 95, gold: [25, 40], speed: 2.4, atk: 1050, aggro: 7, base: 'bandit', lider: 1 },
+  /* v1.419 (monstros, Anel 2): os desertores (js/desertores.js) andam em grupo: dois de escudo na frente (desesc) e dois ou três lanceiros (a chave continua 'deserter') atrás */
+  desesc:   { name: 'Desertor de Escudo', hp: 200, dmg: [8, 16], xp: 90, gold: [10, 22], speed: 1.9, atk: 1300, aggro: 6, base: 'deserter' },
   /* v1.418 (monstros, Anel 1): o trasgo (js/trasgo.js). Não luta de frente: furta um item e foge para perto de lobos ou salteadores. dmg é a mordida na mão; ve é a distância a que percebe um herói (aggro 0: o ciclo comum não escolhe alvo para ele) */
   trasgo:   { name: 'Trasgo',            hp: 45,  dmg: [3, 3],   xp: 35,  gold: [0, 0],   speed: 3.4, atk: 1200, aggro: 0, ve: 8 },
 };
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
 /* v1.418: quem pede "bandit" (contrato, tarefa de casa, contrato real) aceita qualquer salteador do pelotão */
-const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider'));
+const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider')) || (pedido === 'deserter' && tipo === 'desesc');   /* v1.419: quem pede desertores aceita também o de escudo */
 
 // Missões secundárias (repetíveis) dadas pela Capitã no pátio do castelo
 const QUESTS = [
@@ -329,7 +331,7 @@ const WAND_CORES = [['pena de coruja', 0, 0], ['escama de serpe', 0, 0], ['fio d
 const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'muito obediente', 'quente ao toque'];
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95], ['presa_lobo', 0.4]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
-  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
+  bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
   spider: [['silk', 0.85]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
@@ -450,7 +452,7 @@ const DODGE = { dist: 1.4, ms: 230, iframe: 280, cost: 18, cd: 650 }, KICK = { r
 // monstros com arma: golpes que usam, chance de bloquear e quanto a preparação é mais lenta (dá tempo de reagir)
 const MON_MELEE = {
   goblin: { s: ['slashL', 'slashR', 'stab'], blk: 0.1, W: 1.2 }, orc: { s: ['over', 'slashL', 'slashR'], blk: 0.2, W: 1.35 }, skeleton: { s: ['slashL', 'slashR', 'over', 'stab'], blk: 0.15, W: 1.25 },
-  bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, saltesc: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.35, W: 1.15 }, besteiro: { s: ['stab', 'slashL'], blk: 0, W: 1.2 }, saltlider: { s: ['over', 'stab', 'slashL', 'slashR', 'under'], blk: 0.2, W: 1.05 }, /* v1.418: salteadores */ deserter: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.3, W: 1.15 },
+  bandit: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.15, W: 1.1 }, saltesc: { s: ['stab', 'slashL', 'slashR', 'under'], blk: 0.35, W: 1.15 }, besteiro: { s: ['stab', 'slashL'], blk: 0, W: 1.2 }, saltlider: { s: ['over', 'stab', 'slashL', 'slashR', 'under'], blk: 0.2, W: 1.05 }, /* v1.418: salteadores */ deserter: { s: ['stab', 'stab', 'under'], blk: 0.15, W: 1.3 } /* v1.419: a lança (alcance e golpes em DESERT.lanca, js/desertores.js) */, desesc: { s: ['stab', 'slashL', 'over'], blk: 0.4, W: 1.15 },
   deserterchief: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.4, W: 1.05 }, smugglercap: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.05 }, /* v1.417: o capitão pirata luta armado */ orcchief: { s: ['over', 'slashL', 'slashR', 'under'], blk: 0.3, W: 1.3 },
   cryptlord: { s: ['over', 'under', 'slashL', 'slashR', 'stab'], blk: 0.35, W: 1.15 }, troll: { s: ['over', 'slashL', 'slashR'], blk: 0, W: 1.55 },
 };

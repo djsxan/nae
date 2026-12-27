@@ -10,7 +10,7 @@ const ENS = { win: 300, near: 7, lowCst: 0.22 };
 const dicasOn = () => typeof SET === 'undefined' || SET.dicas !== '0';
 /* arcos dos golpes de monstros e NPCs que vêm na direção do herói */
 function drawEnemyArcs(ctx, now) { if (!dicasOn() || typeof G === 'undefined' || !G.me || !G.started) return; const me = G.me, ox = G.view.ox, oy = G.view.oy;
-  const um = (e) => { const A = e.anim; if (!A || !/^atk_/.test(A.a) || !A.W || e.dieAt || e.npDead || e.npDown) return; const t = now - A.t0; if (t < 0 || t > A.W) return; const ex = e.rx ?? e.x, ey = e.ry ?? e.y;
+  const um = (e) => { const A = e.anim; if (!A || !/^atk_/.test(A.a) || !A.W || (typeof dsE === 'function' && dsE(e.type)) /* v1.419: desertores: o golpe se lê só pelo corpo */ || e.dieAt || e.npDead || e.npDown) return; const t = now - A.t0; if (t < 0 || t > A.W) return; const ex = e.rx ?? e.x, ey = e.ry ?? e.y;
     if (Math.hypot(ex - me.x, ey - me.y) > ENS.near) return; const tx = A.tx ?? me.x, ty = A.ty ?? me.y; if (Math.hypot(tx - me.x, ty - me.y) > 1.8) return;   /* só o que vem em você */
     const k = A.a.slice(4), B = (typeof STRIKES !== 'undefined' && STRIKES[k]) || { reach: 1.5, arc: 0.6 }, a = isFinite(A.ang) ? A.ang : Math.atan2(ty - ey, tx - ex), R = A.reach || B.reach * 1.05, arc = A.arc || B.arc;
     const left = A.W - t, gold = left <= ENS.win, prog = Math.min(1, t / A.W), P = (ang, r) => { const p = iso(ex + Math.cos(ang) * r, ey + Math.sin(ang) * r); return [p.sx + ox, p.sy + oy]; };

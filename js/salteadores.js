@@ -341,7 +341,7 @@ function stPensa(m, players, now, dt) {
 function stHost(now) {
   const dt = Math.min(0.25, Math.max(0.02, (now - (S.stT || now - 100)) / 1000)); S.stT = now; const players = Object.values(S.players || {});
   stVirotes(now, dt);
-  for (const p of players) if (p.gar) { const m = S.monsters[p.gar.m]; if (!m || !(m.hp > 0) || !m.gp || m.gp.f !== 3 || m.gp.id !== p.id) { stSolta(p); if (!p.downed && !p.gpMorto) tell(p, '🪢 A corda afrouxou: você respira.'); } }
+  for (const p of players) if (p.gar && !p.gar.k /* v1.419: o abraço do urso (js/urso.js) usa a mesma ficha, com k */) { const m = S.monsters[p.gar.m]; if (!m || !(m.hp > 0) || !m.gp || m.gp.f !== 3 || m.gp.id !== p.id) { stSolta(p); if (!p.downed && !p.gpMorto) tell(p, '🪢 A corda afrouxou: você respira.'); } }
   stCordas(players, now, dt);
 }
 const ST_NAO = new Set(['mv', 'sit', 'sleep', 'cv', 'floor', 'carry', 'atk', 'skill', 'tskill', 'dodge', 'shoot', 'draw', 'loose', 'grab', 'parry', 'throw', 'lift', 'use']);   /* no garrote não anda, não golpeia, não bebe nada */

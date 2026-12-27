@@ -748,7 +748,7 @@ function weaverExtras(R) {
   for (const s of [-1, 1]) h.add(mesh(sphG(0.016 * S), mat('#fff0b0', 'gem', { emissive: '#ffd060', emissiveIntensity: 3.5 }), s * 0.036 * S, 0.012 * S, 0.11 * S));
   for (let k = 0; k < 7; k++) { const t = mesh(cylG(0.004 * S, 0.002 * S, (0.25 + (k % 3) * 0.1) * S, 4), mat('#e8c860', 'gold', { emissive: '#8a6a10', emissiveIntensity: 1.2 }), (k - 3) * 0.04 * S, -0.25 * S, -0.06 * S); t.rotation.z = (k - 3) * 0.08; R.chest.add(t); }
 }
-const MON_SCALE = { smugglercap: 1.1, goblin: 0.72, skeleton: 0.98, orc: 1.18, troll: 1.7, bandit: 0.98, saltesc: 1.0, besteiro: 0.95, saltlider: 1.1 /* v1.418: o líder é o mais alto do pelotão */, deserter: 1.0, deserterchief: 1.12, orcchief: 1.45, cryptlord: 1.25 };
+const MON_SCALE = { smugglercap: 1.1, goblin: 0.72, skeleton: 0.98, orc: 1.18, troll: 1.7, bandit: 0.98, saltesc: 1.0, besteiro: 0.95, saltlider: 1.1 /* v1.418: o líder é o mais alto do pelotão */, deserter: 1.0, desesc: 1.02, deserterchief: 1.12, orcchief: 1.45, cryptlord: 1.25 };
 function buildCreature(type) {
   const root = new THREE.Group(), R = { root, legs: [], type };
   const body = new THREE.Group(); root.add(body); R.body = body;
@@ -849,20 +849,7 @@ function buildCreature(type) {
       if (fem) { body.scale.setScalar(0.85); body.position.y = 0.66 * 0.85; }
       break;
     }
-    case 'bear': {   /* v1.313: urso-pardo (js/fauna.js) */
-      const fur = mat('#5a3e28', 'fur'), dk = mat('#3a2818', 'fur'), sn = mat('#8a6a4a', 'fur');
-      body.position.y = 0.72;
-      const b = mesh(sphG(0.42), fur, 0, 0, 0); b.scale.set(0.95, 0.9, 1.5); body.add(b);
-      const hump = mesh(sphG(0.26), fur, 0, 0.24, 0.3); hump.scale.set(1.1, 0.8, 1); body.add(hump);
-      const hd = joint(body, 0, 0.1, 0.62); R.head = hd;
-      const sk = mesh(sphG(0.2), fur, 0, 0, 0); sk.scale.set(1, 0.9, 1); hd.add(sk);
-      const snout = mesh(capG(0.085, 0.12), sn, 0, -0.05, 0.2); snout.rotation.x = Math.PI / 2; hd.add(snout);
-      hd.add(mesh(sphG(0.035), mat('#140e0a', 'leather'), 0, -0.03, 0.3));
-      for (const s of [-1, 1]) { hd.add(mesh(sphG(0.055), dk, s * 0.14, 0.15, -0.02)); hd.add(mesh(sphG(0.02), mat('#100c08', 'gem'), s * 0.08, 0.05, 0.16)); }
-      body.add(mesh(sphG(0.06), dk, 0, 0.08, -0.62));
-      for (const [x, z] of [[-0.2, 0.38], [0.2, 0.38], [-0.2, -0.38], [0.2, -0.38]]) legJ(x, z, 0.5, 0.1, dk);
-      break;
-    }
+    /* o urso-pardo (v1.419) tem esqueleto e poses próprios em js/urso.js */
     case 'wisp': {
       body.position.y = 0.95;
       body.add(mesh(sphG(0.08), mat('#f0fff6', 'gem', { emissive: '#b8ffe0', emissiveIntensity: 3 }), 0, 0, 0));

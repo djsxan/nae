@@ -62,7 +62,7 @@ function fnaPensa(m, players, now, dt) {
   const dorme = (herb || m.type === 'bear') ? fase === 'noite' : fase === 'pino';
   /* medo de gente: cervo e coelho fogem; urso acuado ataca */
   if (FNA.medo[m.type] && perto && !perto.downed) { const r = FNA.medo[m.type] * (perto.crouch ? 0.45 : 1) * (F.st === 'dorme' ? 0.6 : 1); if (pd < r) { m.flee = { from: perto.id, until: now + 3500 }; m.fna.st = 'anda'; m.wander = null; return false; } }
-  if (m.type === 'bear' && perto && !perto.downed && pd < FNA.ursoPerto * (perto.crouch ? 0.6 : 1)) { m.aggro = perto.id; m.fna.st = 'anda'; return false; }
+  if (m.type === 'bear' && perto && !perto.downed && !((m.calmUntil || 0) > now) /* v1.419: acabou de comer o que lhe deram (js/urso.js) */ && pd < FNA.ursoPerto * (perto.crouch ? 0.6 : 1)) { m.aggro = perto.id; m.fna.st = 'anda'; return false; }
   /* caçada */
   if (cac && F.st === 'caca') {
     const q = S.monsters[F.alvo];

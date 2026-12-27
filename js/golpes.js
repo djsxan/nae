@@ -101,7 +101,9 @@ function gpLobo(m, G0, now, dt) {
     const dg = Math.hypot(p.x - m.x, p.y - m.y);
     if (dg > G0.garg.raio) {   /* v1.418: um lobo do anel (um só) vai até o caído, mesmo que outro o esteja arrastando */
       const v = p.gpVai != null && S.monsters[p.gpVai]; if (v && v !== m && v.hp > 0 && v.aggro === p.id && now < (p.gpVaiT || 0)) return false;
-      if (dg > 9) return false; p.gpVai = m.id; p.gpVaiT = now + 1500; m.wander = null; chase(m, p.x, p.y, (d.speed || 2.8) * 1.5 * (dt || 0.1), now); return true; }
+      if (dg > 9) return false; p.gpVai = m.id; p.gpVaiT = now + 1500; m.wander = null;
+      if (dg < 2.2) { const v = Math.min(dg - 1, (d.speed || 2.8) * 1.5 * (dt || 0.1)), nx = m.x + (p.x - m.x) / dg * v, ny = m.y + (p.y - m.y) / dg * v; if (canStand(nx, ny)) { m.x = nx; m.y = ny; return true; } }   /* os outros do anel não deixavam o último passo acontecer: a alcateia ficava parada em volta do caído */
+      chase(m, p.x, p.y, (d.speed || 2.8) * 1.5 * (dt || 0.1), now); return true; }
     m.gp = { f: 6, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id, hp0: m.hp, d: 0 }; p.gpGarg = m.id; if (typeof p.dragBy === 'string' && p.dragBy.slice(0, 2) === 'w:') { const ar = S.monsters[p.dragBy.slice(2)]; if (ar && ar !== m) ar.dragging = null; p.dragBy = null; p.dragMode = null; }   /* quem arrastava larga: o corpo para */ m.wander = null; m.path = null; return true;
   }
   const p = S.players[g.id], par = g.par != null ? S.monsters[g.par] : null, parOk = par && par.hp > 0 && par.gp && par.gp.par === m.id;
@@ -180,7 +182,7 @@ function gpPensa(m, now, dt) {
   const G0 = GOLPE[m.type]; if (!G0 || !(m.hp > 0)) return false;
   if (G0.k === 'derrubada') return gpLobo(m, G0, now, dt);
   if (G0.k === 'cobre') return gpRato(m, G0, now, dt);
-  if (G0.k === 'salt' || G0.k === 'trasgo') return false;   /* v1.418: js/salteadores.js e js/trasgo.js */
+  if (G0.k === 'salt' || G0.k === 'trasgo' || G0.k === 'urso' || G0.k === 'desert') return false;   /* js/salteadores.js, js/trasgo.js, js/urso.js e js/desertores.js cuidam das fases */
   const g = m.gp;
   if (g && g.f === 4) { if (now >= (m.stunUntil || 0)) m.gp = null; return false; }   /* tonto: o atordoamento comum segura o bicho */
   if (g && now < (m.stunUntil || 0)) { m.gp = null; m.gpNext = now + 3000; return false; }   /* atordoado no meio (chute, magia): o golpe morre */
