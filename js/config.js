@@ -180,7 +180,7 @@ const MON = {
   skeleton: { name: 'Esqueleto Errante', hp: 120, dmg: [8, 16],  xp: 60,  gold: [6, 14],  speed: 1.7, atk: 1300, aggro: 6 },
   orc:      { thrower: true, name: 'Orc Guerreiro',     hp: 180, dmg: [10, 22], xp: 95,  gold: [12, 25], speed: 2.0, atk: 1300, aggro: 7 },
   // thrower: arremessa pedras de longe
-  troll:    { thrower: true, name: 'Troll da Montanha', hp: 420, dmg: [18, 36], xp: 260, gold: [30, 60], speed: 1.5, atk: 1700, aggro: 6, big: true, boss: true, trophy: 'trolltusk' },
+  troll:    { thrower: true, name: 'Troll da Garganta', hp: 420, dmg: [18, 36], xp: 260, gold: [30, 60], speed: 1.5, atk: 1700, aggro: 6, big: true, boss: true, trophy: 'trolltusk' },
   // inimigos dos bastiões
   bandit:   { name: 'Salteador',         hp: 90,  dmg: [6, 13],  xp: 50,  gold: [8, 16],  speed: 2.3, atk: 1100, aggro: 6 },   /* v1.418 (monstros, Anel 1): o bandido virou o salteador comum (pelotões em js/salteadores.js); a chave continua 'bandit' */
   deserter: { name: 'Desertor Lanceiro', hp: 170, dmg: [9, 19],  xp: 80,  gold: [10, 22], speed: 2.0, atk: 1250, aggro: 6 },
@@ -299,6 +299,7 @@ const LOOT = {
   fiandeira: { name: 'Fiandeira de Tecelã', price: 55, icon: '❈', color: '#c9b48a', desc: 'A glândula que tece o fio mais forte do reino. Os alfaiates disputam cada uma.' },   /* v1.419 */
   laco_estepe: { name: 'Laço de Crina', price: 30, icon: '➰', color: '#a98a5a', desc: 'Corda comprida de crina trançada, com o nó que corre e a argola de osso. É o laço dos cavaleiros das estepes. Alfaiates e mercadores compram.' },   /* v1.419 */
   arreio_estepe: { name: 'Arreio das Estepes', price: 50, icon: '🐎', color: '#7a4a2a', desc: 'Cabeçada, rédeas e peitoral de couro com botões de latão, de um pônei das estepes. Pequeno demais para um cavalo da cidade, mas ferreiros e mercadores pagam bem.' },   /* v1.419 */
+  pedra_troll: { name: 'Pedra de Troll', price: 120, icon: '🪨', color: '#7d8a78', desc: 'Um naco do que ele vira ao amanhecer. Fica fria no verão e, encostada no ouvido, ronca. Joalheiros e magos disputam.' },   /* v1.420 */
   bolsa_viajante: { name: 'Bolsa do Viajante', price: 40, icon: '👝', color: '#7a5a34', desc: 'De alguém que parou para ajudar. Ainda tem um pente, uma carta molhada e um nome bordado. Mercadores compram; ninguém pergunta.' },   /* v1.420 */
   anel_tumulo: { name: 'Anel de Túmulo', price: 70, icon: '💍', color: '#a8843a', desc: 'Ouro escurecido de um bracelete de rei, com runas que ninguém mais lê. Ainda está frio. Ferreiros e mercadores pagam bem.' },   /* v1.420 */
   figa_meiga: { name: 'Figa de Azeviche', price: 60, icon: '🧿', color: '#3a3f55', desc: 'Um punho fechado de pedra negra, polido por muitas mãos. A meiga o traz ao pescoço contra o mau-olhado dos outros. Curandeiras e alfaiates pagam bem.' },   /* v1.419 */
@@ -344,7 +345,7 @@ const WAND_FEEL = ['leve e ágil', 'firme', 'flexível', 'um pouco teimosa', 'mu
 const MON_LOOT = {
   rat: [['rattail', 0.85]], deer: [['hide', 1], ['venison', 0.75]], boar: [['boartusk', 0.9], ['pork', 0.8], ['couro_javali', 0.6]], boarf: [['pork', 0.9], ['couro_javali', 0.5]], wolf: [['pelt', 0.95], ['presa_lobo', 0.4]], rabbit: [['pele_coelho', 0.95], ['carne_coelho', 0.8]], bear: [['pele_urso', 1], ['garra_urso', 0.7], ['carne_urso', 0.9]],
   bandit: [['pouch', 0.35], ['rope', 0.25]], saltesc: [['pouch', 0.35], ['rope', 0.25]], besteiro: [['pouch', 0.35], ['rope', 0.25], ['virote', 0.6]] /* v1.418: quem deixa virotes deixa de 3 a 6 (js/salteadores.js) */, saltlider: [['anel_sinete', 1]], trasgo: [['gorro_trasgo', 1]] /* v1.418: e sempre o item que ele furtou (js/trasgo.js) */, deserter: [['rustblade', 0.4]], desesc: [['rustblade', 0.4]], wisp: [['wispdust', 0.6]],
-  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], draugr: [['bone', 0.7], ['anel_tumulo', 0.45]], ghul: [['bolsa_viajante', 0.35], ['bone', 0.25]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
+  spider: [['silk', 0.95], ['fiandeira', 0.45]], kappa: [['agua_kappa', 0.6]], estepe: [['laco_estepe', 0.5], ['arreio_estepe', 0.35]], swampwitch: [['herb', 0.9], ['silverleaf', 0.3], ['figa_meiga', 0.5]], toad: [['toadskin', 0.85]], slime: [['goo', 0.55]], goblin: [['trinket', 0.55]], skeleton: [['bone', 0.55]], draugr: [['bone', 0.7], ['anel_tumulo', 0.45]], ghul: [['bolsa_viajante', 0.35], ['bone', 0.25]], trollm: [['pedra_troll', 0.6]], trollpedra: [['pedra_troll', 0.6]], orc: [['tusk', 0.55]], troll: [['trollheart', 1]],
 };
 const INV_SLOTS = 24;
 const invCapOf = p => typeof invCap === 'function' ? invCap(p) : INV_SLOTS;   /* mochila (02/12): espaços da mochila + 4 bolsos (js/mochila.js); sem ela carregada, os 24 de antes */
