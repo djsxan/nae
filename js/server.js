@@ -1383,7 +1383,7 @@ function meditTick(now) {
 }
 function autoArcherSkill(p, q, now) {   /* arqueiro: Chuva em grupo, Perfurante em fila, Passo Ágil quando cercado, Tiro Duplo no resto */
   if (p.sheathed || now < (p._autoSkT || 0)) return false; const SK = SKILLS.archer, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp;
-  const hostile = o => o.hp > 0 && ((o.alt || 0) < 1.2 || o.type === 'dragon') && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id), mons = Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= 7.2), d = dist(p.x, p.y, q.x, q.y);
+  const hostile = o => o.hp > 0 && ((o.alt || 0) < 1.2 || o.type === 'dragon') && (!o.disf && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id)), mons = Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= 7.2), d = dist(p.x, p.y, q.x, q.y);
   const use = (id, tg) => { p.target = tg.id; p.dir = dirFromVecS(tg.x - p.x, tg.y - p.y); useSkill(p, idx(id), { a: Math.atan2(tg.y - p.y, tg.x - p.x) }); p._autoSkT = now + 700; return true; };
   const close = mons.filter(o => dist(p.x, p.y, o.x, o.y) < 2.2).length; if (close >= 2 && ready(idx('agile'))) return use('agile', q);
   if (ready(idx('rain'))) { let best = null, bc = 0; for (const o of mons) { if (dist(p.x, p.y, o.x, o.y) > 6.5) continue; const c = mons.filter(z => dist(z.x, z.y, o.x, o.y) <= 1.6).length; if (c > bc) { bc = c; best = o; } } if (best && bc >= 3) return use('rain', best); }
@@ -1393,7 +1393,7 @@ function autoArcherSkill(p, q, now) {   /* arqueiro: Chuva em grupo, Perfurante 
 }
 /* mago no automático: evoluções e combinadas que estão nas teclas. Curas e defesas primeiro (quando fazem falta), depois as combinadas e as evoluções de ataque */
 function autoMageKeys(p, now) {
-  const hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id), nearM = r => Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= r);
+  const hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && (!o.disf && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id)), nearM = r => Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= r);
   const M7 = nearM(7), M4 = nearM(4), M3 = nearM(3), hpK = p.hp / Math.max(1, p.maxHp); let T = null, bc = -1; for (const o of M7) { let n = 0; for (const q of M7) if (dist(o.x, o.y, q.x, q.y) < 2.5) n++; if (n > bc) { bc = n; T = o; } }
   const aT = T ? Math.atan2(T.y - p.y, T.x - p.x) : (p.fa || 0), dT = T ? dist(p.x, p.y, T.x, T.y) : 99, at = T ? { a: aT, tx: T.x, ty: T.y } : null;
   const want = id => { switch (id) {
@@ -1427,7 +1427,7 @@ function autoMageKeys(p, now) {
 function autoMage(p, now) {
   if (p.duel || p.bath || p.sleep != null || p.carrying || p.lifted || p.grabbed || p.bound || p.casting || p.train || p.medit || inSafe(p.x, p.y)) { if (p.flame && p.flame.auto) flameStopSrv(p); return; }
   if (p.autoSlots && p.autoSlots.length && now >= (p._autoCast || 0) && now >= (p.stunUntil || 0) && now >= (p.knockUntil || 0)) { if (autoMageKeys(p, now)) { p._autoCast = now + 900; return; } }
-  const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id);
+  const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && (!o.disf && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id));
   const cast = (id, msg) => { if (p.flame) flameStopSrv(p); useSkill(p, idx(id), msg || {}); };
   let close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
   if (!close && p.pplAuto) { const T = pplTarget(p, now); if (T && dist(p.x, p.y, T.q.x, T.q.y) < 1.6) close = T.q; }   /* combate (29/11): o recuo com o vento também foge de quem o ataca de perto (antes só de monstros) */
