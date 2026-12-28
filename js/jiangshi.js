@@ -17,7 +17,7 @@ if (typeof MON_MELEE !== 'undefined') { MON_MELEE.jiangshi = { s: ['over', 'slas
 if (typeof INV_TOYS !== 'undefined') INV_TOYS.talisma_tao = 1;
 
 /* ---------- servidor ---------- */
-if (typeof PS_NOITE !== 'undefined') PS_NOITE.push({ tipo: 'taoista', zonas: ['Colinas da Necrópole'], quando: () => bdNoite(), cada: 0.4, perto: 60, dist: [20, 32], total: 3 });
+if (typeof PS_NOITE !== 'undefined') PS_NOITE.push({ tipo: 'taoista', zonas: ['Colinas da Necrópole'], quando: () => bdNoite(), cada: 0.4, perto: 60, dist: [20, 32], total: 3, traz: ['jiangshi'] });
 PRESA.jiangshi = { toque: JIANG.toque, esc: JIANG.esc, chute: JIANG.chute, vale: (p, m) => !!(m.gp && m.gp.f === 3 && m.gp.id === p.id), solto(p, m, now) { jsLarga(m, p, now, 1); tell(p, '🏮 Você quebra o aperto daqueles braços duros e respira de novo.'); } };
 const jsBando = L => (L.jsM || []).map(i => S.monsters[i]).filter(q => q && q.jsL === L.id);
 /* prendendo a respiração: agachado e sem se mexer */

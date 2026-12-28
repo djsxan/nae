@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.430.0';
-const VERSION_TIT = 'Quatro Lendas';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.431.0';
+const VERSION_TIT = 'Sombras do Oriente';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -230,6 +230,9 @@ const QUESTS = [
   { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'draugr', count: 4, xp: 700, gold: 180, desc: 'Os draugar da Necrópole dos Primeiros Reis se levantaram dos túmulos. Devolva 4 deles ao descanso: só morrem de vez sem a cabeça ou queimados.' },
   { id: 'q_orc', name: 'Clavas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Os oni do Acampamento do Oeste preparam um ataque. Derrube 6 oni brutos, os vermelhos de clava de ferro.' },
   { id: 'q_harpia', name: 'Asas sobre o Pico', mon: 'harpia', count: 3, xp: 820, gold: 190, desc: 'Os pastores do Pico Cinzento perdem ovelhas pelo ar, e na semana passada foi um pastor. Mate 3 harpias. Olhe para cima: quando ela fecha as asas, saia do lugar.' },
+  { id: 'q_jiangshi', name: 'Prenda a Respiração', mon: 'jiangshi', count: 4, xp: 820, gold: 190, desc: 'À noite, nas Colinas da Necrópole, um sino anda sozinho entre os túmulos, e atrás dele vêm mortos aos saltos, vestidos de oficiais. Abata 4 jiangshi. São cegos: acham quem respira. Agachado e parado, o bando passa.' },   /* v1.431 */
+  { id: 'q_vetala', name: 'O Que Pende da Árvore', mon: 'vetala', count: 1, xp: 860, gold: 200, desc: 'Nas Colinas da Necrópole os caídos se levantam pendurados pela nuca, como bonecos. Quem puxa os fios é um vetala, de cabeça para baixo numa árvore. Queime os corpos em volta com uma tocha e mate-o no galho.' },   /* v1.431 */
+  { id: 'q_rakshasa', name: 'Três Sorrisos, Uma Sombra', mon: 'rakshasa', count: 1, xp: 940, gold: 230, desc: 'Um demônio coroado ronda o Pico Cinzento à noite, e ninguém concorda se era um ou se eram três. Mate o rakshasa. Só o verdadeiro faz sombra e deixa pegadas; a luz de uma tocha desmancha os outros.' },   /* v1.431 */
   { id: 'q_kishi', name: 'O Viajante Bem Vestido', mon: 'kishi', count: 2, xp: 640, gold: 150, desc: 'Um homem elegante acompanha quem anda sozinho no Bosque dos Sobreiros ao cair da tarde. Conversa bem e nunca mostra a nuca. Abata 2 kishis. Não dê as costas: a segunda cara é a que morde, e é nela que dói.' },   /* v1.430 */
   { id: 'q_impundulu', name: 'O Pássaro do Raio', mon: 'impundulu', count: 1, xp: 840, gold: 200, desc: 'Quando a tempestade cobre o Pico Cinzento, um pássaro preto e branco desce com os raios. Derrube-o. Vá seco: roupa encharcada chama o raio, e armadura de metal o guarda.' },   /* v1.430 */
   { id: 'q_mapinguari', name: 'A Boca na Barriga', mon: 'mapinguari', count: 1, xp: 900, gold: 220, desc: 'Os lenhadores da Mata Antiga largaram os machados: primeiro vêm as moscas, depois o cheiro, depois ele. Mate o mapinguari. O couro não abre; a boca da barriga, sim, e de ponta.' },   /* v1.430 */

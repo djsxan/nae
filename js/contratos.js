@@ -11,6 +11,7 @@ const MC_ONDE = {
   trasgo: ['Campos de Nae', 'Olivais e Vinhas', 'só à noite'], spider: ['Pinhal do Norte', 'Mina de Prata Abandonada'], kappa: ['Salinas Podres', 'na água'], swampwitch: ['Salinas Podres', 'perto dos kappas'],
   estepe: ['Terras do Oeste'], deserter: ['Torre dos Desertores', 'Pinhal do Norte'], ghul: ['Colinas da Necrópole', 'Pico Cinzento'], draugr: ['Colinas da Necrópole'], kooni: ['Acampamento do Oeste'], orc: ['Acampamento do Oeste'],
   kishi: ['Bosque dos Sobreiros', 'e nas estradas, ao entardecer'], impundulu: ['Pico Cinzento', 'só durante a tempestade'], mapinguari: ['Mata Antiga', 'de dia; à noite, dorme'],   /* v1.430 */
+  rakshasa: ['Pico Cinzento', 'só à noite'], jiangshi: ['Colinas da Necrópole', 'só à noite, com o sacerdote'], vetala: ['Colinas da Necrópole', 'numa árvore'],   /* v1.431 */
   harpia: ['Pico Cinzento'], trollm: ['Pico Cinzento', 'de noite, ou de dia com chuva'], lobis: ['Pico Cinzento', 'Mata Antiga', 'só na lua cheia'],
   deserterchief: ['Torre dos Desertores'], smugglercap: ['Enseada dos Contrabandistas'], cryptlord: ['Necrópole dos Primeiros Reis'], elderslime: ['Salinas Podres'], spiderqueen: ['Mina de Prata Abandonada'], orcchief: ['Acampamento do Oeste'], troll: ['Garganta do Troll'],
 };
