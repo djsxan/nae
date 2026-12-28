@@ -61,7 +61,7 @@ function gpMata(p, m, txt, espera) {
 }
 /* linha livre entre o monstro e o alvo (a investida não começa com árvore no meio) */
 function gpLivre(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.3); for (let i = 1; i < n; i++) { const k = i / n; if (!canStand(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 0, 0.3)) return false; } return true; }
-function gpAlvoOk(p, now) { return p && !p.downed && !p.dev && !p.gpMorto && !(p.fl || 0) && (p.z || 0) < 0.5 && !p.grabbed && !p.carriedBy && now >= (p.flungUntil || 0); }
+function gpAlvoOk(p, now) { return p && !p.downed && !p.dev && !p.gpMorto && !(p.fl || 0) && nvOk(p) && !p.grabbed && !p.carriedBy && now >= (p.flungUntil || 0); }
 
 /* ---------- investida do javali ---------- */
 function gpAcerta(m, G0, p, now) {

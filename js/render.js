@@ -1033,7 +1033,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
   for (const s of (G.started && G.saps) || []) { const p = iso(s.x, s.y); items.push({ d: s.x + s.y, k: 0, sap: s, sx: p.sx + ox, sy: p.sy + oy }); }   /* mudas dos magos */
   for (const c of (G.started && G.corpses) || []) { const p = iso(c.x, c.y); const it = { d: c.x + c.y - 0.35, k: 0, corpse: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX }; (c.z ? upper : items).push(it); }
   if (typeof estSignItems === 'function') estSignItems(items, ox, oy);
-  for (const c of (G.started && G.chests) || []) { const p = iso(c.x, c.y); items.push({ d: c.x + c.y, k: 0, chest: c, sx: p.sx + ox, sy: p.sy + oy }); }
+  for (const c of (G.started && G.chests) || []) { const p = iso(c.x, c.y), t = tileAt(c.x, c.y), alto = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : 0; (alto ? upper : items).push({ d: c.x + c.y, k: 0, chest: c, sx: p.sx + ox, sy: p.sy + oy - alto * FLOOR_PX }); }   /* v1.428: baú de chefe no alto (torre, covil) aparece no alto */
   for (const c of (G.started && G.packs) || []) { if ((c.fl || 0) !== ((G.me && G.me.fl) || 0) || (c.tipo && c.tipo !== 1)) continue; /* a que o segurança carrega aparece nas costas dele */ const p = iso(c.x, c.y), pbi = bldAt(c.x, c.y), meB = G.me && (G.me.z || 0) < 0.5 ? ((G.me.fl || 0) !== 0 ? G.me.fb : bldAt(G.me.rx, G.me.ry)) : -1; if ((c.fl || 0) !== 0 && pbi !== meB) continue; const it = { d: c.x + c.y, k: 0, pack: c, sx: p.sx + ox, sy: p.sy + oy - (c.z || 0) * FLOOR_PX - (c.table ? 9 : 0) - (pbi >= 0 && (c.fl || 0) !== 0 && typeof flRaise === 'function' ? flRaise(BUILDINGS[pbi], c.fl || 0) : 0) }; if (pbi >= 0 && pbi === meB) it.inside = true;   /* lista 21: dentro do prédio a mochila era desenhada antes do interior (sumia) e, nos andares, na altura do térreo */ items.push(it); }   /* mochilas largadas */
   if (G.falls && G.falls.length) { G.falls = G.falls.filter(f => now - f.t0 < (f.tree ? 2800 : 450)); for (const f of G.falls) { const p = iso(f.x, f.y); items.push({ d: f.x + f.y + (f.tree ? 0.6 : 0.01), k: 9, f, sx: p.sx + ox, sy: p.sy + oy }); } }
   for (const id in (G.started && G.coins) || {}) { const c = G.coins[id], p = iso(c.x, c.y); items.push({ d: c.x + c.y - 0.05, k: 8, coin: c, sx: p.sx + ox, sy: p.sy + oy }); }
@@ -1041,7 +1041,8 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     const i = y * MAP_W + x, o = WORLD.obj[i], g = WORLD.ground[i];
     const wx = (x - y) * HTW, wy = (x + y) * HTH, sx = wx + ox, sy = wy + oy;
     if (sx < -140 || sx > vw + 140 || sy < -60 || sy > vh + 300) continue;
-    if (g === T.CLIFF) { items.push({ d: x + y, k: 0, cliff: true, x, y, sx, sy, o }); if (o !== O.NONE && o !== O.WATERFALL && !FLAT.has(o) && o !== O.PART && WORLD.fl1[i] === 1) upper.push({ d: x + y, k: 0, x, y, o, sx, sy: sy - FLOOR_PX }); }   /* v1.308: objetos em cima do chão alto (mirante, mesa do Covil) não eram desenhados */
+    if (WORLD.fortim && WORLD.fortim[i] && S3.ok) { if (g === T.CLIFF && o !== O.NONE && o !== O.PART) upper.push({ d: x + y, k: 0, x, y, o, sx, sy: sy - FLOOR_PX }); }   /* v1.428: Torre dos Desertores, modelo próprio (js/fortim.js) */
+    else if (g === T.CLIFF) { items.push({ d: x + y, k: 0, cliff: true, x, y, sx, sy, o }); if (o !== O.NONE && o !== O.WATERFALL && !FLAT.has(o) && o !== O.PART && WORLD.fl1[i] === 1) upper.push({ d: x + y, k: 0, x, y, o, sx, sy: sy - FLOOR_PX }); }   /* v1.308: objetos em cima do chão alto (mirante, mesa do Covil) não eram desenhados */
     else if (o === O.PART && x === STAGE.x - 1 && y === STAGE.y) items.push({ d: x + y, k: 0, x, y, o: O.GUILLOTINE, sx, sy });   // prancha da guilhotina
     else if (o !== O.NONE && !FLAT.has(o) && o !== O.PART) { items.push({ d: x + y, k: 0, x, y, o, sx, sy, inside: !!(typeof O.HDPROTO !== 'undefined' && o === O.HDPROTO && typeof hdCasaBi === 'function' && G.me && !(G.me.fl || 0) && hdCasaBi(WORLD.bld[y * MAP_W + x]) && hdCasaBi(bldAt(G.me.rx, G.me.ry))) });   /* v1.250: máquinas dentro da casa da Herdade aparecem com a casa aberta */ if (o === O.TREE || o === O.PINE || o === O.OAK || o === O.BIRCH || o === O.WILLOW) visTrees.push({ wx, wy }); }
     if (o === O.FLOWER || o === O.FLOWERBED) visFlowers.push({ wx, wy });
@@ -1096,6 +1097,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     for (let c = cA; c <= cB; c++) items.push({ d: c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c), k: 4, b, bi, sp, col: c, al, ovalB, first: c === cA, sx: bx, sy: by });
     if (b.door === 'S' || b.door === 'E' || !b.door) { const f = doorOpenF(bi, b, now); if (f > 0.03) { const D = doorGeo(b), pc = iso(D.cx, D.cy), c = Math.floor((pc.sx + ox - bx) / 32); items.push({ d: (c < -b.h ? dl : c > b.w - 1 ? dr : depthOf(c)) + 0.01, k: 7, b, f, D, al }); } }
   });
+  if (typeof ftItens === 'function') try { ftItens(items, upper, ox, oy, vw, vh); } catch (e) { if (!FORTIM_D.av) { FORTIM_D.av = 1; console.warn('fortim', e); } }
   if (typeof colItens === 'function') colItens(items, ox, oy, vw, vh);   /* Coliseu (etapa 3): o prédio em peças, cada uma na sua profundidade */
   // perto de uma porta: já prepara o interior (sem engasgo ao entrar)
   if (me && (me.z || 0) < 0.5 && inB < 0) { /* interiores: montar um custa de dezenas a centenas de ms; andando, só a porta logo à frente; parado, os de perto, um por vez */

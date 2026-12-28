@@ -237,7 +237,7 @@ function clientOnServer(m) {
     case 'burn': { const e = G.players[m.id]; if (e) e.burnUntil = m.ms ? now + m.ms : 0; break; }
     case 'fling': {
       const e = G.players[m.id]; if (!e) break;
-      e.grab = null; e.fling = { t0: now, ms: m.ms, fx: m.fx, fy: m.fy, fz: m.fz, tx: m.tx, ty: m.ty, tz: m.tz, spin: Math.random() < 0.5 ? -1 : 1 };
+      e.grab = null; e.fling = { t0: now, ms: m.ms, kb: m.kb || 0, fx: m.fx, fy: m.fy, fz: m.fz, tx: m.tx, ty: m.ty, tz: m.tz, spin: Math.random() < 0.5 ? -1 : 1 };
       if (m.rag && typeof gpCliVoo === 'function') gpCliVoo(e, m);   /* v1.417: arremessado por golpe especial voa em ragdoll */
       if (m.id === G.myId) { G.path = null; G.pathGoal = null; G.climbing = null; G.shake = Math.max(G.shake, 8); flashDamage(); }
       break;
@@ -317,7 +317,7 @@ function applySnapshot(m, now) {
     let e = G.monsters[id];
     if (!e) { const type = MON_TYPES[ti]; e = G.monsters[id] = mkEnt({ id, type, x, y, rx: x, ry: y, maxHp: MON[type].hp, visible: true }); }
     e.hp = hp; e.flags = flags; e.face = face; e.lost = (flags >> 5) & 31; if ((flags >> 12 || e.gf) && typeof gpCliLe === 'function') gpCliLe(e, flags, now);   /* v1.417: fase do golpe especial (js/golpes.js) */ if (dg != null && dg >= 0) e.dg = dg; e.altT = (alt || 0) / 10; e.carrying = carrying || null;
-    { const t = Math.round(y) * MAP_W + Math.round(x); e.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : 0; }
+    { const t = Math.round(y) * MAP_W + Math.round(x); e.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : WORLD.fortim && WORLD.fortim[t] ? Math.max(0, stairH(x, y)) : 0; }
     e.buf.push({ t: now, x, y });
     if (e.buf.length > 10) e.buf.shift();
   }

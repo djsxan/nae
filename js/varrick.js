@@ -5,9 +5,10 @@
      os escudos avançam juntos (fase 2). Quem fura a parede luta com ele, ainda devagar.
    · FASE 2, sem a parede (os de escudo mortos) ou com menos de 55% da vida: brada (fase 3) e luta de verdade: anda mais depressa e emenda dois ou três golpes.
    · O CHUTE (fases 4 e 5): dá um passo atrás, firma o pé e ergue o joelho (1,1 s); depois a sola no peito. Voa 6,5 casas, por cima da mureta.
-     Caiu fora da muralha: a queda machuca as pernas. Nas ESTACAS que cercam a torre: morte. Escudo erguido virado para ele: só 2 casas.
+     No alto da Torre dos Desertores (js/fortim.js), por cima do parapeito do sul ou do leste são 9 m de queda: morte, de vida cheia.
+     Contra as paredes altas só bate; pela escada, rola e machuca as pernas. Escudo erguido virado para ele: só 2 casas.
      Esquiva, sair de lado ou dar dois passos atrás: chuta o ar e fica aberto 0,9 s.
-   · NOVATO: nunca cai nas estacas.   · Nada de aviso no chão nem texto sobre ele: tudo se lê pelo corpo.
+   · NOVATO (proteção desligada desde a v1.427): não passa do parapeito.   · Nada de aviso no chão nem texto sobre ele: tudo se lê pelo corpo.
    Fases (m.gp.f): 1 manda fechar   2 manda avançar   3 brado   4 firma o pé   5 chuta   6 guarda baixa (fase 2)   7 aberto. Números em VARRICK.
    ============================================================ */
 const VARRICK = {
@@ -23,7 +24,8 @@ function vkTropa(B, tipo) { return B ? B.ids.map(i => S.monsters[i]).filter(q =>
 /* por onde passa o corpo chutado: por cima de mureta, entulho e caixote; para em parede e árvore; as estacas matam */
 const VK_BAIXO = () => VARRICK._b || (VARRICK._b = new Set([O.LOWWALL, O.RUBBLEBIG, O.RUBBLE, O.CRATE, O.BARREL, O.CAMPFIRE, O.WEAPONRACK, O.DUMMY, O.FENCE]));
 function vkTrilho(p, ux, uy, D, semEstaca) {
-  const r = { x: p.x, y: p.y, muro: 0, estaca: 0, bate: 0 }; let passou = 0;
+  if (typeof ftEm === 'function' && (p.z || 0) >= 0.05 && ftEm(p.x, p.y)) return ftTrilho(p, ux, uy, D, semEstaca);   /* v1.428: lá do alto (js/fortim.js) */
+  const r = { x: p.x, y: p.y, z: 0, muro: 0, estaca: 0, bate: 0 }; let passou = 0;
   for (let s = 0.25; s <= D; s += 0.25) { const x = p.x + ux * s, y = p.y + uy * s, i = tileAt(x, y), o = WORLD.obj[i];
     if (WORLD.ground[i] === T.CLIFF || WORLD.ground[i] === T.WATER || WORLD.bld[i] >= 0) { r.bate = WORLD.ground[i] === T.WATER ? 0 : 1; break; }
     if (o === O.SPIKES && !semEstaca) { r.x = Math.round(x); r.y = Math.round(y); r.muro = passou; r.estaca = 1; return r; }
@@ -33,20 +35,21 @@ function vkTrilho(p, ux, uy, D, semEstaca) {
   return r;
 }
 function vkVoa(p, m, a, D, txt) {   /* devolve o tempo de voo */
-  const C = VARRICK.chute, ux = Math.cos(a), uy = Math.sin(a), R = vkTrilho(p, ux, uy, D, psNovo(p)), now = now_(), l = dist(R.x, R.y, p.x, p.y), ms = Math.round(620 + l * 62), mid = m.id, pid = p.id;
+  const C = VARRICK.chute, ux = Math.cos(a), uy = Math.sin(a), R = vkTrilho(p, ux, uy, D, psNovo(p)), now = now_(), l = dist(R.x, R.y, p.x, p.y), ms = Math.round(620 + l * 62 + (R.caiu ? FORTIM_R.queda : 0)), mid = m.id, pid = p.id;
   if (p.carrying && typeof dropCarried === 'function') dropCarried(p); if (p.drag && typeof stopDrag === 'function') stopDrag(p);
-  near(p.x, p.y, { t: 'fling', id: p.id, fx: p.x, fy: p.y, fz: 0, tx: R.x, ty: R.y, tz: 0, ms, rag: 1, h: D > 3 ? C.alto : 12, por: m.id }); near(p.x, p.y, { t: 'shake', s: 6 });
-  Object.assign(p, { x: R.x, y: R.y, z: 0, flungUntil: now + ms + 900, lastMv: now, sit: null, atk: null, atkQ: null, parry: null, drawT: null, casting: null }); p.knockUntil = Math.max(p.knockUntil || 0, now + ms + C.chao); p.stunUntil = Math.max(p.stunUntil || 0, now + ms + C.chao);
+  near(p.x, p.y, { t: 'fling', id: p.id, fx: p.x, fy: p.y, fz: p.z || 0, tx: R.x, ty: R.y, tz: R.z || 0, kb: R.caiu ? +R.kb.toFixed(2) : 0, ms, rag: 1, h: D > 3 ? C.alto : 12, por: m.id }); near(p.x, p.y, { t: 'shake', s: 6 });
+  Object.assign(p, { x: R.x, y: R.y, z: R.z || 0, flungUntil: now + ms + 900, lastMv: now, sit: null, atk: null, atkQ: null, parry: null, drawT: null, casting: null }); p.knockUntil = Math.max(p.knockUntil || 0, now + ms + C.chao); p.stunUntil = Math.max(p.stunUntil || 0, now + ms + C.chao);
   if (txt) tell(p, txt);
   setTimeout(() => { try { const q = S.players[pid]; if (q !== p || q.downed || q.gpMorto) return; const mm = S.monsters[mid] || m; near(q.x, q.y, { t: 'shake', s: 5 });
+    if (R.caiu) { ftMorre(q, mm, '🏰 O chute de Varrick jogou você por cima do parapeito. São nove metros até o chão.'); return; }
     if (R.estaca) { gpMata(q, mm, '🪵 O chute de Varrick jogou você por cima da muralha, direto nas estacas.', 2800); return; }
-    if (R.muro) { tmFere(q, psRnd(C.queda), mm, Math.random() < 0.5 ? 'legL' : 'legR'); if (!q.downed && !q.gpMorto) tell(q, '🧱 Você caiu do lado de fora da muralha.'); } else if (R.bate) tmFere(q, psRnd(C.queda) * 0.7, mm, 'torso');
+    if (R.muro) { tmFere(q, psRnd(C.queda), mm, Math.random() < 0.5 ? 'legL' : 'legR'); if (!q.downed && !q.gpMorto) tell(q, ftEm(q.x, q.y) ? '🧱 Você rolou escada abaixo.' : '🧱 Você caiu do lado de fora.'); } else if (R.bate) tmFere(q, psRnd(C.queda) * 0.7, mm, 'torso');
     if (!q.downed && !q.gpMorto) { near(q.x, q.y, { t: 'knock', k: 'p', id: q.id, ax: q.x - ux, ay: q.y - uy, ms: Math.max(300, q.knockUntil - now_()) }); sendStat(q); } } catch (e) { console.warn('varrick', e); } }, ms);
   return R;
 }
 function vkChuta(m, now) {
   const C = VARRICK.chute, g = m.gp; let al = null, bd = C.alcance;
-  for (const q of Object.values(S.players)) { const d = dist(q.x, q.y, m.x, m.y); if (d <= bd && !q.dev && !q.downed && !q.gpMorto && !(q.fl || 0) && Math.abs(angDiff(g.a, Math.atan2(q.y - m.y, q.x - m.x))) < C.mira) { bd = d; al = q; } }
+  for (const q of Object.values(S.players)) { const d = dist(q.x, q.y, m.x, m.y); if (d <= bd && nvOk(q) && !q.dev && !q.downed && !q.gpMorto && !(q.fl || 0) && Math.abs(angDiff(g.a, Math.atan2(q.y - m.y, q.x - m.x))) < C.mira) { bd = d; al = q; } }
   if (!al) return false; if (now < (al.dodgeUntil || 0)) { near(al.x, al.y, { t: 'whiff', id: al.id }); return false; }
   if (al.cav) { try { cvDesmonta(al, '🥾 Varrick chuta o peito do seu cavalo e você cai da sela!'); } catch (e) { } return true; }
   if (al.gar || al.gripBy || al.dragBy || al.carriedBy || inSafe(al.x, al.y)) return false; if (psFirme(al)) { tmFere(al, psRnd(C.dano), m, 'torso'); return true; }
@@ -69,7 +72,7 @@ function vkPensa(m, players, now, dt) {
     if (g.f === 5) { if (!g.foi) { const s = C.fecha * 0.5, x = m.x + Math.cos(g.a) * s, y = m.y + Math.sin(g.a) * s, a = players.some(o => dist(o.x, o.y, x, y) < 0.55); if (!a && canStand(x, y, 0, 0.3)) { m.x = x; m.y = y; } if (t >= 100) { g.foi = 1; g.ok = vkChuta(m, now) ? 1 : 0; m.vkC = now + psRnd(m.vk2 ? C.cd : C.cd1); } }
       if (t >= C.ms) { if (g.ok) m.gp = null; else m.gp = { f: 7, t0: now, a: g.a, id: g.id }; m.nextAtk = now + (g.ok ? 500 : C.aberto); } return true; }
     if (t >= C.aberto) m.gp = null; return true; }
-  if (!p || p.downed || p.gpMorto || !bdVale(p, now) || (p.z || 0) >= 0.5) { m.gp = null; m.vkS = null; if (!m.aggro && m.hp >= d.hp) m.vk2 = 0; return false; }
+  if (!p || p.downed || p.gpMorto || !bdVale(p, now)) { m.gp = null; m.vkS = null; if (!m.aggro && m.hp >= d.hp) m.vk2 = 0; return false; }
   if (!m.vk2 && vkFase2(m, B)) { m.vk2 = 1; m.vkS = null; m.atk = null; m.gp = { f: 3, t0: now, a: Math.atan2(p.y - m.y, p.x - m.x), id: p.id }; for (const q of players) if (dist(q.x, q.y, m.x, m.y) < 14) tell(q, '🗡️ Varrick: “Se quer bem feito... faço eu mesmo!”'); return true; }
   if (m.atk) return false; const dd = dist(p.x, p.y, m.x, m.y), a = Math.atan2(p.y - m.y, p.x - m.x), ve = sightClear(m.x, m.y, p.x, p.y), chao = now < (p.knockUntil || 0) || now < (p.flungUntil || 0) || psTem(p);
   /* o chute: nas duas fases, só em quem está de pé e colado */

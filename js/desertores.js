@@ -37,7 +37,7 @@ function dsBloqueio(q, x, y, padrao) {
 
 /* ---------- andar em formação ---------- */
 /* na formação eles andam colados: ignora os companheiros (monStand exige 0,62 casa entre monstros), mas não atravessa parede nem o herói */
-function dsPisa(m, x, y) { if (!canStand(x, y, 0, 0.25) || inSafe(x, y)) return false; for (const id in S.players) { const q = S.players[id]; if (!q.downed && !(q.knockUntil > now_()) && (q.z || 0) < 0.5 && Math.abs(q.x - x) < 0.5 && Math.abs(q.y - y) < 0.5 && dist(q.x, q.y, x, y) < 0.5 && dist(q.x, q.y, x, y) < dist(q.x, q.y, m.x, m.y)) return false; } return true; }
+function dsPisa(m, x, y) { if (!canStand(x, y, 0, 0.25) || inSafe(x, y)) return false; for (const id in S.players) { const q = S.players[id]; if (!q.downed && !(q.knockUntil > now_()) && nvOk(q) && Math.abs(q.x - x) < 0.5 && Math.abs(q.y - y) < 0.5 && dist(q.x, q.y, x, y) < 0.5 && dist(q.x, q.y, x, y) < dist(q.x, q.y, m.x, m.y)) return false; } return true; }
 function dsAnda(m, x, y, step) { const dx = x - m.x, dy = y - m.y, l = Math.hypot(dx, dy); if (l < 0.01) return true; const s = Math.min(l, step), nx = m.x + dx / l * s, ny = m.y + dy / l * s;
   if (dsPisa(m, nx, ny)) { m.x = nx; m.y = ny; } else if (dsPisa(m, nx, m.y)) m.x = nx; else if (dsPisa(m, m.x, ny)) m.y = ny; else return false; return true; }
 /* fora da formação: afasta-se do companheiro colado (senão os dois ficariam presos) */
@@ -120,7 +120,7 @@ function dsEmpurra(m, B, d, now, dt) {
 }
 
 /* ---------- lança cravada em quem está no chão ---------- */
-function dsChao(p, now) { return !!(p && S.players[p.id] === p && !p.dev && !p.gpMorto && !p.carriedBy && !p.tied && !p.bound && !(p.fl || 0) && (p.z || 0) < 0.5 && !p.dragBy && (p.downed || now < (p.knockUntil || 0))); }
+function dsChao(p, now) { return !!(p && S.players[p.id] === p && !p.dev && !p.gpMorto && !p.carriedBy && !p.tied && !p.bound && !(p.fl || 0) && nvOk(p) && !p.dragBy && (p.downed || now < (p.knockUntil || 0))); }
 function dsAlvoChao(m, B, now) {
   const C = DESERT.crava, id = m.aggro || m.dsUlt, p = id && S.players[id]; if (!dsChao(p, now) || inSafe(p.x, p.y) || dist(m.x, m.y, p.x, p.y) > C.ve) return null;
   if (p.downed) { p.downed.dsT = p.downed.dsT || now; if (gpPoupa(p) || now - p.downed.dsT < C.espera) return null; for (const q of Object.values(S.monsters)) if (q.carryWant === p.id || q.leadP === p.id) return null; const o = m.aggro && m.aggro !== p.id ? S.players[m.aggro] : null; if (o && bdVale(o, now) && !o.downed) return null; }   /* se um deles quer prendê-lo, vai preso; brigando com outro, não */

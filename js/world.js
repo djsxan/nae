@@ -1061,6 +1061,13 @@ const BASTIONS = TEST3D ? [] : [
   { id: 'dragon', name: 'Covil do Dragão', kind: 'dragon', x: 648, y: 120, r: 9, mons: {}, boss: 'dragon', respawn: 1800000 },
   { id: 'cave', name: 'Garganta do Troll', kind: 'cave', x: CAVE_POS.x + Math.round(CAVE_POS.ux * 6), y: CAVE_POS.y + Math.round(CAVE_POS.uy * 6), r: 6, mons: {}, boss: 'troll' },
 ];
+/* v1.428: Torre dos Desertores com altura. Torreão de 16 x 12 casas a 9 m do chão (ground CLIFF, fl1 1), escada de 10 degraus largos
+   encostada na fachada sul, subindo para leste, e um patamar de 2 x 2. Norte e oeste: paredes altas; sul e leste: parapeito quebrado,
+   por cima do qual o chute do Capitão Varrick joga gente. Modelo em js/fortim3d.js, regras em js/fortim.js */
+const FORTIM = { x0: 631, y0: 377, w: 16, h: 12, esc: { x0: 634, n: 10, y0: 389, larg: 2 }, pat: { x0: 644, y0: 389, w: 2, h: 2 } };
+/* o monstro da guarnição do alto que está pensando agora (null = todos os outros): o chão dele é o topo e a escada, não o térreo */
+let TRM = null, WORLD_FORTIM = null;
+const nvOk = p => TRM ? ftAlvo(p) : (p.z || 0) < 0.5;
 const RIVER_PTS = [[628,232],[616,296],[636,356],[676,400],[698,404]];   /* Ribeiro do Véu: sai do poço da cachoeira da Garganta e vai ao mar do leste */
 // ---- ARREDORES DE NAE (mapa 384×384, Prancheta 27/11): regiões, mar, serra, rios, cachoeiras e lago em coordenadas do mapa novo ----
 const ARRON = !TEST3D && MAP_W >= 384, VILA_GONDOLAS = [];
@@ -1472,6 +1479,7 @@ function generateWorld() {
       if (x < 1 || y < 1 || x >= MAP_W - 1 || y >= MAP_H - 1) continue;
       const i = idx(x, y), d = Math.hypot(x - B.x, y - B.y); if (d > Rr + 2.5) continue;
       if (B.kind === 'cave' && ground[i] === T.CLIFF) continue;   // não come a montanha
+      if (B.kind === 'fort' && (river[i] || ground[i] === T.WATER || ground[i] === T.SHALLOW || (x < 649 && y > 393))) continue;   /* v1.428: o rio passa inteiro ao lado do reduto, e a cerca da fazenda fica de pé */
       height[i] = 0; obj[i] = O.NONE; river[i] = 0;
       const n = hash2(x, y, 901);
       ground[i] = B.kind === 'mine' ? (n < 0.6 ? T.STONE : T.DIRT) : B.kind === 'cove' ? (n < 0.6 ? T.SAND : T.STONE) : B.kind === 'camp' ? (n < 0.7 ? T.DIRT : T.GRASS) : B.kind === 'crypt' ? (n < 0.55 ? T.DEAD : T.DIRT) : B.kind === 'fort' ? (n < 0.5 ? T.DIRT : n < 0.8 ? T.COBBLE : T.GRASS) : B.kind === 'pools' ? (n < 0.75 ? T.SWAMP : T.GRASS) : (n < 0.6 ? T.STONE : T.DIRT);
@@ -1497,11 +1505,24 @@ function generateWorld() {
       const px = Math.abs(ex) === 2 ? ex + Math.sign(ex) : 0, py = Math.abs(ey) === 2 ? ey + Math.sign(ey) : 0;
       if (px) { put(px, -1, O.BRAZIER); put(px, 1, O.BRAZIER); } else { put(-1, py, O.BRAZIER); put(1, py, O.BRAZIER); }
     } else if (B.kind === 'fort') {
-      ring(8, O.LOWWALL, 0.28, 0.8, O.RUBBLEBIG); ring(10, O.SPIKES, 0.34, 0.9);   /* v1.421: estacas do lado de fora da muralha; o chute do Capitão Varrick joga gente nelas (js/varrick.js) */
-      for (const [x, y] of [[-3, -3], [3, -3], [0, 4], [-4, 2]]) put(x, y, O.TENT);
-      put(0, 0, O.CAMPFIRE); put(0, -2, O.BANNER); put(-5, 1, O.WEAPONRACK); put(5, 1, O.WEAPONRACK); put(2, 5, O.DUMMY); put(3, 5, O.DUMMY);
-      for (const [x, y] of [[4, -5], [5, -4]]) put(x, y, O.CRATE); for (const [x, y] of [[-4, -5], [-5, -4]]) put(x, y, O.BARREL); put(5, -1, O.CART);
-      for (let k = 0; k < 10; k++) { const x = Math.round((H(k, 3, 908) - 0.5) * 14), y = Math.round((H(k, 4, 908) - 0.5) * 14); if (Math.hypot(x, y) > 2 && Math.hypot(x, y) < 7 && obj[idx(B.x + x, B.y + y)] === O.NONE) put(x, y, O.RUBBLE); }
+      /* v1.428: o torreão (o desenho é um modelo só, js/fortim3d.js) e o acampamento dos bandidos ao pé dele, do lado do rio */
+      const R0 = FORTIM, vaga = i => ground[i] !== T.WATER && ground[i] !== T.SHALLOW && !river[i];
+      const TV = WORLD_FORTIM = new Uint8Array(MAP_W * MAP_H);
+      for (let y = R0.y0 - 4; y < R0.y0 + R0.h + 5; y++) for (let x = R0.x0 - 4; x < R0.x0 + R0.w + 5; x++) { const i = idx(x, y), d = Math.max(R0.x0 - x, x - R0.x0 - R0.w + 1, R0.y0 - y, y - R0.y0 - R0.h - 1, 0); if (!vaga(i) || y > 393 || d > 2.4 + hash2(x, y, 931) * 2) continue;
+        const n = hash2(x, y, 932); height[i] = 0; river[i] = 0; obj[i] = O.NONE; ground[i] = n < 0.5 ? T.DIRT : n < 0.72 ? T.STONE : T.GRASS; }
+      const topo = (x, y, o) => { const i = idx(x, y); ground[i] = T.CLIFF; height[i] = 5; fl1[i] = 1; obj[i] = o; stair[i] = 0; river[i] = 0; TV[i] = 1; };
+      for (let j = 0; j < R0.h; j++) for (let a = 0; a < R0.w; a++) { const borda = a === 0 || j === 0 || a === R0.w - 1 || (j === R0.h - 1 && !(R0.x0 + a >= R0.pat.x0 && R0.x0 + a < R0.pat.x0 + R0.pat.w)), torre = a < 3 && j < 3, movel = j === 1 && [4, 5, 7, 8, 11, 12, 14].includes(a); topo(R0.x0 + a, R0.y0 + j, borda || torre || movel ? O.PART : O.NONE); }
+      topo(R0.x0 + 3, R0.y0 + 9, O.BRAZIER); topo(R0.x0 + 12, R0.y0 + 3, O.BRAZIER);
+      for (let q = 0; q < R0.pat.h; q++) for (let a = 0; a < R0.pat.w; a++) topo(R0.pat.x0 + a, R0.pat.y0 + q, O.NONE);
+      for (let k = 0; k < R0.esc.n; k++) for (let q = 0; q < R0.esc.larg; q++) { const i = idx(R0.esc.x0 + k, R0.esc.y0 + q); ground[i] = T.FLOORSTONE; height[i] = 0; obj[i] = O.STAIRS; stair[i] = 1; stairK[i] = k; fl1[i] = 3; river[i] = 0; TV[i] = 1; }
+      /* o pé da fachada: pedras que caíram, ossos e ferros de quem o capitão jogou lá de cima */
+      for (const [x, y, o] of [[647, 379, O.RUBBLEBIG], [648, 381, O.BONES], [647, 384, O.RUBBLE], [649, 383, O.ARMORPILE], [647, 387, O.BONES], [648, 388, O.RUBBLE], [650, 386, O.BONES], [649, 390, O.RUBBLEBIG], [647, 391, O.BONES], [640, 392, O.BONES], [643, 393, O.RUBBLE], [637, 393, O.BONES], [646, 393, O.ARMORPILE], [630, 384, O.RUBBLEBIG], [629, 380, O.RUBBLE], [632, 392, O.RUBBLE], [636, 376, O.RUBBLE], [642, 375, O.RUBBLEBIG]]) { const i = idx(x, y); if (vaga(i) && ground[i] !== T.CLIFF) obj[i] = o; }
+      for (const [x, y] of [[2, -4], [5, -2], [-1, 4], [3, 5], [6, 2]]) put(x, y, O.TENT);
+      put(1, 0, O.CAMPFIRE); put(3, 1, O.LOG); put(-1, 1, O.LOG); put(-2, 6, O.WEAPONRACK); put(7, -1, O.WEAPONRACK); put(0, 7, O.DUMMY); put(1, 7, O.DUMMY);
+      for (const [x, y] of [[4, -5], [6, 4]]) put(x, y, O.CRATE); for (const [x, y] of [[1, -6], [7, 3]]) put(x, y, O.BARREL); put(-2, 9, O.CART);
+      /* cerca velha do lado do campo, com falhas */
+      for (let y = -9; y <= 10; y++) for (let x = -3; x <= 10; x++) { if (Math.abs(Math.hypot(x, y) - 9.5) > 0.5 || (x < 2 && y < 0) || hash2(B.x + x, B.y + y, 905) > 0.62) continue; const i = idx(B.x + x, B.y + y); if (vaga(i) && obj[i] === O.NONE) obj[i] = O.FENCE; }
+      for (let k = 0; k < 9; k++) { const x = Math.round((H(k, 3, 908) - 0.35) * 14), y = Math.round((H(k, 4, 908) - 0.4) * 14); if (Math.hypot(x, y) > 2 && Math.hypot(x, y) < 8 && obj[idx(B.x + x, B.y + y)] === O.NONE) put(x, y, O.RUBBLE); }
     } else if (B.kind === 'pools') {
       for (const [px, py, pr] of [[-4, -2, 2], [3, -4, 1.6], [4, 3, 2], [-2, 4, 1.5]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
         const d = Math.hypot(x, y), X = B.x + px + x, Y = B.y + py + y, i = idx(X, Y);
@@ -2509,6 +2530,7 @@ function inBounds(x, y) { return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H; }
 // tile (inteiro) andável no andar z
 function walkableTile(x, y, z = 0) {
   if (!inBounds(x, y)) return false;
+  if (TRM && z === 0) return ftPisa(x, y, 0.2);
   const i = y * MAP_W + x;
   if (z === 1) return WORLD.fl1[i] > 0;
   const g = WORLD.ground[i];
@@ -2598,6 +2620,8 @@ function stairWorld(b, f) { const s = stairSpec(b, f), w = p => bLocal(b, p[0], 
 function stairTile(b, f) { return stairWorld(b, f).L; }
 function stairArrive(b, f, up = true) { const s = stairWorld(b, f); return up ? s.arrive : s.entry; }
 function canStand(x, y, z = 0, r = 0.28) {
+  if (z === 0 && WORLD.fortim) { if (TRM) return ftPisa(x, y, r); const i = tileAt(x, y); if (WORLD.fortim[i]) return false; }   /* os degraus não são chão do térreo: bicho de baixo não entra neles */
+   /* v1.428: a guarnição da Torre dos Desertores anda no alto */
   if (z === 0 && (wallHit(x, y, r) || roundHit(x, y, r))) return false;
   for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (solidTile(Math.round(x + ox), Math.round(y + oy), z)) return false;
   return true;

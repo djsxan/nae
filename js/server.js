@@ -116,10 +116,11 @@ function monsterAtPos(x, y, self, r = 0.62) {
 }
 function monGridBuild(now) { const Gd = new Map(); for (const id in S.monsters) { const m = S.monsters[id], k = Math.floor(m.x / 2) * 4096 + Math.floor(m.y / 2); let L = Gd.get(k); if (!L) Gd.set(k, L = []); L.push(m); } S.mgrid = Gd; S.mgridAt = now; }
 function monStand(x, y, m) {
-  if (m && m.z) { if (!canStandZ(x, y, 1, 0.3) || stairH(x, y) >= 0) return false; }
+  if (TRM) { if (!ftPisa(x, y, 0.3)) return false; }   /* v1.428: guarnição do alto da Torre dos Desertores */
+  else if (m && m.z) { if (!canStandZ(x, y, 1, 0.3) || stairH(x, y) >= 0) return false; }
   else if (!canStand(x, y, 0, 0.3) || (inSafe(x, y) && !(m && m.aggro))) return false;   // perseguindo, entra na cidade
   if (monsterAtPos(x, y, m)) return false;
-  for (const id in S.players) { const p = S.players[id]; if (p.z < 0.5 && !p.downed && dist(p.x, p.y, x, y) < 0.55) return false; }
+  for (const id in S.players) { const p = S.players[id]; if (nvOk(p) && !p.downed && dist(p.x, p.y, x, y) < 0.55) return false; }
   return true;
 }
 
@@ -865,7 +866,7 @@ function damagePlayer(p, raw, m, delay = 0, zone = null, exactPart = null) {
 function goDown(p, m) {
   if (p.execTok) { p.hp = Math.max(1, p.hp); return; }   // deitado na guilhotina: nada derruba de novo (o corpo fica na prancha)
   if (p.drag) stopDrag(p);
-  if (m && m.id != null && m.type && CAPTORS.has(m.type) && S.monsters[m.id] && !p.dev && !inSafe(p.x, p.y) && Math.random() < 0.7) setTimeout(() => { if (S.monsters[m.id] && p.downed) S.monsters[m.id].carryWant = p.id; }, 1200);
+  if (m && m.id != null && m.type && CAPTORS.has(m.type) && S.monsters[m.id] && !m.tr /* v1.428: do alto da torre ninguém é levado preso */ && !p.dev && !inSafe(p.x, p.y) && Math.random() < 0.7) setTimeout(() => { if (S.monsters[m.id] && p.downed) S.monsters[m.id].carryWant = p.id; }, 1200);
   p.lifted = null;
   p.hp = 0; p.downed = { until: now_() + DOWNED_MS }; p.target = null; p.casting = null; p.revive = null;
   if (p.carrying) dropCarried(p);
@@ -1787,7 +1788,7 @@ function monsterThink(m, players, now, dt) {
   }
   let tgt = null;
   const pred = d.beh === 'pred';
-  const valid = p => p && !p.dev && !buffOn(p, 'smoke') && (!p.downed || (pred && !p.carriedBy)) && p.z < 0.5 && !(p.fl || 0) && !inSafe(p.x, p.y);   /* v1.312: quem está em outro andar (subsolo da mina, caverna, sobrado) não é visto pelos monstros de fora */
+  const valid = p => p && !p.dev && !buffOn(p, 'smoke') && (!p.downed || (pred && !p.carriedBy)) && nvOk(p) && !(p.fl || 0) && !inSafe(p.x, p.y);   /* v1.312: quem está em outro andar (subsolo da mina, caverna, sobrado) não é visto pelos monstros de fora */
   // lobo: sempre caça quem está de joelhos ou caído; quem está cansado, 50% de chance (sorteio renovado a cada 8 s)
   const prey = p => {
     if (!pred || d.sempre) return true;   /* v1.417: leão e tigre da arena (sempre: 1) atacam qualquer um, sem esperar a presa fraquejar */
@@ -1796,7 +1797,7 @@ function monsterThink(m, players, now, dt) {
     return false;
   };
   if (m.taunt && m.taunt.until > now && valid(S.players[m.taunt.pid])) tgt = S.players[m.taunt.pid];
-  if (!tgt && m.aggro) { const q = S.players[m.aggro], ok = q && !q.dev && !buffOn(q, 'smoke') && !inMist(q, m) && (!q.downed || (pred && !q.carriedBy)) && q.z < 0.5 && !(q.fl || 0);
+  if (!tgt && m.aggro) { const q = S.players[m.aggro], ok = q && !q.dev && !buffOn(q, 'smoke') && !inMist(q, m) && (!q.downed || (pred && !q.carriedBy)) && nvOk(q) && !(q.fl || 0);
     if (ok) { const dq = dist(m.x, m.y, q.x, q.y), sees = dq <= 16 && (dq < 4 || sightClear(m.x, m.y, q.x, q.y)); if (sees) m.lostAt = 0; else m.lostAt = m.lostAt || now; if (sees || now - m.lostAt < 5000) tgt = q; else { m.aggro = null; m.lostAt = 0; m.returning = true; } } else m.aggro = null; }
   if (!tgt) {
     let best = 99;
@@ -1926,7 +1927,7 @@ function punhoDe(p) { return !!(p.sheathed || p.duel || p._punho); }
 // PvP liberado em todo lugar (cidade e dentro das casas também), entre quem está no mesmo andar
 const pvpOk = (a, b) => a !== b && !a.dev && !b.dev && !b.downed && Math.abs((a.z || 0) - (b.z || 0)) < 0.5 && (a.fl || 0) === (b.fl || 0);
 // crime na cidade: se uma sentinela vê (até 10 passos, sem parede no meio), o agressor fica procurado por 5 minutos
-function sightClear(ax, ay, bx, by) { const n = Math.ceil(dist(ax, ay, bx, by) * 2); for (let i = 1; i < n; i++) { const t = tileAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n); if (WORLD.bld[t] >= 0 || WORLD.obj[t] === O.WALL || WORLD.obj[t] === O.TOWER || WORLD.ground[t] === T.CLIFF) return false; } return true; }
+function sightClear(ax, ay, bx, by) { if (TRM) return ftEm(bx, by); const n = Math.ceil(dist(ax, ay, bx, by) * 2); for (let i = 1; i < n; i++) { const t = tileAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n); if (WORLD.bld[t] >= 0 || WORLD.obj[t] === O.WALL || WORLD.obj[t] === O.TOWER || WORLD.ground[t] === T.CLIFF) return false; } return true; }
 function witnessCrime(p, x, y, kind) {
   if (!p || p.dev || !inSafe(x, y)) return false;
   const guards = S.npcs ? Object.values(S.npcs).filter(n => n.kind === 'guard' && !n.dead && !n.downed) : NPCS.filter(n => n.kind === 'guard');

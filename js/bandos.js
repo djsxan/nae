@@ -119,7 +119,7 @@ function bdFoge(m, now) { return !!(m.flee && m.flee.until > now); }
 function bdVel(m, d, now) { return d.speed * (now < m.slowUntil ? 0.5 : 1) * (now < (m.fslowUntil || 0) ? m.fslowK || 0.5 : 1) * ((m.lost || 0) & 24 ? 0.4 : 1); }
 function bdVira(m, x, y) { const s = (x - m.x) - (y - m.y); if (Math.abs(s) > 0.05) m.face = s > 0 ? 1 : -1; }
 /* jogador que um bando pode ter como alvo (o mesmo filtro do monsterThink, mais o invisível da Ilusão) */
-function bdVale(p, now) { return !!(p && !p.dev && !p.devHidden && !p.gpMorto && (p.z || 0) < 0.5 && !(p.fl || 0) && !(p.buffs && ((p.buffs.smoke || 0) > now || (p.buffs.iluInv || 0) > now))); }
+function bdVale(p, now) { return !!(p && !p.dev && !p.devHidden && !p.gpMorto && nvOk(p) && !(p.fl || 0) && !(p.buffs && ((p.buffs.smoke || 0) > now || (p.buffs.iluInv || 0) > now))); }
 function bdVe(m, d, p, now, k, semCalma) { if (!(d.aggro > 0) || (!semCalma && (m.calmUntil || 0) > now) || inSafe(p.x, p.y) || inMist(p, m)) return 99;
   const dd = dist(m.x, m.y, p.x, p.y); return dd <= d.aggro * (k || 1) * (p.crouch ? 0.5 * (1 - (typeof treeEff === 'function' ? treeEff(p, 'stealth') : 0)) : 1) * (p._notaK || 1) ? dd : 99; }
 
@@ -171,8 +171,8 @@ function bdNasce(m, certo) {
 /* bastião: orcs, bandidos, desertores e esqueletos formam um pelotão cujo líder é o chefe, enquanto vivo */
 function bdBastiao(m) {
   if (!m || !m.bs || !BANDO.pelotao.includes(m.type)) return;
-  S.bandos = S.bandos || {}; const bid = 'b:' + m.bs; let B = S.bandos[bid];
-  if (!B) { B = bdCria('pelotao', [m.id], bid); B.lider = null; } else { B.ids.push(m.id); m.bando = bid; }
+  S.bandos = S.bandos || {}; const bid = 'b:' + m.bs + (m.bs === 'fort' && !m.tr ? ':baixo' : ''); let B = S.bandos[bid];   /* v1.428: na Torre dos Desertores, o alto e o acampamento são dois bandos */
+  if (!B) { B = bdCria('pelotao', [m.id], bid); B.lider = null; if (m.tr) B.tr = 1; } else { B.ids.push(m.id); m.bando = bid; }
   if (MON[m.type].boss) { B.lider = m.id; B.caiu = 0; }
 }
 
