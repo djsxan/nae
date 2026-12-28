@@ -1983,7 +1983,7 @@ function resolvePlayerStrike0(p, A, now) {
     const emb = p.cls === 'mage' && buffOn(p, 'ember'); if (emb) p._el = 'fire';
     const { dmg, crit } = roll(p, B.mult * M.dmg * (A.wdmg || 1) * (1 + 0.6 * (A.c || 0)) * (A.rip ? 1.25 : 1) * (emb ? 1.4 * (1 + useBonus(p, 'el_fire')) : 1)); if (emb) { p._el = null; emberBurn(p, q); }
     const heavyHead = !A.noSev && (A.c || 0) >= HEAVY && B.zone === 'head' && MON_LOOK[q.type] && !MON[q.type].big && (Math.random() < 0.7 || dmg >= q.hp);   /* etapa 5: o pesado na cabeça que mata sempre decapita */
-    const sev = A.noSev ? null : heavyHead ? 'head' : (crit || ((A.sev > 1 || A.sevK > 1) && roll(p, 1).crit) || (typeof BRUT !== 'undefined' && Math.random() < BRUT.sevX)) && A.k !== 'stab' && MON_LOOK[q.type] ? severPart(A.k, q.lost || 0) : null;   /* etapa 5: decepar 1,5 vez mais */
+    const sev = A.noSev ? null : heavyHead ? 'head' : (crit || ((A.sev > 1 || A.sevK > 1) && roll(p, 1).crit) || (typeof BRUT !== 'undefined' && Math.random() < BRUT.sevX)) && A.k !== 'stab' && MON_LOOK[q.type] && !MON[q.type].inteiro ? severPart(A.k, q.lost || 0) : null;   /* etapa 5: decepar 1,5 vez mais */
     if (sev) { q.lost = (q.lost || 0) | LOST[sev]; near(q.x, q.y, { t: 'sever', k: 'm', id: q.id, part: sev, x: q.x, y: q.y, ax: p.x, ay: p.y }); }
     q._hz = B.zone; hitRolled(p, q, sev === 'head' ? q.hp + 9999 : dmg, crit, 0, crit ? 1 : 0); useGain(p, meleeUseOf(p), 1); if (A.bleed && S.monsters[q.id] && !MON[q.type].dragon) mobBleed(p, q, dmg, A.bleed);
     if (!S.monsters[q.id]) continue;
