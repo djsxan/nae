@@ -2,10 +2,11 @@
    dentro do jogo. Grava wiki/img/<m|n|q|l>-<id>.webp. Pede a placa de vídeo livre (nunca junto com a bateria).
    Uso: node tools/wiki/fotos-wiki.js            tudo o que falta
         TUDO=1 ...                              refaz até o que já existe
-        PARTE=modelos | lugares                 só uma parte */
+        PARTE=modelos | lugares                 só uma parte
+        SO='^m-'                                refaz só os que casam com a expressão */
 const puppeteer = require('puppeteer-core'), cp = require('child_process'), path = require('path'), fs = require('fs'), W = ms => new Promise(r => setTimeout(r, ms));
 const RAIZ = path.resolve(__dirname, '..', '..'), OUT = path.join(RAIZ, 'wiki', 'img'), PORT = 9973; fs.mkdirSync(OUT, { recursive: true });
-const X = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.saida', 'wiki', 'fichas.json'), 'utf8')).x, falta = n => process.env.TUDO || !fs.existsSync(path.join(OUT, n + '.webp'));
+const X = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.saida', 'wiki', 'fichas.json'), 'utf8')).x, falta = n => process.env.SO ? new RegExp(process.env.SO).test(n) : process.env.TUDO || !fs.existsSync(path.join(OUT, n + '.webp'));
 const grava = (n, url) => { if (!url || url.length < 400) return 0; fs.writeFileSync(path.join(OUT, n + '.webp'), Buffer.from(url.split(',')[1], 'base64')); return 1; };
 (async () => {
   const ed = cp.spawn(process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/wiki-prof' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' });
