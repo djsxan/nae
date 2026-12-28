@@ -1067,6 +1067,7 @@ const BASTIONS = TEST3D ? [] : [
 const FORTIM = { x0: 631, y0: 377, w: 16, h: 12, esc: { x0: 634, n: 10, y0: 389, larg: 2 }, pat: { x0: 644, y0: 389, w: 2, h: 2 } };
 /* o monstro da guarnição do alto que está pensando agora (null = todos os outros): o chão dele é o topo e a escada, não o térreo */
 let TRM = null, WORLD_FORTIM = null;
+const FT_CX = [FORTIM.x0 - 1, FORTIM.x0 + FORTIM.w + 1, FORTIM.y0 - 1, FORTIM.y0 + FORTIM.h + 3];   /* caixa em volta da torre: só ali vale consultar o mapa dela (canStand roda milhares de vezes por ciclo) */
 const nvOk = p => TRM ? ftAlvo(p) : (p.z || 0) < 0.5;
 const RIVER_PTS = [[628,232],[616,296],[636,356],[676,400],[698,404]];   /* Ribeiro do Véu: sai do poço da cachoeira da Garganta e vai ao mar do leste */
 // ---- ARREDORES DE NAE (mapa 384×384, Prancheta 27/11): regiões, mar, serra, rios, cachoeiras e lago em coordenadas do mapa novo ----
@@ -2620,7 +2621,7 @@ function stairWorld(b, f) { const s = stairSpec(b, f), w = p => bLocal(b, p[0], 
 function stairTile(b, f) { return stairWorld(b, f).L; }
 function stairArrive(b, f, up = true) { const s = stairWorld(b, f); return up ? s.arrive : s.entry; }
 function canStand(x, y, z = 0, r = 0.28) {
-  if (z === 0 && WORLD.fortim) { if (TRM) return ftPisa(x, y, r); const i = tileAt(x, y); if (WORLD.fortim[i]) return false; }   /* os degraus não são chão do térreo: bicho de baixo não entra neles */
+  if (z === 0) { if (TRM) return ftPisa(x, y, r); if (x > FT_CX[0] && x < FT_CX[1] && y > FT_CX[2] && y < FT_CX[3] && WORLD.fortim && WORLD.fortim[tileAt(x, y)]) return false; }   /* os degraus não são chão do térreo: bicho de baixo não entra neles */
    /* v1.428: a guarnição da Torre dos Desertores anda no alto */
   if (z === 0 && (wallHit(x, y, r) || roundHit(x, y, r))) return false;
   for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (solidTile(Math.round(x + ox), Math.round(y + oy), z)) return false;

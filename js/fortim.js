@@ -59,6 +59,9 @@ if (typeof Nae !== 'undefined' && typeof S !== 'undefined' && WORLD.fortim) {
     Object.assign(p, { x: R.x, y: R.y, z: R.z, flungUntil: now + ms + 900, lastMv: now, sit: null, atk: null });
     if (R.caiu) { const mid = extra && extra.por; setTimeout(() => { try { if (S.players[p.id] === p && !p.gpMorto) ftMorre(p, S.monsters[mid] || null); } catch (e) { console.warn('torre', e); } }, ms); }
     return ms; }, 146277);
+  /* cavalo não fica no alto nem dentro da pedra: sem cavaleiro (derrubado da sela lá em cima, ou salvo ali antes de a torre existir), espera ao pé da escada */
+  if (typeof cvTick === 'function') Nae.gancho('cvTick', 'fortim.cavalo', function (next, now) {
+    for (const id in S.cvR) { const r = S.cvR[id]; if (!r.rider && ftEm(r.x, r.y)) { r.x = FORTIM.esc.x0 - 2; r.y = FORTIM.esc.y0 + 1; r.alvo = null; const L = cvRec(), h = L && L.h[id]; if (h) { h.x = r.x; h.y = r.y; } } } return next(now); }, 146278);
 }
 
 /* ================= CLIENTE ================= */
