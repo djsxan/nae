@@ -3323,7 +3323,7 @@ function hostTick() {
     for (let i = 0; i < 40; i++) if (spawnMonster()) break;
     S.nextSpawn = now + 750;   /* 30/11: metade do tempo */
   }
-  if (MAP_W > 384 && now - (S.cullT || 0) > 5000) { S.cullT = now; if (wildCount() > MAX_WILD * 0.9) { let n = 0; const P = Object.values(S.players); for (const id in S.monsters) { const m = S.monsters[id]; if (m.bs || m.aggro || n >= 6) continue; if (P.some(p => dist(p.x, p.y, m.x, m.y) < 170)) continue; delete S.monsters[id]; n++; } } }   /* longe de todos: some, para nascer perto de quem joga */
+  if (MAP_W > 384 && now - (S.cullT || 0) > 5000) { S.cullT = now; if (wildCount() > MAX_WILD * 0.9) { let n = 0; const P = Object.values(S.players); for (const id in S.monsters) { const m = S.monsters[id]; if (m.bs || m.inv || m.aggro || n >= 6) continue; if (P.some(p => dist(p.x, p.y, m.x, m.y) < 170)) continue; delete S.monsters[id]; n++; } } }   /* longe de todos: some, para nascer perto de quem joga */
 
   for (const p of players) { if (p.wanted && (now > p.wanted || !inSafe(p.x, p.y))) { p.wanted = 0; Net.toAll({ t: 'wanted', id: p.id, ms: 0 }); }
     bodyTick(p, now, dt); survivalTick(p, now, dt); combatTick(p, now, dt); bowTick(p, now, dt); dragTick(p, now, dt); tiedTick(p, now); jailTick(p, now, dt); if (p.running && p.walking) { const d = dist(p._rx ?? p.x, p._ry ?? p.y, p.x, p.y); if (d < 3) useGain(p, 'run', d); } p._rx = p.x; p._ry = p.y; }
