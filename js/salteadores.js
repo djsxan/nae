@@ -94,7 +94,7 @@ function stFolhas(p, tx, ty) {
 }
 /* o pelotão decide o garrote: o herói de frente para um deles, e um salteador comum livre para dar a volta */
 function stGarComeca(B, V, p, now) {
-  const G0 = SALT.gar; if (!gpAlvoOk(p, now) || p.cav || p.gar || p.gripBy || p.dragBy || bdNovato(p) || inSafe(p.x, p.y)) return false;
+  const G0 = SALT.gar; if (!gpAlvoOk(p, now) || p.cav || p.gar || p.gripBy || p.dragBy || gpPoupa(p) || inSafe(p.x, p.y)) return false;
   const frente = V.filter(q => q.aggro === p.id && !q.stR && now >= (q.stunUntil || 0) && dist(q.x, q.y, p.x, p.y) <= G0.ocupado && stFrente(p, q.x, q.y));
   if (!frente.length) return false;
   let best = null, bd = G0.maxD;

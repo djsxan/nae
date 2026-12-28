@@ -4,8 +4,8 @@
    js/bandos.js). Nada de aviso no chão nem texto sobre ele: o jogador lê tudo pelo corpo.
    · ABRAÇO (fases 1 e 3): ergue-se nas patas de trás e bufa de patas abertas por 1,2 s; quem ainda estiver na frente e perto
      é agarrado: não anda nem golpeia, e as costelas estalam por 2 s (dano no tronco em parcelas). Solta com ESPAÇO
-     martelado (ou chute), ou quando um aliado tira URSO.abr.fere da vida do urso. No fim, morre quem estava com menos de
-     35% da vida ao ser agarrado; quem estava melhor é largado no chão, ferido. Recuar, esquivar ou sair pelo lado evita.
+     martelado (ou chute), ou quando um aliado tira URSO.abr.fere da vida do urso. No fim, morre (v1.427: mesmo quem
+     estava de vida cheia). Recuar, esquivar ou sair pelo lado evita.
    · PATADA (fases 2 e 4): recolhe uma pata por 0,8 s e varre de lado: o herói voa até 3 casas em ragdoll, com dano num braço
      ou no tronco. Escudo reduz o dano, não o voo. Montado: cai do cavalo.
    · CAÍDO DE VEZ (fase 5): fica rondando o corpo; se ninguém o distrai por 4 s, ergue-se, pisa e morde o crânio (1,5 s).
@@ -20,7 +20,7 @@
    Números em URSO.
    ============================================================ */
 const URSO = {
-  abr: { ini: 1.45, prep: 1200, trava: 250, alcance: 1.5, arco: 0.85, dist: 0.4, dura: 2000, cada: 500, dano: 0.42, mata: 0.35, piso: 0.05, esc: 8, toque: 100, chute: 24, fere: 0.1, queda: 1800, cd: [9000, 13000], cdFalha: 5000, recua: 800 },
+  abr: { ini: 1.45, prep: 1200, trava: 250, alcance: 1.5, arco: 0.85, dist: 0.4, dura: 2000, cada: 500, dano: 0.42, piso: 0.05, esc: 8, toque: 100, chute: 24, fere: 0.1, queda: 1800, cd: [9000, 13000], cdFalha: 5000, recua: 800 },
   pat: { ini: 1.5, prep: 800, trava: 200, varre: 200, volta: 400, alcance: 1.7, arco: 1.0, voo: 3, vooCav: 1.6, alto: 34, dano: 1.25, escudo: 0.4, cd: [4500, 7000], recua: 500 },
   caido: { larga: 9, espera: 4000, chega: 0.8, prep: 1500, bate: 100, fica: 1000, cd: 4000 },
   isca: { ve: 6, usa: 12, come: 8000, chega: 0.9, vai: 10000, dura: 40000, max: 3, fere: 0.05, ignora: 15000, calma: 6000, peixe: /^px_/ },
@@ -43,7 +43,7 @@ function urLarga(m, now, como) {
   if (como === 'solto') { tell(p, '🐻 Você se desvencilhou do abraço do urso!'); m.stunUntil = Math.max(m.stunUntil || 0, now + 500); } else if (como === 'ferido') tell(p, '🐻 Feriram o urso e ele abriu as patas: você está solto.'); else tell(p, '🐻 O urso soltou você.');
 }
 function urPrende(m, p, now) {
-  const g = m.gp; g.f = 3; g.t0 = now; g.id = p.id; g.hp0 = m.hp; g.n = 0; g.frac = p.hp / Math.max(1, p.maxHp); g.a = Math.atan2(p.y - m.y, p.x - m.x); m.atk = null; m.path = null;
+  const g = m.gp; g.f = 3; g.t0 = now; g.id = p.id; g.hp0 = m.hp; g.n = 0; g.a = Math.atan2(p.y - m.y, p.x - m.x); m.atk = null; m.path = null;
   if (p.drag && typeof stopDrag === 'function') stopDrag(p); if (p.carrying && typeof dropCarried === 'function') dropCarried(p);
   p.gar = { k: 'urso', m: m.id, t0: now, deb: 0 }; p.gripBy = 'm:' + m.id; p.dragBy = 'm:' + m.id; p.choked = false; p.esc = 0; p.atk = null; p.atkQ = null; p.parry = null; p.drawT = null; p.casting = null; p.sit = null; p.walking = false; p.running = false;
   tell(p, '🐻 O urso fechou as patas em volta de você! Martele ESPAÇO para se soltar.'); sendStat(p);
@@ -64,7 +64,7 @@ function urAbraca(m, now, dt) {
     if (raw > 0) damagePlayer(p, raw, m, 0, 'torso', 'torso'); if (n === 2 && S.players[p.id] === p && !p.downed) tell(p, '🦴 As suas costelas estalam.'); if (m.gp !== g || p.downed || p.gpMorto) { if (m.gp === g) urLarga(m, now); return; } }
   if (now - g.t0 < A.dura) return;
   m.gp = null; m.uAb = now + urRnd(A.cd); m.nextAtk = Math.max(m.nextAtk || 0, now + A.recua); urSolta(p);
-  if (g.frac < A.mata) { gpMata(p, m, '🐻 O urso apertou até não sobrar uma costela inteira.'); return; }
+  if (!psFirme(p)) { gpMata(p, m, '🐻 O urso apertou até não sobrar uma costela inteira.'); return; }
   if (!p.dev && !(typeof buffOn === 'function' && buffOn(p, 'iron'))) { p.knockUntil = now + A.queda; p.stunUntil = now + A.queda; near(p.x, p.y, { t: 'knock', k: 'p', id: p.id, ax: m.x, ay: m.y, ms: A.queda }); }
   sendStat(p); tell(p, '🐻 O urso larga você no chão, com as costelas moídas.');
 }

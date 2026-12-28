@@ -153,10 +153,10 @@ function drawEffects1(ctx, ox, oy, now) {
     switch (e.a) {
       case 'proj': {
         const a = { x: e.from.x / ART, y: e.from.y / ART }, b = tileW1(e.tx, e.ty, 12);
-        const px_ = a.x + (b.x - a.x) * t + ox, py_ = a.y + (b.y - a.y) * t + oy - Math.sin(t * Math.PI) * (e.kind === 'arrow' ? 6 : 3);
+        const px_ = a.x + (b.x - a.x) * t + ox, py_ = a.y + (b.y - a.y) * t + oy - Math.sin(t * Math.PI) * (e.kind === 'arrow' || e.kind === 'farrow' ? 6 : 3);
         const ang = Math.atan2(b.y - a.y, b.x - a.x);
-        if (e.kind === 'arrow') {
-          if (typeof arrowShaft === 'function') { const dx = Math.cos(ang) * 32, dy = Math.sin(ang) * 32 - Math.cos(t * Math.PI) * 6; arrowShaft(ctx, px_, py_, dx, dy, 15, 0, true); }   /* a mesma flecha do tiro normal */
+        if (e.kind === 'arrow' || e.kind === 'farrow') {
+          if (typeof arrowShaft === 'function') { const dx = Math.cos(ang) * 32, dy = Math.sin(ang) * 32 - Math.cos(t * Math.PI) * 6; arrowShaft(ctx, px_, py_, dx, dy, 15, 0, true); if (e.kind === 'farrow') { afChama(ctx, px_, py_, dx, dy, now, e.t0 % 97); } }   /* a mesma flecha do tiro normal */
         } else if (e.kind === 'bolt') {
           glowDot(ctx, px_, py_, 5, 'rgba(240,235,255,1)', 'rgba(140,110,230,0)');
           if (Math.random() < 0.6) spawnPart('sparkle', px_ - ox, py_ - oy, { color: 'rgba(196,181,253,A)', life: 400 });

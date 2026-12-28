@@ -12,7 +12,7 @@
    · CURA (fase 4, 1,3 s): ergue um ramo de ervas e cura 22% do aliado mais ferido a até 8 casas.
    · Ferir ou atordoar na preparação interrompe (mgCorta). Selo cala (fase 7), Espelho devolve (ela cai, atola ou dorme), Dissipar apaga a lama,
      acorda quem dorme e desfaz o feitiço que ela prepara (js/caminhos.js chama mgDissipa).
-   · NOVATO (bdNovato): tropeça com pouco dano, afunda só até a canela, cochila 2,2 s e ela não chama ninguém.
+   · NOVATO (gpPoupa, desligado desde a v1.427): tropeça com pouco dano, afunda só até a canela, cochila 2,2 s e ela não chama ninguém.
    Fases na linha de estado (m.gp.f): 1 a 4 feitiços   5 no chão   6 dormindo   7 calada.   Números em MEIGA.
    ============================================================ */
 const MEIGA = {
@@ -45,7 +45,7 @@ function mgTropeca(p, m, now) {
 }
 /* pó: dorme em pé um instante e desaba */
 function mgDorme(p, m, now) {
-  const C = MEIGA.po; if (p.dev || p.downed || p.gpMorto || p.gar || p.mgS || now < (p.mgLivre || 0)) return false; const nov = bdNovato(p) ? 1 : 0;
+  const C = MEIGA.po; if (p.dev || p.downed || p.gpMorto || p.gar || p.mgS || now < (p.mgLivre || 0)) return false; const nov = gpPoupa(p) ? 1 : 0;
   if (p.cav && typeof cvDesmonta === 'function') cvDesmonta(p, ''); mgLarga(p); if (p.mgL) mgSoltaLama(p, now);
   const ms = nov ? MEIGA.nov.sono : C.sono; p.mgS = { t0: now, ate: now + ms, m: m.id, esc: 0, deb: 0, al: 0, nov }; p.stunUntil = Math.max(p.stunUntil || 0, now + ms); p.knockUntil = Math.max(p.knockUntil || 0, now + ms);
   mgManda(p, 's', 0); tell(p, '😴 O pó da meiga queima no nariz e os olhos se fecham. Martele ESPAÇO para acordar!'); sendStat(p); if (!nov) mgChama(m, p, now, C.chama, 1); return true;
@@ -62,7 +62,7 @@ function mgDebate(p) {
 }
 /* chama os aliados para cima de p. dorme = 1: os kappas podem vir buscá-lo */
 function mgChama(m, p, now, R, dorme) {
-  if (bdNovato(p)) return 0; let n = 0; for (const id in S.monsters) { const q = S.monsters[id]; if (q === m || !(q.hp > 0) || !(MEIGA.aliados.includes(q.type) || (m.bando && q.bando === m.bando)) || dist(q.x, q.y, p.x, p.y) > R || q.gripBy) continue; n++;
+  if (gpPoupa(p)) return 0; let n = 0; for (const id in S.monsters) { const q = S.monsters[id]; if (q === m || !(q.hp > 0) || !(MEIGA.aliados.includes(q.type) || (m.bando && q.bando === m.bando)) || dist(q.x, q.y, p.x, p.y) > R || q.gripBy) continue; n++;
     if (q.type === 'kappa') { const k = q.kp; if (!k || k.fraco > now || k.cur) continue; if (k.e === 'agua' || k.e === 'prep') { k.prov = { id: p.id, t: now + 150, ate: now + 9000 }; if (dorme) k.garT = Math.min(k.garT || 0, now + 300); } else if (k.e === 'terra') { q.aggro = p.id; k.vol = 0; } if (dorme) q.mgLeva = { id: p.id, ate: now + MEIGA.leva.ms }; }
     else if (!q.aggro) { q.aggro = p.id; q.returning = false; q.lostAt = 0; q.wander = null; } }
   return n;
@@ -75,7 +75,7 @@ function mgAgua(p) {
 }
 /* o kappa em terra vai buscar quem dorme. Devolve true quando cuidou do passo dele */
 function mgLeva(m, now, dt) {
-  const L = m.mgLeva, p = S.players[L.id], k = m.kp; if (!p || now > L.ate || !p.mgS || p.gar || p.downed || p.cav || !k || k.cur || k.fraco > now || now < (m.stunUntil || 0) || m.gripBy || m.atk || bdNovato(p) || !kpQuer(p, now)) { m.mgLeva = null; return false; }
+  const L = m.mgLeva, p = S.players[L.id], k = m.kp; if (!p || now > L.ate || !p.mgS || p.gar || p.downed || p.cav || !k || k.cur || k.fraco > now || now < (m.stunUntil || 0) || m.gripBy || m.atk || gpPoupa(p) || !kpQuer(p, now)) { m.mgLeva = null; return false; }
   if (k.e !== 'terra' || k.seco === 2) return false; const d = dist(m.x, m.y, p.x, p.y); if (d > 0.95) { m.gp = null; k.vol = 0; k.so = 0; m.aggro = p.id; m.wander = null; chase(m, p.x, p.y, bdVel(m, MON.kappa, now) * dt * 1.25, now); if (dist(m.x, m.y, p.x, p.y) > d - 0.005) { L.par = (L.par || 0) + 1; if (L.par > 15) { m.mgLeva = null; return false; } } return true; }
   const B = mgAgua(p); m.mgLeva = null; if (!B) return false; kpPega(m, p, now, B, Math.round(Math.max(0, B[2] - 1.5) * MEIGA.leva.passo)); return true;
 }
@@ -95,7 +95,7 @@ function mgLamaTique(P, now, dt) {
   for (const p of P) { let a = p.mgL; if (!a && !A.length) continue; const pode = !p.dev && !p.downed && !p.gpMorto && !(p.fl || 0) && (p.z || 0) < 0.5 && !p.carriedBy && !p.gar && !p.mgS && !(now < (p.flungUntil || 0)); let L = null; if (pode) for (const f of A) if (now - f.t >= C.brota && dist(p.x, p.y, f.x, f.y) <= f.r) { L = f; break; }
     if (a && a.preso) { if (!pode || !A.some(f => f.id === a.L) || dist(p.x, p.y, a.x, a.y) > 0.6) { mgSoltaLama(p, now); continue; } p.x = a.x; p.y = a.y; p.walking = false; if (now - a.t0 >= C.prende) mgSoltaLama(p, now, 1); else if (now - a.env > 1000) mgMandaLama(p, a, now); continue; }
     if (!L) { if (a) { a.d -= dt / 0.45; if (a.d <= 0 || !pode) { a.d = 0; mgMandaLama(p, a, now); p.mgL = null; } else if (Math.round(a.d * 10) !== a.q) mgMandaLama(p, a, now); } continue; }
-    if (!a) a = p.mgL = { d: 0, esc: 0, deb: 0, preso: 0, env: 0, q: 0 }; const mx = bdNovato(p) ? MEIGA.nov.afunda : now < (p.mgLivL || 0) ? C.raso : 1; if (a.d < mx) a.d = Math.min(mx, a.d + dt * 1000 / C.afunda); else if (a.d > mx) a.d = Math.max(mx, a.d - dt);
+    if (!a) a = p.mgL = { d: 0, esc: 0, deb: 0, preso: 0, env: 0, q: 0 }; const mx = gpPoupa(p) ? MEIGA.nov.afunda : now < (p.mgLivL || 0) ? C.raso : 1; if (a.d < mx) a.d = Math.min(mx, a.d + dt * 1000 / C.afunda); else if (a.d > mx) a.d = Math.max(mx, a.d - dt);
     if (now >= (a.sl || 0)) { a.sl = now + 500; p.slowUntil = Math.max(p.slowUntil || 0, now + 700); sendStat(p); }
     if (p.cav && a.d >= 0.6 && typeof cvDesmonta === 'function') { cvDesmonta(p, '🟤 O cavalo atolou, empinou e deixou você na lama!'); const q = S.monsters[L.by]; mgLarga(p); knockPlayer(p, q || L, now); }
     if (a.d >= 1) { mgLarga(p); a.preso = 1; a.t0 = now; a.esc = 0; a.x = p.x; a.y = p.y; a.L = L.id; mgMandaLama(p, a, now); tell(p, '🟤 A lama fechou nos seus joelhos! Martele ESPAÇO para arrancar as pernas.'); sendStat(p); }
@@ -188,7 +188,7 @@ if (typeof monsterThink === 'function' && typeof S !== 'undefined' && typeof Nae
   if (typeof hitMonster === 'function') Nae.gancho('hitMonster', 'meiga.ferida', function (next, p, m, mult, delay) { if (!m || m.type !== 'swampwitch') return next(p, m, mult, delay); const h = m.hp, r = next(p, m, mult, delay); if (m.hp < h && S.monsters[m.id]) mgFerida(m, p); return r; }, 46263);
   if (typeof hitRolled === 'function') Nae.gancho('hitRolled', 'meiga.ferida', function (next, p, m, dmg, crit, delay, hv) { if (!m || m.type !== 'swampwitch') return next(p, m, dmg, crit, delay, hv); const h = m.hp, r = next(p, m, dmg, crit, delay, hv); if (m.hp < h && S.monsters[m.id]) mgFerida(m, p); return r; }, 46264);
   if (typeof knockMon === 'function') Nae.gancho('knockMon', 'meiga.cai', function (next, q, by, now) { if (!q || q.type !== 'swampwitch') return next(q, by, now); if (q.gp && q.gp.f === 5) return; mgCai(q, now, 1900); if (by) q.gp.a = Math.atan2(by.y - q.y, by.x - q.x); }, 46265);   /* a queda tem pose própria */
-  if (typeof damagePlayer === 'function') Nae.gancho('damagePlayer', 'meiga.dano', function (next, p, raw, m, ...r) { if (p && m && m.type === 'swampwitch' && bdNovato(p)) { raw = Math.min(raw, Math.floor((p.hp - p.maxHp * MEIGA.nov.piso) / 1.35)); if (!(raw > 0)) return; } const h = p && p.hp, v = next(p, raw, m, ...r); if (p && p.mgS && (p.hp < h || p.downed)) mgAcorda(p, 'dor', now_()); return v; }, 46266);   /* dano acorda */
+  if (typeof damagePlayer === 'function') Nae.gancho('damagePlayer', 'meiga.dano', function (next, p, raw, m, ...r) { if (p && m && m.type === 'swampwitch' && gpPoupa(p)) { raw = Math.min(raw, Math.floor((p.hp - p.maxHp * MEIGA.nov.piso) / 1.35)); if (!(raw > 0)) return; } const h = p && p.hp, v = next(p, raw, m, ...r); if (p && p.mgS && (p.hp < h || p.downed)) mgAcorda(p, 'dor', now_()); return v; }, 46266);   /* dano acorda */
   if (typeof killMonster === 'function') Nae.gancho('killMonster', 'meiga.morre', function (next, m, p, delay) { if (m && m.type === 'swampwitch') { m.gp = null; const now = now_(); for (const id in S.players) { const q = S.players[id]; if (q.mgS && q.mgS.m === m.id && !kpPreso(q)) mgAcorda(q, 'morreu', now); } for (const L of mgLamas()) if (L.by === m.id) L.until = Math.min(L.until, now + 500); } return next(m, p, delay); }, 46267);
   if (typeof hostOnLeave === 'function') Nae.gancho('hostOnLeave', 'meiga.saiu', function (next, id, ...r) { const p = S.players[id]; if (p) { p.mgS = null; p.mgL = null; } return next(id, ...r); }, 46268);
 }

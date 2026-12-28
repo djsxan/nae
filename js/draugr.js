@@ -8,7 +8,7 @@
      1,5 s para se soltar com ESPAÇO (ou chute), ou para um aliado feri-lo. Depois disso, morre, mesmo de vida cheia. Montado não é agarrado.
    · LEVANTA DE NOVO: sem vida, só cai (fase 3) e em 5 s se ergue (fase 4) com parte da vida. Fica morto se for DECAPITADO ou QUEIMADO:
      lâmina no caído corta a cabeça; fogo em qualquer hora; tocha acesa perto do caído o incendeia.
-   · NOVATO (bdNovato): larga com vida.
+   · NOVATO (gpPoupa, desligado desde a v1.427): larga com vida.
    Números em DRAUG.
    ============================================================ */
 const DRAUG = {
@@ -44,7 +44,7 @@ function drTorce(m, now) {
   const g = m.gp, C = DRAUG.tor, p = S.players[g.id]; m.atk = null; m.wander = null; if (!drPreso(p) || p.gar.m !== m.id || p.downed || p.gpMorto) { drLarga(m, now); return; }
   if (g.hp0 - m.hp >= MON.draugr.hp * C.fere) { drLarga(m, now, 'ferido'); return; }
   const ca = Math.cos(g.a), sa = Math.sin(g.a), x = m.x + ca * C.dist, y = m.y + sa * C.dist; if (canStand(x, y, 0, 0.2)) { p.x = x; p.y = y; } p.dir = dirFromVecS(-ca, -sa); p.lastMv = now; p.walking = false; p.atk = null; p.parry = null; p.drawT = null;
-  if (now - g.t0 < C.dura) return; const nov = typeof bdNovato === 'function' && bdNovato(p), firme = p.dev || (typeof buffOn === 'function' && buffOn(p, 'iron')); drSolta(p); m.gp = null; m.drT = now + drRnd(C.cd); m.nextAtk = now + 1200; m.drPara = now + 700;
+  if (now - g.t0 < C.dura) return; const nov = gpPoupa(p), firme = p.dev || (typeof buffOn === 'function' && buffOn(p, 'iron')); drSolta(p); m.gp = null; m.drT = now + drRnd(C.cd); m.nextAtk = now + 1200; m.drPara = now + 700;
   if (!nov && !firme) { gpMata(p, m, '☠ O draugr torceu a sua cabeça até o estalo.'); return; }
   const d = MON.draugr, raw = Math.min(Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K), Math.floor((p.hp - p.maxHp * C.piso) / 1.35)); if (raw > 0) damagePlayer(p, raw, m, 0, 'head', 'head'); if (p.downed) return;
   if (!firme) { p.knockUntil = p.stunUntil = now + C.larga; near(p.x, p.y, { t: 'knock', k: 'p', id: p.id, ax: m.x, ay: m.y, ms: C.larga }); } tell(p, '☠ O draugr o joga no chão. Da próxima vez, afaste-se quando ele abrir as mãos.'); sendStat(p);

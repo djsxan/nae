@@ -2,8 +2,8 @@
    TROLL DA MONTANHA (v1.420.0) — redesenho dos monstros, Anel 3 (lenda escandinava). Tipo 'trollm'. O Troll da Garganta (tipo 'troll', chefe de missão) é outro.
    Pico Cinzento, sozinho. Só sai à noite, com chuva ou na neblina da manhã (tmEscuro).
    · PEDRA (fase 1): de longe (4,5 a 11 casas) arranca uma pedra do chão, ergue e atira (1,2 s de aviso). Cai onde a pessoa estava; a sombra cresce no chão.
-   · PORRETE (fases 2 e 3): de perto agarra (0,85 s), segura pela perna e bate a pessoa no chão três vezes. Depois atira longe. Quem estava abaixo de metade da vida
-     na última pancada morre. ESPAÇO, chute ou aliado ferindo soltam. As pancadas ferem quem está em volta.
+   · PORRETE (fases 2 e 3): de perto agarra (0,85 s), segura pela perna e bate a pessoa no chão três vezes. 
+     A última mata (v1.427: mesmo quem estava de vida cheia). ESPAÇO, chute ou aliado ferindo soltam. As pancadas ferem quem está em volta.
    · AMANHECER (fase 4): se a luz o pega com alguém por perto, vira pedra (tipo 'trollpedra') com o saque dentro; quebrar a pedra dá o saque. Sem ninguém por perto, volta para a toca.
    · NOVATO: nunca morre no porrete.
    Números em TROLM.
@@ -11,7 +11,7 @@
 const TROLM = {
   atira: { d: [4.5, 11], prep: 1200, dura: 1650, vel: 9.5, raio: 1.05, dano: [70, 110], escudo: 0.35, cd: [5500, 9000], voa: 1.4 },
   pega: { d: 1.8, prep: 850, trava: 130, alcance: 2.0, arco: 0.8, cd: [9000, 14000], errou: 800 },
-  bate: { em: [600, 1300, 2000], dura: 2300, parte: 0.12, raio: 1.5, perto: 0.55, abaixo: 0.5, lanca: 3.6, alto: 1.1, esc: 12, chute: 26, toque: 100, fere: 0.07, zonzo: 1100, livre: 4000 },
+  bate: { em: [600, 1300, 2000], dura: 2300, parte: 0.12, raio: 1.5, perto: 0.55, lanca: 3.6, alto: 1.1, esc: 12, chute: 26, toque: 100, fere: 0.07, zonzo: 1100, livre: 4000 },
   pedra: { vira: 1300, perto: 18, vida: 150, xp: 70, some: 24 }, piso: 0.25,
 };
 if (typeof MON !== 'undefined') {
@@ -47,7 +47,7 @@ function tmPensa(m, players, now, dt) {
     m.atk = null; m.wander = null; m.path = null; const p = preso, t = now - g.t0; if (!psTem(p, 'trollm') || p.gar.m !== m.id || p.downed || p.gpMorto) { tmLarga(m, null, now); return true; }
     if (g.hp0 - m.hp >= MON.trollm.hp * B.fere) { tmLarga(m, p, now, 1); tell(p, '🗿 O troll urra de dor e deixa você cair: solto!'); return true; } p.lastMv = now; p.walking = false; { const x = m.x + Math.cos(g.a) * 1.1, y = m.y + Math.sin(g.a) * 1.1; if (canStand(x, y, 0, 0.2)) { p.x += (x - p.x) * 0.6; p.y += (y - p.y) * 0.6; } }
     if (g.n < B.em.length && t >= B.em[g.n]) { g.n++; const ult = g.n === B.em.length, nov = psNovo(p), x = m.x + Math.cos(g.a) * 1.3, y = m.y + Math.sin(g.a) * 1.3; near(x, y, { t: 'shake', s: 7 }); for (const q of players) if (q !== p && !q.downed && !q.dev && !q.gpMorto && !(q.fl || 0) && now >= (q.dodgeUntil || 0) && dist(q.x, q.y, x, y) <= B.raio) tmFere(q, q.maxHp * B.perto * B.parte * 2, m, 'torso');
-      if (ult && !nov && !psFirme(p) && p.hp < p.maxHp * B.abaixo) { psSolta(p); m.gp = null; m.tmP = now + psRnd(P.cd); m.nextAtk = now + 1500; gpMata(p, m, '🗿 O troll usou você como porrete.'); return true; }
+      if (ult && !nov && !psFirme(p)) { psSolta(p); m.gp = null; m.tmP = now + psRnd(P.cd); m.nextAtk = now + 1500; gpMata(p, m, '🗿 O troll usou você como porrete.'); return true; }
       psFere(p, p.maxHp * B.parte, m, ['torso', 'head', 'armA'][g.n - 1], nov ? TROLM.piso : 0.02); }
     if (t >= B.dura) { const a = g.a + 0.5; tmLarga(m, p, now); if (!p.downed && !p.gpMorto) gpArremessa(p, Math.cos(a), Math.sin(a), B.lanca, { rag: 1, h: B.alto, por: m.id }); } return true; }
   if (g) m.gp = null;

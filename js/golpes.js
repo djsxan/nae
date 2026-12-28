@@ -43,6 +43,10 @@ function gpArremessa(p, ux, uy, D, extra) {
   return ms;
 }
 /* morte direta: o corpo fica no chão um instante e o herói renasce (ou morre de vez, com a morte permanente ligada) */
+/* v1.427 (decisão do dono, 28/12): os golpes mortais matam em qualquer nível. GP_POUPA = 1 devolve a proteção antiga dos níveis 1 e 2.
+   O que continua valendo para eles é só onde nasce bicho e quem a invasão procura (bdNovato, js/bandos.js) */
+let GP_POUPA = 0;
+function gpPoupa(p) { return !!(GP_POUPA && typeof bdNovato === 'function' && bdNovato(p)); }
 function gpMata(p, m, txt, espera) {
   if (!p || p.dev || p.gpMorto) return false; const now = now_(), ms = espera || 2400;
   try { if (p.cav && typeof cvDesmonta === 'function') cvDesmonta(p, ''); } catch (e) { }

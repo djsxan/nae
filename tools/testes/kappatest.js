@@ -6,7 +6,7 @@ const J = carregarJogo({}); J.ctx.console = { log: (...a) => process.stdout.writ
 if (J.loadErr.length) process.stdout.write('FAIL carga ' + J.loadErr.join(' | ') + '\n');
 J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') + t), env = [], ditos = [], um = []; let maior = 0; const mede = m => { try { const n = JSON.stringify(m).length; if (m && /^kp/.test(m.t) && n > maior) maior = n; } catch (e) { } };
   Net.toOne = (id, m) => { mede(m); env.push(m); um.push([id, m]); if (m && m.t === 'err') ditos.push(id + ': ' + m.text); }; Net.toAll = m => { mede(m); env.push(m); }; Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
-  initNpcs(); estateLoad(); const passo = (n = 1, cada) => { for (let q = 0; q < n; q++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { console.log('FAIL timer ' + e.message); } } if (cada) cada(q); hostTick(); } };
+  GP_POUPA = 1; /* v1.427: a proteção antiga, para os casos de novato; o padrão (0) está em ajustes427test */ initNpcs(); estateLoad(); const passo = (n = 1, cada) => { for (let q = 0; q < n; q++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { console.log('FAIL timer ' + e.message); } } if (cada) cada(q); hostTick(); } };
   if (typeof SARQ !== 'undefined') SARQ.alcance = 0; passo(30); try { const R = vjRec(); for (const k in R.g) vjTira(R.g[k]); vjNasce = () => null; } catch (e) { }
   const D = MON.kappa;
   /* ---- números e o que ficou no lugar de sapos e lodos ---- */

@@ -3,14 +3,14 @@
    · VOO (fase 5): rodam no alto em volta da pessoa. Lá em cima arma de mão não alcança; flecha e magia sim.
    · MERGULHO (fase 1): fecha as asas, grita 0,9 s e cai sobre quem escolheu (uma por vez). Escudo erguido a derruba; esquiva faz errar. Nos dois casos ela fica no chão (fase 3), a hora de bater.
    · LEVA (fase 2): ergue a pessoa pelos ombros e solta lá de cima. ESPAÇO, chute ou uma flechada de aliado soltam antes, e a queda é menor.
-     Só a queda inteira mata, e só quem foi agarrado com menos de metade da vida.
+     A queda inteira mata (v1.427: mesmo quem estava de vida cheia).
    · PEDRAS (fase 4): as que esperam a vez atiram pedras. A sombra mostra onde caem.
    · ÁRVORE POR PERTO, casa e caverna protegem do mergulho e das pedras.
    Números em HARPIA.
    ============================================================ */
 const HARPIA = {
   voo: { r: [3.6, 5.6], vel: 4.4, sobe: 600, larga: 20 }, mergulho: { d: 7.5, grito: 900, trava: 140, desce: 420, pega: 0.95, cd: [6000, 9500], fila: 2600 },
-  leva: { dura: 2800, vel: 1.3, esc: 13, chute: 30, toque: 100, fere: 0.06, livre: 6000 }, queda: { ms: 460, dano: 0.55, mata: 0.5, cheia: 0.8, piso: 0.05 },
+  leva: { dura: 2800, vel: 1.3, esc: 13, chute: 30, toque: 100, fere: 0.06, livre: 6000 }, queda: { ms: 460, dano: 0.55, cheia: 0.8, piso: 0.05 },
   pedra: { prep: 700, d: 9, raio: 0.85, dano: [28, 44], vel: 6, cd: [3800, 6000], h: 66 }, chao: { escudo: 2100, erra: 1300 }, abrigo: 1.6, chamado: 10,
 };
 if (typeof MON !== 'undefined') { MON.harpia = { name: 'Harpia', hp: 220, dmg: [10, 18], xp: 140, gold: [4, 16], speed: 2.6, atk: 1250, aggro: 11, rad: 0.4 }; if (typeof MON_TYPES !== 'undefined' && !MON_TYPES.includes('harpia')) MON_TYPES.push('harpia'); }
@@ -25,7 +25,7 @@ if (typeof PRESA !== 'undefined') PRESA.harpia = { toque: HARPIA.leva.toque, esc
 function hpDerruba(m, p, now) { const q = hpAlt01(m, now), a = m.gp ? m.gp.a : 0; m.gp = { f: 5, t0: now, a, id: null }; m.hpM = now + psRnd(HARPIA.mergulho.cd); m.hpA = Math.atan2(m.y - p.y, m.x - p.x); if (!psTem(p, 'harpia')) return; p.psCai = now + HARPIA.queda.ms * (0.45 + 0.55 * q) + 400; p.hpQ = { at: now + HARPIA.queda.ms * (0.45 + 0.55 * q), q, a, m: { id: m.id, type: 'harpia', x: m.x, y: m.y, name: MON.harpia.name, hp: 1 } }; psManda(p, 'harpia', 2, null, Math.round(1000 * q)); }
 function hpBate(p, now) {
   const K = p.hpQ, C = HARPIA.queda; p.hpQ = null; p.psCai = 0; const n = psNovo(p); if (psTem(p, 'harpia')) psSolta(p); p.psLivre = now + HARPIA.leva.livre; if (p.downed || p.gpMorto) return; near(p.x, p.y, { t: 'shake', s: 3 + 5 * K.q });
-  if (K.q >= C.cheia && !n && !psFirme(p) && Math.min(p.hpFr ?? 1, p.hp / p.maxHp) < C.mata) { gpMata(p, K.m, '🪶 A harpia soltou você lá de cima. A queda foi maior do que o que lhe restava de vida.'); return; }
+  if (K.q >= C.cheia && !n && !psFirme(p)) { gpMata(p, K.m, '🪶 A harpia soltou você lá de cima. Ninguém sobrevive a essa altura.'); return; }
   psFere(p, p.maxHp * C.dano / 1.35 * K.q * K.q * (n ? 0.5 : 1), K.m, 'legL', n ? 0.25 : C.piso); if (!p.downed && !p.gpMorto && K.q > 0.3) gpArremessa(p, Math.cos(K.a), Math.sin(K.a), 0.5, { h: 0.15, por: K.m.id });
 }
 if (typeof PS_CAI !== 'undefined') PS_CAI.pedrinha = (v, now) => { const C = HARPIA.pedra, m = S.monsters[v.m] || { id: v.m, type: 'harpia', x: v.x0, y: v.y0, hp: 1 }; for (const id in S.players) { const p = S.players[id]; if (dist(p.x, p.y, v.x1, v.y1) > C.raio || p.downed || p.gpMorto || p.dev || hpAbrigo(p)) continue; if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id }); continue; } const e = psEscudo(p, v.x0, v.y0); if (e) { shieldWear(p, 6); near(p.x, p.y, { t: 'clang', x: p.x, y: p.y }); } psFere(p, psRnd(C.dano) / 1.35 * (e ? 0.15 : 1), m, Math.random() < 0.4 ? 'head' : 'torso', psNovo(p) ? 0.25 : 0); } };

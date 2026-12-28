@@ -13,7 +13,7 @@
    · FOGO E CORTE: quem anda de tocha acesa atravessa queimando a teia; um golpe de arma na direção dos fios abre a passagem
      (e chama a dona). Ela recua do fogo e, se ele insiste, volta para a copa.
    · NO CHÃO: bote curto (0,7 s encolhida), picada, jato de seda que atrasa 2 s; ferida, sobe pelo fio e desce em outro ponto.
-   · NOVATO (bdNovato): só fica preso, leva duas picadas que não matam e é largado; ela não desce para caçá-lo.
+   · NOVATO (gpPoupa, desligado desde a v1.427): só fica preso, leva duas picadas que não matam e é largado; ela não desce para caçá-lo.
    · Feras da arena (m.colFera): só o chão, sem teia, sem fio e sem jato.
    Altura: m.alt (1 = 2 metros; acima de 1,2 nenhum golpe nem flecha alcança). Escondida na copa (m.tcOc) ela nem vai para os clientes.
    Fases na linha de estado (m.gp.f): 1 encolhe   2 bote   3 no fio   4 enrolando   5 picando na copa   6 jato   7 recua do fogo
@@ -89,7 +89,7 @@ function tcPega(p, w, now, k) {
   const m = w.d; k = Math.max(0.15, Math.min(0.85, k)); const x = w.x1 + (w.x2 - w.x1) * k, y = w.y1 + (w.y2 - w.y1) * k, cav = !!p.cav; if (cav && typeof cvDesmonta === 'function') cvDesmonta(p, '🕸️ Os fios o arrancaram da sela!');
   if (p.drag && typeof stopDrag === 'function') stopDrag(p); if (p.carrying && typeof dropCarried === 'function') dropCarried(p);
   if (canStand(x, y, 0, 0.15)) { p.x = x; p.y = y; }
-  p.gar = { k: 'tecela', m: m.id, t0: now, x: p.x, y: p.y, w: [w.x1, w.y1, w.x2, w.y2], f: 1, ft: now, deb: 0, n: 0, nov: typeof bdNovato === 'function' && bdNovato(p) ? 1 : 0 };
+  p.gar = { k: 'tecela', m: m.id, t0: now, x: p.x, y: p.y, w: [w.x1, w.y1, w.x2, w.y2], f: 1, ft: now, deb: 0, n: 0, nov: gpPoupa(p) ? 1 : 0 };
   Object.assign(p, { gripBy: 'm:' + m.id, dragBy: 'm:' + m.id, choked: false, esc: 0, atk: null, atkQ: null, parry: null, drawT: null, casting: null, sit: null, walking: false, running: false, knockUntil: 0 });
   tcRompe(w, now, 'pega'); tcManda(p, 1, 0); if (m.tc && m.tc.vit == null) m.tc.vit = p.id;
   tell(p, '🕸️ Fios de seda o prenderam! Martele ESPAÇO para se soltar, antes que a dona da teia chegue.'); sendStat(p);
@@ -125,7 +125,7 @@ function tcLargou(m, p, como, now, g) {
 }
 /* ponto livre em volta do alvo, de preferência pelas costas dele */
 function tcPonto(m, p, r0, r1) { const longe = m.tc && m.tc.volta ? 1.3 : 0, vx = m.x, vy = m.y, a0 = isFinite(p.fa) ? p.fa + Math.PI : Math.random() * 6.283; for (let q = 0; q < 14; q++) { const a = a0 + (q % 2 ? 1 : -1) * Math.ceil(q / 2) * 0.45, r = r0 + Math.random() * (r1 - r0), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!inBounds(Math.round(x), Math.round(y)) || !canStand(x, y, 0, 0.35) || inSafe(x, y) || WORLD.bld[tileAt(x, y)] >= 0 || monsterAtPos(x, y, m, 0.7) || (q < 10 && longe && dist(x, y, vx, vy) < longe)) continue; let ok = true; for (const id in S.players) if (dist(S.players[id].x, S.players[id].y, x, y) < 0.9) { ok = false; break; } if (ok) return [x, y]; } return null; }
-function tcQuer(p, now) { return bdVale(p, now) && gpAlvoOk(p, now) && !p.gar && !p.cav && !p.riding && !p.dragBy && !p.gripBy && !inSafe(p.x, p.y) && !bdNovato(p) && !tcTocha(p); }
+function tcQuer(p, now) { return bdVale(p, now) && gpAlvoOk(p, now) && !p.gar && !p.cav && !p.riding && !p.dragBy && !p.gripBy && !inSafe(p.x, p.y) && !gpPoupa(p) && !tcTocha(p); }
 /* picada no preso: nunca derruba antes da hora */
 function tcPica(m, p, k, piso) { const d = MON[m.type], raw = Math.min(Math.floor((p.hp - p.maxHp * piso) / 1.35), Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * k)); if (raw > 0) damagePlayer(p, raw, m, 0, 'torso', 'torso'); }
 function tcCaptura(m, p, now) {

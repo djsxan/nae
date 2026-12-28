@@ -5,7 +5,7 @@ const { carregarJogo } = require('../carregar-jogo');
 const J = carregarJogo({}); J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn: (...a) => process.stdout.write('FAIL aviso ' + a.map(e => e && e.stack || e).join(' ').slice(0, 400) + '\n'), error() { }, info() { }, debug() { } };
 if (J.loadErr.length) process.stdout.write('FAIL carga ' + J.loadErr.join(' | ') + '\n');
 J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') + t), env = [], ditos = []; Net.toOne = (id, m) => { env.push(m); if (m && m.t === 'err') ditos.push(id + ': ' + m.text); }; Net.toAll = m => env.push(m); Net.toOthers = () => { }; try { Net.myId = 'HOST'; } catch (e) { }
-  initNpcs(); estateLoad(); const passo = (n = 1, cada) => { for (let q = 0; q < n; q++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { console.log('FAIL timer ' + e.message); } } if (cada) cada(q); hostTick(); } };
+  GP_POUPA = 1; /* v1.427: a proteção antiga, para os casos de novato; o padrão (0) está em ajustes427test */ initNpcs(); estateLoad(); const passo = (n = 1, cada) => { for (let q = 0; q < n; q++) { setT(getT() + 100); for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= getT()) { const t = timers.splice(i, 1)[0]; try { t.f(); } catch (e) { console.log('FAIL timer ' + e.message); } } if (cada) cada(q); hostTick(); } };
   if (typeof SARQ !== 'undefined') SARQ.alcance = 0;
   passo(30); try { const R = vjRec(); for (const k in R.g) vjTira(R.g[k]); vjNasce = () => null; } catch (e) { }
   const E0 = DESERT.emp, W0 = DESERT.parede, V0 = DESERT.crava, L0 = DESERT.lanca;

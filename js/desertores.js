@@ -14,7 +14,7 @@
      o dobro de um golpe comum no tronco. Em quem já caiu de vez, morte direta. Ferir o lanceiro interrompe.
    · LANCEIRO SOZINHO (fase 6: guarda baixa): luta a 2 casas e pouco, recua de quem cola e varre as pernas com a haste.
    · LÍDER MORTO: só uns 30% fogem (bdPelotao, js/bandos.js); os outros continuam.
-   · NOVATO (bdNovato): não nascem a menos de 45 casas, não cravam a lança em quem está caído de vez.
+   · NOVATO (gpPoupa, desligado desde a v1.427): não nascem a menos de 45 casas, não cravam a lança em quem está caído de vez.
    Fases na linha de estado (m.gp.f, 3 bits; ver gpBits em js/golpes.js):
      1 batendo no escudo   2 avançando   3 na parede   4 lança erguida   5 cravou   6 guarda baixa   Números em DESERT.
    ============================================================ */
@@ -123,7 +123,7 @@ function dsEmpurra(m, B, d, now, dt) {
 function dsChao(p, now) { return !!(p && S.players[p.id] === p && !p.dev && !p.gpMorto && !p.carriedBy && !p.tied && !p.bound && !(p.fl || 0) && (p.z || 0) < 0.5 && !p.dragBy && (p.downed || now < (p.knockUntil || 0))); }
 function dsAlvoChao(m, B, now) {
   const C = DESERT.crava, id = m.aggro || m.dsUlt, p = id && S.players[id]; if (!dsChao(p, now) || inSafe(p.x, p.y) || dist(m.x, m.y, p.x, p.y) > C.ve) return null;
-  if (p.downed) { p.downed.dsT = p.downed.dsT || now; if (bdNovato(p) || now - p.downed.dsT < C.espera) return null; for (const q of Object.values(S.monsters)) if (q.carryWant === p.id || q.leadP === p.id) return null; const o = m.aggro && m.aggro !== p.id ? S.players[m.aggro] : null; if (o && bdVale(o, now) && !o.downed) return null; }   /* se um deles quer prendê-lo, vai preso; brigando com outro, não */
+  if (p.downed) { p.downed.dsT = p.downed.dsT || now; if (gpPoupa(p) || now - p.downed.dsT < C.espera) return null; for (const q of Object.values(S.monsters)) if (q.carryWant === p.id || q.leadP === p.id) return null; const o = m.aggro && m.aggro !== p.id ? S.players[m.aggro] : null; if (o && bdVale(o, now) && !o.downed) return null; }   /* se um deles quer prendê-lo, vai preso; brigando com outro, não */
   else if (now < (m.dsCd || 0) || p.knockUntil - now < C.prep * 0.7) return null;
   const v = p.dsCrv != null && S.monsters[p.dsCrv]; if (v && v !== m && v.hp > 0 && now < (p.dsCrvT || 0)) return null;
   return p;
@@ -137,7 +137,7 @@ function dsCrava(m, B, d, now, dt) {
   g.f = 5; g.t0 = now; m.dsCd = now + dsRnd(C.cd); p.dsCrv = null;
   const pegou = !p.gpMorto && (p.downed || now < (p.knockUntil || 0) + C.folga) && now >= (p.dodgeUntil || 0) && !p.carriedBy && dist(m.x, m.y, p.x, p.y) <= C.alcance; near(m.x, m.y, { t: 'shake', s: 3 });
   if (!pegou) { near(p.x, p.y, { t: 'whiff', id: p.id }); return true; }
-  if (p.downed) { if (!bdNovato(p)) gpMata(p, m, '🗡️ O desertor cravou a lança em você, no chão.'); return true; }
+  if (p.downed) { if (!gpPoupa(p)) gpMata(p, m, '🗡️ O desertor cravou a lança em você, no chão.'); return true; }
   damagePlayer(p, Math.round(rint(d.dmg[0], d.dmg[1]) * MON_DMG_K * C.dano), m, 0, 'torso', 'torso'); if (S.players[p.id] === p && !p.downed) tell(p, '🗡️ A lança desceu com o peso todo no seu peito!');
   return true;
 }
