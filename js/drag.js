@@ -3,7 +3,7 @@
 //  Braços (anda de costas puxando), Pé (anda de frente arrastando), Costas (levanta e carrega),
 //  Reanimar (aliado caído) ou Agarrar (alguém de pé, pelas costas). F de novo larga.
 // ============================================================
-const WEIGHT_C = { rat: 0, kappa: 2, swampwitch: 1, estepe: 2, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, draugr: 3, ghul: 1, trollm: 3, trollpedra: 3, lobis: 3, harpia: 1, kishi: 2, impundulu: 1, mapinguari: 3, curupira: 1, rakshasa: 3, jiangshi: 2, taoista: 2, vetala: 1, marujo: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 3, kooni: 1, orcshaman: 2 };
+const WEIGHT_C = { rat: 0, kappa: 2, swampwitch: 1, estepe: 2, toad: 0, slime: 0, spider: 3, wisp: 0, wolf: 1, goblin: 1, boar: 1, boarf: 1, deer: 2, rabbit: 0, bear: 3, skeleton: 2, draugr: 3, ghul: 1, trollm: 3, trollpedra: 3, lobis: 3, harpia: 1, kishi: 2, impundulu: 1, mapinguari: 3, curupira: 1, rakshasa: 3, jiangshi: 2, taoista: 2, vetala: 1, nian: 5, marujo: 2, bandit: 2, saltesc: 2, besteiro: 2, saltlider: 2, trasgo: 1, deserter: 2, desesc: 2, orc: 3, kooni: 1, orcshaman: 2 };
 const RADIAL_MS = 220;
 const OPT_LABEL = { lead: 'Conduzir', tie: 'Amarrar', revive: 'Reanimar', arms: 'Braços', foot: 'Pé', back: 'Costas', grip: 'Agarrar' };
 function grabCandidate() {

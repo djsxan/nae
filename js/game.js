@@ -1899,7 +1899,7 @@ function buildDevPanel() {
   const goto = [['Cidadela', CENTER, CENTER + 6]].concat(BASTIONS.map(b => [b.name, b.x, b.y]));
   d.innerHTML = '<div class="gp-head"><span>O Tecelão</span><button class="gp-x" data-close="devpanel">✕</button></div>' +
     '<div class="gp-sub">Poderes</div><div class="dv-row"><label><input type="checkbox" id="dv-noclip" checked> Atravessar paredes</label><label><input type="checkbox" id="dv-hide"> Invisível</label></div>' +
-    '<div class="dv-row"><button id="dv-fog">Revelar mapa</button><button id="dv-heal">Curar</button><button id="dv-clear">Limpar área</button><button id="dv-drag">Dragão voar</button><button id="dv-inv">Invasão</button></div>' +
+    '<div class="dv-row"><button id="dv-fog">Revelar mapa</button><button id="dv-heal">Curar</button><button id="dv-clear">Limpar área</button><button id="dv-drag">Dragão voar</button><button id="dv-inv">Invasão</button><button id="dv-nian">Ano-Novo</button></div>' +
     '<div class="dv-row">Hora: <button data-t="">Real</button><button data-t="day">Dia</button><button data-t="night">Noite</button></div>' +
     '<div class="gp-sub">Ir para</div><div class="dv-row dv-wrap">' + goto.map((g2, i) => '<button data-g="' + i + '">' + g2[0] + '</button>').join('') + '</div>' +
     '<div class="gp-sub">Invocar</div><div class="dv-row"><select id="dv-mon">' + monOpts + '</select><button id="dv-pmon">Colocar monstro</button></div>' +
@@ -1912,6 +1912,7 @@ function buildDevPanel() {
   $('dv-fog').onclick = () => { if (G.fog) { G.fog.fill(1); showToast('Mapa revelado.'); } };
   $('dv-heal').onclick = () => Net.send({ t: 'dev', a: 'heal' });
   $('dv-clear').onclick = () => Net.send({ t: 'dev', a: 'clear' });
+  $('dv-nian').onclick = () => { Net.send({ t: 'dev', a: 'invasao', k: 'nian', p: 'small' }); showToast('O Nian está a caminho do Portão Norte.'); };
   $('dv-inv').onclick = () => { Net.send({ t: 'dev', a: 'invasao' }); showToast('Uma invasão está a caminho de um dos portões.'); };
   $('dv-drag').onclick = () => { Net.send({ t: 'dev', a: 'dragon' }); showToast('O dragão levantou voo para patrulhar.'); };
   d.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { G.devTime = b.dataset.t || null; });

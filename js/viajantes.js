@@ -117,7 +117,7 @@ function vjPatrulha(G0, now, dt) { let ocupada = false; for (const n of vjGente(
     for (const q of Object.values(S.players)) { if (q.dev || q.downed || q.surrendered || q.escortBy || (q.fl || 0) || !(now_() < (q.wanted || 0)) || dist(q.x, q.y, n.x, n.y) > 9 || !sightClear(n.x, n.y, q.x, q.y)) continue; n.fight = { id: q.id, until: now_() + 25000 }; vjGrita(n, 'É quem a Guarda procura! Renda-se!'); ocupada = true; break; } }
   if (ocupada) { G0.rota = null; G0.pt = now; } return ocupada; }
 function vjGolpeia(n, m, now, dt) { if (dist(n.x, n.y, m.x, m.y) > 1.4) { npcWalk(n, m.x, m.y, 2.5, dt); return; } if (now < (n.nextAtk || 0)) return; n.nextAtk = now + 1300; near(n.x, n.y, { t: 'anim', w: 'n', id: n.id, a: 'atk_slashR', ms: 900, tx: m.x, ty: m.y }); const k = m.id;
-  setTimeout(() => { const o = S.monsters[k]; if (!o || !(o.hp > 0) || n.dead || n.downed || dist(n.x, n.y, o.x, o.y) > 2) return; const d = rint(14, 24); o.hp -= d; near(o.x, o.y, { t: 'hit', k: 'm', id: o.id, x: o.x, y: o.y, dmg: d, ax: n.x, ay: n.y });
+  setTimeout(() => { const o = S.monsters[k]; if (!o || !(o.hp > 0) || n.dead || n.downed || dist(n.x, n.y, o.x, o.y) > 2) return; const d = Math.max(1, Math.round(rint(14, 24) * ((MON[o.type] || {}).guarda || 1))); o.hp -= d; near(o.x, o.y, { t: 'hit', k: 'm', id: o.id, x: o.x, y: o.y, dmg: d, ax: n.x, ay: n.y });
     if (o.hp <= 0) { const p = Object.values(S.players).filter(q => !q.downed && !(q.fl || 0)).sort((a, b) => dist(a.x, a.y, o.x, o.y) - dist(b.x, b.y, o.x, o.y))[0]; if (p && dist(p.x, p.y, o.x, o.y) < 12) killMonster(o, p, 0); else { delete S.monsters[k]; near(o.x, o.y, { t: 'mdie', id: k, d: 0 }); } n.monT = null; } }, 450); }
 
 /* ---------------- emboscada de bandidos ---------------- */
