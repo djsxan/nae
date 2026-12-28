@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.428.0';
-const VERSION_TIT = 'A Torre de Varrick';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.429.0';
+const VERSION_TIT = 'O Despertar de Drakhar';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -674,3 +674,4 @@ const cstMaxOf = p => Math.round((CST_MAX + 5 * Math.max(0, (p.lvl || 1) - 1)) *
 
 // arco: tempo de puxar, pegar flecha, soltar; segurar no máximo cansa e treme; velocidades em tiles/s
 const BOW = { draw: 1000, nock: 800, loose: 350, holdSway: 2000, holdDrain: 16, maxRange: 18, vMin: 5, vMax: 13, g: 9.8 };
+const ALT_PX = 44;   /* pixels de arte por unidade de altura de voo; um andar (FLOOR_PX) são 4 */

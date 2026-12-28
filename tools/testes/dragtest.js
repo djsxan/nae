@@ -16,7 +16,7 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
   const limpa = () => { for (const i in S.monsters) delete S.monsters[i]; timers.length = 0; }, cura = () => { for (const k of BODY_PARTS) { p.body[k] = 100; p.bleed[k] = 0; } };
   const pe = (dx = 0) => Object.assign(p, { x: X + dx, y: Y, z: 0, fl: 0, fb: -1, hp: p.maxHp, downed: null, knockUntil: 0, stunUntil: 0, flungUntil: 0, dodgeUntil: 0, burnUntil: 0, grabbed: null, parry: null, atk: null, lastMv: getT() });
   /* dragão acordado no chão, a 3 casas a leste do herói; ang = para onde ele olha */
-  const mk = ang => { limpa(); pe(); cura(); env.length = 0; brutos.length = 0; const i = spawnAt('dragon', X + 3, Y, { waitUntil: getT() + 1e9 }); const m = S.monsters[i]; Object.assign(m, { hp: 9000, sleep: false, mode: 'ground', groundSince: getT(), nextRoar: getT() + 1e9, cdBreath: getT() + 1e9, cdTail: 0, nextAtk: 0, busyUntil: 0, airHp: [], ang, alt: 0, z: 0, aggro: 'K', patrolAt: getT() + 1e9 }); return m; };
+  const mk = ang => { limpa(); pe(); cura(); env.length = 0; brutos.length = 0; const i = spawnAt('dragon', X + 3, Y, { waitUntil: getT() + 1e9 }); const m = S.monsters[i]; Object.assign(m, { hp: 9000, sleep: false, mode: 'ground', groundSince: getT(), nextRoar: getT() + 1e9, cdBreath: getT() + 1e9, cdTail: 0, nextAtk: 0, busyUntil: 0, airHp: [], ang, alt: 0, z: 0, aggro: 'K', dkT: getT() + 1e9, dkG: getT() + 1e9, dkR: getT() + 1e9, patrolAt: getT() + 1e9 }); return m; };
   const D = MON.dragon.dmg, defa0 = DEFA.on, rola0 = dfRola;
   DEFA.on = false;
 
@@ -32,24 +32,24 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
   dfRola = rola0; DEFA.on = false;
 
   /* ---------- cauda (herói atrás do dragão) ---------- */
-  m = mk(0); dragonThink(m, [p], getT(), 0.1); tempo(500);
+  m = mk(0); dragonThink(m, [p], getT(), 0.1); tempo(1200);
   ok(brutos.length === 1 && brutos[0] >= 24 * MON_DMG_K && brutos[0] <= 38 * MON_DMG_K, 'cauda: dano bruto ' + brutos[0] + ' (entre ' + 24 * MON_DMG_K + ' e ' + 38 * MON_DMG_K + ', era 24 a 38)');
   ok(env.some(q => q && q.t === 'fling' && q.id === 'K') && p.hp > 0, 'cauda: arremessa e não mata de vida cheia');
-  m = mk(0); dragonThink(m, [p], getT(), 0.1); p.dodgeUntil = getT() + 2000; tempo(500);
+  m = mk(0); dragonThink(m, [p], getT(), 0.1); p.dodgeUntil = getT() + 2000; tempo(1200);
   ok(brutos.length === 0 && p.hp === p.maxHp && !env.some(q => q && q.t === 'fling'), 'cauda: quem esquiva não é atingido nem arremessado');
-  DEFA.on = true; dfRola = () => 'apara'; m = mk(0); dragonThink(m, [p], getT(), 0.1); tempo(500);
+  DEFA.on = true; dfRola = () => 'apara'; m = mk(0); dragonThink(m, [p], getT(), 0.1); tempo(1200);
   ok(brutos.length === 0 && !env.some(q => q && q.t === 'fling'), 'cauda: a defesa automática apara'); dfRola = rola0; DEFA.on = false;
 
   /* ---------- sopro ---------- */
-  m = mk(Math.PI); pe(-2); dragonBreath(m, Math.PI, false); tempo(2300);
+  m = mk(Math.PI); pe(-3); dragonBreath(m, Math.PI, false); tempo(2450);
   ok(brutos.length >= 1 && brutos.length <= 2 && brutos.every(v => v >= 12 * MON_DMG_K && v <= 18 * MON_DMG_K), 'sopro: ' + brutos.length + ' acerto(s) de ' + brutos.join(', ') + ' num alvo parado (cada um entre ' + 12 * MON_DMG_K + ' e ' + 18 * MON_DMG_K + ', era 12 a 18)');
   ok(p.burnUntil > getT() && p.hp > 0, 'sopro: põe fogo e não mata de vida cheia (' + Math.round(p.maxHp - p.hp) + ' de ' + p.maxHp + ')');
-  m = mk(Math.PI); pe(-2); dragonBreath(m, Math.PI, false); p.dodgeUntil = getT() + 5000; tempo(2300);
+  m = mk(Math.PI); pe(-3); dragonBreath(m, Math.PI, false); p.dodgeUntil = getT() + 5000; tempo(2300);
   ok(brutos.length === 0 && !p.burnUntil, 'sopro: quem esquiva não queima'); ok(env.filter(q => q && q.t === 'whiff' && q.id === 'K').length === 1, 'e a esquiva aparece uma vez só');
 
   /* ---------- pouso ---------- */
   m = mk(Math.PI); m.mode = 'land'; m.landAt = { x: m.x, y: m.y }; dragonThink(m, [p], getT(), 0.1);
-  ok(m.mode === 'ground' && brutos.length === 1 && brutos[0] >= 18 * MON_DMG_K && brutos[0] <= 28 * MON_DMG_K, 'pouso: dano bruto ' + brutos[0] + ' (entre ' + 18 * MON_DMG_K + ' e ' + 28 * MON_DMG_K + ', era 18 a 28)'); ok(p.knockUntil > getT(), 'pouso: derruba');
+  ok(m.mode === 'ground' && brutos.length === 1 && brutos[0] >= 18 * MON_DMG_K && brutos[0] <= 28 * MON_DMG_K, 'pouso: dano bruto ' + brutos[0] + ' (entre ' + 18 * MON_DMG_K + ' e ' + 28 * MON_DMG_K + ', era 18 a 28)'); ok(env.some(q => q && q.t === 'fling' && q.id === 'K'), 'pouso: joga para trás');
   m = mk(Math.PI); m.mode = 'land'; m.landAt = { x: m.x, y: m.y }; p.dodgeUntil = getT() + 2000; dragonThink(m, [p], getT(), 0.1);
   ok(m.mode === 'ground' && brutos.length === 0 && !(p.knockUntil > getT()), 'pouso: quem esquiva não é atingido nem derrubado');
 

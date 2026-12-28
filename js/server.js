@@ -1185,7 +1185,7 @@ function mageSpell(p, sk, msg, now) {
   }
   if (sk.id === 'arcbolt') {   /* v1.285 Seta Arcana: um projétil reto de 6 casas; acerta o primeiro monstro (ou, com o ataque a pessoas ligado, a primeira pessoa) na linha */
     const a = +msg.a || p.fa || 0, ca = Math.cos(a), sa = Math.sin(a), R = 6 * (typeof camAlcMul === 'function' ? camAlcMul(p, 'arcbolt') : 1), lin = (o, rad) => { const dx = o.x - p.x, dy = o.y - p.y, al = dx * ca + dy * sa; return al >= 0.3 && al <= R && Math.abs(-dx * sa + dy * ca) <= rad ? al : -1; }; let tgt = null, alvoP = null, best = 1e9;
-    for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const al = lin(m, 0.45 + (MON[m.type].rad || 0)); if (al < 0 || al >= best) continue; best = al; tgt = m; }
+    for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || ((m.alt || 0) > 1 && m.type !== 'dragon')) continue; const al = lin(m, 0.45 + (MON[m.type].rad || 0)); if (al < 0 || al >= best) continue; best = al; tgt = m; }
     if (p.pplAuto) for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || (q.duel && q.duel !== p.duel)) continue; const al = lin(q, 0.5); if (al < 0 || al >= best) continue; best = al; alvoP = q; tgt = null; }
     let alvoN = null; if (p.pplAuto && !alvoP) for (const n of Object.values(S.npcs || {})) { if (n.dead || n.downed || n.entOf || (n.fl || 0) !== (p.fl || 0)) continue; const al = lin(n, 0.5); if (al < 0 || al >= best) continue; best = al; alvoN = n; tgt = null; }
     const d = tgt || alvoP || alvoN ? best : R, voo = Math.round(d * 45) + 80; p.dir = dirFromVecS(ca, sa); near(p.x, p.y, { t: 'proj', id: p.id, kind: 'bolt', tx: p.x + ca * d, ty: p.y + sa * d, d: voo, delay: 0 });
@@ -1332,7 +1332,7 @@ function autoTick(now) {
     if (p.cls === 'mage' && (p.mp || 0) < 2) { if (now > (p._autoMpT || 0)) { p._autoMpT = now + 8000; tell(p, 'Sem mana para o ataque automático: ele volta quando a mana encher.'); } continue; }
     const rng = Math.max(AUTO_R, CLASSES[p.cls].range + treeEff(p, 'range')); let q = null, best = 1e9;
     if (p.pplAuto && p.cls === 'archer') { const T = pplTarget(p, now); if (T && dist(p.x, p.y, T.q.x, T.q.y) <= rng + 1) { if (now < (p.nockReady || 0)) continue; const Q = T.q; p.dir = dirFromVecS(Q.x - p.x, Q.y - p.y); p.drawT = now - BOW.draw * 0.8; bowLoose(p, { a: Math.atan2(Q.y - p.y, Q.x - p.x), tx: Q.x, ty: Q.y, pow: 0.8 }); p.nextAtk = now + BOW.loose + BOW.nock + 200; continue; } }
-    for (const o of Object.values(S.monsters)) { if (o.hp <= 0 || (o.alt || 0) >= 1.2 || Math.abs((o.z || 0) - (p.z || 0)) >= 0.5) continue; const d0 = MON[o.type] || {}, game = p.cls === 'archer' && !p.sheathed && o.type === 'deer'; if (d0.beh === 'flee' && o.aggro !== p.id && !game) continue;   /* bichos mansos ficam em paz, a não ser que ataquem; o arqueiro de arco sacado caça cervos */
+    for (const o of Object.values(S.monsters)) { if (o.hp <= 0 || (((o.alt || 0) >= 1.2 || Math.abs((o.z || 0) - (p.z || 0)) >= 0.5) && !(o.type === 'dragon' && (o.alt || 0) >= 1.2))) continue; const d0 = MON[o.type] || {}, game = p.cls === 'archer' && !p.sheathed && o.type === 'deer'; if (d0.beh === 'flee' && o.aggro !== p.id && !game) continue;   /* bichos mansos ficam em paz, a não ser que ataquem; o arqueiro de arco sacado caça cervos */
       const d = dist(p.x, p.y, o.x, o.y); if (d > rng + (d0.rad || 0)) continue; const sc = d + (o.id === p.target ? -2 : 0) + (o.aggro === p.id ? -1.5 : 0) + (game && o.aggro !== p.id ? 6 : 0); if (sc < best) { best = sc; q = o; } }
     if (!q) continue; p.target = q.id; p.dir = dirFromVecS(q.x - p.x, q.y - p.y);
     if (p.cls === 'archer' && autoArcherSkill(p, q, now)) continue;   /* habilidades na hora certa */
@@ -1383,7 +1383,7 @@ function meditTick(now) {
 }
 function autoArcherSkill(p, q, now) {   /* arqueiro: Chuva em grupo, Perfurante em fila, Passo Ágil quando cercado, Tiro Duplo no resto */
   if (p.sheathed || now < (p._autoSkT || 0)) return false; const SK = SKILLS.archer, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp;
-  const hostile = o => o.hp > 0 && (o.alt || 0) < 1.2 && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id), mons = Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= 7.2), d = dist(p.x, p.y, q.x, q.y);
+  const hostile = o => o.hp > 0 && ((o.alt || 0) < 1.2 || o.type === 'dragon') && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id), mons = Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= 7.2), d = dist(p.x, p.y, q.x, q.y);
   const use = (id, tg) => { p.target = tg.id; p.dir = dirFromVecS(tg.x - p.x, tg.y - p.y); useSkill(p, idx(id), { a: Math.atan2(tg.y - p.y, tg.x - p.x) }); p._autoSkT = now + 700; return true; };
   const close = mons.filter(o => dist(p.x, p.y, o.x, o.y) < 2.2).length; if (close >= 2 && ready(idx('agile'))) return use('agile', q);
   if (ready(idx('rain'))) { let best = null, bc = 0; for (const o of mons) { if (dist(p.x, p.y, o.x, o.y) > 6.5) continue; const c = mons.filter(z => dist(z.x, z.y, o.x, o.y) <= 1.6).length; if (c > bc) { bc = c; best = o; } } if (best && bc >= 3) return use('rain', best); }
@@ -1393,7 +1393,7 @@ function autoArcherSkill(p, q, now) {   /* arqueiro: Chuva em grupo, Perfurante 
 }
 /* mago no automático: evoluções e combinadas que estão nas teclas. Curas e defesas primeiro (quando fazem falta), depois as combinadas e as evoluções de ataque */
 function autoMageKeys(p, now) {
-  const hostile = o => o.hp > 0 && (o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5 && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id), nearM = r => Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= r);
+  const hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id), nearM = r => Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= r);
   const M7 = nearM(7), M4 = nearM(4), M3 = nearM(3), hpK = p.hp / Math.max(1, p.maxHp); let T = null, bc = -1; for (const o of M7) { let n = 0; for (const q of M7) if (dist(o.x, o.y, q.x, q.y) < 2.5) n++; if (n > bc) { bc = n; T = o; } }
   const aT = T ? Math.atan2(T.y - p.y, T.x - p.x) : (p.fa || 0), dT = T ? dist(p.x, p.y, T.x, T.y) : 99, at = T ? { a: aT, tx: T.x, ty: T.y } : null;
   const want = id => { switch (id) {
@@ -1427,7 +1427,7 @@ function autoMageKeys(p, now) {
 function autoMage(p, now) {
   if (p.duel || p.bath || p.sleep != null || p.carrying || p.lifted || p.grabbed || p.bound || p.casting || p.train || p.medit || inSafe(p.x, p.y)) { if (p.flame && p.flame.auto) flameStopSrv(p); return; }
   if (p.autoSlots && p.autoSlots.length && now >= (p._autoCast || 0) && now >= (p.stunUntil || 0) && now >= (p.knockUntil || 0)) { if (autoMageKeys(p, now)) { p._autoCast = now + 900; return; } }
-  const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5 && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id);
+  const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id);
   const cast = (id, msg) => { if (p.flame) flameStopSrv(p); useSkill(p, idx(id), msg || {}); };
   let close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
   if (!close && p.pplAuto) { const T = pplTarget(p, now); if (T && dist(p.x, p.y, T.q.x, T.q.y) < 1.6) close = T.q; }   /* combate (29/11): o recuo com o vento também foge de quem o ataca de perto (antes só de monstros) */
@@ -2023,211 +2023,8 @@ function combatTick(p, now, dt) {
   if (p.parry) p.cst = Math.max(0, p.cst - 2 * dt);
 }
 
-// ---------------- DRAGÃO ----------------
+/* o dragão mora em js/drakhar.js (v1.429) */
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
-function dragonDir(m) { const dx = Math.cos(m.ang), dy = Math.sin(m.ang); return typeof dirFromVec === "function" ? dirFromVec(dx, dy, 0) : dirFromVecS(dx, dy); }
-const DRG_MS = { bite: 700, breath: 2000, tail: 900, roar: 1300, takeoff: 1100, land: 800 };
-const DRG = { bite: 5.4, tail: 7.2, bMin: 3.6, bMax: 12.5, bLen: 11.5, mouth: 2.8, circR: 8, altAir: 5, altStrafe: 2.4, fly: 7, strafe: 10, altPatrol: 6.5 };
-// o dragão caça qualquer um fora da cidade — inclusive o Tecelão, a não ser que esteja invisível
-const dragonCan = p => p && !p.downed && !p.grabbed && !(p.dev && p.devHidden) && !inSafe(p.x, p.y) && !((p.fl || 0) !== 0) && now_() >= (p.flungUntil || 0);
-function flyTo(m, x, y, alt, speed, dt) {
-  const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy), s = Math.min(d, speed * dt);
-  if (d > 0.01) { m.x += dx / d * s; m.y += dy / d * s; const want = Math.atan2(dy, dx); m.ang += Math.max(-dt * 3, Math.min(dt * 3, angDiff(want, m.ang))); }
-  m.alt += Math.max(-dt * 4.5, Math.min(dt * 4.5, alt - m.alt));
-  return d < 0.6 && Math.abs(m.alt - alt) < 0.15;
-}
-/* v1.417: golpes do dragão na escala dos monstros (MON_DMG_K), com esquiva em todos e defesa automática na mordida e na cauda. O sopro também vai inteiro: medido no dragtest, a varredura acerta um alvo parado uma vez só */
-const dragonDano = (a, b) => Math.round(rint(a, b) * MON_DMG_K);
-function dragonEvita(p, m, now, corpo) {
-  if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id: p.id }); return true; }
-  return !!(corpo && typeof dfDefende === 'function' && dfDefende(p, { k: 'm', o: m }, now, true));
-}
-function dragonAnim(m, a, tx, ty) { anim('m', m, a, tx, ty); m.busyUntil = now_() + DRG_MS[a]; }
-function landedZ(m) { const t = tileAt(m.x, m.y); m.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : 0; }
-function dragonThink(m, players, now, dt) {
-  const d = MON[m.type]; m.alt = m.alt || 0;
-  const tg = players.filter(p => dragonCan(p) && dist(p.x, p.y, m.x, m.y) < 24);
-  if (m.sleep) {
-    if (!m.patrolAt) m.patrolAt = now + 1200000 + Math.random() * 600000;   // primeiro voo: 20–30 min
-    if (now >= m.patrolAt) { startPatrol(m, now); return; }
-    const noisy = p => (p.running && p.walking) || now - p.lastCombat < 2500;
-    const wake = m.aggro || tg.some(p => dist(p.x, p.y, m.x, m.y) < (p.crouch ? 3.2 : 6.5)) || tg.some(p => !p.crouch && noisy(p) && dist(p.x, p.y, m.x, m.y) < 14);
-    if (!wake) return;
-    m.sleep = false; m.mode = 'ground'; m.groundSince = now; m.nextRoar = now + 300; m.busyUntil = now + 300; m.airHp = [0.75, 0.5, 0.25];
-  }
-  if (!m.mode) m.mode = 'ground';
-  const fury = m.hp < d.hp * 0.3; if (fury && !m.fury) { m.fury = true; near(m.x, m.y, { t: 'shake', s: 10 }); sys(d.name + ' entra em fúria!'); }
-  const cdk = fury ? 0.6 : 1;
-  if (m.mode === 'patrol') return dragonPatrol(m, players, tg, now, dt);
-  if (m.mode === 'home') {
-    if (m.aggro && tg.some(p => p.id === m.aggro)) { m.mode = 'air'; m.airUntil = now + 2500; return; }
-    const back = dist(m.x, m.y, m.homeX, m.homeY) < 0.6;
-    if (!back) { flyTo(m, m.homeX, m.homeY, DRG.altAir, DRG.fly, dt); return; }
-    if (!flyTo(m, m.homeX, m.homeY, 0, DRG.fly, dt)) return;
-    m.alt = 0; landedZ(m); m.mode = null; m.sleep = true; m.hp = d.hp; m.aggro = null; m.fury = false; m.idleSince = 0;
-    if (!m.patrolAt || m.patrolAt < now) m.patrolAt = now + 2100000 + Math.random() * 900000; return;
-  }
-  if (m.mode !== 'ground') return dragonAir(m, tg, now, dt, cdk);
-  // ---------- no chão ----------
-  if (now < (m.busyUntil || 0)) return;
-  if (!tg.length) { m.idleSince = m.idleSince || now; if (now - m.idleSince > 12000) { m.mode = 'home'; dragonAnim(m, 'takeoff', m.x, m.y); } return; }
-  m.idleSince = 0;
-  const tgt = tg.find(p => p.id === m.aggro) || tg.slice().sort((a, b) => dist(a.x, a.y, m.x, m.y) - dist(b.x, b.y, m.x, m.y))[0];
-  m.aggro = tgt.id;
-  const dd = dist(m.x, m.y, tgt.x, tgt.y), want = Math.atan2(tgt.y - m.y, tgt.x - m.x), sameZ = Math.abs((tgt.z || 0) - (m.z || 0)) < 0.5;
-  const turn = angDiff(want, m.ang); m.ang += Math.max(-dt * 1.8, Math.min(dt * 1.8, turn));
-  // levanta voo: de tempos em tempos, quando perde vida (75/50/25%) ou quando não alcança o alvo (em cima/embaixo da rocha, longe)
-  const hpCross = m.airHp && m.airHp.length && m.hp < d.hp * m.airHp[0];
-  if (hpCross || now - m.groundSince > 17000 + (m.id % 5) * 1000 || (!sameZ && dd > 3) || dd > 16) {
-    if (hpCross) m.airHp.shift();
-    m.mode = 'takeoff'; m.airActs = 0; dragonAnim(m, 'takeoff', tgt.x, tgt.y); near(m.x, m.y, { t: 'shake', s: 4 });
-    for (const p of players) if (!p.downed && dist(p.x, p.y, m.x, m.y) < 5 && Math.abs((p.z || 0) - (m.z || 0)) < 0.5) { p.slowUntil = now + 1200; sendStat(p); }
-    return;
-  }
-  // rugido: assusta (lentidão) e treme a tela
-  if (now >= (m.nextRoar || 0)) {
-    m.nextRoar = now + 16000 + Math.random() * 6000; dragonAnim(m, 'roar', tgt.x, tgt.y);
-    for (const p of tg) if (dist(p.x, p.y, m.x, m.y) < 11) { p.slowUntil = now + 2500; sendStat(p); }
-    near(m.x, m.y, { t: 'shake', s: 9 }); return;
-  }
-  // golpe de cauda: quem está atrás ou dos lados voa longe
-  const flank = tg.filter(p => sameZ && dist(p.x, p.y, m.x, m.y) < DRG.tail && Math.abs(angDiff(Math.atan2(p.y - m.y, p.x - m.x), m.ang)) > 1.5);
-  if (flank.length && now >= (m.cdTail || 0)) {
-    m.cdTail = now + 5500 * cdk; dragonAnim(m, 'tail', flank[0].x, flank[0].y);
-    setTimeout(() => { if (!S.monsters[m.id]) return; for (const p of Object.values(S.players)) { if (p.downed || Math.abs((p.z || 0) - (m.z || 0)) > 0.5 || dist(p.x, p.y, m.x, m.y) > DRG.tail + 0.3 || Math.abs(angDiff(Math.atan2(p.y - m.y, p.x - m.x), m.ang)) < 1.1) continue; if (dragonEvita(p, m, now_(), 1)) continue;   /* v1.417: esquiva e defesa automática */ damagePlayer(p, dragonDano(24, 38), m, 0); if (!p.downed) flingPlayer(p, m.x, m.y, 7); } }, 430);
-    return;
-  }
-  // sopro: inspira, depois um jato que VARRE na frente (de um lado para o outro), incendiando o mato
-  if (dd > DRG.bMin && dd < DRG.bMax && Math.abs(turn) < 0.5 && now >= (m.cdBreath || 0)) { m.cdBreath = now + 9000 * cdk; m.ang = want; dragonBreath(m, want, fury); return; }
-  // mordida
-  if (dd <= DRG.bite) {
-    if (sameZ && now >= m.nextAtk && Math.abs(turn) < 0.8) { m.nextAtk = now + 1800 * cdk; dragonAnim(m, 'bite', tgt.x, tgt.y); m.busyUntil = now + 500; setTimeout(() => { if (S.monsters[m.id] && !tgt.downed && dist(tgt.x, tgt.y, m.x, m.y) < DRG.bite + 0.4 && !dragonEvita(tgt, m, now_(), 1) /* v1.417: esquiva e defesa automática */) damagePlayer(tgt, dragonDano(d.dmg[0], d.dmg[1]), m, 0); }, 380); }
-    return;
-  }
-  moveToward(m, tgt.x, tgt.y, d.speed * dt * (fury ? 1.35 : 1));
-}
-function dragonBreath(m, a, fury) {
-  dragonAnim(m, 'breath', 0, 0); m.busyUntil = now_() + DRG_MS.breath;
-  const side = Math.random() < 0.5 ? 1 : -1, sw = fury ? 0.95 : 0.75, a0 = a - side * sw, a1 = a + side * sw, wind = 700, ms = 1300;
-  const x0 = m.x + Math.cos(a) * DRG.mouth, y0 = m.y + Math.sin(a) * DRG.mouth;
-  near(m.x, m.y, { t: 'tele', x: x0, y: y0, z: m.z || 0, a, len: DRG.bLen, w: sw, ms: wind, nf: 1 });
-  setTimeout(() => {
-    if (!S.monsters[m.id]) return;
-    near(m.x, m.y, { t: 'jet', id: m.id, a0, a1, ms, d0: DRG.mouth, len: DRG.bLen });
-    const hitAt = {}, esqv = {};   /* v1.417: quem rola no sopro não queima (um aviso só por sopro) */
-    for (let k = 0; k <= 13; k++) setTimeout(() => {
-      if (!S.monsters[m.id]) return;
-      const now = now_(), ang = a0 + (a1 - a0) * (k / 13); m.ang = ang;
-      const mx = m.x + Math.cos(ang) * DRG.mouth, my = m.y + Math.sin(ang) * DRG.mouth;
-      for (const p of Object.values(S.players)) {
-        if (p.downed || now < (hitAt[p.id] || 0)) continue;
-        const ax = p.x - mx, ay = p.y - my, l = Math.hypot(ax, ay); if (l > DRG.bLen || Math.abs(angDiff(Math.atan2(ay, ax), ang)) > 0.22 + 0.6 / (l + 1)) continue;
-        if (now < (p.dodgeUntil || 0)) { if (!esqv[p.id]) { esqv[p.id] = 1; near(p.x, p.y, { t: 'whiff', id: p.id }); } continue; }   /* v1.417 */
-        hitAt[p.id] = now + 350; damagePlayer(p, dragonDano(12, 18), m, 0); ignitePlayer(p, now);
-      }
-      const list = []; igniteTile(mx + Math.cos(ang) * DRG.bLen * (0.4 + Math.random() * 0.6), my + Math.sin(ang) * DRG.bLen * (0.4 + Math.random() * 0.6), now, list, true); if (list.length) near(m.x, m.y, { t: 'fires', l: list, nb: 1 });
-    }, k * 100);
-  }, wind);
-}
-// ---------- no ar ----------
-function dragonAir(m, tg, now, dt, cdk) {
-  const tgt = tg.find(p => p.id === m.aggro) || tg[0];
-  if (m.mode === 'takeoff') { flyTo(m, m.x, m.y, DRG.altAir, 0, dt); if (m.alt > DRG.altAir - 0.3) { m.mode = 'air'; m.airUntil = now + 3500 + Math.random() * 1500; m.circA = Math.atan2(m.y - (tgt ? tgt.y : m.y), m.x - (tgt ? tgt.x : m.x)); } return; }
-  if (m.mode === 'carry') return dragonCarry(m, now, dt);
-  if (!tgt && m.mode !== 'strafe') { m.lostT = m.lostT || now; if (now - m.lostT > 6000) { m.mode = 'home'; m.lostT = 0; } else flyTo(m, m.x + Math.cos(m.ang) * 3, m.y + Math.sin(m.ang) * 3, DRG.altAir, DRG.fly * 0.6, dt); return; }
-  m.lostT = 0; if (tgt) m.aggro = tgt.id;
-  if (m.mode === 'air') {
-    // circula em volta do alvo, com a sombra passando por cima dele
-    m.circA = (m.circA || 0) + dt * (DRG.fly / DRG.circR) * 0.8;
-    flyTo(m, tgt.x + Math.cos(m.circA) * DRG.circR, tgt.y + Math.sin(m.circA) * DRG.circR, DRG.altAir, DRG.fly, dt);
-    if (now < m.airUntil) return;
-    m.airActs = (m.airActs || 0) + 1;
-    if (m.airActs > 2 + (m.fury ? 1 : 0)) return dragonStartLand(m, tgt, now);
-    if (Math.random() < 0.62) dragonStartStrafe(m, tgt, now, 'air'); else dragonStartDive(m, tgt, now);
-    return;
-  }
-  if (m.mode === 'strafe') {
-    const R = m.run, done = flyTo(m, R.x1, R.y1, DRG.altStrafe, now < R.go ? DRG.fly : DRG.strafe, dt);
-    if (now >= R.go) {
-      if (!R.jet) { R.jet = true; near(m.x, m.y, { t: 'jet', id: m.id, a0: R.a, a1: R.a, ms: Math.round(R.len / DRG.strafe * 1000) + 300, d0: 2.6, len: 2.6, air: 1 }); }
-      const fx = m.x + Math.cos(R.a) * 4, fy = m.y + Math.sin(R.a) * 4, along = (fx - R.sx) * Math.cos(R.a) + (fy - R.sy) * Math.sin(R.a);
-      if (along > 0 && along < R.len) {
-        const list = []; igniteTile(fx, fy, now, list, true); (S.fires = S.fires || []).push({ x: fx, y: fy, r: 1.1, until: now + 3500 }); list.push([fx, fy, 1.2, 3500]); near(fx, fy, { t: 'fires', l: list, nb: 1 });
-        for (const p of Object.values(S.players)) { if (p.downed || R.hit[p.id] || dist(p.x, p.y, fx, fy) > 1.6) continue; if (now < (p.dodgeUntil || 0)) { near(p.x, p.y, { t: 'whiff', id: p.id }); continue; } R.hit[p.id] = 1; damagePlayer(p, dragonDano(28, 40) /* v1.417 */, m, 0); ignitePlayer(p, now); }
-      }
-    }
-    if (done || now > R.until) { m.mode = R.after; m.airUntil = now + 2500 + Math.random() * 1500; if (R.after === 'patrol') m.pi = Math.min(m.pi, m.route.length - 1); }
-    return;
-  }
-  if (m.mode === 'dive') {
-    const D = m.dive, k = Math.min(1, (now - D.t0) / D.ms);
-    m.x = D.fx + (D.tx - D.fx) * k; m.y = D.fy + (D.ty - D.fy) * k; m.alt = DRG.altAir + (0.9 - DRG.altAir) * k; m.ang = Math.atan2(D.ty - D.fy, D.tx - D.fx);
-    if (k < 1) return;
-    const p = S.players[D.id];
-    if (p && dragonCan(p) && dist(p.x, p.y, D.tx, D.ty) < 1.7 && now >= (p.dodgeUntil || 0)) {
-      if (p.carrying) dropCarried(p); p.grabbed = m.id; p.sit = null; m.mode = 'carry'; m.carry = { id: p.id, until: now + 2300 };
-      near(m.x, m.y, { t: 'grab', id: p.id, mid: m.id, ms: 2300 }); damagePlayer(p, dragonDano(10, 16) /* v1.417 */, m, 0); tell(p, 'O dragão te agarrou!');
-    } else { if (p) near(p.x, p.y, { t: 'whiff', id: p.id }); m.mode = 'air'; m.airUntil = now + 2000; near(m.x, m.y, { t: 'shake', s: 3 }); }
-    return;
-  }
-  if (m.mode === 'land') {
-    const L = m.landAt; if (!flyTo(m, L.x, L.y, dist(m.x, m.y, L.x, L.y) < 2.5 ? 0 : 1.5, DRG.fly, dt)) return;
-    m.alt = 0; landedZ(m); m.mode = 'ground'; m.groundSince = now; dragonAnim(m, 'land', tgt ? tgt.x : m.x, tgt ? tgt.y : m.y);
-    near(m.x, m.y, { t: 'shake', s: 12 });
-    for (const p of Object.values(S.players)) { if (p.downed || p.grabbed || Math.abs((p.z || 0) - (m.z || 0)) > 0.5 || dist(p.x, p.y, m.x, m.y) > 4.8) continue; if (dragonEvita(p, m, now, 0)) continue;   /* v1.417: esquiva */ damagePlayer(p, dragonDano(18, 28), m, 0); if (!p.downed) knockPlayer(p, { x: m.x, y: m.y }, now); }
-  }
-}
-function dragonStartStrafe(m, tgt, now, after) {
-  const a = Math.atan2(tgt.y - m.y, tgt.x - m.x), sx = tgt.x - Math.cos(a) * 5, sy = tgt.y - Math.sin(a) * 5, len = 14;
-  m.mode = 'strafe'; m.run = { a, sx, sy, len, x1: tgt.x + Math.cos(a) * 11, y1: tgt.y + Math.sin(a) * 11, go: now + 900, until: now + 5000, hit: {}, after };
-  near(tgt.x, tgt.y, { t: 'tele', k: 'strip', x: sx, y: sy, a, len, w: 1.5, ms: 1100, z: 0 });
-}
-function dragonStartDive(m, tgt, now) {
-  m.mode = 'dive'; m.dive = { id: tgt.id, t0: now, ms: 1200, fx: m.x, fy: m.y, tx: tgt.x, ty: tgt.y };
-  near(tgt.x, tgt.y, { t: 'tele', k: 'ring', x: tgt.x, y: tgt.y, r: 1.7, ms: 1200, z: tgt.z || 0 });
-}
-function dragonStartLand(m, tgt, now) {
-  let L = null;
-  if ((tgt.z || 0) >= 0.5 && dist(tgt.x, tgt.y, m.homeX, m.homeY) < 10) L = { x: m.homeX, y: m.homeY };
-  else for (let k = 0; k < 12 && !L; k++) { const a = Math.atan2(m.y - tgt.y, m.x - tgt.x) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5, x = tgt.x + Math.cos(a) * 6.5, y = tgt.y + Math.sin(a) * 6.5, t = tileAt(x, y); if (inBounds(Math.round(x), Math.round(y)) && WORLD.ground[t] !== T.WATER && WORLD.ground[t] !== T.CLIFF && !inSafe(x, y)) L = { x, y }; }
-  m.mode = 'land'; m.landAt = L || { x: tgt.x, y: tgt.y };
-  near(m.landAt.x, m.landAt.y, { t: 'tele', k: 'ring', x: m.landAt.x, y: m.landAt.y, r: 4.8, ms: 1300, z: 0 });
-}
-function dragonCarry(m, now, dt) {
-  const C = m.carry, p = S.players[C.id];
-  flyTo(m, m.x + Math.cos(m.ang) * 4, m.y + Math.sin(m.ang) * 4, 6, 5.5, dt);
-  if (!m._edge) { const nx = m.x + Math.cos(m.ang) * 3, ny = m.y + Math.sin(m.ang) * 3; if (!inBounds(Math.round(nx), Math.round(ny)) || inSafe(nx, ny)) m.ang += Math.PI * 0.6; }
-  if (p) { p.x = m.x; p.y = m.y; p.lastMv = now; }
-  if (now < C.until && p && p.grabbed === m.id) return;
-  if (p && p.grabbed === m.id) dragonDrop(p, m.alt);
-  m.mode = 'air'; m.airUntil = now + 2500; m.carry = null;
-}
-// solta quem estava nas garras: cai do alto, se machuca e fica no chão
-function dragonDrop(p, alt) {
-  p.grabbed = null;
-  let best = null;
-  for (let r = 0; r < 6 && !best; r += 0.5) for (let k = 0; k < 8 && !best; k++) { const a = k * Math.PI / 4, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!inBounds(Math.round(x), Math.round(y))) continue; const t = tileAt(x, y), top = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0; if (top && canStandZ(x, y, 1, 0.22)) best = [x, y, 1]; else if (!top && WORLD.ground[t] !== T.CLIFF && canStand(x, y, 0, 0.22)) best = [x, y, 0]; }
-  const [tx, ty, tz] = best || [p.x, p.y, 0], ms = 750, fz = Math.max(1, (alt || 4) / 4);   // altura de voo (ALT_PX 44) em andares (176 px)
-  near(p.x, p.y, { t: 'fling', id: p.id, fx: p.x, fy: p.y, fz, tx, ty, tz, ms });
-  p.x = tx; p.y = ty; p.z = tz; p.flungUntil = now_() + ms + 900; p.lastMv = now_();
-  setTimeout(() => { if (!S.players[p.id] || p.downed) return; const wet = WORLD.ground[tileAt(p.x, p.y)] === T.WATER || WORLD.ground[tileAt(p.x, p.y)] === T.SHALLOW; damagePlayer(p, Math.round(p.maxHp * (wet ? 0.08 : 0.22)), null, 0); if (!p.downed && !wet) knockPlayer(p, { x: p.x + 0.5, y: p.y }, now_()); }, ms);
-}
-// ---------- patrulha: de tempos em tempos sobrevoa o mundo e ataca quem estiver no caminho, fora da cidade ----------
-function startPatrol(m, now) {
-  const a0 = Math.atan2(m.homeY - CENTER, m.homeX - CENTER), dir = Math.random() < 0.5 ? 1 : -1;
-  m.route = []; for (let k = 1; k <= 7; k++) { const a = a0 + dir * k * Math.PI * 2 / 8, r = 64 + Math.random() * 22; m.route.push([CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r]); }
-  m.pi = 0; m.patrolHit = {}; m.sleep = false; m.mode = 'patrol'; m.alt = 0; m.patrolAt = now + 2100000 + Math.random() * 900000;
-  dragonAnim(m, 'takeoff', m.x, m.y); sys('Uma sombra imensa cruza o céu... ' + MON[m.type].name + ' saiu do covil para caçar.'); Net.toAll({ t: 'shake', s: 2 });
-}
-function dragonPatrol(m, players, tg, now, dt) {
-  if (now < (m.busyUntil || 0)) { flyTo(m, m.x, m.y, 2, 0, dt); return; }
-  if (m.aggro) { const a = tg.find(p => p.id === m.aggro); if (a) { m.mode = 'air'; m.airUntil = now + 2000; m.airActs = 0; return; } }
-  const wp = m.route[m.pi];
-  if (!wp) { m.mode = 'home'; return; }
-  if (flyTo(m, wp[0], wp[1], DRG.altPatrol, DRG.fly * 0.85, dt) || dist(m.x, m.y, wp[0], wp[1]) < 1.2) m.pi++;
-  const prey = tg.find(p => !m.patrolHit[p.id] && dist(p.x, p.y, m.x, m.y) < 10 && WORLD.zone[tileAt(p.x, p.y)] !== Z.OUTSKIRTS);
-  if (prey) { m.patrolHit[prey.id] = 1; dragonStartStrafe(m, prey, now, 'patrol'); }
-}
 
 // ---------- fogo: no corpo (role ou entre na água) e no mato (espalha) ----------
 function ignitePlayer(p, now) {
@@ -2314,7 +2111,7 @@ function bowLoose(p, m) {
   const v = (BOW.vMin + (BOW.vMax - BOW.vMin) * pow) * 2, g = BOW.g;  // m/s
   // altura de chegada: o meio do corpo de quem está sob o cursor (bicho baixo, gente, troll); senão 1 m
   let aimH = 0.05, bd = 1.3;
-  for (const q of Object.values(S.monsters)) { const d = dist(q.x, q.y, tx, ty); if (d < bd && (q.alt || 0) < 1.2) { bd = d; aimH = (MON_HT[q.type] || 1.6) * 0.62; } }
+  for (const q of Object.values(S.monsters)) { const d = dist(q.x, q.y, tx, ty); if (d < bd && ((q.alt || 0) < 1.2 || q.type === 'dragon')) { bd = d; aimH = (MON_HT[q.type] || 1.6) * 0.62; } }
   for (const q of Object.values(S.players)) { if (q === p) continue; const d = dist(q.x, q.y, tx, ty); if (d < bd) { bd = d; aimH = q.downed ? 0.3 : 1.15; } }
   for (const q of Object.values(S.npcs || {})) { if (q.dead || (q.fl || 0) !== (p.fl || 0)) continue; const d = dist(q.x, q.y, tx, ty); if (d < bd) { bd = d; aimH = q.downed ? 0.3 : 1.15; } }   /* mirar em morador também */
   if (typeof cvMiraAlt === 'function') { const ca = cvMiraAlt(tx, ty, bd); if (ca) aimH = ca; }   /* cavalo sob o cursor: mira no corpo */
@@ -2348,7 +2145,7 @@ function arrowTick(now, dt) {
       const sameFl = q => (q.fl || 0) === (A.fl || 0) && (!(A.fl || 0) || q.fb === A.fb);
       for (const q of Object.values(S.players)) { if (q.dev || (q.id === A.by && now - A.t0 < 250) || !sameFl(q)) continue; tgts.push({ q, k: 'p', r: 0.32, H: q.downed ? 0.45 : 1.8, base: q.z >= 0.5 ? 3.5 : q.cav ? 1.6 : 0 }); }
       for (const q of Object.values(S.npcs || {})) { if (q.dead || q.onBack || !sameFl(q)) continue; tgts.push({ q, k: 'n', r: 0.32, H: q.downed ? 0.45 : 1.8, base: 0 }); }
-      for (const q of Object.values(S.monsters)) { if ((q.alt || 0) > 1.2 || (A.fl || 0)) continue; tgts.push({ q, k: 'm', r: Math.max(0.3, Math.min(1.6, MON[q.type].rad || 0.35)), H: q.ep && q.ep.mont ? ESTE.altura /* v1.419: a cavalo (js/estepes.js) */ : MON_HT[q.type] || 1.6, base: (q.z || 0) >= 0.5 ? 3.5 : 0 }); }
+      for (const q of Object.values(S.monsters)) { if (((q.alt || 0) > 1.2 && q.type !== 'dragon') || (A.fl || 0)) continue; if ((q.alt || 0) > 1.2) { tgts.push({ q, k: 'm', r: 1.7, H: 60, base: -10 }); continue; }   /* v1.429: dragão no ar: mira-se na sombra */ tgts.push({ q, k: 'm', r: Math.max(0.3, Math.min(1.6, MON[q.type].rad || 0.35)), H: q.ep && q.ep.mont ? ESTE.altura /* v1.419: a cavalo (js/estepes.js) */ : MON_HT[q.type] || 1.6, base: (q.z || 0) >= 0.5 ? 3.5 : 0 }); }
       if (typeof cvAlvos === 'function') { if (A.cavId === undefined) A.cavId = shooter && shooter.cav || null; for (const T1 of cvAlvos(A)) tgts.push(T1); }   /* cavalos (v1.233.0) */
       for (const T0 of tgts) {
         const q = T0.q, dx = A.x - q.x, dy = A.y - q.y; if (dx * dx + dy * dy > T0.r * T0.r) continue;

@@ -316,7 +316,7 @@ function applySnapshot(m, now) {
     const x = x100 / 100, y = y100 / 100;
     let e = G.monsters[id];
     if (!e) { const type = MON_TYPES[ti]; e = G.monsters[id] = mkEnt({ id, type, x, y, rx: x, ry: y, maxHp: MON[type].hp, visible: true }); }
-    e.hp = hp; e.flags = flags; e.face = face; e.lost = (flags >> 5) & 31; if ((flags >> 12 || e.gf) && typeof gpCliLe === 'function') gpCliLe(e, flags, now);   /* v1.417: fase do golpe especial (js/golpes.js) */ if (dg != null && dg >= 0) e.dg = dg; e.altT = (alt || 0) / 10; e.carrying = carrying || null;
+    e.hp = hp; e.flags = flags; e.face = face; e.lost = (flags >> 5) & 31; if ((flags >> 12 || e.gf) && typeof gpCliLe === 'function') gpCliLe(e, flags, now);   /* v1.417: fase do golpe especial (js/golpes.js) */ if (dg != null && dg >= 0) { e.dg = dg & 7; e.dgA = (dg >> 3) / 128 * Math.PI * 2; } e.altT = (alt || 0) / 10; e.carrying = carrying || null;
     { const t = Math.round(y) * MAP_W + Math.round(x); e.z = WORLD.ground[t] === T.CLIFF && WORLD.fl1[t] > 0 ? 1 : WORLD.fortim && WORLD.fortim[t] ? Math.max(0, stairH(x, y)) : 0; }
     e.buf.push({ t: now, x, y });
     if (e.buf.length > 10) e.buf.shift();

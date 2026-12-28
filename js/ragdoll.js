@@ -14,7 +14,6 @@ function rigOf(f) {
   if (f.entRig) return f.entRig;
   if (f.hero) { const lk = f.hero.cls + ':' + f.hero.skin + ':' + f.hero.color; if (!_rigs.get(lk)) heroSprite3D(f.hero.cls, f.hero.skin, f.hero.color, { dir: 0, walk: -1 }); return _rigs.get(lk); }
   if (MON_LOOK[f.type]) { if (!_rigs.get('mon:' + f.type)) monSprite3D(f.type, -1, -1, 0); return _rigs.get('mon:' + f.type); }
-  if (f.type === 'dragon') { if (!_dragon) _dragon = buildDragon(); return _dragon; }
   if (!_rigs.get('crt:' + f.type)) monSprite3D(f.type, -1, -1, 0); return _rigs.get('crt:' + f.type);
 }
 function yawOf(dir) { const a = (dir || 0) * Math.PI / 4; return Math.atan2(0.5 * Math.sin(a), Math.cos(a)); }
@@ -87,7 +86,7 @@ function rigidStep(f) {
 }
 function rigidApply(f, R) {
   const r = f.rig, q = new THREE.Quaternion().setFromAxisAngle(r.axis, r.th), qy = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), yawOf(f.dir));
-  R.root.quaternion.copy(q.multiply(qy)); R.root.position.set(0, f.type === 'dragon' ? 0 : 0.05, 0);
+  R.root.quaternion.copy(q.multiply(qy)); R.root.position.set(0, 0.05, 0);
   if (R.legs) R.legs.forEach((L, i) => { const j = L.hip || L; if (j && j.rotation) j.rotation.x = 0.3 + (i % 2) * 0.25; });
   if (R.blob) R.blob.scale.set(1.25, 0.45, 1.25);
 }
@@ -140,7 +139,7 @@ function gibSprite(e, k, part) {
 }
 // ---------- foto do esqueleto na pose atual ----------
 function rigShot(f, R, keep) {
-  const { renderer, scene, cam } = R3, big = f.type === 'dragon' || !!f.entK, K = f.entK || (big ? DRAGON_K : 1), Qd = f.entK ? 1 : big ? DRAGON_Q : 1;   /* a guardiã também cai num quadro maior */
+  const { renderer, scene, cam } = R3, big = !!f.entK, K = f.entK || 1, Qd = 1;   /* a guardiã também cai num quadro maior */
   const saved = [cam.left, cam.right, cam.top, cam.bottom];
   if (big) { cam.left *= K; cam.right *= K; cam.top *= K; cam.bottom *= K; cam.updateProjectionMatrix(); }
   const W = Math.round(FRAME_W * PXU * K * Qd), H = Math.round(FRAME_H * PXU * K * Qd), rs = big;   /* só o dragão muda o tamanho do buffer (realocar a cada quadro pesava muito) */ if (rs) renderer.setSize(W, H, false);

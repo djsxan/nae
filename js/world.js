@@ -1068,7 +1068,8 @@ const FORTIM = { x0: 631, y0: 377, w: 16, h: 12, esc: { x0: 634, n: 10, y0: 389,
 /* o monstro da guarnição do alto que está pensando agora (null = todos os outros): o chão dele é o topo e a escada, não o térreo */
 let TRM = null, WORLD_FORTIM = null;
 const FT_CX = [FORTIM.x0 - 1, FORTIM.x0 + FORTIM.w + 1, FORTIM.y0 - 1, FORTIM.y0 + FORTIM.h + 3];   /* caixa em volta da torre: só ali vale consultar o mapa dela (canStand roda milhares de vezes por ciclo) */
-const nvOk = p => TRM ? ftAlvo(p) : (p.z || 0) < 0.5;
+let NVM = null;   /* v1.429: enquanto Drakhar pensa, vale o andar dele (o Covil é alto) */
+const nvOk = p => NVM ? Math.abs((p.z || 0) - (NVM.z || 0)) < 0.5 : TRM ? ftAlvo(p) : (p.z || 0) < 0.5;
 const RIVER_PTS = [[628,232],[616,296],[636,356],[676,400],[698,404]];   /* Ribeiro do Véu: sai do poço da cachoeira da Garganta e vai ao mar do leste */
 // ---- ARREDORES DE NAE (mapa 384×384, Prancheta 27/11): regiões, mar, serra, rios, cachoeiras e lago em coordenadas do mapa novo ----
 const ARRON = !TEST3D && MAP_W >= 384, VILA_GONDOLAS = [];
