@@ -23,8 +23,8 @@ const HERALDS = {
   moranthe: { house: 'Moranthe', field: '#33295a', field2: '#1d1630', metal: '#c9c2e8', charge: 'owl' }, thornvale: { house: 'Thornvale', field: '#21492f', field2: '#14301f', metal: '#e4dcc0', charge: 'boar' },
   solmire: { house: 'Solmire', field: '#4a3a22', field2: '#2b2216', metal: '#e8a33c', charge: 'eclipse' } };
 const HERALD = { house: 'Aurenfell', name: 'Casa Aurenfell', field: '#9a2a1c', field2: '#6e1d14', metal: '#f1cf6a', charge: 'tower', motto: 'A Luz Não se Curva' };
-const VERSION = 'v1.425.0';
-const VERSION_TIT = 'O Sino da Muralha';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
+const VERSION = 'v1.426.0';
+const VERSION_TIT = 'Contratos de Caça';   /* título da versão, mostrado na tela inicial (tools/fecha.js atualiza) */
 const VERSION_NAME = 'Nae · Fortaleza da Guarda';
 const WORLD_MIN_VER = 'v1.205.0';   /* mundos guardados salvos antes desta versão são apagados ao abrir a lista (pedido 30/11) */
 
@@ -213,18 +213,25 @@ const MON = {
 for (const k in MON) MON[k].speed *= 0.75; // escala nova do mundo
 const MON_TYPES = Object.keys(MON);
 /* v1.418: quem pede "bandit" (contrato, tarefa de casa, contrato real) aceita qualquer salteador do pelotão */
-const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider' || tipo === 'marujo')) || (pedido === 'deserter' && tipo === 'desesc') || (pedido === 'skeleton' && tipo === 'draugr' /* v1.420: tarefas antigas */);   /* v1.419: quem pede desertores aceita também o de escudo */
+const monConta = (pedido, tipo) => pedido === tipo || (pedido === 'bandit' && (tipo === 'saltesc' || tipo === 'besteiro' || tipo === 'saltlider' || tipo === 'marujo')) || (pedido === 'deserter' && tipo === 'desesc') || (pedido === 'skeleton' && tipo === 'draugr' /* v1.420: tarefas antigas */) || (pedido === 'trollm' && tipo === 'trollpedra' /* v1.426: a estátua do troll vale */);   /* v1.419: quem pede desertores aceita também o de escudo */
 
 // Missões secundárias (repetíveis) dadas pela Capitã no pátio do castelo
 const QUESTS = [
   { id: 'q_rat', name: 'Praga nos Celeiros', mon: 'rat', count: 8, xp: 80, gold: 30, desc: 'As ratazanas estão devorando as reservas de grãos. Elimine 8 delas nos Campos.' },
   { id: 'q_slime', name: 'Roça Revirada', mon: 'boar', count: 4, xp: 120, gold: 40, desc: 'Javalis fuçam as valas de irrigação e arrancam a plantação dos Campos. Abata 4 machos, e saia da frente quando rasparem o chão.' },   /* v1.419: o id continua q_slime (contratos em andamento); os lodos saíram do mapa */
   { id: 'q_wolf', name: 'Uivos no Bosque', mon: 'wolf', count: 6, xp: 260, gold: 70, desc: 'Uma alcateia vem atacando os lenhadores no Pinhal do Norte. Abata 6 lobos.' },
+  { id: 'q_trasgo', name: 'O Gorro Vermelho', mon: 'trasgo', count: 1, xp: 180, gold: 60, desc: 'Somem coisas das casas dos Campos de Nae e dos Olivais e Vinhas, sempre à noite, e ninguém vê mais que um gorro vermelho. Apanhe o trasgo: ele não luta, furta e corre. Dizem que não resiste a contar grãos derramados.' },   /* v1.426: contratos das criaturas novas */
   { id: 'q_spider', name: 'Teias na Trilha', mon: 'spider', count: 3, xp: 280, gold: 75, desc: 'Tecelãs-gigantes saíram da Mina de Prata e armam teias entre os pinheiros. Leve uma tocha acesa e mate 3.' },
   { id: 'q_toad', name: 'O Brejo Inquieto', mon: 'kappa', count: 3, xp: 300, gold: 80, desc: 'Gente some na beira das lagoas das Salinas Podres, e só ficam bolhas. Mate 3 kappas. Não vá só: um amigo que fira a criatura faz ela largar você. E dizem que ela responde a uma reverência.' },   /* v1.419: o id continua q_toad */
   { id: 'q_goblin', name: 'Limpar as Estradas', mon: 'bandit', count: 8, xp: 520, gold: 120, desc: 'Salteadores armam emboscadas nas estradas dos Campos e dos Olivais e roubaram uma caravana. Derrube 8 deles (o de escudo, o besteiro e o líder também contam).' },   /* v1.418: o id continua q_goblin (há quem a tenha em andamento); os goblins saíram do mapa */
+  { id: 'q_estepe', name: 'Poeira no Horizonte', mon: 'estepe', count: 3, xp: 560, gold: 130, desc: 'Um bando a cavalo varre as Terras do Oeste: três arqueiros que rodam em volta da presa e a puxam pelo laço. Derrube os 3. Golpe baixo no pônei derruba o cavaleiro, e lâmina corta a corda.' },
+  { id: 'q_meiga', name: 'Figas na Porta', mon: 'swampwitch', count: 2, xp: 600, gold: 140, desc: 'As lavadeiras penduram figas nas portas: há meigas nas Salinas Podres, e quem encara os olhos delas anda para dentro da lagoa. Mate 2. Não olhe de frente e fique longe da lama.' },
+  { id: 'q_ghul', name: 'Olhe os Pés', mon: 'ghul', count: 6, xp: 660, gold: 160, desc: 'Gente que parou para acudir um viajante caído, nas Colinas da Necrópole, não voltou. Não era viajante: eram ghūls, que comem em bando. Mate 6. Capa e capuz qualquer um veste; os cascos eles não escondem.' },
   { id: 'q_skeleton', name: 'Descanso aos Mortos', mon: 'draugr', count: 4, xp: 700, gold: 180, desc: 'Os draugar da Necrópole dos Primeiros Reis se levantaram dos túmulos. Devolva 4 deles ao descanso: só morrem de vez sem a cabeça ou queimados.' },
   { id: 'q_orc', name: 'Clavas do Oeste', mon: 'orc', count: 6, xp: 800, gold: 180, desc: 'Os oni do Acampamento do Oeste preparam um ataque. Derrube 6 oni brutos, os vermelhos de clava de ferro.' },
+  { id: 'q_harpia', name: 'Asas sobre o Pico', mon: 'harpia', count: 3, xp: 820, gold: 190, desc: 'Os pastores do Pico Cinzento perdem ovelhas pelo ar, e na semana passada foi um pastor. Mate 3 harpias. Olhe para cima: quando ela fecha as asas, saia do lugar.' },
+  { id: 'q_trollm', name: 'Antes que Amanheça', mon: 'trollm', count: 1, xp: 850, gold: 200, desc: 'Um troll desce à noite do Pico Cinzento e leva viajantes da trilha debaixo do braço. Derrube-o. Fogo o detém, e o sol o transforma em pedra: partir a estátua também vale.' },
+  { id: 'q_lobis', name: 'Noite de Lua Cheia', mon: 'lobis', count: 1, xp: 950, gold: 240, desc: 'Uma vez a cada lua cheia alguém some no Pico Cinzento ou na Mata Antiga, e o uivo não é de lobo. Mate o lobisomem. O ferreiro sabe banhar uma arma em prata.' },
   { id: 'q_troll', name: 'O Rei da Garganta', mon: 'troll', count: 1, xp: 1000, gold: 250, desc: 'O Rei dos Trolls derruba a montanha sobre os lenhadores, na Garganta, atrás da cachoeira do Véu. Vença-o.' },
 ];
 const MAX_ACTIVE_QUESTS = 3;

@@ -941,11 +941,11 @@ function buildDialogOptions(id) {
   if (id === 'fruit' && !LIFE.atStall) return;
   if (id === 'captain') {
     const me = G.me;
-    for (const q of QUESTS) {
+    for (const q of QUESTS.slice().sort((a, b) => a.xp - b.xp)) {   /* v1.426: do mais fácil ao mais difícil */
       const active = me.quests && me.quests[q.id] != null;
       const done = (me.qdone && me.qdone[q.id]) || 0;
       if (active) add(`✦ ${q.name} — ${me.quests[q.id]}/${q.count} (cancelar)`, () => Net.send({ t: 'npc', n: id, a: 'abandon', id: q.id }), 'active');
-      else add(`${q.name} — ${q.count} ${MON[q.mon].name} · ${q.xp} xp${done ? ` · feito ${done}x` : ''}`, () => { setDialogText(q.desc); Net.send({ t: 'npc', n: id, a: 'quest', id: q.id }); });
+      else add(`📜 ${q.name} — ${mcPede(q.mon, q.count)} · ${q.gold} ouro, ${q.xp} xp${done ? ` · feito ${done}x` : ''}`, () => { setDialogText(q.desc); Net.send({ t: 'npc', n: id, a: 'quest', id: q.id }); });
     }
   } else if (id === 'jailer') {
     const me = G.me;
