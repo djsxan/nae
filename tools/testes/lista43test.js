@@ -13,4 +13,4 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
   /* Q/E */
   G.me = { shea: 1, voc: 1, cls: 'knight', visible: true, inv: {} }; ok(typeof barSaca === 'function' && typeof barSacaPode === 'function', 'Q/E têm o saque da arma'); 
   const T = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.DEADTREE]), C = {}; for (let y = 6; y < MAP_H - 6; y++) for (let x = 6; x < MAP_W - 6; x++) { const z = ZONES[zoneAt(x, y)], k = z ? z.name : '?', c = C[k] || (C[k] = [0, 0]); c[0]++; if (T.has(WORLD.obj[y * MAP_W + x])) c[1]++; }
-  for (const k of ['Mata Antiga', 'Pinhal do Norte']) { const v = C[k][1] / C[k][0] * 100; ok(v > 8 && v < 14.5, k + ': ' + v.toFixed(1) + '% de árvores (era 18%)'); } })()`);
+  for (const k of ['Mata Antiga', 'Pinhal do Norte']) { const v = C[k][1] / C[k][0] * 100; ok(v > 6.5 && v < 13, k + ': ' + v.toFixed(1) + '% de árvores (era 18%)'); } })()`);
