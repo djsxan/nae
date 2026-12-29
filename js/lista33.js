@@ -32,15 +32,15 @@ function l33Vigia() { let n = 0; for (const p of Object.values(S.players || {}))
     if (solta) { n++; p.lastMv = now_(); sendStat(p); Net.toOne(p.id, { t: 'tp', x: p.x, y: p.y, z: p.z || 0, fl: p.fl || 0, fb: p.fb ?? -1 }); } }
   return n; }
 
-/* 3. itens no chão: um saquinho (a mesma figura da mochila largada) que não é de ninguém */
+/* 3. itens no chão: um monte que não é de ninguém (o desenho de cada item fica em js/chaoitens.js) */
 const l33Guarda = () => { if (!S.estate) return; S.estate.solto = Object.values(packsS()); estateSave(); };   /* lista 38: também as mochilas largadas, não só os saquinhos */
 function l33Volta() { if (!S.estate || S.l33E === S.estate) return; S.l33E = S.estate; for (const P of S.estate.solto || []) { if (!P || !P.inv || !PACK_INFO[P.sz] || (P.solta && !Object.keys(P.inv).length)) continue; S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN; packsS()[id] = Object.assign({}, P, { id, t: now_() }); } }
 function l33Solta(p, k, q) { k = String(k || ''); q = Math.max(1, Math.min(9999, q | 0)); if (!LOOT[k] || !(p.inv[k] > 0) || p.downed || p.bound) return; if (k === 'hd_carta' || (typeof CV_KEEP !== 'undefined' && CV_KEEP.includes(k))) { tell(p, 'Isso é importante demais para largar no chão.'); return; }
-  const t = Math.min(q, p.inv[k]), max = PACK_INFO.saco.slots; let P = Object.values(packsS()).find(o => o.solta && (o.fl || 0) === (p.fl || 0) && Math.abs((o.z || 0) - (p.z || 0)) < 0.6 && dist(o.x, o.y, p.x, p.y) <= L33.soltoR && (o.inv[k] || Object.keys(o.inv).length < max));
+  const t = Math.min(q, p.inv[k]), max = PACK_INFO.saco.slots; let P = Object.values(packsS()).find(o => o.solta && !o.arr /* o dardo caído some em 60 s e levava junto o que se soltasse perto */ && (o.fl || 0) === (p.fl || 0) && Math.abs((o.z || 0) - (p.z || 0)) < 0.6 && dist(o.x, o.y, p.x, p.y) <= L33.soltoR && (o.inv[k] || Object.keys(o.inv).length < max));
   if (!P) { const a = isFinite(p.fa) ? p.fa : 0; let x = p.x + Math.cos(a) * 0.5, y = p.y + Math.sin(a) * 0.5; if (!canStandZ(x, y, p.z || 0, 0.15, p.fl || 0, p.fb ?? -1)) { x = p.x; y = p.y; } S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN;
     P = packsS()[id] = { id, sz: 'saco', sk: 'rustico', inv: {}, x, y, z: p.z || 0, fl: p.fl || 0, fb: p.fb ?? -1, own: '', ownName: 'ninguém', t: now_(), table: false, priv: false, solta: 1 }; }
   p.inv[k] -= t; if (!p.inv[k]) { delete p.inv[k]; if (Array.isArray(p.poc)) p.poc = p.poc.filter(x => x !== k); } P.inv[k] = (P.inv[k] || 0) + t; P.t = now_(); anim('p', p, 'kneelput', p.x, p.y, { ms: 900 });
-  sendStat(p); l33Guarda(); tell(p, 'Você deixou ' + (t > 1 ? t + ' × ' : '') + LOOT[k].name + ' no chão. F ou B perto do saquinho pega de volta.'); }
+  sendStat(p); l33Guarda(); tell(p, 'Você deixou ' + (t > 1 ? t + ' × ' : '') + LOOT[k].name + ' no chão. F perto dele pega de volta.'); }
 /* pega tudo o que couber */
 function l33Pega(p, P) { let n = 0, fica = 0; for (const k of Object.keys(P.inv)) { if (!p.inv[k] && Object.keys(p.inv).length >= invCap(p)) { fica++; continue; } p.inv[k] = (p.inv[k] || 0) + P.inv[k]; n += P.inv[k]; delete P.inv[k]; }
   if (!Object.keys(P.inv).length) delete packsS()[P.id]; if (n) anim('p', p, 'kneelput', p.x, p.y, { ms: 900 }); sendStat(p); l33Guarda(); tell(p, fica ? (n ? 'Você pegou o que coube; ' : 'Sem espaço: ') + fica + ' tipo' + (fica > 1 ? 's' : '') + ' de item ' + (fica > 1 ? 'ficaram' : 'ficou') + ' no chão.' : 'Você pegou tudo do chão.'); }
@@ -106,7 +106,7 @@ if (typeof document !== 'undefined' && typeof Nae !== 'undefined' && typeof G !=
   /* saquinho no chão: F pega */
   const chao = () => { const P = typeof packNearClient === 'function' ? packNearClient(PACK.near) : null; return P && P.tipo === 1 ? P : null; };
   if (typeof hdF === 'function') Nae.gancho('hdF', 'lista33.chao', function (next) { try { if (G.me && !G.me.downed && chao()) { Net.send({ t: 'pegachao' }); return true; } } catch (e) { } return next(); }, 540);
-  if (typeof jobsPrompt === 'function') Nae.gancho('jobsPrompt', 'lista33.chao', function (next) { try { if (chao()) return 'F: pegar o que está no chão · I: escolher'; } catch (e) { } return next(); }, 540);
+  if (typeof jobsPrompt === 'function') Nae.gancho('jobsPrompt', 'lista33.chao', function (next) { try { if (chao()) { const c = chao(), n = typeof chaoNome === 'function' ? chaoNome(c) : 'no chão'; return 'F: pegar ' + (n === 'no chão' ? 'o que está no chão' : n) + ' · I: escolher'; }; } catch (e) { } return next(); }, 540);
 
   /* 4. histórico no painel do baú */
   if (typeof l24BauPainel === 'function') { const _bp33 = l24BauPainel; l24BauPainel = function (m) { const r = _bp33.apply(this, arguments); try { const d = document.getElementById('hdbau'); if (!d || !m.log) return r; const nome = k => (LOOT[k] ? LOOT[k].name.toLowerCase() : k), L = m.log.slice().reverse(), b = document.createElement('div'); b.className = 'gp-note'; b.innerHTML = '<button type="button" class="est-btn" style="font-size:12.5px;padding:4px 10px">' + (G.l33log ? 'Esconder o histórico' : '📜 Quem mexeu neste baú') + '</button>'; b.firstChild.onclick = () => { G.l33log = !G.l33log; l24BauPainel(m); }; d.appendChild(b);

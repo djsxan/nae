@@ -87,7 +87,7 @@ function tgEntrega(d, p) {
   else if (typeof packsS === 'function') { chao = true; S.pkN = (S.pkN || 0) + 1; const id = 'pk' + S.pkN; packsS()[id] = { id, sz: 'saco', sk: 'rustico', inv: { [k]: n }, x: p.x + 0.35, y: p.y + 0.3, z: p.z || 0, fl: p.fl || 0, fb: p.fb ?? -1, own: '', ownName: 'ninguém', t: now_(), table: false, priv: false, solta: 1 }; if (typeof l33Guarda === 'function') l33Guarda(); }
   else p.inv[k] = (p.inv[k] || 0) + n;
   tgQuita(d);
-  tell(p, '🧢 Você acha ' + LOOT[k].name + ' largado no caminho: o trasgo cansou da brincadeira.' + (chao ? ' A mochila está cheia: ficou num saquinho aos seus pés.' : '')); sendStat(p);
+  tell(p, '🧢 Você acha ' + LOOT[k].name + ' largado no caminho: o trasgo cansou da brincadeira.' + (chao ? ' A mochila está cheia: ficou no chão, aos seus pés.' : '')); sendStat(p);
 }
 function tgDividas(now) {
   const L = tgDeve(); if (!L.length) return; const dia = typeof bdNoite === 'function' ? !bdNoite() : true;

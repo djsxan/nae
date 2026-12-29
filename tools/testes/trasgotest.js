@@ -136,7 +136,7 @@ J.run(`(function () { const ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') +
     cena(); const m2 = tg(0.9, 0); furta(m2); p.inv = JSON.parse(INV0); for (const k of Object.keys(LOOT)) { if (Object.keys(p.inv).length >= invCap(p)) break; if (k !== 'pelt' && !LOOT[k].pack && !/^voc_/.test(k)) p.inv[k] = 1; }
     ok(!p.inv.pelt && Object.keys(p.inv).length >= invCap(p), 'cena: mochila cheia (' + Object.keys(p.inv).length + ' de ' + invCap(p) + ')'); poe(p, X + 32, Y); passo(220); hora(0.2, 1); passo(15);
     const sq = Object.values(S.packs || {}).find(P => P.solta && P.inv.pelt === 1 && Math.hypot(P.x - p.x, P.y - p.y) < 1.5);
-    ok(!p.inv.pelt && !!sq && S.estate.tgDeve.length === 0 && disse(/saquinho aos seus pés/, 'K'), 'mochila cheia ao amanhecer: o item fica num saquinho aos pés do dono'); if (sq) delete S.packs[sq.id];
+    ok(!p.inv.pelt && !!sq && S.estate.tgDeve.length === 0 && disse(/no chão, aos seus pés/, 'K'), 'mochila cheia ao amanhecer: o item fica num saquinho aos pés do dono'); if (sq) delete S.packs[sq.id];
     /* mundo recarregado com o furto anotado */
     cena(); const m3 = tg(0.9, 0); furta(m3); const c0 = p.inv.pelt || 0; delete S.monsters[m3.id]; S.tgE = null; passo(15); ok(S.estate.tgDeve.length === 1 && S.estate.tgDeve[0].m == null, 'mundo recarregado (o trasgo não existe mais): o furto vira pendência');
     hora(0.2, 1); passo(15); ok((p.inv.pelt || 0) === c0 + 1 && S.estate.tgDeve.length === 0, 'e o item volta ao amanhecer'); }

@@ -283,7 +283,7 @@ function clientOnServer(m) {
 
 function applySnapshot(m, now) {
   G.chests = (m.ch || []).map(c => ({ id: c[0], x: c[1] / 100, y: c[2] / 100, open: !!c[3], mine: !!c[4] }));
-  if (m.pk) G.packs = m.pk.map(c => ({ id: c[0], x: c[1] / 100, y: c[2] / 100, z: c[3] / 100, fl: c[4], code: c[5], mine: !!c[6], table: !!c[7], own: c[8], tipo: c[9] || 0 }));   /* mochilas largadas */
+  if (m.pk) { G.packs = m.pk.map(c => ({ id: c[0], x: c[1] / 100, y: c[2] / 100, z: c[3] / 100, fl: c[4], code: c[5], mine: !!c[6], table: !!c[7], own: c[8], tipo: c[9] || 0, it: c[10] == null ? null : c[10] })); if (typeof chaoMonte === 'function') for (const c of G.packs) if (c.it != null) chaoMonte(c); /* guarda na chegada: com poucos quadros por segundo, a próxima mensagem vem antes do desenho */ }   /* mochilas largadas */
   if (m.co) G.corpses = (m.co || []).map(c => ({ id: c[0], type: MON_TYPES[c[1]], x: c[2] / 100, y: c[3] / 100, z: c[4], looted: !!c[5], ix: c[6] / 10, iy: c[7] / 10, lost: c[8] || 0, onBack: c[9] || null })); if (m.co && G.corpseDecals && G.corpseDecals.length) { const t = performance.now(); G.corpseDecals = G.corpseDecals.filter(d => d.until > t); G.corpses = G.corpses.concat(G.corpseDecals); }   /* corpos que viraram só desenho (js/lista14.js) */
   const seenP = new Set();
   for (let [id, x100, y100, z, dir, fl, hpPct, carrying, lifted, bb, lp, tow, stb, flx, aff, pkc] of m.p) {
