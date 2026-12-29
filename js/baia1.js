@@ -5,7 +5,7 @@
 //  balançando nos cabeços e a espuma das ondas batendo nas estacas.
 // ============================================================
 const BAIA1 = {
-  bandeiras: [[603.6, 684.4], [633.6, 684.4], [620, 679.3]],
+  bandeiras: [],   /* v1.433.1: as bandeiras piratas do cais saíram todas (resposta do dono, 29/12) */
   lanternas: [],   /* 15/12: as lanternas dos cabeços saíram de vez (pedido do dono) */
   /* v1.433: o guindaste e a bandeira do píer onde o herói novo acorda saíram (pedido do dono) */
   voo: [[615, 688, 7.5, 0], [626, 690, 5.5, 2.1], [610, 683, 6.5, 4.0], [620, 694, 9, 1.2]],   /* centro, raio, fase */
