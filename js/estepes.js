@@ -126,7 +126,7 @@ function epSolto(m, now, como) { const k = m.ep, v = k && k.vit != null ? S.play
 /* o pônei corre para longe sozinho: o caminho é traçado aqui, o desenho é do cliente */
 function epPonei(m, p, tomba) {
   const k = m.ep, L = [[m.x, m.y]]; let x = m.x, y = m.y, h = p ? Math.atan2(m.y - p.y, m.x - p.x) : k.h, tot = 0; if (Math.abs(angDiff(h, k.h)) < 1.3) h = k.h;
-  for (let n = 0; n < 14 && tot < ESTE.ponei.casas; n++) { let ok = 0; for (const o of [0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2, 1.9, -1.9]) { const a = h + o; if (!epLivre(x, y, a, 1.6)) continue; h = a; x += Math.cos(a) * 1.6; y += Math.sin(a) * 1.6; tot += 1.6; L.push([x, y]); ok = 1; break; } if (!ok) break; }
+  for (let n = 0; n < 14 && tot < ESTE.ponei.casas; n++) { let ok = 0; for (const o of [0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2, 1.9, -1.9]) { const a = h + o; if (!epLivre(x, y, a, 1.6) || !epChao(+(x + Math.cos(a) * 1.6).toFixed(1), +(y + Math.sin(a) * 1.6).toFixed(1))) continue; h = a; x += Math.cos(a) * 1.6; y += Math.sin(a) * 1.6; tot += 1.6; L.push([x, y]); ok = 1; break; } if (!ok) break; }
   near(m.x, m.y, { t: 'epo', id: m.id, c: k.cor, h: +k.h.toFixed(2), q: tomba ? 1 : 0, p: L.map(q => [+q[0].toFixed(1), +q[1].toFixed(1)]) }, VIEW_RADIUS + 10); return L;
 }
 function epCai(m, p, now, tomba) {
