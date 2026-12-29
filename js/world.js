@@ -1424,11 +1424,11 @@ function generateWorld() {
       if (z === Z.FOREST || z === Z.WILD) {
         /* v1.268: densidade por região — Mata Antiga e Pinhal fechados; Sobreiros abertos (montado: campo com árvores espaçadas) */
         const zr = zone[i], cork = zr === Z.CORK, thick = zr === Z.OLD || (ARRON && zr === Z.FOREST && arrRegion(x, y) === 'pinhal'), pinh = thick && zr === Z.FOREST;
-        if (clr < (cork ? 0.66 : thick ? 0.2 : 0.3)) {   // clareira: grama, flores, frutas e ervas
+        if (clr < (cork ? 0.66 : thick ? 0.3 : 0.38)) {   // clareira: grama, flores, frutas e ervas
           o = cork && r < 0.03 ? O.OAK : r < 0.05 ? O.FLOWER : r < 0.22 ? O.TALLGRASS : r < 0.235 ? O.BERRY : r < 0.245 ? O.HERB : r < 0.252 ? O.ROCK : O.NONE;
           if (g === T.FOREST) ground[i] = T.GRASS;
         } else {
-          const dense = !cork && clr > (thick ? 0.36 : 0.45), treeP = cork ? 0.09 : thick ? (dense ? 0.42 : 0.24) : dense ? 0.3 : 0.16;
+          const dense = !cork && clr > (thick ? 0.36 : 0.45), treeP = cork ? 0.09 : thick ? (dense ? 0.26 : 0.17) : dense ? 0.2 : 0.12;   /* v1.433: a mata continua fechada, mas dá para ver a luta (era 0,42/0,24 e 0,3/0,16) */
           if (r < treeP) o = pinh ? (sp < 0.7 ? O.PINE : sp < 0.85 ? O.TREE : O.BIRCH) : z === Z.WILD ? (sp < 0.6 ? O.PINE : sp < 0.8 ? O.BIRCH : O.OAK) : (sp < 0.35 ? O.OAK : sp < 0.6 ? O.TREE : sp < 0.8 ? O.PINE : O.BIRCH);
           else if (r < treeP + 0.06) o = r2 < 0.22 ? O.BERRY : O.BUSH;
           else if (r < treeP + 0.17) o = O.FERN;
@@ -2416,7 +2416,8 @@ const GOODS = {
   blades: { n: 'Espadas', p: 140, ic: '🗡️' }, bows: { n: 'Arcos', p: 140, ic: '🏹' }, staves: { n: 'Cajados', p: 140, ic: '🪄' }, coffee: { n: 'Café', p: 6, ic: '☕' },   /* Armaria da Muralha e Café Gourmet (28/11) */
 };
 // o que a mercadoria vira quando um jogador compra no balcão
-const GOOD_ITEM = { blades: { loot: 'arm_sword' }, bows: { loot: 'arm_bow' }, staves: { loot: 'arm_staff' }, coffee: { loot: 'coffee' }, cakes: { loot: 'cakeslice' }, potion: { pot: 'hp' }, flax: { pot: 'band' }, herb: { loot: 'herb' }, crystal: { loot: 'gem' }, woodgoods: { loot: 'wand' }, paper: { loot: 'map' }, wood: { loot: 'firewood' }, ore: { loot: 'gem' } };
+const GOOD_ITEM = { blades: { loot: 'arm_sword' }, bows: { loot: 'arm_bow' }, staves: { loot: 'arm_staff' }, coffee: { loot: 'coffee' }, cakes: { loot: 'cakeslice' }, potion: { pot: 'hp' }, flax: { pot: 'band' }, herb: { loot: 'herb' }, crystal: { loot: 'gem' }, woodgoods: { loot: 'wand' }, paper: { loot: 'map' }, wood: { loot: 'firewood' }, ore: { loot: 'gem' },
+  loaves: { loot: 'bread' }, pies: { loot: 'pie' }, fruit: { loot: 'apple' }, wheat: { loot: 'wheat' }, flour: { loot: 'farinha' }, tools: { loot: 'martelo' } };   /* v1.433: o vendedor das oficinas também vende para jogador */
 // item do inventário → mercadoria (para colocar no estoque da loja ou no depósito da oficina)
 const ITEM_GOOD = { arm_sword: ['blades', 1], arm_bow: ['bows', 1], arm_staff: ['staves', 1], coffee: ['coffee', 1], cakeslice: ['cakes', 1], wheat: ['wheat', 1], apple: ['fruit', 1], berries: ['fruit', 1], log: ['wood', 1], hardwood: ['wood', 2], wand: ['woodgoods', 1], wand_fine: ['woodgoods', 2], wand_arcane: ['woodgoods', 4], gem: ['crystal', 1], herb: ['herb', 1], map: ['paper', 1], flaxraw: ['flax', 1], ore: ['ore', 1] };
 const SHOP_GOODS = { general: ['tools', 'wood', 'flax'], boutique: ['flax', 'crystal'], arms: ['blades', 'bows', 'staves'], cafe: ['coffee', 'cakes'], witch: ['potion', 'crystal'], apoth: ['potion', 'herb'], arcane: ['crystal', 'woodgoods'], tailor: ['flax'], scroll: ['paper'] };

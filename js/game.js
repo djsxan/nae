@@ -916,9 +916,15 @@ function npcUnderMouse(mx, my) {
   }
   return null;
 }
+/* v1.433: funcionários contratados (id wk_<ponto>_<n>). O vendedor atende no balcão; os outros dizem com quem falar */
+function wkPid(id) { const m = /^wk_(.+)_\d+$/.exec(String(id)); return m && typeof PROPS_BY !== 'undefined' && PROPS_BY[m[1]] ? m[1] : null; }
+function wkDialog(id) { const pid = wkPid(id); if (!pid) return null; const e = G.npcs[id], nome = String((e && e.name) || ''), P = PROPS_BY[pid];
+  const vende = /, vendedora?$/.test(nome) || (P.kind === 'shop' && /balconista$/.test(nome)), ger = ['Gerenciar o negócio', { open: 'biz' }], dono = ['Quem é o dono daqui?', { owner: 1 }];
+  if (vende || P.kind === 'shop') return { greet: vende ? 'Pois não! O que vai levar hoje?' : 'Estou arrumando as prateleiras, mas posso atender. O que vai levar?', opts: [['🛒 Comprar no balcão', { counter: 1 }], ger, dono] };
+  return { greet: 'Estou no meio do serviço. Para comprar, fale com quem atende no balcão.', opts: [ger, dono] }; }
 function openDialog(id) {
   { const e = G.npcs[id]; if (e && (e.npDead || e.npDown)) { showToast(e.npDead ? e.name + ' está morto.' : e.name + ' está caído.'); return; } }
-  const n = NPCS.find(q => q.id === id) || G.npcs[id]; if (!n) return; const def = NPC_DIALOG[n.id === 'captain' ? 'captain' : n.kind];
+  const n = NPCS.find(q => q.id === id) || G.npcs[id]; if (!n) return; const def = wkDialog(id) || NPC_DIALOG[n.id === 'captain' ? 'captain' : n.kind];
   if (!def) { showToast((n.name || 'Essa pessoa').split(',')[0] + ' não quer conversar agora.'); return; }
   G.dialog = { id };
   $('dlg-name').textContent = n.name; G.dlgOp = null; if (n.kind !== 'guard' && n.kind !== 'captain') Net.send({ t: 'op', id: n.id });
@@ -953,7 +959,7 @@ function buildDialogOptions(id) {
     for (const pid in G.players) { const q = G.players[pid]; if (q !== me && q.jailed) add('Pagar a fiança de ' + q.name + ' (30 ouro por minuto restante)', () => Net.send({ t: 'npc', n: id, a: 'bail', who: pid })); }
     add('Como funciona a cadeia?', () => setDialogText('Quem é pego pelas sentinelas fica aqui o tempo da pena: agressão 2 minutos, ataque à traição 3, assassinato 6. Dormir no catre faz o tempo passar mais rápido. Fiança: 30 de ouro por minuto que falta. E nada de mexer nas fechaduras, ouviu?'));
   } else {
-    const def = NPC_DIALOG[n.kind];
+    const def = wkDialog(id) || NPC_DIALOG[n.kind];
     { const ent = G.npcs[id], P0 = n.bi != null ? PROPS.find(q => q.bi === n.bi) : null, playerShop = P0 && G.est && G.est.st && G.est.st[P0.id] && def && def.opts && def.opts.some(o => o[1] && o[1].counter);   /* só some quando a loja tem balcão próprio (padaria, forja, taverna continuam negociando) */
       if ((TRADE_KINDS.has(n.kind) || (ent && ent.trader)) && !playerShop) add(ent && ent.trader ? '🧳 Ver as mercadorias do viajante' : '⚖ Negociar (comprar e vender)', () => { closeDialog(); Net.send({ t: 'trade', a: 'open', npc: id }); }, 'active'); }
     if (typeof shiftHere === 'function' && shiftHere() && !(G.shiftUntil > performance.now()) && !(typeof estInBiz === 'function' && estInBiz())) add('Trabalhar um turno aqui (1 min e 15 s)', () => { closeDialog(); Net.send({ t: 'shift', a: 'start' }); });
@@ -962,7 +968,7 @@ function buildDialogOptions(id) {
       for (const pid in G.players) { const q = G.players[pid]; if (q !== G.me && !q.isNpc && Math.hypot(q.rx - G.me.rx, q.ry - G.me.ry) < 6) add('🍺 Desafiar ' + q.name + ' no Tonel (aposta 20)', () => Net.send({ t: 'npc', n: id, a: 'tonelp', who: pid, bet: 20 })); }
       add('🍺 Desafiar um freguês no Tonel (aposta 20)', () => Net.send({ t: 'npc', n: id, a: 'toneln', bet: 20 })); add('🍺 Desafiar um freguês no Tonel (aposta 50)', () => Net.send({ t: 'npc', n: id, a: 'toneln', bet: 50 }));
     }
-    for (const [label, act] of def.opts) add(label, () => { const P = n.bi != null ? PROPS.find(q => q.bi === n.bi) : null; if (act.open === 'biz') { if (P && estMine(P.id)) { closeDialog(); bizOpen(P.id); } else setDialogText('Só o dono pode mexer nos livros. ' + (P && G.est.st[P.id] ? 'Este ponto é de ' + G.est.st[P.id].replace('★', '') + '.' : 'Este ponto é de ' + ((P && P.npcOwner) || 'um comerciante') + ', que vende por ' + (P ? P.buy : '?') + ' de ouro: fale com Mestre Anselmo, na Imobiliária.')); } else if (act.open === 'bank') { closeDialog(); bankOpen(); } else if (act.hotel) { if (act.hotel === 'view') Net.send({ t: 'hotel', a: 'view' }); else { Net.send({ t: 'hotel', a: 'rent', d: act.hotel }); closeDialog(); } } else if (act.job) { closeDialog(); Net.send({ t: 'job', a: 'take', type: act.job }); } else if (act.counter) { if (P) counterOpen(P.id); } else if (act.owner) setDialogText(P && G.est.st[P.id] ? 'Trabalho para ' + G.est.st[P.id].replace('★', '') + '. Paga em dia… quase sempre.' : (P && P.npcOwner ? 'Trabalho para ' + P.npcOwner + ', que vende o ponto por ' + P.buy + ' de ouro (fale com Mestre Anselmo). E eu venho junto!' : 'Ninguém, por enquanto.')); else if (act.open === 'estate') { closeDialog(); estToggle(true, 'house'); } else if (act.open === 'agency') { closeDialog(); if (typeof agencyOpen === 'function') agencyOpen(); } else if (act.local) setDialogText(act.local); else Net.send({ t: 'npc', n: id, ...act }); });
+    for (const [label, act] of def.opts) add(label, () => { const P = n.bi != null ? PROPS.find(q => q.bi === n.bi) : wkPid(id) ? PROPS_BY[wkPid(id)] : null; if (act.open === 'biz') { if (P && estMine(P.id)) { closeDialog(); bizOpen(P.id); } else setDialogText('Só o dono pode mexer nos livros. ' + (P && G.est.st[P.id] ? 'Este ponto é de ' + G.est.st[P.id].replace('★', '') + '.' : 'Este ponto é de ' + ((P && P.npcOwner) || 'um comerciante') + ', que vende por ' + (P ? P.buy : '?') + ' de ouro: fale com Mestre Anselmo, na Imobiliária.')); } else if (act.open === 'bank') { closeDialog(); bankOpen(); } else if (act.hotel) { if (act.hotel === 'view') Net.send({ t: 'hotel', a: 'view' }); else { Net.send({ t: 'hotel', a: 'rent', d: act.hotel }); closeDialog(); } } else if (act.job) { closeDialog(); Net.send({ t: 'job', a: 'take', type: act.job }); } else if (act.counter) { if (P) counterOpen(P.id); } else if (act.owner) setDialogText(P && G.est.st[P.id] ? 'Trabalho para ' + G.est.st[P.id].replace('★', '') + '. Paga em dia… quase sempre.' : (P && P.npcOwner ? 'Trabalho para ' + P.npcOwner + ', que vende o ponto por ' + P.buy + ' de ouro (fale com Mestre Anselmo). E eu venho junto!' : 'Ninguém, por enquanto.')); else if (act.open === 'estate') { closeDialog(); estToggle(true, 'house'); } else if (act.open === 'agency') { closeDialog(); if (typeof agencyOpen === 'function') agencyOpen(); } else if (act.local) setDialogText(act.local); else Net.send({ t: 'npc', n: id, ...act }); });
   }
   if (!String(n.id).startsWith('v_')) { const grp = npcGroup(id, n.kind), likes = REP_LIKES[id] || REP_LIKES[n.kind] || REP_LIKES[grp] || [], inv = G.me.inv || {}, ok = k => inv[k] > 0 && LOOT[k] && (FOOD[k] || Object.values(REP_LIKES).some(l => l.includes(k)));
     const ks = Object.keys(inv).filter(ok).sort((a, b) => (likes.includes(b) ? 1 : 0) - (likes.includes(a) ? 1 : 0)).slice(0, 3);
@@ -1190,7 +1196,7 @@ window.addEventListener('keydown', e => {
   if (k === 'f' && !e.repeat && (G.me.arw || []).length && !nearestDowned() && !nearCorpse()) { Net.send({ t: 'pullarrow' }); return; }   // arrancar flecha cravada
   if (k === 'f' && !e.repeat) { const d = nearestDowned(); if (d) { G.reviving = d.id; Net.send({ t: 'revive', id: d.id, on: true }); } return; }
   if (k === 'u' && !e.repeat && G.dev && !e.shiftKey) { wvAct('coins', '0', 'w', GM.lastCoins || 50); return; }
-  if (k === 'g' && !e.repeat) { const me = G.me; if (me && !me.downed && !G.dev) { if (!me.shea) { brigaSet(false); Net.send({ t: 'sheathe' }); } else if (!G.briga) brigaSet(true); else { brigaSet(false); if (me.voc !== 0 || plArm(me)) Net.send({ t: 'sheathe' }); } } return; }   /* lista 21: guardada (clique anda) → punhos (modo briga) → arma */
+  if (k === 'g' && !e.repeat) { const me = G.me; if (me && !me.downed && !G.dev) { if (!me.shea) { brigaSet(false); Net.send({ t: 'sheathe' }); } else if (me.voc !== 0 ? !maoVazia(me) : plArm(me)) { brigaSet(false, 1); Net.send({ t: 'sheathe' }); } else brigaSet(!G.briga); } return; }   /* v1.433: um G só saca e um G só guarda (antes a primeira vez erguia os punhos); sem arma, G ergue e baixa os punhos, que também estão na barra Corpo a corpo */
   if (k === 'x') { if (typeof execPerto === 'function' && execPerto()) { Net.send({ t: 'exec' }); return; } attackNearest(); return; }   /* etapa 5: X executa quem está caído ou de joelhos */
   if (k === 'o' && !e.repeat && G.me) { Net.send({ t: 'wpn' }); return; }   /* etapa 4: qualquer vocação troca de arma */
   if (k === '0' && !e.repeat) { Net.send({ t: 'use', k: 'water' }); return; }
@@ -1211,7 +1217,7 @@ window.addEventListener('keydown', e => {
   if (k === 't') { if (!e.repeat) { if (document.body.classList.contains('touch')) { if (G.wheel) closeEmoteWheel(false); else { openEmoteWheel(); if (G.wheel) G.wheel.tap = true; } } else openEmoteWheel(); } return; }   /* no celular a roda fica aberta até tocar num gesto (ou no botão de novo) */
   if (k === ' ' && G.pick) { e.preventDefault(); if (!e.repeat) lockpickKey(); return; }
   if (k === ' ' && G.me && G.me.bound) { e.preventDefault(); if (!e.repeat) Net.send({ t: 'struggle' }); return; }
-  if (k === ' ' && G.me && (G.me.gripped || G.me.tied || (G.cpQ && G.cpQ === G.myId))) { e.preventDefault(); Net.send({ t: 'struggle' }); return; }   // agarrado: martelar espaço
+  if (k === ' ' && G.me && (G.me.gripped || G.me.tied || (G.cpQ && G.cpQ === G.myId))) { e.preventDefault(); Net.send({ t: 'struggle' }); if (typeof soltarBate === 'function') soltarBate(); return; }   // agarrado: martelar espaço
   if (k === ' ' && !e.repeat && typeof cavEspaco === 'function' && cavEspaco()) { e.preventDefault(); return; }   /* montado: empinar / derrapar (vínculo) */
   if (k === ' ') { e.preventDefault(); if (!e.repeat) cycleTarget(); return; }   /* Espaço: próximo monstro mais perto */
   if (k === 'c' && inCombatZone()) { e.preventDefault(); if (!e.repeat) { const me = G.me, iv = myInput(); const v = iv || (me.fa != null ? [-Math.cos(me.fa), -Math.sin(me.fa)] : [0, 1]); G.dodge = { t0: performance.now(), v }; Net.send({ t: 'dodge' }); } return; }
@@ -2044,18 +2050,18 @@ function extStairs() { if (EXT_ST) return EXT_ST; EXT_ST = []; BUILDINGS.forEach
 // pontos (x, y, altura em andares) do caminho de cada tipo de escada; devolve [pontos, duração mínima]
 /* 16/12 (lista 42): escada que sobe e desce na mesma casa (o caracol da Escola de Magia). O jogo testava "subir" primeiro e
    nunca deixava descer dos andares do meio: agora pergunta a direção. Sair de cima fecha a pergunta. */
-function escadaDupla(b, bi, fl, me, now) { const fecha = () => { const d = $('escmenu'); if (d) d.remove(); };
+function escadaDupla(b, bi, fl, me, now) { const fecha = () => { const d = $('escada-dupla'); if (d) d.remove(); };
   if (!(fl < floorsOf(b) - 1 && fl > minFl(b))) { fecha(); return false; }
   const s = stairWorld(b, fl), t = stairWorld(b, fl - 1); if (isLiftK(s.kind) || isLiftK(t.kind) || s.kind === 'ext' || Math.hypot(s.L[0] - t.trig[0], s.L[1] - t.trig[1]) > 0.42) { fecha(); return false; }
   if (Math.hypot(me.x - s.L[0], me.y - s.L[1]) >= 0.42) { G.escNao = 0; fecha(); return true; }
-  if (G.escNao || $('escmenu')) return true;
-  const n = f => f === 0 ? 'térreo' : f === -1 ? 'porão' : f < 0 ? -f + 'º subsolo' : f + 'º andar', d = document.createElement('div'); d.id = 'escmenu'; d.className = 'gpanel lift-panel';
+  if (G.escNao || $('escada-dupla')) return true;
+  const n = f => f === 0 ? 'térreo' : f === -1 ? 'porão' : f < 0 ? -f + 'º subsolo' : f + 'º andar', d = document.createElement('div'); d.id = 'escada-dupla'; d.className = 'gpanel lift-panel';
   const bt = (to, ic, tx) => '<button class="lift-btn" data-f="' + to + '"><span class="lift-n">' + ic + '</span><span>' + tx + ' para o ' + n(to) + '</span></button>';
   d.innerHTML = '<div class="gp-head"><span>Escada · ' + n(fl) + '</span><button class="gp-x" data-x title="Fechar (Esc)">✕</button></div><div class="lift-list" style="padding-top:10px">' + bt(fl + 1, '▲', 'Subir') + bt(fl - 1, '▼', 'Descer') + '</div>';
   document.body.appendChild(d); d.querySelector('[data-x]').onclick = () => { G.escNao = 1; d.remove(); };
   d.querySelectorAll('[data-f]').forEach(q => q.onclick = () => { const to = +q.dataset.f, up = to > fl; d.remove(); if (G.climbing || (G.me.fl || 0) !== fl) return; const [pts, md] = climbPts(up ? s : t, up, G.me); startClimb(performance.now(), bi, fl, to, pts, up ? s.arrive : t.entry, !up, md); });
   return true; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = $('escmenu'); if (d) { G.escNao = 1; d.remove(); e.stopImmediatePropagation(); } } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = $('escada-dupla'); if (d) { G.escNao = 1; d.remove(); e.stopImmediatePropagation(); } } }, true);
 function climbPts(s, up, me) {
   const L = s.L, U = s.U, E = s.entry, A = s.arrive;
   let pts, md = 600;

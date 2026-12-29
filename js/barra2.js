@@ -38,7 +38,7 @@ function barIcone(a) { const d = BAR_IC[a.n]; return d ? '<svg viewBox="0 0 24 2
 /* por que o botão não funciona agora ('' = funciona) */
 function barMotivo(a, b) { const me = G.me; if (!me || !barPronto()) return ''; if (a.falta) return a.d;
   const A = barAlvo(), longe = 'Alvo longe: chegue mais perto.', gk = BAR2.golpe[a.n];
-  if (gk) { if (b === 1 && me.shea) return plArm(me) ? 'Arma guardada: G saca.' : 'Você ainda não tem arma.';
+  if (gk) { if (b === 1 && me.shea) return plArm(me) ? 'Arma guardada: aperte e ela sai da bainha (ou G).' : 'Você ainda não tem arma.';
     const B = typeof STRIKES !== 'undefined' && STRIKES[gk[0]]; if (B && G.cst != null && !(G.predAtk && performance.now() < G.predAtk.end)) { const st = B.st * ((me.shea || gk[1]) && typeof FIST !== 'undefined' ? FIST.st : 1); if (G.cst < st) return 'Sem fôlego: espere a barra de fôlego encher.'; }
     return barAlcanca(gk[0], gk[1]) ? '' : longe; }
   const bk = BAR2.briga[a.n];

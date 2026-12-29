@@ -63,12 +63,17 @@ function drawRadial(ctx, now) {
   ctx.fillStyle = '#f0e2c0'; ctx.font = '6px serif'; ctx.fillText('solte', cx, cy); ctx.restore();
 }
 // barra de quem foi agarrado: martelar ESPAÇO
-function drawGripBar(ctx, now) {
-  const me = G.me; if (!me || !me.gripped) return;
-  const p = iso(me.rx, me.ry), x = p.sx + G.view.ox, y = p.sy + G.view.oy - 66, k = Math.min(1, (me.esc || 0) / 100);
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 22, y - 3, 44, 6); ctx.fillStyle = '#e8c45a'; ctx.fillRect(x - 21, y - 2, 42 * k, 4);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 7px serif'; ctx.textAlign = 'center'; ctx.fillText('Martele ESPAÇO para se soltar', x, y - 7); ctx.restore();
-}
+function drawGripBar(ctx, now) { const me = G.me; if (me && me.gripped) soltarMostra(me.esc, 'Solte-se!'); }
+/* v1.433: a janela de se soltar (agarrão de gente e de bicho, cordas). Fica no rodapé, fora de cima do herói; tocar nela também conta como ESPAÇO.
+   Quem desenha chama soltarMostra a cada quadro; sem chamada por 200 ms ela some. */
+const SOLTAR = { t: 0, k: -1, bate: 0 };
+function soltarBate() { SOLTAR.bate = performance.now(); const el = document.getElementById('soltar'); if (el) { el.classList.remove('bate'); void el.offsetWidth; el.classList.add('bate'); } }
+function soltarMostra(esc, titulo) { if (typeof document === 'undefined' || !document.body) return; let el = document.getElementById('soltar'); const k = Math.max(0, Math.min(100, Math.round(esc || 0)));
+  if (!el) { el = document.createElement('div'); el.id = 'soltar'; el.innerHTML = '<b class="so-tit"></b><div class="so-meio"><kbd class="so-tecla">Espaço</kbd><div class="so-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="so-pc"></span></div><small>Aperte sem parar até encher</small>'; document.body.appendChild(el);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Net.send({ t: 'struggle' }); soltarBate(); });
+    setInterval(() => { if (performance.now() - SOLTAR.t > 200) el.classList.remove('on'); }, 100); }
+  SOLTAR.t = performance.now(); el.classList.add('on'); const tt = el.querySelector('.so-tit'); if (tt.textContent !== titulo) tt.textContent = titulo;
+  if (k !== SOLTAR.k) { SOLTAR.k = k; el.querySelector('i').style.width = k + '%'; el.querySelector('.so-pc').textContent = k + '%'; el.querySelector('.so-trilho').setAttribute('aria-valuenow', k); el.classList.toggle('quase', k >= 75); } }
 // corpo puxado: deitado (de costas pelos braços, de bruços pelo pé), cabeça/pés para o lado de quem puxa
 function dragDir(e) {
   let dr = null, bd = 2.2; for (const id in G.players) { const q = G.players[id]; if (q === e || !(q.dragMode === 'arms' || q.dragMode === 'foot')) continue; const d = dist(q.rx, q.ry, e.rx, e.ry); if (d < bd) { bd = d; dr = q; } }

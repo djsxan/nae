@@ -6,7 +6,7 @@
 //  Q volta e E avança a barra (v1.343); a tecla à esquerda do 1 (no teclado brasileiro, a das aspas) também avança; clicar no nome também.
 //  Segurar a tecla de um golpe carrega; soltar golpeia. O golpe vai no alvo selecionado; sem alvo, para o mouse. Alvo longe:
 //  só avisa. No ataque automático (R) o herói anda até o alvo e bate sozinho.
-//  Guardar a arma (G) abre a Corpo a corpo com os punhos erguidos; sacar volta para a barra de antes.
+//  Parar na barra Arma ou Vocação com Q ou E saca a arma, e o primeiro golpe com ela guardada também (v1.433). G guarda e saca.
 // ============================================================
 const BAR = { n: ['Vocação', 'Arma', 'Corpo a corpo'], longe: 12, folga: 0.35, auto: { raio: 9, cada: 120, rota: 450, seq: ['slashL', 'slashR', 'over'], cst: 0.22 } };
 if (typeof G !== 'undefined') { G.barra = 0; G.barraArma = 0; G.alvoMeu = 0; }
@@ -25,7 +25,7 @@ function barPessoa(t) { G.pTarget = t; if (t) { setTarget(null); G.alvoMeu = 0; 
 /* ---------- ações ---------- */
 const barPronto = () => { const me = G.me; return !!me && !me.downed && !me.sit && me.sleep == null && !me.bathing && !G.training && !me.medit; };
 function barCarrega(k, punho) { if (!G.melee) G.melee = { k, t0: performance.now(), bar: 1, p: punho ? 1 : 0 }; }
-function barGolpe(k, punho) { return { on: () => { if (!barPronto()) return; if (!punho && G.me.shea) { showToast(maoVazia(G.me) ? 'Sua arma está na mochila: abra o inventário (TAB) e clique nela para empunhar.' : !plArm(G.me) ? 'Você ainda não tem arma: use a barra Corpo a corpo.' : 'Arma guardada: G saca.'); return; } if (!barAlcanca(k, punho)) { barLonge(); return; } barCarrega(k, punho); }, off: () => { if (G.melee && G.melee.bar && G.melee.k === k) meleeRelease(); } }; }
+function barGolpe(k, punho) { return { on: () => { if (!barPronto()) return; if (!punho && G.me.shea) { showToast(maoVazia(G.me) ? 'Sua arma está na mochila: abra o inventário (TAB) e clique nela para empunhar.' : !plArm(G.me) ? 'Você ainda não tem arma: use a barra Corpo a corpo.' : barSaca() ? 'Sacando a arma…' : 'Sua arma está guardada (G saca).'); return; } if (!barAlcanca(k, punho)) { barLonge(); return; } barCarrega(k, punho); }, off: () => { if (G.melee && G.melee.bar && G.melee.k === k) meleeRelease(); } }; }
 function barTecla(k) { const T = d => window.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true })); return { on: () => T(1), off: () => T(0) }; }
 /* quem recebe empurrão, banda, voadora e corda: o alvo escolhido, se for pessoa e estiver ao alcance; senão o mais perto à frente */
 function barBriga(a, alc, corre) { const me = G.me; if (!barPronto()) return; const A = barAlvo(); let t = null; if (A && A.k === 'm') { showToast('Isso só funciona com pessoas. Em bicho, use o Chute.'); return; }
@@ -74,6 +74,10 @@ function barAutoPasso(now) { const me = G.me; if (!G.autoAtk || !me || G.acol ||
 /* ---------- tela ---------- */
 const barCd = {}, barCdT = {};
 function barTroca(b, calado) { const me = G.me; if (!me) return; b = ((b % 3) + 3) % 3; if (G.melee && G.melee.bar) G.melee = null; G.barra = b; if (b !== 2) G.barraArma = b; if (me.shea && typeof brigaSet === 'function') brigaSet(b === 2, 1); barPinta(); if (!calado) { try { localStorage.setItem('nae-barra', String(G.barraArma)); } catch (e) { } } }
+/* v1.433 (pedido do dono): parar na barra Arma ou Vocação com Q e E saca a arma; quem só passa por ela até a Corpo a corpo não saca */
+let barSacaT = 0; function barSacaPode() { const me = G.me; return !!me && !!me.shea && !G.dev && barPronto() && !me.carrying && !me.lifted && !me.bound && !me.gripped && !me.tied && plArm(me); }
+function barSaca() { const now = performance.now(); if (!barSacaPode() || now < (G.barSaca || 0)) return false; G.barSaca = now + 1200; if (typeof brigaSet === 'function') G.briga = false; Net.send({ t: 'sheathe' }); return true; }
+function barSacaJa(b) { clearTimeout(barSacaT); if (b === 2) return; barSacaT = setTimeout(() => { if (G.barra === b) barSaca(); }, 260); }
 let barChave = '';
 function barPinta() { if (typeof document === 'undefined' || !G.me) return; const pad = document.getElementById('combat-pad'); if (!pad) return; let d = document.getElementById('barra');
   if (!d) { d = document.createElement('div'); d.id = 'barra'; d.innerHTML = '<div class="bar-abas" role="tablist"></div><div class="bar-sl"></div><div class="bar-cinto"></div>'; document.body.appendChild(d); const ab = d.firstChild; BAR.n.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.b = i; b.onclick = ev => { ev.stopPropagation(); barTroca(i); b.blur(); }; ab.appendChild(b); }); const k = document.createElement('span'); k.className = 'bar-tecla'; k.textContent = 'Q E'; k.title = 'Q: barra anterior · E: próxima barra (a tecla à esquerda do 1 também avança)'; ab.appendChild(k); G.barraArma = G.me.cls === 'mage' && G.me.voc !== 0 ? 0 : 1; try { const v = localStorage.getItem('nae-barra'); if (v != null) G.barraArma = v === '1' ? 1 : 0; } catch (e) { } if (G.me.voc === 0) G.barraArma = 1; G.barra = G.barraArma; }   /* quem ainda não tem vocação começa na barra Arma */
@@ -91,7 +95,7 @@ function barSolta(k, punho) { const g = barGolpe(k, punho); g.on(); g.off(); }
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof G !== 'undefined') {
   const livre = e => { const t = document.activeElement; return G.started && G.me && !G.paused && !G.dialog && !G.riding && !(G.hdB && G.hdB.on) && !e.altKey && !e.ctrlKey && !e.metaKey && !(t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)); };
   window.addEventListener('keydown', e => { try { if (G.ju && G.ju.st && G.ju.l.some(q => q[0] === G.myId)) return;   /* na justa as teclas são da lança (js/justa.js) */ if (!livre(e)) return;
-    if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.shiftKey && !(typeof GM !== 'undefined' && GM.on)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { const d = e.code === 'KeyE' ? 1 : 2; let n = (G.barra + d) % 3; if (G.me.voc === 0 && n === 0) n = (n + d) % 3; barTroca(n); } return; }   /* v1.343: Q volta e E avança a barra (pedido do dono); quem não tem vocação pula a Vocação */
+    if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.shiftKey && !(typeof GM !== 'undefined' && GM.on)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { const d = e.code === 'KeyE' ? 1 : 2; let n = (G.barra + d) % 3; if (G.me.voc === 0 && n === 0) n = (n + d) % 3; barTroca(n); barSacaJa(n); } return; }   /* v1.343: Q volta e E avança a barra (pedido do dono); quem não tem vocação pula a Vocação */
     if (e.code === 'Backquote' || e.key === "'") { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) barTroca(G.barra + (e.shiftKey ? 2 : 1)); return; }
     if (e.key === 'Escape' && G.bow && G.bow.st === 'drawing') { G.barTiro = 0; bowCancel(); e.stopImmediatePropagation(); return; }
     const dig = /^Digit([1-8])$/.test(e.code || '') ? +e.code.slice(5) : /^[1-8]$/.test(e.key) ? +e.key : 0; if (!dig || !G.barra) return; if (document.querySelector('.gpanel.lift-panel, .vel-panel')) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) barAperta(dig - 1, 1, 'tecla'); } catch (er) { console.warn('barra', er); } }, true);

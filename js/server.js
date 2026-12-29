@@ -1006,7 +1006,7 @@ function flameTick(now) {
   for (const p of Object.values(S.players)) { const F = p.flame; if (!F) continue;
     if (p.downed || p.cls !== 'mage' || now - (F.last || 0) > 700) { flameStopSrv(p); continue; }
     const dt = (now - F.tick) / 1000; if (dt < 0.1) continue; F.tick = now;
-    p.mp -= 6 * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStopSrv(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
+    p.mp -= 6 * (F.mon ? MAGO_EQ.autoMana : 1) * Math.min(dt, 0.4); if (p.mp <= 0) { p.mp = 0; flameStopSrv(p, 'Sem mana: as chamas se apagam.'); sendStat(p); continue; }
     for (const q of Object.values(S.players)) { if (!pvpOk(p, q) || dist(p.x, p.y, q.x, q.y) > 1.5 || now < (q._gustT || 0) || (q.cls === 'archer' && !q.atk)) continue;   /* só contra quem está golpeando colado: arqueiro atirando não é empurrado */   /* combate (29/11): lufada do Ar — quem cola no mago com o jato aceso é empurrado (4 s de recarga por alvo) */
       q._gustT = now + 6500;   /* v1.262: a lufada do Mago volta a cada 6,5 s por alvo (era 4 s) */ const ga = Math.atan2(q.y - p.y, q.x - p.x), gx = q.x + Math.cos(ga) * 1.8, gy = q.y + Math.sin(ga) * 1.8; if (canStandZ(gx, gy, q.z || 0, 0.18, q.fl || 0, q.fb ?? -1)) { q.x = gx; q.y = gy; }
       q.atk = null; q.parry = null; q.stunUntil = Math.max(q.stunUntil || 0, now + 400); Net.toOne(q.id, { t: 'push', a: ga, d: 1.8 }); near(q.x, q.y, { t: 'anim', w: 'p', id: q.id, a: 'hurt', ms: 400 }); tell(q, 'Uma lufada de ar do mago te empurrou para trás.'); }
@@ -1014,8 +1014,9 @@ function flameTick(now) {
     if (now - F.fx > 260) { F.fx = now; near(p.x, p.y, { t: 'flamefx', id: p.id, on: 1, a: +F.a.toFixed(3), r: +st.R.toFixed(2), fs: Math.round(elemStrength(p, 'fire')) }); }   /* força do Fogo: a cor passa do azul ao verde e ao roxo */
     if (now - F.hit >= 450) { F.hit = now; if (typeof entFlameHit === 'function') entFlameHit(p, F, st, now);
       spellNpcs(p, n => { const dx = n.x - p.x, dy = n.y - p.y, along = dx * ca + dy * sa; return along >= 0.2 && along <= st.R && Math.abs(-dx * sa + dy * ca) <= 0.35 + along * 0.18; }, 0.12 * st.F * (1 + treeEff(p, 'fire')), 'fire');   /* moradores no cone também queimam */
-      for (const m of Object.values(S.monsters)) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const d0 = MON[m.type] || {}, dx = m.x - p.x, dy = m.y - p.y, along = dx * ca + dy * sa; if (along < 0.2 || along > st.R + (d0.rad || 0)) continue; if (Math.abs(-dx * sa + dy * ca) > 0.35 + along * 0.18 + (d0.rad || 0) * 0.5) continue;
-        p._el = 'fire'; hitMonster(p, m, 0.5 * (1 + treeEff(p, 'fire')), 0);   /* combate (29/11): era 0,12 x F (fraco no começo, forte demais no fim); o alcance continua crescendo com F */ p._el = null; useGain(p, 'el_fire', 0.25);
+      let nJ = 0; const pertoJ = Object.values(S.monsters).filter(m => m.hp > 0 && Math.abs(m.x - p.x) < 12 && Math.abs(m.y - p.y) < 12).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y));   /* v1.433: o jato perde força a cada corpo: cheio no mais perto, 60% no segundo, 40% nos outros */
+      for (const m of pertoJ) { if (m.hp <= 0 || (m.alt || 0) > 1) continue; const d0 = MON[m.type] || {}, dx = m.x - p.x, dy = m.y - p.y, along = dx * ca + dy * sa; if (along < 0.2 || along > st.R + (d0.rad || 0)) continue; if (Math.abs(-dx * sa + dy * ca) > 0.35 + along * 0.18 + (d0.rad || 0) * 0.5) continue;
+        p._el = 'fire'; hitMonster(p, m, 0.5 * (1 + treeEff(p, 'fire')) * (MAGO_EQ.fila[Math.min(nJ++, 2)]), 0);   /* combate (29/11): era 0,12 x F (fraco no começo, forte demais no fim); o alcance continua crescendo com F */ p._el = null; useGain(p, 'el_fire', 0.25);
         if (!(m._burnT > now) && S.monsters[m.id]) { m._burnT = now + 3000; emberBurn(p, m); }   /* fica ardendo */
         if (d0.beh === 'flee' || d0.beh === 'pred' || d0.beh === 'retal') { m.flee = { from: p.id, until: now + 2500 }; if (m.aggro === p.id) m.aggro = null; m.atk = null; } }   /* animais fogem do fogo */
       if (p.pplAuto) { const inJet = q => { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; return al > 0.2 && al < st.R + 0.3 && Math.abs(-dx * sa + dy * ca) < 0.55 + al * 0.18; };
@@ -1392,6 +1393,13 @@ function autoArcherSkill(p, q, now) {   /* arqueiro: Chuva em grupo, Perfurante 
   return false;
 }
 /* mago no automático: evoluções e combinadas que estão nas teclas. Curas e defesas primeiro (quando fazem falta), depois as combinadas e as evoluções de ataque */
+/* v1.433 (lista 43): equilíbrio do Mago. Toda magia de ataque evoluída ou combinada segura as outras por um instante (à mão e no automático);
+   no automático a pausa é maior, a mana custa mais, a recarga é mais longa e o jato de Chamas para para tomar ar. Contra jogadores o jato segue igual. */
+const MAGO_EQ = Object.assign({ gap: 1500, autoGap: 2500, autoMana: 1.25, autoRec: 1.3, jato: 4000, folego: 1500, fila: [1, 0.6, 0.4] }, globalThis.__MQ || {});
+const magOfens = id => !/^(w_prayer|w_restore|w_handlight|w_stone|w_mist|w_shield|w_glide|w_gust|c_hwater|c_grove|c_dome)$/.test(String(id));
+function magDepois(p, id, key, mp0, now) {   /* a magia saiu: marca a pausa e avisa a barra */ const c1 = (p.tcd && p.tcd[key]) || 0; if (!(c1 > now) || p.mp >= mp0) return; if (p._autoMg) { p.mp = Math.max(0, p.mp - (mp0 - p.mp) * (MAGO_EQ.autoMana - 1)); p.tcd[key] = now + (c1 - now) * MAGO_EQ.autoRec; }
+  if (magOfens(id)) p._magT = now + MAGO_EQ.gap; Net.toOne(p.id, { t: 'magr', k: key, cd: Math.round(p.tcd[key] - now), g: magOfens(id) ? MAGO_EQ.gap : 0 }); }
+function magEspera(p, id, now) { if (!magOfens(id) || now >= (p._magT || 0)) return false; if (!p._autoMg && now > (p._magAv || 0)) { p._magAv = now + 1500; tell(p, 'Recuperando o fôlego da última magia…'); } return true; }
 function autoMageKeys(p, now) {
   const hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && (!o.disf && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id)), nearM = r => Object.values(S.monsters).filter(o => hostile(o) && dist(p.x, p.y, o.x, o.y) <= r);
   const M7 = nearM(7), M4 = nearM(4), M3 = nearM(3), hpK = p.hp / Math.max(1, p.maxHp); let T = null, bc = -1; for (const o of M7) { let n = 0; for (const q of M7) if (dist(o.x, o.y, q.x, q.y) < 2.5) n++; if (n > bc) { bc = n; T = o; } }
@@ -1421,12 +1429,12 @@ function autoMageKeys(p, now) {
   const list = p.autoSlots.map(s => { if (s.c != null) { const C = MAGE_COMBOS[s.c]; return C && { id: C.id, c: s.c, mp: C.mp, key: 'c' + s.c, ok: treeHas(p, C.id) && elemStrength(p, C.a) >= COMBO_NEED && elemStrength(p, C.b) >= COMBO_NEED }; }
     const br = TREE.mage[s.b], nd = br && br.nodes[s.n]; return nd && nd.evo ? { id: nd.id, b: s.b, n: s.n, mp: nd.mp, key: s.b + 20 + s.n * 10, ok: elemStrength(p, br.el) >= nd.need } : null; }).filter(Boolean).sort((a, b) => PRI(a.id) - PRI(b.id));
   p.tcd = p.tcd || {};
-  for (const s of list) { if (!s.ok || now < (p.tcd[s.key] || 0) || (p.mp || 0) < s.mp) continue; const m = want(s.id); if (!m) continue; if (p.flame) flameStopSrv(p); const mp0 = p.mp;
+  for (const s of list) { if (!s.ok || now < (p.tcd[s.key] || 0) || (p.mp || 0) < s.mp * MAGO_EQ.autoMana || (now < (p._magT || 0) && magOfens(s.id))) continue; const m = want(s.id); if (!m) continue; if (p.flame) flameStopSrv(p); const mp0 = p.mp;
     if (s.c != null) comboSkill(p, Object.assign({ c: s.c }, m)); else treeSkill(p, s.b, Object.assign({ n: s.n }, m)); if (p.mp < mp0 || (p.tcd[s.key] || 0) > now) return true; }
   return false; }
 function autoMage(p, now) {
   if (p.duel || p.bath || p.sleep != null || p.carrying || p.lifted || p.grabbed || p.bound || p.casting || p.train || p.medit || inSafe(p.x, p.y)) { if (p.flame && p.flame.auto) flameStopSrv(p); return; }
-  if (p.autoSlots && p.autoSlots.length && now >= (p._autoCast || 0) && now >= (p.stunUntil || 0) && now >= (p.knockUntil || 0)) { if (autoMageKeys(p, now)) { p._autoCast = now + 900; return; } }
+  if (p.autoSlots && p.autoSlots.length && now >= (p._autoCast || 0) && now >= (p.stunUntil || 0) && now >= (p.knockUntil || 0)) { let foi = false; p._autoMg = 1; try { foi = autoMageKeys(p, now); } finally { p._autoMg = 0; } if (foi) { p._autoCast = now + MAGO_EQ.autoGap; return; } }
   const SK = SKILLS.mage, idx = id => SK.findIndex(s => s.id === id), ready = i => i >= 0 && now >= (p.cds[i] || 0) && (p.mp || 0) >= SK[i].mp, hostile = o => o.hp > 0 && (((o.alt || 0) < 1.2 && Math.abs((o.z || 0) - (p.z || 0)) < 0.5) || (o.type === 'dragon' && (o.alt || 0) >= 1.2) /* v1.429: no voo, magia e flecha alcançam o dragão */) && (!o.disf && ((MON[o.type] || {}).beh !== 'flee' || o.aggro === p.id));
   const cast = (id, msg) => { if (p.flame) flameStopSrv(p); useSkill(p, idx(id), msg || {}); };
   let close = Object.values(S.monsters).find(o => hostile(o) && dist(p.x, p.y, o.x, o.y) < 1.1);
@@ -1441,7 +1449,8 @@ function autoMage(p, now) {
   if (p._autoLow && (p.mp || 0) >= (p.maxMp || 50) * 0.35) p._autoLow = 0;
   if (!mons.length || p._autoLow || (p.mp || 0) < 2) { if (p.flame && p.flame.auto) flameStopSrv(p); if ((p.mp || 0) < 2 && !p._autoLow) { p._autoLow = 1; if (mons.length) tell(p, 'Sem mana: o ataque automático espera a mana voltar.'); } return; }
   let best = 0, bc = -1, bd = 1e9; for (const o of mons) { const a0 = Math.atan2(o.y - p.y, o.x - p.x), ca = Math.cos(a0), sa = Math.sin(a0); let c = 0; for (const q of mons) { const dx = q.x - p.x, dy = q.y - p.y, al = dx * ca + dy * sa; if (al > 0.2 && Math.abs(-dx * sa + dy * ca) <= 0.35 + al * 0.18) c++; } const d = dist(p.x, p.y, o.x, o.y); if (c > bc || (c === bc && d < bd)) { bc = c; bd = d; best = a0; } }   /* o ângulo do jato que pega mais monstros */
-  if (!p.flame) { flameMsg(p, { on: 1, a: best }); if (p.flame) p.flame.auto = 1; } else { p.flame.a = best; p.flame.last = now; p.dir = dirFromVecS(Math.cos(best), Math.sin(best)); }
+  if (p.flame && p.flame.auto && now - p.flame.t0 > MAGO_EQ.jato) { flameStopSrv(p); p._autoFlT = now + MAGO_EQ.folego; return; } if (!p.flame && now < (p._autoFlT || 0)) return;   /* v1.433: no automático o jato para e o Mago toma ar */
+  if (!p.flame) { flameMsg(p, { on: 1, a: best }); if (p.flame) { p.flame.auto = 1; p.flame.mon = 1; } } else { p.flame.a = best; p.flame.last = now; p.dir = dirFromVecS(Math.cos(best), Math.sin(best)); }
 }
 function trainMsg(p, m) {
   if (m.a === 'stop') { if (p.train) trainEnd(p, 'Você parou de treinar.'); return; }
@@ -3363,12 +3372,16 @@ const BLD_FREE = {};
 function bldFreeTiles(bi) { if (BLD_FREE[bi]) return BLD_FREE[bi]; const b = BUILDINGS[bi], out = []; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (WORLD.bld[y * MAP_W + x] === bi && !WORLD.stair[y * MAP_W + x] && walkableTile(x, y, 0)) out.push([x, y]); return (BLD_FREE[bi] = out); }
 function staffSync(pid, r) {   // de dia os funcionários estão no negócio; à noite vão embora
   if (!S.npcs) return;
-  const P = PROPS_BY[pid], B = r.biz, hr = resHour(), day = hr >= 7 && hr < 20; staffNorm(P, B); const want = day ? (B.staff || []).filter(q => q.ro !== 'coll') : [];   /* os coletores saem pelo collectorSync */
+  const P = PROPS_BY[pid], B = r.biz, hr = resHour(), day = hr >= 7 && hr < 20; staffNorm(P, B); const want = (B.staff || []).filter(q => q.ro === 'sell' ? hr >= 6 && hr < 23 : day && q.ro !== 'coll');   /* os coletores saem pelo collectorSync */
   for (const id of Object.keys(S.npcs || {})) { const n = S.npcs[id]; if (n.bizWorker === pid && !want.some(s => s.id === id)) { n.goingHome = true; n.walkTo = null; } }
-  for (const s of want) { if (S.npcs[s.id]) { S.npcs[s.id].goingHome = false; continue; } const T = bldFreeTiles(P.bi); if (!T.length) continue; const [x, y] = T[Math.floor(Math.random() * T.length)], home = staffHome(s.id);
-    const n = { id: s.id, kind: s.kind, name: s.n + ', ' + (s.ro === 'sell' ? (s.g === 'f' ? 'vendedora' : 'vendedor') : s.ro === 'stock' ? 'estoquista' : s.ro === 'make' ? (s.g === 'f' ? 'artesã' : 'artesão') : P.kind === 'shop' ? 'balconista' : 'ajudante'), transient: true, bizWorker: pid, bi: P.bi, x: home[0], y: home[1], z: 0, postX: x, postY: y, home: null, homeAt: home, hp: 60, maxHp: 60, downed: null, dead: false, wt: 0, walkTo: [x, y] };
+  for (const s of want) { if (S.npcs[s.id]) { S.npcs[s.id].goingHome = false; continue; } const T = bldFreeTiles(P.bi); if (!T.length) continue; const [x, y] = (s.ro === 'sell' && sellPost(P.bi)) || T[Math.floor(Math.random() * T.length)], home = staffHome(s.id);
+    const n = { id: s.id, kind: s.kind, name: s.n + ', ' + (s.ro === 'sell' ? (s.g === 'f' ? 'vendedora' : 'vendedor') : s.ro === 'stock' ? 'estoquista' : s.ro === 'make' ? (s.g === 'f' ? 'artesã' : 'artesão') : P.kind === 'shop' ? 'balconista' : 'ajudante'), transient: true, bizWorker: pid, bizRo: s.ro || '', bi: P.bi, x: home[0], y: home[1], z: 0, postX: x, postY: y, home: null, homeAt: home, hp: 60, maxHp: 60, downed: null, dead: false, wt: 0, walkTo: [x, y] };
     S.npcs[s.id] = n; Net.toAll({ t: 'vspawn', v: visPublic(n) }); }
 }
+/* v1.433: o vendedor fica no balcão, ao lado do posto do balconista, em vez de passear pela loja */
+function sellPost(bi) { const T = bldFreeTiles(bi), st = Object.values(S.npcs || {}).find(q => q.bi === bi && !q.transient); if (!T.length) return null; const px = st ? st.postX : BUILDINGS[bi].x + BUILDINGS[bi].w / 2, py = st ? st.postY : BUILDINGS[bi].y + BUILDINGS[bi].h / 2;
+  let best = null, bd = 1e9; for (const [x, y] of T) { const d = dist(x, y, px, py); if (d < 0.8 || d >= bd) continue; bd = d; best = [x, y]; } return best || T[0]; }
+const sellerOf = P => Object.values(S.npcs || {}).find(q => q.bizWorker === P.id && q.bizRo === 'sell' && !q.dead && !q.downed && !q.goingHome && WORLD.bld[tileAt(q.x, q.y)] === P.bi);
 function staffHome(id) {   // cada funcionário mora numa casa da cidade (sempre a mesma)
   const H = PROPS.filter(P => P.kind === 'house' && P.district !== 'Vila do Oeste' && !BUILDINGS[P.bi].extra); if (!H.length) return [CENTER, CENTER + 12];
   const h = [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0, P = H[h % H.length], b = BUILDINGS[P.bi], [dx, dy] = doorTile(b), v = DOOR_V[b.door || 'S']; return [dx + v[0] * 1.2, dy + v[1] * 1.2];
@@ -3377,6 +3390,7 @@ function workerTick(n, now, dt) {
   if (!n.goingHome && BUILDINGS[n.bi] && BUILDINGS[n.bi].kind === 'dojo' && !n.walkTo0 && WORLD.bld[tileAt(n.x, n.y)] === n.bi) { dojoWorkerTick(n, now, dt); return; }   /* já dentro do dojô */
   if (n.goingHome) { if (npcWalk(n, n.homeAt[0], n.homeAt[1], 1.0, dt) || dist(n.x, n.y, n.homeAt[0], n.homeAt[1]) < 0.8) visGone(n); return; }   // volta para casa e some porta adentro
   if (n.walkTo) { if (npcWalk(n, n.walkTo[0], n.walkTo[1], 0.7, dt)) { n.walkTo = null; n.wt = now + 5000 + Math.random() * 9000; n.act = 'work'; } return; }
+  if (n.bizRo === 'sell') { if (dist(n.x, n.y, n.postX, n.postY) > 0.6) n.walkTo = [n.postX, n.postY]; else { n.act = null; const v = DOOR_V[BUILDINGS[n.bi].door || 'S']; n.dir = dirFromVecS(v[0], v[1]); } return; }
   if (now > n.wt) { const T = bldFreeTiles(n.bi); if (T.length) { const t = T[Math.floor(Math.random() * T.length)]; n.walkTo = [t[0], t[1]]; n.act = null; } else n.wt = now + 8000; }
 }
 // ---------- coletores das oficinas que extraem: saem, coletam de verdade (a árvore cai, a pedra quebra) e enchem o depósito ----------
@@ -3597,25 +3611,25 @@ function bizMsg(p, m) {
   estateSave(); bizSend(p);
 }
 // ---------- balcão: qualquer jogador compra a mercadoria da loja de outro (o ouro vai para o cofre da loja) ----------
-const counterPrice = (B, g, mul = 1) => Math.ceil(GOODS[g].p * MARGIN[B.margin[g] ?? 1].k * mul);
+const counterPrice = (B, g, mul = 1) => Math.ceil(GOODS[g].p * MARGIN[(B.margin || {})[g] ?? 1].k * mul);
 function counterMsg(p, m, E, pid) {
-  const r = E.r[pid], P = PROPS_BY[pid]; if (!r || !r.biz || !P || P.kind !== 'shop') { Net.toOne(p.id, { t: 'counter', pid, none: 1 }); return; }
+  const r = E.r[pid], P = PROPS_BY[pid]; if (!r || !r.biz || !P || (P.kind !== 'shop' && !sellerOf(P))) { Net.toOne(p.id, { t: 'counter', pid, none: 1 }); return; }
   if (!atBiz(p, P)) { tell(p, 'Chegue perto do balcão.'); return; }
-  const B = r.biz, own = r.owner === estOwner(p), clerk = Object.values(S.npcs).find(n => n.bi === P.bi && n.role === 'clerk'), mul = own || !clerk ? 1 : opPriceMul(clerk, p);
+  const B = r.biz, est = P.kind === 'shop' ? B.stock : (B.store = B.store || {}), own = r.owner === estOwner(p), clerk = Object.values(S.npcs).find(n => n.bi === P.bi && n.role === 'clerk' && !n.dead) || null, mul = own || !clerk ? 1 : opPriceMul(clerk, p);
   if (!own && mul === 0) { Net.toOne(p.id, { t: 'counter', pid, refuse: 1, name: P.name }); return; }
   if (m.a === 'cbuy') {
-    const g = String(m.g), have = Math.floor(B.stock[g] || 0), q = Math.min(have, clamp(m.q | 0, 1, 20)), it = GOOD_ITEM[g]; if (!q || !it) return;
+    const g = String(m.g), have = Math.floor(est[g] || 0), q = Math.min(have, clamp(m.q | 0, 1, 20)), it = GOOD_ITEM[g]; if (!q || !it) return;
     const each = own ? Math.ceil(GOODS[g].p) : counterPrice(B, g, mul), cost = each * q; if (B.closed && !own) { tell(p, 'A loja está fechada (sem salário para o balconista).'); return; }
     if (!canPay(p, cost)) { tell(p, 'Você precisa de ' + cost + ' de ouro.'); return; }
     if (it.loot && !p.inv[it.loot] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Sua mochila está cheia.'); return; }
-    payCity(p, cost); B.stock[g] -= q; if (!B.stock[g]) delete B.stock[g];
+    if (it.loot && !LOOT[it.loot]) return; if (!debit(estOwner(p), p, cost)) return;   /* v1.433: o ouro vai só para o dono (antes a Coroa também recebia o mesmo valor) */ est[g] -= q; if (!est[g]) delete est[g];
     if (it.pot) p.pots[it.pot] = (p.pots[it.pot] || 0) + q; else p.inv[it.loot] = (p.inv[it.loot] || 0) + q;
     if (own) { B.cofre += cost; bizLog(B, 'Você tirou ' + q + ' ' + GOODS[g].n + ' a preço de custo (' + cost + ' ouro no cofre).'); }
     if (!own) { const cl = Object.values(S.npcs).find(n => n.bi === P.bi && n.role === 'clerk'); if (cl) memAdd(cl, p, 'buy'); }
     if (!own) { B.cofre += cost; B.today.rev += cost; B.today.sold += q; bizLog(B, p.name + ' comprou ' + q + ' ' + GOODS[g].n + ' no balcão (' + cost + ' ouro).'); const o = ownerOnline(r); if (o && o !== p) tell(o, p.name + ' comprou ' + q + ' ' + GOODS[g].n + ' em ' + P.name + ' (+' + cost + ' no cofre).'); }
     tell(p, own ? 'Você tirou ' + q + ' ' + GOODS[g].n + ' a preço de custo (' + cost + ' ouro foram para o cofre).' : 'Você comprou ' + q + ' ' + GOODS[g].n + ' por ' + cost + ' de ouro.'); sendStat(p); estateSave();
   }
-  Net.toOne(p.id, { t: 'counter', pid, name: P.name, owner: r.ownerName, own, closed: !!B.closed, items: Object.keys(B.stock).filter(g => B.stock[g] >= 1).map(g => ({ g, q: Math.floor(B.stock[g]), price: own ? Math.ceil(GOODS[g].p) : counterPrice(B, g, mul) })), mul });
+  Net.toOne(p.id, { t: 'counter', pid, name: P.name, owner: r.ownerName, own, closed: !!B.closed, items: Object.keys(est).filter(g => est[g] >= 1 && GOOD_ITEM[g]).map(g => ({ g, q: Math.floor(est[g]), price: own ? Math.ceil(GOODS[g].p) : counterPrice(B, g, mul) })), mul });
 }
 // ---------- mensageiros: levam a produção das oficinas para as lojas (ou outra oficina) do mesmo dono ----------
 const COURIER_WP = () => { const x0 = CENTER - 32, w0 = CASTLE.x0; return { sq: [x0 - 37, CENTER + 4], road: [x0 - 37, CENTER + 0.5], bridge: [x0 - 18, CENTER + 0.5], ring: [w0 - 7, CENTER + 5.5], gate: [w0 + 3, CENTER + 5.5] }; };   /* a vila fica no lugar antigo; o anel e o portão seguem a muralha */

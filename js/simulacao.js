@@ -9,7 +9,7 @@
 //     o armazenamento no IndexedDB fica no HOSTSTORE (js/server.js).
 //  Números fáceis de ajustar em SIMA.
 // ============================================================
-const SIMA = { subDias: 2, checkMs: 5000, lsMax: 5000000, lsAviso: 0.7, idbAviso: 60000000 };
+const SIMA = { subDias: 2, lojaDias: 0.25, checkMs: 5000, lsMax: 5000000, lsAviso: 0.7, idbAviso: 60000000 };
 const SIM_SEMPRE = new Set(['sxan']);   /* Sxan the Creator: o criador volta sempre */
 let SIM_DEF = null;   /* fichas originais dos NPCs fixos (o substituto nasce delas) */
 const SIM_NM = ['Afonso', 'Aldo', 'Baltasar', 'Bento', 'Bráulio', 'Caio', 'Cosme', 'Damião', 'Dimas', 'Duarte', 'Elói', 'Estêvão', 'Fausto', 'Fernão', 'Gaspar', 'Gil', 'Gonçalo', 'Henrique', 'Hilário', 'Jácomo', 'Jordão', 'Leandro', 'Lourenço', 'Martim', 'Mateus', 'Mendo', 'Olavo', 'Osvaldo', 'Paio', 'Pero', 'Quirino', 'Raimundo', 'Rodrigo', 'Sancho', 'Telmo', 'Tristão', 'Urbano', 'Valério', 'Vasco'];
@@ -48,8 +48,11 @@ function simSubstituto(id) { const E = simRec(), def = SIM_DEF && SIM_DEF[id], M
   Net.toAll({ t: 'nsub', id, nm, g, kind: def.kind, x: n.x, y: n.y });
   if (typeof sys === 'function') sys('🧳 ' + nm.split(',')[0] + ' chegou de fora para o lugar de ' + String(M.nm || 'quem morreu').split(',')[0] + '.');
   try { estateSave(); } catch (e) { } }
+/* postos de atendimento: lojas, taverna, banco, pousada, imobiliária, estábulo e quem negocia */
+function simAtende(id) { const d = SIM_DEF && SIM_DEF[id]; return !!d && (d.role === 'clerk' || ['banker', 'hotelkeeper', 'broker', 'tattooist', 'tailor', 'stablemaster', 'stable'].includes(d.kind) || (typeof TRADE !== 'undefined' && !!(TRADE[d.kind] || TRADE[id]))); }
 function simTick(now) { if (now - (S.simT || 0) < SIMA.checkMs) return; S.simT = now; const E = simRec(); if (!E || !S.npcs) return; const gn = gameNow();
-  for (const id in E.mortos) { const dt = gn - (E.mortos[id].t || 0); if (dt >= ESTATE_DAY_MS && typeof popHerdeiro === 'function' && popHerdeiro(id)) continue;   /* etapa D: o filho adulto ou o cônjuge assume */
+  for (const id in E.mortos) { const dt = gn - (E.mortos[id].t || 0), loja = simAtende(id); if (loja && dt < SIMA.lojaDias * ESTATE_DAY_MS) continue; if ((loja || dt >= ESTATE_DAY_MS) && typeof popHerdeiro === 'function' && popHerdeiro(id)) continue;   /* etapa D: o filho adulto ou o cônjuge assume */
+    if (loja) { simSubstituto(id); continue; }   /* v1.433: quem atende no balcão é substituído em 3 minutos (antes a loja ficava 2 a 4 dias vazia) */
     if (dt >= SIMA.subDias * ESTATE_DAY_MS && (typeof popProspero !== 'function' || popProspero() || dt >= SIMA.subDias * 2 * ESTATE_DAY_MS)) simSubstituto(id); } }   /* lista 20: em crise o posto ficava vago para sempre (loja de varinhas vazia) */   /* sem família: alguém de fora, só com a cidade próspera */
 /* tamanho do que fica salvo; aviso perto do limite */
 function simSalvoInfo() { const H = HOSTSTORE, pre = H.pre; let tot = 0; for (const k in H.size) if (k.startsWith(pre) || !pre) tot += H.size[k];

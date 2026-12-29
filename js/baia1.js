@@ -2,12 +2,12 @@
 //  BAÍA DA CAVEIRA REPAGINADA — etapa 1: palafitas e deque (lista 41, 15/12; respostas na memória lista41)
 //  Coisas que se mexem, feitas como em js/palafitas.js: cada uma tem algumas poses prontas (desenhos 3D guardados) e a pose
 //  muda com o tempo — barato para o jogo. Aqui: gaivotas voando em roda e pousadas, bandeiras pretas tremulando, lanternas
-//  balançando nos cabeços, o guindaste do cais virando a rede de caixas e a espuma das ondas batendo nas estacas.
+//  balançando nos cabeços e a espuma das ondas batendo nas estacas.
 // ============================================================
 const BAIA1 = {
-  bandeiras: [[603.6, 684.4], [633.6, 684.4], [624.2, 698.6], [620, 679.3]],
+  bandeiras: [[603.6, 684.4], [633.6, 684.4], [620, 679.3]],
   lanternas: [],   /* 15/12: as lanternas dos cabeços saíram de vez (pedido do dono) */
-  guindaste: [622.9, 697.4],
+  /* v1.433: o guindaste e a bandeira do píer onde o herói novo acorda saíram (pedido do dono) */
   voo: [[615, 688, 7.5, 0], [626, 690, 5.5, 2.1], [610, 683, 6.5, 4.0], [620, 694, 9, 1.2]],   /* centro, raio, fase */
   pousadas: [[611, 686.38], [618.62, 688], [621.38, 695.4]],
   espuma: [] };
@@ -35,13 +35,7 @@ if (typeof THREE !== 'undefined' && typeof smat === 'function' && typeof NATURE 
   /* lanterna no gancho do cabeço: v 0..4 = inclinação (balanço) */
   function mLantBal(v) { const g = grp(), pau = PAU('#4a3220'), fe = LISO('#2a2420', 0.6, 0.5); liga(g, [0, 0.85, 0], [0, 1.75, 0], 0.035, pau); liga(g, [0, 1.72, 0], [0.32, 1.78, 0], 0.03, pau);
     const L = new THREE.Group(); liga(L, [0, 0, 0], [0, -0.12, 0], 0.008, fe); cx(L, 0.18, 0.24, 0.18, 0, -0.26, 0, LISO('#ffd98a', 0.2)); cil(L, 0.02, 0.14, 0.1, 0, -0.09, 0, fe, 4); cx(L, 0.2, 0.035, 0.2, 0, -0.39, 0, fe); L.position.set(0.32, 1.76, 0); L.rotation.z = (v - 2) * 0.12; L.rotation.x = (v - 2) * 0.06; g.add(L); return g; }
-  /* guindaste do cais: mastro, lança girando (v 0..5) com a rede cheia de caixas */
-  function mGuindaste(v) { const g = grp(), pau = PAU('#4a3220'), corda = LISO('#c2a676', 1), cx0 = PAU('#8a6a44');
-    cil(g, 0.13, 0.17, 3.6, 0, 1.8, 0, pau, 8); for (const a of [0, 2.1, 4.2]) liga(g, [Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75], [0, 1.4, 0], 0.05, pau);
-    const lan = new THREE.Group(); liga(lan, [0, 0, 0], [2.6, 0.35, 0], 0.06, pau); liga(lan, [0, 0.9, 0], [2.55, 0.4, 0], 0.02, corda); liga(lan, [-0.5, -0.2, 0], [0, 0, 0], 0.06, pau); cx(lan, 0.35, 0.35, 0.35, -0.6, -0.35, 0, LISO('#6a6660', 0.9));
-    liga(lan, [2.55, 0.35, 0], [2.55, -1.35, 0], 0.015, corda); const rede = new THREE.Group(); for (const [x, y, z] of [[-0.14, 0, -0.12], [0.14, 0, 0.1], [0, 0.26, 0]]) cx(rede, 0.26, 0.24, 0.26, x, y, z, cx0); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; liga(rede, [Math.cos(a) * 0.3, -0.14, Math.sin(a) * 0.3], [0, 0.5, 0], 0.007, corda); } rede.position.set(2.55, -1.85, 0); rede.rotation.y = v * 0.3; lan.add(rede);
-    lan.position.y = 3.2; lan.rotation.y = -0.9 + v * 0.32; g.add(lan); cil(g, 0.2, 0.2, 0.25, 0, 3.15, 0, LISO('#3a3632', 0.6, 0.5), 10); return g; }
-  Object.assign(NATURE, { bgaivota: [mGaivota, 1], bbandeira: [mBandeira, 1], blant: [mLantBal, 1], bguindaste: [mGuindaste, 1] });
+  Object.assign(NATURE, { bgaivota: [mGaivota, 1], bbandeira: [mBandeira, 1], blant: [mLantBal, 1] });
 }
 
 if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae !== 'undefined') Nae.gancho('estSignItems', 'baia1.vida', function (next, items, ox, oy) {
@@ -49,7 +43,6 @@ if (typeof estSignItems === 'function' && typeof G !== 'undefined' && typeof Nae
   const t = performance.now(), vento = typeof wind === 'function' ? wind(618, 688, t) : 0, push = (mod, v, x, y, d, dy) => { const s = natureSprite(mod, v); if (!s) return; const p = iso(x, y); items.push({ d, k: 0, o: O.HDPROTO, x: Math.round(x), y: Math.round(y), sx: p.sx + ox, sy: p.sy + oy + (dy || 0), spr: s }); };
   for (const [x, y] of BAIA1.bandeiras) push('bbandeira', Math.floor(t / 170 + x) % 4, x, y, x + y + 0.2);
   for (const [x, y] of BAIA1.lanternas) { const f = Math.sin(t / 900 + x * 1.3) + vento * 0.8; push('blant', Math.max(0, Math.min(4, Math.round(2 + f * 1.6))), x, y, x + y + 0.32); }
-  { const [x, y] = BAIA1.guindaste, ida = (t / 2600) % 10; push('bguindaste', Math.round(ida < 5 ? ida : 10 - ida), x, y, x + y + 0.5); }
   for (const [x, y] of BAIA1.pousadas) if (Math.floor(t / 45000 + x) % 3) push('bgaivota', 4, x, y, x + y + 0.35, -10);   /* pousam e levantam de tempos em tempos */
   for (const [cx0, cy0, r, f] of BAIA1.voo) { const a = t / 5200 + f, x = cx0 + Math.cos(a) * r, y = cy0 + Math.sin(a) * r * 0.6, v = Math.floor(t / 110 + f * 7) % 4, alto = 96 + Math.sin(t / 1300 + f) * 14; push('bgaivota', v, x, y, 99990 + f, -alto); }
 }, 35909);

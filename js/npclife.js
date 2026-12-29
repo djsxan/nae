@@ -54,7 +54,7 @@ function drawTied(ctx, e, sx, sy, now) {
   ctx.save(); ctx.fillStyle = '#4a3420'; ctx.fillRect(sx - 2, sy - 44, 4, 46); ctx.fillStyle = '#3a2814'; ctx.fillRect(sx - 3, sy - 46, 6, 3);
   const s = heroSprite3D(e.cls, e.skin, e.color, { dir: e.dir || 0, walk: -1, sit: 'g', tied: 1 }); ctx.imageSmoothingEnabled = true; pblit(ctx, woundOf(s, 3), sx, sy + 2);
   ctx.strokeStyle = '#c8a870'; ctx.lineWidth = 1.2; for (const yy of [-22, -16]) { ctx.beginPath(); ctx.ellipse(sx, sy + yy, 7, 2.5, 0, 0, 7); ctx.stroke(); }
-  if (e === G.me) { const k = Math.min(1, (e.esc || 0) / 100); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(sx - 22, sy - 64, 44, 6); ctx.fillStyle = '#e8c45a'; ctx.fillRect(sx - 21, sy - 63, 42 * k, 4); ctx.fillStyle = '#fff'; ctx.font = 'bold 7px serif'; ctx.textAlign = 'center'; ctx.fillText('Martele ESPAÇO para soltar as cordas', sx, sy - 68); }
+  if (e === G.me && typeof soltarMostra === 'function') soltarMostra(e.esc, 'Desamarre-se!');
   ctx.restore();
 }
 function tiedNear() { const me = G.me; for (const id in G.players) { const q = G.players[id]; if (q !== me && q.tied && dist(q.rx, q.ry, me.x, me.y) < 1.8) return q; } return null; }
