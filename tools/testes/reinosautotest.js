@@ -1,0 +1,23 @@
+/* Tela Reinos (v1.432.2): procura sozinha a cada 10 s enquanto está à vista. */
+const fs = require('fs'), vm = require('vm'), path = require('path'), ok = (c, t) => console.log((c ? 'ok   ' : 'FAIL ') + t);
+const s = fs.readFileSync(path.join(__dirname, '../../js/title.js'), 'utf8'), src = s.slice(s.indexOf('const RSCAN'), s.indexOf('/* informações discretas'));
+let agora = 1e6, tick = null, cbs = [], escritas = 0, html = '';
+const bt = { disabled: false }; let noEnt = true; const box = { closest: () => noEnt ? {} : null, offsetParent: {}, contains: () => false, querySelectorAll: () => [], get innerHTML() { return html; }, set innerHTML(v) { html = v; escritas++; } };
+const ctx = { Date: { now: () => agora }, setInterval: f => { tick = f; }, VERSION: 'v1', TITLE: { on: true, reinos: L => { ctx.rodape = L.length; } }, Net: { peer: null, scan: cb => cbs.push(cb) }, devGate() { }, document: { hidden: false, activeElement: null, getElementById: k => k === 'nae-rscan' ? bt : box } };
+vm.createContext(ctx); vm.runInContext(src + ';this.realmScan = realmScan;', ctx);
+const anda = seg => { for (let i = 0; i < seg; i++) { agora += 1000; tick(); } }, R = (n, x) => Object.assign({ slot: n, code: 'S' + n, name: 'A' + n, n: 1, ver: 'v1' }, x);
+ctx.realmScan({ type: 'click' }); ok(cbs.length === 1 && /Procurando/.test(html), 'ao abrir: procura e avisa');
+anda(12); ok(cbs.length === 1, 'não começa outra busca com uma em andamento');
+cbs[0]([]); ok(/Nenhum reino/.test(html), 'lista vazia');
+anda(9); ok(cbs.length === 1, 'antes de 10 s não procura'); anda(1); ok(cbs.length === 2, 'aos 10 s procura sozinha'); ok(/Nenhum reino/.test(html), 'sem piscar "Procurando"');
+cbs[1]([R(1)]); ok(/código S1/.test(html) && ctx.rodape === 1, 'o reino que abriu depois aparece sem clicar');
+let e = escritas; anda(10); cbs[2]([R(1)]); ok(escritas === e, 'nada mudou: a tela não é refeita');
+anda(10); cbs[3]([R(1, { n: 2 })]); ok(/2 jogadores/.test(html), 'mudou o número de jogadores: atualiza');
+anda(10); cbs[4]([]); ok(/código S1/.test(html), 'uma falha só: o reino continua na lista');
+anda(10); cbs[5]([]); ok(/Nenhum reino/.test(html), 'faltou em duas seguidas: sai da lista');
+box.offsetParent = null; anda(60); ok(cbs.length === 6, 'tela fechada: não procura'); box.offsetParent = {};
+noEnt = false; anda(60); ok(cbs.length === 6, 'noutra tela do menu: não procura'); noEnt = true;
+ctx.document.hidden = true; anda(60); ok(cbs.length === 6, 'aba escondida: não procura'); ctx.document.hidden = false;
+bt.disabled = true; anda(60); ok(cbs.length === 6, 'entrando num reino: não procura'); bt.disabled = false;
+anda(1); ok(cbs.length === 7, 'de volta à tela: procura'); ctx.realmScan(); cbs[7]([R(2)]); cbs[6]([]); ok(/código S2/.test(html), 'resposta atrasada da busca antiga não apaga a nova');
+anda(10); ok(cbs.length === 9, 'busca nova'); anda(31); ok(cbs.length === 10, 'busca que nunca responde: recomeça depois de 30 s');

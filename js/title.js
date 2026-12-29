@@ -241,13 +241,34 @@ function worldExport2(id, ix, keys) { try {
 function worldImport(file, done) { const r = new FileReader(); r.onerror = () => done(null); r.onload = () => { try { const d = JSON.parse(r.result); if (!d || d.naeWorld !== 1 || !d.keys || !/^w[a-z0-9]+$/i.test(String(d.id || ''))) throw 0; if (worldOld({ v: d.ver })) { done(null, 'old'); return; } const pre = worldPre(d.id);
   hsImport(pre, d.keys, okI => { if (!okI) { done(null); return; }   /* se já existia aqui, o arquivo vale; vai para o IndexedDB (e o localStorage enquanto couber) */
     const ix = worldsIndex(), m = d.meta || {}; ix[d.id] = { n: String(m.n || 'Nae').slice(0, 28), t: Date.now(), h: String(m.h || ''), own: !!m.own, v: d.ver }; worldsSave(ix); done(ix[d.id].n); }); } catch (e) { done(null); } }; r.readAsText(file); }
-function realmScan() {
-  const box = document.getElementById('nae-rlist'); if (!box || typeof Net === 'undefined') return; box.innerHTML = '<div class="sv-empty">Procurando reinos...</div>';
-  Net.scan(list => { if (TITLE.on && TITLE.reinos) TITLE.reinos(list); const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    if (!list.length) { box.innerHTML = '<div class="sv-empty">Nenhum reino aberto agora. Crie o seu abaixo!</div>'; return; }
-    box.innerHTML = list.map(r => { const ok = !r.ver || r.ver === VERSION; return `<div class="nae-rrow${ok ? '' : ' off'}"><div><b>${esc(r.realm || 'Reino de ' + (r.name || '?'))}${r.lock ? ' 🔒' : ''}</b><small>anfitrião ${esc(r.name || '?')} · ${r.n || 0} jogador${r.n === 1 ? '' : 'es'} · código ${esc(r.code)}${ok ? '' : ' · versão ' + esc(r.ver) + ' (diferente da sua)'}</small></div><button class="btn" data-rjoin="${esc(r.code)}" ${ok ? '' : 'disabled'}>Entrar</button></div>`; }).join('');
-    box.querySelectorAll('[data-rjoin]').forEach(b => b.onclick = () => devGate(() => realmJoin(b.dataset.rjoin))); });
+/* A tela Reinos procura ao abrir e de novo sozinha, 10 s depois de cada busca, enquanto está à vista (v1.432.2) */
+const RSCAN = { id: 0, ini: 0, fim: 0, busca: false, L: [], falta: {}, html: '' };
+function realmHtml(L) {
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  if (!L.length) return '<div class="sv-empty">Nenhum reino aberto agora. Esta lista se atualiza sozinha; ou crie o seu abaixo!</div>';
+  return L.map(r => { const ok = !r.ver || r.ver === VERSION; return `<div class="nae-rrow${ok ? '' : ' off'}"><div><b>${esc(r.realm || 'Reino de ' + (r.name || '?'))}${r.lock ? ' 🔒' : ''}</b><small>anfitrião ${esc(r.name || '?')} · ${r.n || 0} jogador${r.n === 1 ? '' : 'es'} · código ${esc(r.code)}${ok ? '' : ' · versão ' + esc(r.ver) + ' (diferente da sua)'}</small></div><button class="btn" data-rjoin="${esc(r.code)}" ${ok ? '' : 'disabled'}>Entrar</button></div>`; }).join('');
 }
+/* busca sozinha: um reino que não respondeu uma vez continua na lista; só sai se faltar em duas buscas seguidas */
+function realmJunta(L, auto) {
+  const falta = {}, tem = new Set(L.map(r => r.code)), fica = auto ? RSCAN.L.filter(r => !tem.has(r.code) && !RSCAN.falta[r.code]) : [];
+  fica.forEach(r => { falta[r.code] = 1; }); RSCAN.falta = falta;
+  return RSCAN.L = L.concat(fica).sort((a, b) => a.slot - b.slot);
+}
+function realmScan(auto) {
+  const box = document.getElementById('nae-rlist'); if (!box || typeof Net === 'undefined') return; auto = auto === true;
+  if (!auto) { RSCAN.html = ''; box.innerHTML = '<div class="sv-empty">Procurando reinos...</div>'; }
+  const id = ++RSCAN.id; RSCAN.busca = true; RSCAN.ini = Date.now();
+  Net.scan(list => { if (id !== RSCAN.id) return;   /* uma busca mais nova já começou */
+    RSCAN.busca = false; RSCAN.fim = Date.now(); const L = realmJunta(list, auto); if (TITLE.on && TITLE.reinos) TITLE.reinos(L);
+    const h = realmHtml(L); if (h === RSCAN.html) return; RSCAN.html = h;   /* nada mudou: não mexe na tela */
+    const f = document.activeElement, cod = f && box.contains(f) && f.dataset ? f.dataset.rjoin : '';
+    box.innerHTML = h; box.querySelectorAll('[data-rjoin]').forEach(b => { b.onclick = () => devGate(() => realmJoin(b.dataset.rjoin)); if (cod && b.dataset.rjoin === cod) b.focus(); }); });
+}
+function realmAuto() {
+  const box = document.getElementById('nae-rlist'), bt = document.getElementById('nae-rscan'); if (!box || !box.offsetParent || !box.closest('#ent') || document.hidden || typeof Net === 'undefined' || (bt && bt.disabled)) return;   /* fora da tela Reinos (a lista volta para o lobby antigo, por trás), aba escondida ou já entrando num reino (lockLobby) */
+  const t = Date.now(); if (RSCAN.busca ? t - RSCAN.ini > 30000 : t - RSCAN.fim >= 10000) realmScan(true);   /* busca que nunca respondeu: recomeça em 30 s */
+}
+setInterval(realmAuto, 1000);
 /* informações discretas: reinos abertos, "Continuar" para quem já tem herói e as folhas do rodapé */
 function ttInfo(m) {
   const bj = m.querySelector('button.jogar'); let quem = null, t = 0, buscando = false;
