@@ -70,18 +70,22 @@ const Net = {
   scan(cb) { this.withIce(() => this.scanNow(cb)); },
   scanNow(cb) {
     if (typeof Peer === 'undefined') { cb([]); return; }
-    const found = [], peer = new Peer(this.opts(0)); let done = false, left = this.SLOTS;
+    const found = [], peer = new Peer(this.opts(0)), vistas = new Set();   /* vagas já resolvidas. O servidor de encontro pode avisar duas ou três vezes que a mesma está vazia: contar avisos encerrava a busca antes de o reino responder (v1.432.1) */
+    let done = false, abriu = false;
     const finish = () => { if (done) return; done = true; try { peer.destroy(); } catch (e) { } cb(found.sort((a, b) => a.slot - b.slot)); };
-    const tick = () => { if (--left <= 0) finish(); };
+    const tick = i => { vistas.add(i); if (vistas.size >= this.SLOTS) finish(); };
+    const pergunta = i => { const c = peer.connect(this.PREFIX + 'S' + i, { label: 'info', reliable: true, serialization: 'json' }); if (!c) return;
+      c.on('data', d => { if (done || vistas.has(i)) return; found.push(Object.assign({ slot: i, code: 'S' + i }, d)); tick(i); });
+      c.on('error', () => { }); };   /* a conexão falhou, mas a vaga existe: fica para a segunda pergunta */
     peer.on('open', () => {
-      for (let i = 1; i <= this.SLOTS; i++) {
-        let got = false; const c = peer.connect(this.PREFIX + 'S' + i, { label: 'info', reliable: true, serialization: 'json' });
-        c.on('data', d => { if (got) return; got = true; found.push(Object.assign({ slot: i, code: 'S' + i }, d)); tick(); });
-        c.on('error', () => { if (!got) { got = true; tick(); } });
-      }
-      setTimeout(finish, 8000);
+      if (abriu) return; abriu = true;
+      for (let i = 1; i <= this.SLOTS; i++) pergunta(i);
+      setTimeout(() => { if (done) return; try { if (peer.disconnected) return; for (let i = 1; i <= this.SLOTS; i++) if (!vistas.has(i)) pergunta(i); } catch (e) { } }, 4000);   /* quem ficou mudo: pergunta de novo */
+      setTimeout(finish, 12000);
     });
-    peer.on('error', err => { if (err && err.type === 'peer-unavailable') tick(); else if (!done && (!peer.open)) finish(); });
+    peer.on('error', err => {
+      if (err && err.type === 'peer-unavailable') { const m = /S(\d+)\s*$/.exec(err.message || ''); if (m) tick(+m[1]); }
+      else if (!abriu) finish(); });   /* depois de aberto, a queda do servidor de encontro não desfaz as conexões em andamento */
   },
 
   goOffline() { this.offline = true; this.isHost = true; this.myId = 'local'; },
