@@ -40,7 +40,7 @@ const stCd = a => a[0] + Math.random() * (a[1] - a[0]);
 function stB(m) { const B = m && m.bando && S.bandos && S.bandos[m.bando]; return B && B.salt ? B : null; }
 function stFrente(p, x, y) { if (typeof dfFrente === 'function') return dfFrente(p, x, y); const [fx, fy] = dirVec(p.dir), dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy) || 1; return (fx * dx + fy * dy) / l >= -0.2; }
 function stCob() { return SALT._cob || (SALT._cob = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.OLIVE, O.BUSH, O.ROCK, O.BOULDER, O.LOWWALL, O.WALL, O.FENCE, O.HAY, O.DEADTREE, O.RUBBLEBIG, O.CART])); }
-function stVerde() { return SALT._verde || (SALT._verde = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.OLIVE, O.BUSH, O.TALLGRASS, O.FERN, O.WHEAT, O.REEDS, O.BERRY])); }
+function stVerde() { return SALT._verde || (SALT._verde = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.OLIVE, O.BUSH, O.TALLGRASS, O.FERN, O.WHEAT, O.REEDS, O.BERRY, O.COLHIDA])); }
 
 /* ---------- nascimento: a beira da estrada e a corda ---------- */
 /* leva o primeiro do pelotão (que acabou de nascer) para perto de uma estrada, de preferência com cobertura ao lado */

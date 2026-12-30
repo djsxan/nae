@@ -173,7 +173,7 @@ function bodyBits(p) {
   let bl = 0; for (const k of BODY_PARTS) bl += p.bleed[k] || 0;
   return extra | leg | (PART_STATE(p.body.armA) >= 2 ? 4 : 0) | (PART_STATE(p.body.head) >= 2 ? 8 : 0) | (bl > 0 ? 16 : 0);
 }
-function setObj(i, o) { WORLD.obj[i] = o; (S.objMods = S.objMods || {})[i] = o; Net.toAll({ t: 'obj', i, o }); }
+function setObj(i, o) { if (o === O.BUSH && WORLD.obj[i] === O.BERRY && typeof N2_AMORA !== 'undefined') N2_AMORA.add(i); WORLD.obj[i] = o; (S.objMods = S.objMods || {})[i] = o; Net.toAll({ t: 'obj', i, o }); }
 function spawnChest(m) {
   const id = S.nextChest = (S.nextChest || 0) + 1, who = new Set();
   for (const pid in S.players) if (dist(S.players[pid].x, S.players[pid].y, m.x, m.y) <= 14) who.add(pid);
@@ -435,6 +435,7 @@ function hostOnClient(from, m) {
     case 'use': useItem(p, String(m.k)); break;
     case 'pack': packMsg(p); break; case 'pkt': packTroca(p, m); break; case 'pkopen': packOpen(p); break; case 'pkx': packXfer(p, m); break; case 'poc': packPoc(p, m); break;   /* mochila (02/12) */
     case 'harvest': {
+      if (typeof colheFaz === 'function' && colheFaz(p, m.i | 0)) break;   /* v1.438: plantas do mato (colheita.js) */
       const i = m.i | 0, o = WORLD.obj[i], x = i % MAP_W, y = Math.floor(i / MAP_W); if (p.downed || dist(p.x, p.y, x, y) > 1.8 || (o !== O.BERRY && o !== O.HERB)) break;
       const k = o === O.BERRY ? 'berries' : 'herb', n = o === O.BERRY ? 2 + (Math.random() < 0.5 ? 1 : 0) : 1;
       if (!p.inv[k] && Object.keys(p.inv).length >= invCapOf(p)) { tell(p, 'Inventário cheio.'); break; }

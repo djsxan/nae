@@ -12,12 +12,12 @@ const AC = { raio: 30, matoMs: [1100, 2500], esperaMs: 2600, lutaR: 3.4, golpeMs
     { k: 'hardwood', n: 'Madeira de lei (carvalho)', i: '🌳', tool: 'axe', item: 'hardwood' },
     { k: 'ore', n: 'Minério (pedras e rochas)', i: '⛏', tool: 'pickaxe', item: 'ore' },
     { k: 'flaxraw', n: 'Linho e plantas', i: '🌿', tool: 'sickle', item: 'flaxraw' },
-    { k: 'plantas', n: 'Todas as plantas (linho, trigo, ervas, frutas e canteiros maduros)', i: '🌾', todas: 1 }] };   /* v1.279 */
+    { k: 'plantas', n: 'Todas as plantas (linho, trigo, ervas, frutas, cogumelos e canteiros maduros)', i: '🌾', todas: 1 }] };   /* v1.279 */
 /* v1.279: "Todas as plantas" — o que se colhe com a foice (linho, trigo, samambaia), frutas e ervas do mato (F, sem ferramenta)
    e, na Herdade, os canteiros maduros. Sem foice, pula o que pede foice e colhe o resto. */
 const AC_CANT_VERDE = [0, 1, 6, 11, 13];
 function acServeTodas(i) { const me = G.me; if (!me || WORLD.bld[i] >= 0) return null; const o = WORLD.obj[i];
-  if (o === O.BERRY || o === O.HERB) return { modo: 'harvest' };
+  if (o === O.BERRY || o === O.HERB || (typeof colheQue === 'function' && !N2_AMORA.has(i) && colheQue(i))) return { modo: 'harvest' };
   const F = typeof HD_FOTO !== 'undefined' ? HD_FOTO[i] : null; if (F) { if (F[0] === 'hdcant' && !AC_CANT_VERDE.includes(F[1]) && G.hd && G.hd.eu) return { modo: 'cant' }; return null; }
   const G0 = typeof gatherOf === 'function' ? gatherOf(o) : null; if (!G0 || G0.toco || G0.tool !== 'sickle' || !(me.inv && me.inv.sickle)) return null; const lv = typeof profLv === 'function' ? profLv((me.prof || {})[G0.prof]) : 1; return lv >= G0.min ? Object.assign({ modo: 'gath' }, G0) : null; }
 if (typeof G !== 'undefined') G.acol = null;
