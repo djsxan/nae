@@ -29,8 +29,10 @@ function n2Folha(M, p, d, nn, L, W, c, o = {}) { d = n2U(...d); let B = n2Cr(d, 
   for (let k = 0; k <= S; k++) { const t = k / S, w = W * 0.5 * F[k], q = L * t, z = -cai * L * t * t, x = p[0] + d[0] * q + U[0] * z, y = p[1] + d[1] * q + U[1] * z, zz = p[2] + d[2] * q + U[2] * z, e = w * 0.35, cc = n2X(c, 0.8 + 0.25 * t), i = n2V(M, x - B[0] * w + U[0] * e, y - B[1] * w + U[1] * e, zz - B[2] * w + U[2] * e, nl, cc); n2V(M, x, y, zz, nl, n2X(cc, 0.76)); n2V(M, x + B[0] * w + U[0] * e, y + B[1] * w + U[1] * e, zz + B[2] * w + U[2] * e, nl, n2X(cc, 1.08));
     if (a >= 0) { n2T(M, a, a + 1, i + 1); n2T(M, a, i + 1, i); n2T(M, a + 1, a + 2, i + 2); n2T(M, a + 1, i + 2, i + 1); } a = i; } }
 /* bolinha (fruto, miolo, botão) */
-let _n2Ico = null;
-function n2Bola(M, p, r, c, ry = 1) { if (!_n2Ico) { const g = new THREE.IcosahedronGeometry(1, 1); _n2Ico = g.attributes.position.array; } const o = M.p.length / 3, A = _n2Ico; for (let k = 0; k < A.length; k += 3) n2V(M, p[0] + A[k] * r, p[1] + A[k + 1] * r * ry, p[2] + A[k + 2] * r, [A[k], A[k + 1], A[k + 2]], n2X(c, 0.82 + 0.3 * Math.max(0, A[k + 1]))); for (let k = 0; k < A.length / 3; k++) M.i.push(o + k); }
+const _n2Ico = [];   /* [grossa, fina]: pontos sem repetição (as normais são as da esfera, a luz fica lisa do mesmo jeito) */
+function n2Ico(k) { if (_n2Ico[k]) return _n2Ico[k]; const A = new THREE.IcosahedronGeometry(1, k).attributes.position.array, V = [], I = [], m = new Map(); for (let q = 0; q < A.length; q += 3) { const id = [0, 1, 2].map(j => Math.round(A[q + j] * 1e4)).join(); let n = m.get(id); if (n == null) { n = V.length / 3; m.set(id, n); V.push(A[q], A[q + 1], A[q + 2]); } I.push(n); } return _n2Ico[k] = { V, I }; }
+function n2Bola(M, p, r, c, ry = 1) { const mi = r < 0.0125, o = M.p.length / 3, { V: A, I } = n2Ico(mi ? 0 : 1); if (mi) r *= 1.08;   /* bolinha de flor (menos de um ponto na tela): a forma simples basta */
+  for (let k = 0; k < A.length; k += 3) n2V(M, p[0] + A[k] * r, p[1] + A[k + 1] * r * ry, p[2] + A[k + 2] * r, [A[k], A[k + 1], A[k + 2]], n2X(c, 0.82 + 0.3 * Math.max(0, A[k + 1]))); for (const k of I) M.i.push(o + k); }
 /* flor de pétalas: ponto, para onde olha, raio, quantas pétalas, cor, miolo; o.abre = 0 fechada … 1 aberta */
 function n2Flor(M, p, nn, r, n, c, cm, o = {}) { nn = n2U(...nn); const A = n2U(...n2Cr(Math.abs(nn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], nn)), B = n2Cr(nn, A), ab = o.abre == null ? 0.85 : o.abre, w0 = (o.g || 0); for (let k = 0; k < n; k++) { const w = w0 + k / n * 6.2832, d = [0, 1, 2].map(j => (A[j] * Math.cos(w) + B[j] * Math.sin(w)) * ab + nn[j] * (1 - ab * 0.8)); n2Folha(M, p, d, nn, r, r * (o.larga || 0.95), n2X(c, 0.92 + (k % 3) * 0.06), { f: 'redonda', cai: 0.1, luz: n2U(nn[0] * 0.7 + d[0] * 0.2, nn[1] * 0.7 + 0.35, nn[2] * 0.7 + d[2] * 0.2) }); } if (cm) n2Bola(M, [p[0] + nn[0] * r * 0.12, p[1] + nn[1] * r * 0.12, p[2] + nn[2] * r * 0.12], r * (o.miolo || 0.24), cm, 0.7); }
 /* massa de folhas na casca de elipsoides: claro em cima, escuro embaixo e por dentro. t = { x, y, z, rx, ry } */
@@ -38,7 +40,7 @@ function n2Massa(M, R, T, n, L, W, P, o = {}) { const rmax = Math.max(...T.map(t
       const lum = (0.34 + 0.66 * (cy * 0.5 + 0.5)) * (casca < 0.8 ? 0.55 : 1) * (0.86 + 0.2 * Math.min(1, Math.hypot(x, z) / rmax)) * (0.88 + R() * 0.24), N = n2U(u[0] + (R() - 0.5) * 0.5, u[1] * 1.1 + 0.3, u[2] + (R() - 0.5) * 0.5), b = R() * 6.2832, d = o.rumo ? o.rumo(u, R) : [u[0] * 0.55 + Math.cos(b) * 0.8, u[1] * 0.35 + (R() - 0.55) * 0.8, u[2] * 0.55 + Math.sin(b) * 0.8], s = 0.75 + R() * 0.5;
       n2Folha(M, [x, y, z], d, N, L * s, W * s, n2X(o.cor && R() < o.pcor ? n2Pal(R, o.cor) : base, lum), { f: o.f, cai: o.cai }); }
     if (!o.oco) n2Miolo(M, t, n2X(base, 0.16), o.mi || 0.56); } }
-function n2Miolo(M, t, c, mi) { n2Bola(M, [t.x, t.y - t.ry * 0.04, t.z], 1, c); const n = _n2Ico.length, o = M.p.length - n; for (let k = 0; k < n; k += 3) { M.p[o + k] = t.x + _n2Ico[k] * t.rx * mi; M.p[o + k + 1] = Math.max(0.01, t.y + _n2Ico[k + 1] * t.ry * mi); M.p[o + k + 2] = t.z + _n2Ico[k + 2] * t.rx * mi; } }
+function n2Miolo(M, t, c, mi) { n2Bola(M, [t.x, t.y - t.ry * 0.04, t.z], 1, c); const A = n2Ico(1).V, n = A.length, o = M.p.length - n; for (let k = 0; k < n; k += 3) { M.p[o + k] = t.x + A[k] * t.rx * mi; M.p[o + k + 1] = Math.max(0.01, t.y + A[k + 1] * t.ry * mi); M.p[o + k + 2] = t.z + A[k + 2] * t.rx * mi; } }
 /* pontos na casca virada para cima (flores e frutos) */
 function n2Pontos(R, T, n, f) { if (N2.tp && N2.tp.length) { for (let i = 0; i < n; i++) { const p = N2.tp[Math.floor(R() * N2.tp.length)]; f([p[0], p[1], p[2]], [0, 1, 0], R); } return; } for (let i = 0; i < n; i++) { const t = T[Math.floor(R() * T.length)], a = R() * 6.2832, cy = 1 - R() * 1.25, s = Math.sqrt(Math.max(0, 1 - cy * cy)), u = [s * Math.cos(a), cy, s * Math.sin(a)], y = t.y + u[1] * t.ry * 1.05; if (y > 0.05) f([t.x + u[0] * t.rx * 1.05, y, t.z + u[2] * t.rx * 1.05], n2U(u[0], u[1] + 0.35, u[2]), R); } }
 function n2Fim(M, cast = true) { for (let k = 0; k < M.c.length; k++) M.c[k] *= 0.7; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(M.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(M.c, 3)); g.setIndex(M.i); if (!N2.mat) N2.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 }); const m = mk(g, N2.mat, cast); m.receiveShadow = false; return grp(m); }
@@ -151,3 +153,30 @@ n2Reg('pedra', v => { const R = rng(11001 + v * 7), M = n2M(), E = n2E(), L = [[
 NATURE.uvapraia = [v => { v = v | 0; const R = rng(11101 + v * 7), M = n2M(), T = [{ x: 0, y: 0.4, z: 0, rx: 0.38, ry: 0.27 }]; for (let k = 0; k < 5; k++) { const a = k * 1.257 + R() * 0.5, d = 0.36 + R() * 0.12; T.push({ x: Math.cos(a) * d, y: 0.24 + R() * 0.1, z: Math.sin(a) * d, rx: 0.28, ry: 0.2 }); n2Fio(M, n2Arco([0, 0, 0], [Math.cos(a) * d * 0.8, 0.22, Math.sin(a) * d * 0.8], 0.08, 0.032, 0.014, 3), n2C('#7a6a58'), n2C('#7a6a58'), 5); } n2Massa(M, R, T, 22, 0.13, 0.15, ['#6a8c4a', '#769852', '#5e8042'], { f: 'redonda', cai: 0.12, cor: ['#a8583a', '#b88a3c'], pcor: 0.07 });
   for (let k = 0; k < 9; k++) { const t = T[1 + k % 5], a = Math.atan2(t.z, t.x) + (R() - 0.5) * 1.2, x = t.x + Math.cos(a) * t.rx * 1.02, z = t.z + Math.sin(a) * t.rx * 1.02; for (let q = 0; q < 14; q++) n2Bola(M, [x + Math.cos(q * 2.4) * 0.017, t.y + 0.04 - q * 0.012, z + Math.sin(q * 2.4) * 0.017], 0.0145, n2C(q % 4 ? '#5e2a50' : '#7a8a4a')); } return n2Fim(M); }, 0.95];
 }
+
+/* ================= NO MAPA ================= região de teste: o campo perto de (440, 470).
+   Troca só o desenho, por sorteio fixo da posição: o arbusto comum (que não se colhe e não barra o passo) e o canteirinho de
+   flor. Amora, erva, capim de linho, oliveira e pedra de minério ficam como estão. O mundo guardado não muda. */
+const N2_CAMPO = [{ x: 440, y: 470, r: 26, borda: 8 }];
+/* plantas que vivem juntas: a mancha sai de um ruído largo, a planta sai do sorteio da casa */
+const N2_MANCHA = {
+  sebe: ['espinheiro', 'espinheiro', 'aveleira', 'aveleira', 'roseira', 'roseira', 'sabugueiro', 'amoreira', 'amoreira', 'hera'],
+  charneca: ['giesta', 'giesta', 'giesta', 'urze', 'urze', 'urze', 'zimbro', 'zimbro', 'lavanda', 'pinheirinho'],
+  clareira: ['mudacarv', 'mudabet', 'macieira', 'macieira', 'aveleira', 'roseira', 'lavanda', 'tronco', 'hera', 'mudabet'],
+  olival: ['lavanda', 'lavanda', 'lavanda', 'giesta', 'giesta', 'roseira', 'urze', 'zimbro', 'amoreira'] };   /* fileiras de terra entre as oliveiras */
+const N2_BAIXA = { sebe: ['dedaleira', 'dedaleira', 'cogumelo', 'cardo'], charneca: ['cardo', 'cardo', 'lavanda', 'urze'], clareira: ['papoula', 'papoula', 'papoula', 'dedaleira', 'cogumelo'] };
+const N2_DURA = new Set(['tronco', 'hera', 'pedra']);   /* madeira e pedra não balançam com o vento */
+const N2_AMORA = new Set();   /* pé de amora já colhido vira arbusto por uns minutos: continua com a cara de antes */
+function n2Dentro(x, y) { for (const C of N2_CAMPO) { const d = Math.hypot(x - C.x, y - C.y); if (d <= C.r && (d <= C.r - C.borda || hash2(x, y, 9107) < (C.r - d) / C.borda)) return true; } return false; }
+function n2Mancha(x, y) { const n = vnoise(x / 7, y / 7, 9103); return n < 0.42 ? 'sebe' : n < 0.58 ? 'clareira' : 'charneca'; }
+/* que planta aparece nesta casa: [tipo, forma] ou null */
+function n2Planta(o, x, y) { if (x == null || window.n2Off || (o !== O.BUSH && o !== O.FLOWER) || !n2Dentro(x, y)) return null; const i = y * MAP_W + x, g = WORLD.ground[i]; terra = g === T.DIRT; if (g !== T.GRASS && g !== T.FOREST && !(terra && o === O.BUSH)) return null;
+  const h = hash2(x, y, 9101), f = hash2(x, y, 9102);
+  if (o === O.BUSH) { if (N2_AMORA.has(i) || h < 0.12) return null; const L = N2_MANCHA[terra ? 'olival' : n2Mancha(x, y)]; return [L[Math.floor((h - 0.12) / 0.88 * L.length)], Math.floor(f * 3)]; }
+  if (h < 0.4) return null; const L = N2_BAIXA[n2Mancha(x, y)], k = L[Math.floor((h - 0.4) / 0.6 * L.length)]; if (k !== 'cogumelo') return [k, Math.floor(f * 3)];
+  return natEst() === 'winter' ? null : [k, Math.floor(f * 5)]; }
+function n2Sprite(o, x, y) { const q = n2Planta(o, x, y); if (!q) return null; const s = natureSprite('n2_' + q[0], q[1]); if (s && N2_DURA.has(q[0])) s.duro = 1; return s; }
+if (typeof Nae !== 'undefined' && typeof objSprite === 'function') Nae.gancho('objSprite', 'natureza2.campo', function (next, o, x, y) {
+  if (o === O.BERRY && x != null) N2_AMORA.add(y * MAP_W + x);
+  if (o !== O.BUSH || !S3.ok || !n2Planta(o, x, y)) return next(o, x, y);
+  return n2Sprite(o, x, y); }, 41437);   /* ainda montando: aparece logo em seguida, sem piscar o arbusto velho */

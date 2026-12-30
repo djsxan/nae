@@ -673,7 +673,7 @@ function drawAuras1(ctx, e, sx, sy, now) {
 // ---------- objetos ----------
 // ---------- objetos ----------
 const TREE_TINT = { [Z.FOREST]: 3, [Z.SWAMP]: 3, [Z.WILD]: 1 };
-const SWAY = { [O.OLIVE]: 0.02, [O.WHEAT]: 0.08, [O.WHEATSPROUT]: 0.05, [O.TREE]: 0.035, [O.PINE]: 0.025, [O.BUSH]: 0.03, [O.TALLGRASS]: 0.09, [O.REEDS]: 0.08, [O.OAK]: 0.025, [O.BIRCH]: 0.045, [O.WILLOW]: 0.05, [O.FERN]: 0.07, [O.HERB]: 0.06, [O.BERRY]: 0.03 };
+const SWAY = { [O.FLOWER]: 0.06, [O.OLIVE]: 0.02, [O.WHEAT]: 0.08, [O.WHEATSPROUT]: 0.05, [O.TREE]: 0.035, [O.PINE]: 0.025, [O.BUSH]: 0.03, [O.TALLGRASS]: 0.09, [O.REEDS]: 0.08, [O.OAK]: 0.025, [O.BIRCH]: 0.045, [O.WILLOW]: 0.05, [O.FERN]: 0.07, [O.HERB]: 0.06, [O.BERRY]: 0.03 };
 const CASTS = new Set([O.OLIVE, O.LIGHTHOUSE, O.FARMHOUSE, O.OAK, O.BIRCH, O.WILLOW, O.BOULDER, O.BERRY, O.TREE, O.PINE, O.DEADTREE, O.BUSH, O.ROCK, O.WALL, O.LOWWALL, O.STATUE, O.LAMP, O.BANNER, O.TENT, O.WELL, O.STALL, O.HAY, O.BARREL, O.CRATE, O.CART, O.GRAVE, O.DUMMY, O.WEAPONRACK, O.STUMP, O.TORCH, O.BRAZIER, O.FENCE, O.GATE]);
 function objSprite(o, x, y) {
   const h = hash2(x, y, 17), v = Math.floor(h * 3), i = y * MAP_W + x, z = WORLD.zone[i];
@@ -1045,7 +1045,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
     else if (g === T.CLIFF) { items.push({ d: x + y, k: 0, cliff: true, x, y, sx, sy, o }); if (o !== O.NONE && o !== O.WATERFALL && !FLAT.has(o) && o !== O.PART && WORLD.fl1[i] === 1) upper.push({ d: x + y, k: 0, x, y, o, sx, sy: sy - FLOOR_PX }); }   /* v1.308: objetos em cima do chão alto (mirante, mesa do Covil) não eram desenhados */
     else if (o === O.PART && x === STAGE.x - 1 && y === STAGE.y) items.push({ d: x + y, k: 0, x, y, o: O.GUILLOTINE, sx, sy });   // prancha da guilhotina
     else if (o !== O.NONE && !FLAT.has(o) && o !== O.PART) { items.push({ d: x + y, k: 0, x, y, o, sx, sy, inside: !!(typeof O.HDPROTO !== 'undefined' && o === O.HDPROTO && typeof hdCasaBi === 'function' && G.me && !(G.me.fl || 0) && hdCasaBi(WORLD.bld[y * MAP_W + x]) && hdCasaBi(bldAt(G.me.rx, G.me.ry))) });   /* v1.250: máquinas dentro da casa da Herdade aparecem com a casa aberta */ if (o === O.TREE || o === O.PINE || o === O.OAK || o === O.BIRCH || o === O.WILLOW) visTrees.push({ wx, wy }); }
-    if (o === O.FLOWER || o === O.FLOWERBED) visFlowers.push({ wx, wy });
+    if (o === O.FLOWER || o === O.FLOWERBED) visFlowers.push({ wx, wy }); if (o === O.FLOWER && typeof n2Sprite === 'function') { const fs = n2Sprite(o, x, y); if (fs) items.push({ d: x + y, k: 0, x, y, o, sx, sy, spr: fs }); }   /* v1.437: flores altas de pé sobre o canteirinho */
     if ((g === T.GRASS || g === T.FOREST || g === T.SWAMP) && hash2(x, y, 5) < 0.25) visGrass.push({ wx, wy });
     if (WORLD.fl1[i] === 2 && !hideUpper) upper.push({ d: x + y, k: 5, x, y, sx, sy });
   }
@@ -1205,7 +1205,7 @@ function renderWorld(ctx, now, cam, W, H, dpr) {
       const s = it.spr || seasonTint(objSprite(it.o, it.x, it.y), it.o);   /* it.spr: barcos navegando (porto.js) */
       if (it.firme && s) { ctx.imageSmoothingEnabled = true; pblit(ctx, s, it.sx, it.sy); return; }   /* v1.330: o veículo em que você está nunca fica transparente */
       if (it.ghost) { ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = it.ghost === 1 ? '#5ad06a' : '#e05a4a'; { const o0 = iso(it.x, it.y), ddx = it.sx - o0.sx, ddy = it.sy - o0.sy; for (const [tx, ty] of it.tiles || [[it.x, it.y]]) { ctx.beginPath(); [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(([ax, ay], k) => { const q = iso(tx + ax, ty + ay); if (k) ctx.lineTo(q.sx + ddx, q.sy + ddy); else ctx.moveTo(q.sx + ddx, q.sy + ddy); }); ctx.closePath(); ctx.fill(); } } ctx.restore(); if (s) pblit(ctx, s, it.sx, it.sy, 0.62); return; }   /* v1.241: planta do martelo */
-      if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); const cp = COPA && s.h > 60 && (SWAY[it.o] || it.o === O.PALM) ? copaPts(s, it.sx, it.sy, it.d) : null; if (cp) drawHole(s, it.sx, it.sy, sw, cp); else if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
+      if (s) { const shk = G.objShake && G.objShake[it.y * MAP_W + it.x], sw = s.duro ? 0 : (SWAY[it.o] ? wind(it.x, it.y, now) * SWAY[it.o] : 0) + (shk && now < shk ? Math.sin(now / 35) * 0.06 * (shk - now) / 450 : 0); const cp = COPA && s.h > 60 && (SWAY[it.o] || it.o === O.PALM) ? copaPts(s, it.sx, it.sy, it.d) : null; if (cp) drawHole(s, it.sx, it.sy, sw, cp); else if (s.h > 60 && occTest(s, it.sx, it.sy, it.d)) pblit(ctx, s, it.sx, it.sy, 0.42); else drawSway(ctx, s, it.sx, it.sy, sw); }
       liveParts(ctx, it.o, it.sx, it.sy, it.x, it.y, now);
       if (it.o === O.MUSHROOM) { const z = zoneAt(it.x, it.y); if (z === Z.SWAMP || (z === Z.FOREST && hash2(it.x, it.y, 17) < 0.3)) G.lights.push({ x: it.sx, y: it.sy - 8, r: 16, c: '90,200,240', a: 0.6 }); }
       return;
