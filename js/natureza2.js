@@ -31,7 +31,7 @@ function n2Folha(M, p, d, nn, L, W, c, o = {}) { d = n2U(...d); let B = n2Cr(d, 
 /* bolinha (fruto, miolo, botão) */
 const _n2Ico = [];   /* [grossa, fina]: pontos sem repetição (as normais são as da esfera, a luz fica lisa do mesmo jeito) */
 function n2Ico(k) { if (_n2Ico[k]) return _n2Ico[k]; const A = new THREE.IcosahedronGeometry(1, k).attributes.position.array, V = [], I = [], m = new Map(); for (let q = 0; q < A.length; q += 3) { const id = [0, 1, 2].map(j => Math.round(A[q + j] * 1e4)).join(); let n = m.get(id); if (n == null) { n = V.length / 3; m.set(id, n); V.push(A[q], A[q + 1], A[q + 2]); } I.push(n); } return _n2Ico[k] = { V, I }; }
-function n2Bola(M, p, r, c, ry = 1) { const mi = r < 0.0125, o = M.p.length / 3, { V: A, I } = n2Ico(mi ? 0 : 1); if (mi) r *= 1.08;   /* bolinha de flor (menos de um ponto na tela): a forma simples basta */
+function n2Bola(M, p, r, c, ry = 1) { const mi = r < 0.0131, o = M.p.length / 3, { V: A, I } = n2Ico(mi ? 0 : 1); if (mi) r *= 1.08;   /* bolinha de flor (menos de um ponto na tela): a forma simples basta */
   for (let k = 0; k < A.length; k += 3) n2V(M, p[0] + A[k] * r, p[1] + A[k + 1] * r * ry, p[2] + A[k + 2] * r, [A[k], A[k + 1], A[k + 2]], n2X(c, 0.82 + 0.3 * Math.max(0, A[k + 1]))); for (const k of I) M.i.push(o + k); }
 /* flor de pétalas: ponto, para onde olha, raio, quantas pétalas, cor, miolo; o.abre = 0 fechada … 1 aberta */
 function n2Flor(M, p, nn, r, n, c, cm, o = {}) { nn = n2U(...nn); const A = n2U(...n2Cr(Math.abs(nn[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], nn)), B = n2Cr(nn, A), ab = o.abre == null ? 0.85 : o.abre, w0 = (o.g || 0); for (let k = 0; k < n; k++) { const w = w0 + k / n * 6.2832, d = [0, 1, 2].map(j => (A[j] * Math.cos(w) + B[j] * Math.sin(w)) * ab + nn[j] * (1 - ab * 0.8)); n2Folha(M, p, d, nn, r, r * (o.larga || 0.95), n2X(c, 0.92 + (k % 3) * 0.06), { f: 'redonda', cai: 0.1, luz: n2U(nn[0] * 0.7 + d[0] * 0.2, nn[1] * 0.7 + 0.35, nn[2] * 0.7 + d[2] * 0.2) }); } if (cm) n2Bola(M, [p[0] + nn[0] * r * 0.12, p[1] + nn[1] * r * 0.12, p[2] + nn[2] * r * 0.12], r * (o.miolo || 0.24), cm, 0.7); }
@@ -154,29 +154,47 @@ NATURE.uvapraia = [v => { v = v | 0; const R = rng(11101 + v * 7), M = n2M(), T 
   for (let k = 0; k < 9; k++) { const t = T[1 + k % 5], a = Math.atan2(t.z, t.x) + (R() - 0.5) * 1.2, x = t.x + Math.cos(a) * t.rx * 1.02, z = t.z + Math.sin(a) * t.rx * 1.02; for (let q = 0; q < 14; q++) n2Bola(M, [x + Math.cos(q * 2.4) * 0.017, t.y + 0.04 - q * 0.012, z + Math.sin(q * 2.4) * 0.017], 0.0145, n2C(q % 4 ? '#5e2a50' : '#7a8a4a')); } return n2Fim(M); }, 0.95];
 }
 
-/* ================= NO MAPA ================= região de teste: o campo perto de (440, 470).
-   Troca só o desenho, por sorteio fixo da posição: o arbusto comum (que não se colhe e não barra o passo) e o canteirinho de
-   flor. Amora, erva, capim de linho, oliveira e pedra de minério ficam como estão. O mundo guardado não muda. */
-const N2_CAMPO = [{ x: 440, y: 470, r: 26, borda: 8 }];
-/* plantas que vivem juntas: a mancha sai de um ruído largo, a planta sai do sorteio da casa */
+/* ================= NO MAPA =================
+   Troca só o desenho, por sorteio fixo da posição: o arbusto comum (que não se colhe e não barra o passo), o canteirinho de
+   flor, o junco, o cogumelo e o tronco caído. Amora, erva, samambaia, capim de linho, oliveira, toco e pedra de minério ficam
+   como estão. O mundo guardado não muda. Cada região tem as suas plantas; cidade, Herdades, praia e pântano ficam de fora
+   (no pântano só entram a taboa da água e o tronco com musgo). */
+/* plantas que vivem juntas: nos campos a mancha sai de um ruído largo, a planta sai do sorteio da casa */
 const N2_MANCHA = {
   sebe: ['espinheiro', 'espinheiro', 'aveleira', 'aveleira', 'roseira', 'roseira', 'sabugueiro', 'amoreira', 'amoreira', 'hera'],
   charneca: ['giesta', 'giesta', 'giesta', 'urze', 'urze', 'urze', 'zimbro', 'zimbro', 'lavanda', 'pinheirinho'],
   clareira: ['mudacarv', 'mudabet', 'macieira', 'macieira', 'aveleira', 'roseira', 'lavanda', 'tronco', 'hera', 'mudabet'],
-  olival: ['lavanda', 'lavanda', 'lavanda', 'giesta', 'giesta', 'roseira', 'urze', 'zimbro', 'amoreira'] };   /* fileiras de terra entre as oliveiras */
-const N2_BAIXA = { sebe: ['dedaleira', 'dedaleira', 'cogumelo', 'cardo'], charneca: ['cardo', 'cardo', 'lavanda', 'urze'], clareira: ['papoula', 'papoula', 'papoula', 'dedaleira', 'cogumelo'] };
+  olival: ['lavanda', 'lavanda', 'lavanda', 'giesta', 'giesta', 'roseira', 'urze', 'zimbro', 'amoreira'],   /* fileiras de terra entre as oliveiras */
+  pinhal: ['pinheirinho', 'pinheirinho', 'pinheirinho', 'urze', 'urze', 'zimbro', 'giesta', 'aveleira', 'amoreira', 'hera'],
+  mata: ['aveleira', 'aveleira', 'sabugueiro', 'hera', 'hera', 'mudacarv', 'amoreira', 'amoreira', 'espinheiro', 'mudabet'],
+  morro: ['urze', 'urze', 'urze', 'giesta', 'giesta', 'zimbro', 'zimbro', 'pinheirinho', 'mudabet', 'roseira'],
+  pedra: ['urze', 'urze', 'zimbro'],   /* no chão de pedra só o que é rasteiro ou duro */
+  sobreiral: ['lavanda', 'lavanda', 'giesta', 'giesta', 'urze', 'zimbro', 'mudacarv', 'roseira'],
+  agua: ['sabugueiro', 'sabugueiro', 'mudabet', 'mudabet', 'amoreira', 'aveleira'] };
+const N2_BAIXA = { sebe: ['dedaleira', 'dedaleira', 'cogumelo', 'cardo'], charneca: ['cardo', 'cardo', 'lavanda', 'urze'], clareira: ['papoula', 'papoula', 'papoula', 'dedaleira', 'cogumelo'],
+  olival: ['papoula', 'papoula', 'cardo', 'lavanda'], pinhal: ['dedaleira', 'cogumelo', 'urze'], mata: ['dedaleira', 'dedaleira', 'cogumelo'], morro: ['dedaleira', 'cardo', 'urze', 'papoula'], sobreiral: ['lavanda', 'papoula', 'cardo'], agua: ['dedaleira', 'papoula'] };
 const N2_DURA = new Set(['tronco', 'hera', 'pedra']);   /* madeira e pedra não balançam com o vento */
+const N2_TIPOS = new Set([O.BUSH, O.FLOWER, O.REEDS, O.MUSHROOM, O.SHROOMS, O.LOG]);
 const N2_AMORA = new Set();   /* pé de amora já colhido vira arbusto por uns minutos: continua com a cara de antes */
-function n2Dentro(x, y) { for (const C of N2_CAMPO) { const d = Math.hypot(x - C.x, y - C.y); if (d <= C.r && (d <= C.r - C.borda || hash2(x, y, 9107) < (C.r - d) / C.borda)) return true; } return false; }
-function n2Mancha(x, y) { const n = vnoise(x / 7, y / 7, 9103); return n < 0.42 ? 'sebe' : n < 0.58 ? 'clareira' : 'charneca'; }
+const N2_MEM = new Map();   /* casa -> [objeto, chão, planta]: a conta é feita uma vez só */
+/* cidade, as duas Herdades (com uma casa de folga) e o litoral quente não mudam */
+function n2Fora(x, y, z) { if (z === Z.VILLAGE) return true; if (typeof HDM !== 'undefined') for (const c of HDM.cfg) { const h = c && c.hd; if (h && y >= h.box[1] - 1 && y <= h.box[2] + 1 && x >= h.box[0] - 1 && x <= (h.x1fixo || MAP_W) + 1) return true; } return typeof tropico === 'function' && tropico(x, y); }
+function n2Agua(x, y) { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (inBounds(x + a, y + b)) { const g = WORLD.ground[(y + b) * MAP_W + x + a]; if (g === T.WATER || g === T.SHALLOW) return true; } return false; }
+function n2Mancha(x, y, z, g) { if (g === T.DIRT) return 'olival'; if (g === T.STONE) return 'pedra'; if (n2Agua(x, y)) return 'agua'; const n = vnoise(x / 7, y / 7, 9103);
+  if (z === Z.FOREST || z === Z.MOUNT) return n < 0.3 ? 'morro' : 'pinhal'; if (z === Z.OLD) return 'mata'; if (z === Z.WILD) return n < 0.5 ? 'morro' : 'pinhal'; if (z === Z.CORK) return 'sobreiral'; if (z === Z.ORCS || z === Z.BONES) return 'charneca'; if (z === Z.OLIVE) return n < 0.5 ? 'olival' : 'clareira';
+  return n < 0.42 ? 'sebe' : n < 0.58 ? 'clareira' : 'charneca'; }
 /* que planta aparece nesta casa: [tipo, forma] ou null */
-function n2Planta(o, x, y) { if (x == null || window.n2Off || (o !== O.BUSH && o !== O.FLOWER) || !n2Dentro(x, y)) return null; const i = y * MAP_W + x, g = WORLD.ground[i]; terra = g === T.DIRT; if (g !== T.GRASS && g !== T.FOREST && !(terra && o === O.BUSH)) return null;
-  const h = hash2(x, y, 9101), f = hash2(x, y, 9102);
-  if (o === O.BUSH) { if (N2_AMORA.has(i) || h < 0.12) return null; const L = N2_MANCHA[terra ? 'olival' : n2Mancha(x, y)]; return [L[Math.floor((h - 0.12) / 0.88 * L.length)], Math.floor(f * 3)]; }
-  if (h < 0.4) return null; const L = N2_BAIXA[n2Mancha(x, y)], k = L[Math.floor((h - 0.4) / 0.6 * L.length)]; if (k !== 'cogumelo') return [k, Math.floor(f * 3)];
-  return natEst() === 'winter' ? null : [k, Math.floor(f * 5)]; }
-function n2Sprite(o, x, y) { const q = n2Planta(o, x, y); if (!q) return null; const s = natureSprite('n2_' + q[0], q[1]); if (s && N2_DURA.has(q[0])) s.duro = 1; return s; }
-if (typeof Nae !== 'undefined' && typeof objSprite === 'function') Nae.gancho('objSprite', 'natureza2.campo', function (next, o, x, y) {
+function n2Sorteia(o, x, y, z, g) { if (n2Fora(x, y, z)) return null; const h = hash2(x, y, 9101), f = hash2(x, y, 9102), tres = Math.floor(f * 3);
+  if (o === O.REEDS) return ['taboa', tres]; if (o === O.LOG) return ['tronco', tres]; if (z === Z.SWAMP) return null;   /* o pântano fica com as plantas de fantasia */
+  if (o === O.SHROOMS) return ['cogumelo', Math.floor(f * 5)]; if (o === O.MUSHROOM) return z === Z.FOREST && hash2(x, y, 17) < 0.3 ? null : ['cogumelo', Math.floor(f * 5)];   /* os que brilham no pinhal continuam */
+  if (g !== T.GRASS && g !== T.FOREST && !(o === O.BUSH && (g === T.DIRT || g === T.STONE))) return null; const m = n2Mancha(x, y, z, g);
+  if (o === O.BUSH) { if (h < 0.12) return null; const L = N2_MANCHA[m]; return [L[Math.floor((h - 0.12) / 0.88 * L.length)], tres]; }
+  if (h < 0.4) return null; const L = N2_BAIXA[m], k = L[Math.floor((h - 0.4) / 0.6 * L.length)]; return [k, k === 'cogumelo' ? Math.floor(f * 5) : tres]; }
+function n2Planta(o, x, y) { if (x == null || !N2_TIPOS.has(o) || window.n2Off || !inBounds(x, y)) return null; const i = y * MAP_W + x, g = WORLD.ground[i]; if (o === O.BUSH && N2_AMORA.has(i)) return null;
+  let q = N2_MEM.get(i); if (!q || q[0] !== o || q[1] !== g) { if (N2_MEM.size > 40000) N2_MEM.clear(); q = [o, g, n2Sorteia(o, x, y, WORLD.zone[i], g)]; N2_MEM.set(i, q); } return q[2]; }
+const n2Some = q => q[0] === 'cogumelo' && natEst() === 'winter';   /* no inverno não há cogumelos */
+function n2Sprite(o, x, y) { const q = n2Planta(o, x, y); if (!q || n2Some(q)) return null; const s = natureSprite('n2_' + q[0], q[1]); if (s && N2_DURA.has(q[0])) s.duro = 1; return s; }
+if (typeof Nae !== 'undefined' && typeof objSprite === 'function') Nae.gancho('objSprite', 'natureza2.mapa', function (next, o, x, y) {
   if (o === O.BERRY && x != null) N2_AMORA.add(y * MAP_W + x);
-  if (o !== O.BUSH || !S3.ok || !n2Planta(o, x, y)) return next(o, x, y);
+  if (o === O.FLOWER || !N2_TIPOS.has(o) || !S3.ok || !n2Planta(o, x, y)) return next(o, x, y);
   return n2Sprite(o, x, y); }, 41437);   /* ainda montando: aparece logo em seguida, sem piscar o arbusto velho */
