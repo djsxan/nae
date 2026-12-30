@@ -1,0 +1,1 @@
+window.NUM={"ver":"1.435.0","ini":"2026-11-13","fim":"2026-12-30","ativos":47,"gravacoes":908,"horas":480,"linhas":72778,"arquivos":360,"testes":292,"itens":1255,"armas":284,"roupas":677,"criaturas":72,"magias":85,"moradores":145,"lugares":77,"missoes":22,"linhasMissao":15,"maquinas":23,"artigos":2084};

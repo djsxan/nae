@@ -1,14 +1,14 @@
 /* gerado por tools/wiki/mkwiki.js a partir do guia.html */
 .guia{--bg:var(--perg);--card:var(--nota);--ink:var(--tinta);--mut:var(--apag);--line:var(--fio);--acc:var(--rubro);--acc2:var(--ouro);--acc-bg:var(--perg2);--gold-bg:var(--perg2);--blue:var(--azul);--blue-bg:var(--perg2);--green:#4f7d3e;--green-bg:var(--perg2);--side:var(--perg2);--shadow:none;--m-grass:#c9d3a0;--m-road:#e3d6b8;--m-stone:#d6cdb9;--m-dirt:#d8bf92;--m-tree:#8fa66a;--m-water:#8fbcd4;--m-bridge:#a8865a;--m-wall:#857360;--m-gate:#b8862f;--m-b:#c9b393;--m-bk:#a3301f}
 .guia .learn{display:flex;gap:16px;align-items:flex-start;background:var(--gold-bg);border-radius:14px;padding:14px 18px;margin:0 0 26px}
-.guia .learn span{font:700 12px/1.9 'EB Garamond',Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--acc2);white-space:nowrap}
+.guia .learn span{font:700 12px/1.9 'Alegreya Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--acc2);white-space:nowrap}
 .guia .learn ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:17px}
 .guia .learn li:before{content:'✦ ';color:var(--acc2)}
 .guia figure{margin:24px 0}
 .guia .photo img,.guia .shot img{display:block;width:100%;border-radius:12px;box-shadow:var(--shadow)}
 .guia figcaption{font-size:16px;color:var(--mut);margin-top:8px}
 .guia .anno .shot{position:relative}
-.guia .mk{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font:800 15px/30px 'EB Garamond',Georgia,serif;text-align:center;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.4);transition:transform .15s}
+.guia .mk{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font:800 15px/30px 'Alegreya Sans',sans-serif;text-align:center;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.4);transition:transform .15s}
 .guia .anno.side{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;align-items:start}
 .guia .anno.side .legend{grid-template-columns:1fr;margin:0}
 @media (max-width:620px){.guia .anno.side{grid-template-columns:minmax(0,1fr)}
@@ -18,7 +18,7 @@
 .guia .legend{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 18px}
 .guia .legend li{display:flex;gap:10px;align-items:flex-start;font-size:17px;line-height:1.4;padding:4px 6px;border-radius:8px;cursor:default}
 .guia .legend li.hi{background:var(--acc-bg)}
-.guia .legend li>b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:800 13px/24px 'EB Garamond',Georgia,serif;text-align:center;margin-top:1px}
+.guia .legend li>b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:800 13px/24px 'Alegreya Sans',sans-serif;text-align:center;margin-top:1px}
 .guia .call{display:flex;gap:14px;border-radius:14px;padding:14px 18px;margin:22px 0;background:var(--blue-bg)}
 .guia .call .ci{font-size:24px;line-height:1.2}
 .guia .call b{display:block;margin-bottom:2px}
@@ -57,14 +57,14 @@
 .guia .map .bo{fill:var(--m-b);stroke:rgba(0,0,0,.18);stroke-width:1}
 .guia .map .bk{fill:var(--m-b);stroke:var(--m-bk);stroke-width:2.5}
 .guia .pin circle{fill:var(--acc);stroke:#fff;stroke-width:2.5}
-.guia .pin text{fill:#fff;font:800 13px 'EB Garamond',Georgia,serif;text-anchor:middle}
+.guia .pin text{fill:#fff;font:800 13px 'Alegreya Sans',sans-serif;text-anchor:middle}
 .guia .pin.here circle{fill:#d98b1a}
 .guia .pin.hi circle{stroke:#ffd77a;stroke-width:5}
-.guia .gate text{fill:var(--ink);font:700 13px 'EB Garamond',Georgia,serif;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.guia .gate text{fill:var(--ink);font:700 13px 'Alegreya Sans',sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:4px}
 .guia .mleg{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 14px}
 .guia .mleg li{display:flex;gap:10px;align-items:center;font-size:16px;line-height:1.3;padding:3px 6px;border-radius:8px}
 .guia .mleg li.hi{background:var(--acc-bg)}
-.guia .mleg b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:800 13px/24px 'EB Garamond',Georgia,serif;text-align:center}
+.guia .mleg b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:800 13px/24px 'Alegreya Sans',sans-serif;text-align:center}
 .guia .mleg b.star{background:#d98b1a}
 .guia .mleg em{color:var(--mut);font-style:normal;display:block;font-size:14px}
 .guia .quests{list-style:none;padding:0;margin:20px 0;display:grid;gap:10px}
@@ -73,7 +73,7 @@
 .guia .q input{appearance:none;width:28px;height:28px;border:2px solid var(--acc2);border-radius:8px;margin:2px 0 0;display:grid;place-content:center;cursor:pointer;background:var(--card)}
 .guia .q input:checked{background:var(--green);border-color:var(--green)}
 .guia .q input:checked:after{content:'✓';color:#fff;font:900 18px/1 sans-serif}
-.guia .q h4{font:700 19px/1.3 'EB Garamond',Georgia,serif;margin:2px 0 2px}
+.guia .q h4{font:700 19px/1.3 'Alegreya Sans',sans-serif;margin:2px 0 2px}
 .guia .q h4 small{font-weight:700;color:var(--acc2);margin-right:6px}
 .guia .q p{font-size:17px;margin:0;color:var(--mut)}
 .guia .q.done{background:var(--green-bg)}
@@ -86,9 +86,9 @@
 .guia .tbl{overflow-x:auto;margin:16px 0}
 .guia table{border-collapse:collapse;width:100%;font-size:17px;min-width:460px}
 .guia th,.guia td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-.guia th{font:700 13px 'EB Garamond',Georgia,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.guia th{font:700 13px 'Alegreya Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 .guia .need{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:20px 0}
-.guia .need .card .t{font:800 30px/1 'EB Garamond',Georgia,serif;color:var(--acc);margin:8px 0 2px}
+.guia .need .card .t{font:800 30px/1 'Alegreya Sans',sans-serif;color:var(--acc);margin:8px 0 2px}
 .guia .need .card .t small{font-size:15px;color:var(--mut);font-weight:600}
 .guia .ladder{position:relative;margin:24px 0;padding-left:44px}
 .guia .ladder:before{content:'';position:absolute;left:17px;top:10px;bottom:10px;width:4px;border-radius:2px;background:linear-gradient(var(--acc2),var(--acc))}
@@ -118,7 +118,7 @@
 .guia .pmap .nd.k rect{fill:var(--gold-bg);stroke:var(--acc2);stroke-width:2}
 .guia .pmap .nd.y rect{fill:var(--acc-bg);stroke:var(--acc)}
 .guia .pmap .nd.sh rect{fill:var(--side);stroke-dasharray:5 4}
-.guia .pmap text{fill:var(--ink);font:700 15px 'EB Garamond',Georgia,serif}
+.guia .pmap text{fill:var(--ink);font:700 15px 'Alegreya Sans',sans-serif}
 .guia .pmap text.s{fill:var(--mut);font-weight:400;font-size:12.5px}
 .guia .pmap .ar{stroke:var(--mut);stroke-width:1.6;fill:none;marker-end:url(#ah)}
 .guia .pmap .ar.a{stroke:var(--acc)}
@@ -128,11 +128,11 @@
 .guia .pmap figcaption{font-size:15px;color:var(--mut);margin-top:8px}
 .guia .route{margin:22px 0;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
 .guia .route>h4{margin:0;padding:12px 16px;background:var(--gold-bg);font:700 19px/1.3 Cinzel,serif;color:var(--ink);border-bottom:1px solid var(--line)}
-.guia .route>h4 small{display:block;font:400 15px 'EB Garamond',Georgia,serif;color:var(--mut);margin-top:2px}
+.guia .route>h4 small{display:block;font:400 15px 'Alegreya Sans',sans-serif;color:var(--mut);margin-top:2px}
 .guia .route ol{list-style:none;margin:0;padding:6px 16px 10px;counter-reset:r}
 .guia .route li{counter-increment:r;position:relative;padding:10px 0 10px 44px;border-bottom:1px dashed var(--line)}
 .guia .route li:last-child{border-bottom:0}
-.guia .route li:before{content:counter(r);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font:800 15px/30px 'EB Garamond',Georgia,serif;text-align:center}
+.guia .route li:before{content:counter(r);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font:800 15px/30px 'Alegreya Sans',sans-serif;text-align:center}
 .guia .route li b.t{display:block}
 .guia .route .risk{margin:0;padding:10px 16px;background:var(--acc-bg);font-size:16px;border-top:1px solid var(--line)}
 .guia .houses{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:16px 0}
