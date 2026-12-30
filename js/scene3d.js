@@ -893,7 +893,7 @@ function mRock(v, mossy) {
 }
 function mGrass(v, dry) {
   const R = rng(601 + v * 5 + (dry ? 50 : 0)), pos = [], col = [], idx = [], c = new THREE.Color();
-  const pal = dry ? ['#8a7a48', '#a8955a', '#c4b070', '#6a5c34'] : ['#2f5a22', '#3f7230', '#58903e', '#76aa50'];
+  const pal = dry === 2 ? ['#7a7a34', '#9a8c40', '#b09a4a', '#66702e'] : dry === 3 ? ['#8a7850', '#a08c60', '#b8a678', '#6e6040'] : dry ? ['#8a7a48', '#a8955a', '#c4b070', '#6a5c34'] : ['#2f5a22', '#3f7230', '#58903e', '#76aa50'];
   let n = 0;
   for (let b = 0; b < 34; b++) {
     const a = R() * 6.28, d = Math.sqrt(R()) * 0.3, x = Math.cos(a) * d, z = Math.sin(a) * d, ht = 0.3 + R() * 0.32, lean = (R() - 0.5) * 0.35, la = R() * 6.28, w = 0.025 + R() * 0.015, fa = R() * 6.28;

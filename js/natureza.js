@@ -156,7 +156,7 @@ function mPalmNat(v) {
 /* ---------- etapa 3: samambaia nova (a antiga, de cartões com dois lados, virava rabisco escuro no chão) ---------- */
 function mFernNat(v) {
   v = v | 0; const R = rng(5701 + v * 17), g = grp(), pos = [], col = [], nor = [], idx = [], cc = new THREE.Color();
-  const base = new THREE.Color(['#41692b', '#476f2e', '#3d6330'][v % 3]).convertSRGBToLinear();
+  const base = new THREE.Color(({ autumn: ['#a87a30', '#8a7e34', '#b08434'], winter: ['#7a5a34', '#86643a', '#6e5030'], spring: ['#58843a', '#608c3e', '#527c36'] }[natEst()] || ['#41692b', '#476f2e', '#3d6330'])[v % 3]).convertSRGBToLinear();   /* v1.437: a samambaia amarela e seca de verdade (antes era um filtro cinza) */
   let vi = 0;
   const quad = (p0, p1, p2, p3, ca, cb, nrm) => { for (const [p, c] of [[p0, ca], [p1, ca], [p2, cb], [p3, cb]]) { pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); nor.push(nrm.x, nrm.y, nrm.z); } idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3, vi, vi + 2, vi + 1, vi, vi + 3, vi + 2); vi += 4; };
   const nF = 9 + Math.floor(R() * 4);
@@ -309,8 +309,8 @@ function natSnowAmt() { return NAT_EST.snow; }
 function natSeasonCheck() { const k = natEst(), tr = natEstTr(), key = k + '|' + tr; if (key === NAT_EST_K) return; NAT_EST_K = key;
   const nk = NAT_EST_NEXT[k]; Object.assign(NAT_EST, { k, nk, tr, snow: k === 'winter' ? 1 - tr : k === 'autumn' ? tr * 0.8 : 0, bare: k === 'winter' ? 1 - tr : k === 'autumn' ? tr : 0 });
   const mixP = (part, key) => { const a = natEstPal(k, part, key), b = nk === 'winter' ? NAT_SECO_PAL : natEstPal(nk, part, key); return a.map((c, i) => natMixHex(c, b[i % b.length], tr)); };   /* no fim do outono as folhas vão secando */
-  for (const t in NAT_EST_BASE.L) NAT_LEAF[t] = mixP('L', t); for (const s in NAT_EST_BASE.S) NAT_SP[s] = mixP('S', s);
-  if (typeof SC3 !== 'undefined') for (const sk of [...SC3.keys()]) if (/^tr\||^bu\||^nt\|(flor|bordo|velho|cipr|cast|birch|willow|oak|berry)\|/.test(sk)) { const s0 = SC3.get(sk); if (s0 && NAT_STALE.size < 300) NAT_STALE.set(sk, s0); SC3.delete(sk); if (s0 && typeof S3 !== 'undefined') { const ar = s0.c.width * s0.c.height; if (S3.pin && S3.pin.has(sk)) { S3.pin.delete(sk); S3.pinPx = Math.max(0, (S3.pinPx || 0) - ar); } else S3.px = Math.max(0, (S3.px || 0) - ar); } }   /* a conta da memória de imagens tem que descer junto */ }
+  for (const t in NAT_EST_BASE.L) NAT_LEAF[t] = mixP('L', t); for (const s in NAT_EST_BASE.S) NAT_SP[s] = s === 'cipreste' ? NAT_EST_BASE.S[s].slice() : mixP('S', s);   /* v1.437: o cipreste não seca no outono */
+  if (typeof SC3 !== 'undefined') for (const sk of [...SC3.keys()]) if (/^tr\||^bu\||^nt\|(flor|bordo|velho|cipr|cast|birch|willow|oak|berry|fern|n2_\w+)\||^gr\|/.test(sk)) { const s0 = SC3.get(sk); if (s0 && NAT_STALE.size < 300) NAT_STALE.set(sk, s0); SC3.delete(sk); if (s0 && typeof S3 !== 'undefined') { const ar = s0.c.width * s0.c.height; if (S3.pin && S3.pin.has(sk)) { S3.pin.delete(sk); S3.pinPx = Math.max(0, (S3.pinPx || 0) - ar); } else S3.px = Math.max(0, (S3.px || 0) - ar); } }   /* a conta da memória de imagens tem que descer junto */ }
 /* enquanto a árvore da estação nova não fica pronta, continua aparecendo a da estação anterior (nada de piscar o desenho pintado) */
 const NAT_STALE = new Map();
 if (typeof scen3 === 'function') { const _s3 = scen3; scen3 = function (key, make) { const r = _s3(key, make); if (NAT_STALE.size) { if (r) NAT_STALE.delete(key); else if (r == null && NAT_STALE.has(key) && !SC3.has(key)) return NAT_STALE.get(key); } return r; }; }

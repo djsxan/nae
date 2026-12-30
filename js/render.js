@@ -459,7 +459,7 @@ function stoolSprite() {
 const SEASON_PLANTS = new Set([O.TREE, O.PINE, O.OAK, O.BIRCH, O.WILLOW, O.BUSH, O.TALLGRASS, O.FERN, O.BERRY, O.FLOWER, O.HERB]);
 const _stint = new Map();
 function seasonTint(s, o) {
-  if (!s || !SEASON_PLANTS.has(o) || typeof seasonNow !== 'function') return s; if (typeof natEst === 'function' && NAT_NOVA && !window.estOff && (o === O.TREE || o === O.PINE || o === O.OAK || o === O.BIRCH || o === O.BUSH || o === O.BERRY || (o === O.WILLOW && natEst() === 'winter'))) return s;   /* v1.272: as árvores novas já vêm com a folhagem da estação */
+  if (!s || !SEASON_PLANTS.has(o) || typeof seasonNow !== 'function') return s; if (typeof natEst === 'function' && NAT_NOVA && !window.estOff && (o === O.TREE || o === O.PINE || o === O.OAK || o === O.BIRCH || o === O.BUSH || o === O.BERRY || o === O.FERN || o === O.TALLGRASS || (o === O.WILLOW && natEst() === 'winter'))) return s;   /* v1.272: as árvores novas já vêm com a folhagem da estação */
   const sk = typeof natEst === 'function' && window.natEstForce ? window.natEstForce : seasonNow().k; if (sk === 'spring' || sk === 'summer') return s;
   let m = _stint.get(s); if (!m) { m = {}; _stint.set(s, m); if (_stint.size > 600) _stint.delete(_stint.keys().next().value); }
   if (m[sk]) return m[sk];
@@ -711,7 +711,7 @@ function objSprite(o, x, y) {
     case O.BUSH: return bushSprite(v);
     case O.WHEAT: return wheatSprite(v % 3, 1);
     case O.WHEATSPROUT: return wheatSprite(v % 3, 0);
-    case O.TALLGRASS: return grassSprite(v, 1, z === Z.BONES || z === Z.ORCS || WORLD.ground[i] === T.DEAD ? 1 : 0);
+    case O.TALLGRASS: return grassSprite(v, 1, z === Z.BONES || z === Z.ORCS || WORLD.ground[i] === T.DEAD ? 1 : typeof natEst === 'function' ? ({ autumn: 2, winter: 3 })[natEst()] || 0 : 0);   /* v1.437: capim de outono e de inverno com cor própria */
     case O.MUSHROOM: return smallSprite('mushroom', z === Z.SWAMP || (z === Z.FOREST && h < 0.3) ? 2 + (v & 1) : v & 1);
     case O.REEDS: return smallSprite('reeds', v);
     case O.STUMP: return smallSprite('stump');
