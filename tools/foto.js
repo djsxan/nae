@@ -6,18 +6,18 @@ fs.mkdirSync(OUT, { recursive: true });
   const t0 = Date.now(), ed = cp.spawn(process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--no-sandbox', '--remote-debugging-port=' + PORT, '--user-data-dir=' + process.env.TEMP + '/pt-rev-' + Date.now(), '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
   let b; const errs = {}; let onde = 'entrada';
   try {
-    await W(4000); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 });
+    for (let k = 0; k < 40 && !b; k++) { await W(300); b = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + PORT, defaultViewport: null, protocolTimeout: 600000 }).catch(() => null); }
     const p = await b.newPage(); await p.setViewport({ width: 1400, height: 1000 });
     const anota = t => { const k = t.slice(0, 260); (errs[k] = errs[k] || { n: 0, onde }).n++; };
     p.on('pageerror', e => anota('ERRO ' + (e.stack || e.message))); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' || m.type() === 'warn') anota(m.type() + ' ' + m.text()); });
-    await p.goto('file:///' + path.resolve(__dirname, '..').split(path.sep).join('/') + '/index.html?mundo=REV' + Date.now().toString(36), { timeout: 120000, waitUntil: 'domcontentloaded' }); await W(5000);
+    await p.goto('file:///' + path.resolve(__dirname, '..').split(path.sep).join('/') + '/index.html?mundo=REV' + Date.now().toString(36), { timeout: 120000, waitUntil: 'domcontentloaded' }); for (let k = 0; k < 60 && !await p.evaluate(() => typeof R3 !== 'undefined' && R3.ok && typeof enterWorld === 'function').catch(() => 0); k++) await W(250); await W(800);
     await p.evaluate(() => { document.getElementById('name').value = 'Kael'; bodyPick(0); devGate(() => enterWorld()); });
     for (let k = 0; k < 300; k++) { if (await p.evaluate(() => typeof G !== 'undefined' && !!G.started && !!G.me && !document.getElementById('prebake')).catch(() => false)) break; await W(500); }
-    await W(6000);
+    await W(2000);
     await p.evaluate((H, CRU) => { if (!CRU && typeof tvFim === 'function') tvFim(S.players[G.myId], 1); const st = document.createElement('style'); st.textContent = 'body > *:not(canvas):not(#game):not(#wrap){visibility:hidden}'; if (!window.__semHud) { window.__semHud = 1; }
       window.__fr = 0; window.__chF = 0; (function f() { window.__fr++; requestAnimationFrame(f); })(); const b0 = buildChunk; buildChunk = (cx, cy) => { window.__chF = window.__fr; return b0(cx, cy); }; qAutoTick = () => { }; G.qLevel = 5;   /* qualidade travada no máximo; conta quadros para saber quando o lugar acabou de montar */   /* para saber quando o chão acabou de ser pintado */
       window.__hora = H; const d = Math.floor(gameNow() / ESTATE_DAY_MS) * ESTATE_DAY_MS; simSet(d + ESTATE_DAY_MS * (((H - 12) % 24 + 24) % 24) / 24, 1, true); }, 12, !!process.env.CRU);   /* a fase 0 do dia é o meio-dia; relógio parado */
-    await W(5000);
+    await W(1500);
     const lista = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
     console.log(GR + ': ' + lista.length + ' fotos');
     let folha = Math.ceil(DE / POR), lote = [];

@@ -31,7 +31,8 @@ if (typeof hdAnimMove === 'function' && typeof S !== 'undefined') { const _am = 
 if (typeof document !== 'undefined' && typeof G !== 'undefined' && typeof Nae !== 'undefined') {
   /* ---- corpos no terreno ---- */
   const L28C = {};
-  function l28Corpo(mod, v) { const key = mod + '|' + v; if (L28C[key]) return L28C[key]; const s = typeof natureSprite === 'function' ? natureSprite(mod, v) : null; if (!s || !s.c || s.c.width < 2) return null;
+  function l28Corpo(mod, v) { const key = mod + '|' + v; if (L28C[key]) return L28C[key]; const bh = typeof bhCorpo === 'function' ? bhCorpo(mod, v) : null; if (bh) return bh;   /* v1.436: corpo de verdade, deitado de lado */
+    const s = typeof natureSprite === 'function' ? natureSprite(mod, v) : null; if (!s || !s.c || s.c.width < 2) return null;
     const W = s.c.width, Hh = s.c.height, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
     x.save(); x.translate(W / 2, Hh * 0.62); x.rotate(Math.PI / 2); x.filter = 'grayscale(0.85) brightness(0.72)'; x.drawImage(s.c, -W / 2, -Hh / 2); x.restore();
     return (L28C[key] = { c, w: s.w, h: s.h, ax: s.w / 2, ay: s.h * 0.62 }); }
