@@ -110,7 +110,7 @@ if (typeof segDefend === 'function') Nae.gancho('segDefend', 'coliseu.arena', fu
 if (typeof inSafe === 'function') Nae.gancho('inSafe', 'coliseu.caca', function (next, x, y) { const Lu = S && S.colLuta; if (Lu && Lu.tipo === 'caca' && Lu.fase === 'luta') { const [cx, cz] = colCentro(); if (((x - cx) / 9.2) ** 2 + ((y - cz) / 7.2) ** 2 < 1) return false; } return next(x, y); }, 46070);
 if (typeof monStand === 'function') Nae.gancho('monStand', 'coliseu.caca', function (next, x, y, m) { if (m && m.colFera) { const [cx, cz] = colCentro(); if (((x - cx) / (COL3.arena[0] - 0.4)) ** 2 + ((y - cz) / (COL3.arena[1] - 0.4)) ** 2 > 1) return false; } return next(x, y, m); }, 46070);
 if (typeof killMonster === 'function') Nae.gancho('killMonster', 'coliseu.caca', function (next, m, p, delay) { const r = next(m, p, delay); if (m && m.colFera && p && S.players[p.id]) { const [g0, f] = COLH.abate[m.type] || [10, 3], g = g0 * (typeof colMult === 'function' ? colMult() : 1), F = colFicha(p); p.gold = (p.gold || 0) + g; F.fama += f; sendStat(p); tell(p, MON[m.type].name + ' abatido: +' + g + ' de ouro, +' + f + ' de fama.'); colGritos(0.9); } return r; }, 46070);
-if (typeof MON !== 'undefined' && !MON.leao) MON.leao = { name: 'Leão da Arena', hp: 220, dmg: [12, 22], xp: 110, gold: [0, 0], speed: 3.1, atk: 1150, aggro: 12, beh: 'pred', sempre: 1 /* v1.417: ataca sempre, não só os fracos */, base: 'wolf', modelo: 'leao' }; if (typeof MON_TYPES !== 'undefined' && !MON_TYPES.includes('leao')) MON_TYPES.push('leao');   /* o tipo vai pela rede como índice desta lista */
+if (typeof MON !== 'undefined' && !MON.leao) MON.leao = { name: 'Leão', hp: 220, dmg: [12, 22], xp: 110, gold: [0, 0], speed: 3.1, atk: 1150, aggro: 12, beh: 'pred', sempre: 1 /* v1.417: ataca sempre, não só os fracos */, base: 'wolf', modelo: 'leao' }; if (typeof MON_TYPES !== 'undefined' && !MON_TYPES.includes('leao')) MON_TYPES.push('leao');   /* o tipo vai pela rede como índice desta lista */
 /* ---------------- 6) PRÊMIOS ---------------- */
 function colTitulo(F) { for (const [f, n] of COLF.titulos) if (F && F.fama >= f) return n; return null; }
 function colPlacaFama() { const R = colRec(); if (!R) return ''; const J = Object.values(R.pl || {}).filter(F => F.vit + F.der > 0).sort((a, b) => b.fama - a.fama).slice(0, 8), G = R.glad.filter(g => g.vivo).sort((a, b) => b.vit - a.vit || b.fama - a.fama).slice(0, 5);
@@ -154,10 +154,6 @@ if (typeof clientOnServer === 'function') Nae.gancho('clientOnServer', 'coliseu.
   if (m && m.t === 'colttl') { G.colTtl = m.l || {}; G.crownTtl = Object.assign({}, G.crownTtl0 || {}, G.colTtl); return; }
   if (m && m.t === 'crownttl') { G.crownTtl0 = m.l || {}; const r = next(m); G.crownTtl = Object.assign({}, G.colTtl || {}, G.crownTtl0); return r; }
   return next(m); }, 46070);
-/* o leão: o corpo do lobo, maior, cor de mel, com juba */
-if (typeof buildCreature === 'function') Nae.gancho('buildCreature', 'coliseu.leao', function (next, type) { if (type !== 'leao') return next(type); const R = next('wolf'); R.type = 'leao'; const mel = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c08a3e').convertSRGBToLinear(), roughness: 0.9 }), escuro = new THREE.MeshStandardMaterial({ color: new THREE.Color('#6a3e1a').convertSRGBToLinear(), roughness: 0.95 });
-  R.root.traverse(o => { if (o.isMesh && !(o.material && o.material.emissive && o.material.emissive.r > 0.1)) o.material = mel; });
-  if (R.head) { const j = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), escuro); j.scale.set(1.15, 1.1, 0.8); j.position.set(0, 0.0, -0.06); R.head.add(j); }
-  R.root.scale.set(1.35, 1.35, 1.35); return R; }, 46070);
+/* v1.435: o modelo do leão fica em js/feras.js */
 
 if (typeof colTermina === 'function') Nae.gancho('colTermina', 'coliseu.sabotagem', function (next, now) { S.colSab = null; return next(now); }, 46070);   /* o suborno vale só para o dia de jogos */

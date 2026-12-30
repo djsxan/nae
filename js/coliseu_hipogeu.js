@@ -28,7 +28,7 @@ const COLHG = { passeio: 10, comida: 5, bico: 60, jaulas: 6, tempo: 2500, mordid
     { tp: 'bear', nome: 'Viúva', de: 'das cavernas do norte', txt: 'Ursa. Perdeu os filhotes na captura. Com ela ninguém brinca na hora da comida.' },
     { tp: 'wolf', nome: 'Manco', de: 'do Bosque de Nae', txt: 'Lobo que voltou da areia sem meia orelha e mancando. A torcida gosta; a casa não manda mais ele subir.' },
     null,
-    { tp: 'leao', nome: 'Dourada', de: 'das terras quentes do sul', txt: 'Leoa. Dizem que é ela quem ensina os outros a rodear o caçador. O Aníbal só ruge; quem caça é ela.' }] };
+    { tp: 'leoa', nome: 'Dourada', de: 'das terras quentes do sul', txt: 'Leoa. Dizem que é ela quem ensina os outros a rodear o caçador. O Aníbal só ruge; quem caça é ela.' }] };
 /* as jaulas: os vãos do lado norte que não são elevador (x a partir do centro da arena) */
 function colhJaulas() { if (COLHG.j) return COLHG.j; const H = COL3.hipo, out = []; for (let x = -H.xe; x <= H.xe + 0.01; x += 1.7) { const bx = Math.round(x * 100) / 100; if (!COL3.lifts.some(l => Math.abs(l - bx) < 0.01)) out.push(bx); } return COLHG.j = out; }
 const colhFera = i => COLHG.feras[i] || null;
