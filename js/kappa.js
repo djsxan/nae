@@ -111,6 +111,7 @@ function kpDebate(p, chute) {
 /* o arrasto e o afogamento, a cada passo do kappa */
 function kpCaptura(m, p, now) {
   const g = p.gar, C = KAPE.presa, PX = g.px || C.puxa, el = now - g.t0; m.atk = null; m.wander = null; m.path = null; m.ac = g.longe && !kpAgua(m.x, m.y) ? 0 : 1; m.aggro = null;
+  if (dist(p.x, p.y, g.x, g.y) > 0.9) { kpSolta(p, 'some', now); return; }   /* teleportado entre dois passos: fica onde está, o arrasto não o puxa de volta */
   if (g.nov && el >= KAPE.nov.larga) { kpFere(p, KAPE.nov.dano, KAPE.nov.piso, m); kpSolta(p, 'nov', now); return; }
   const l = Math.hypot(g.ax - g.x0, g.ay - g.y0) || 1, ux = (g.ax - g.x0) / l, uy = (g.ay - g.y0) / l;
   let q = Math.max(0, Math.min(1, (el - C.cai) / PX)); q = (Math.floor(q * 4) + Math.pow(q * 4 % 1, 0.6)) / 4; if (el >= C.cai + PX) q = 1;   /* aos trancos */
