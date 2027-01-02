@@ -1,0 +1,22 @@
+/* Mata Brava (v1.442.0): só o desenho muda; copas separadas; árvore principal por lado; passagem gradual para as vizinhas. */
+const { carregarJogo } = require('../carregar-jogo');
+const J = carregarJogo();
+J.ctx.console = { log: (...a) => process.stdout.write(a.join(' ') + '\n'), warn() { }, error() { }, info() { }, debug() { } };
+J.run(`(function () {
+  const out = [], ok = (c, t) => out.push((c ? 'ok   ' : 'FAIL ') + t);
+  try {
+  const antes = WORLD.obj.slice(), n = {}, copas = [], ARV = [O.TREE, O.OAK, O.PINE, O.BIRCH], t0 = Date.now(); mbMapa(); const ms = Date.now() - t0, MT = mbMapa().tipo, GR = new Set([].concat(...[...mbMapa().copa.values()]).map(q => q[1] * MAP_W + q[0])), mar = mbMar(), lado = {}, B = mbBeira(), viz = { perto: 0, pertoN: 0, longe: 0 }; let fora = 0, sem = 0, semArv = 0, col = 0, arv = 0, feto = 0, dois = 0, past = 0;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) { const i = y * MAP_W + x, o = WORLD.obj[i], q = mbPlanta(o, x, y), z = WORLD.zone[i] === Z.WILD; if (q && !z) fora++; if (q && (maPlanta(o, x, y) || pnPlanta(o, x, y) || sbPlanta(o, x, y))) dois++; if (!z) continue; const f = n2Fora(x, y, Z.WILD), pr = mbPraia(x, y); if (q && f && !(pr && ARV.includes(o))) past++; if (ARV.includes(o) && (!f || pr)) { arv++; if (!q) semArv++; } if (o === O.FERN && !q && !mbFora(x, y, i)) feto++;
+    if (!q) continue; n[q[0]] = (n[q[0]] || 0) + 1; if (q[0] !== 'fern' && !NATURE['n2_' + q[0]]) sem++; if (GR.has(i)) { copas.push([x, y]); const l = mbLado(x, y, mar); (lado[l] = lado[l] || {})[q[0]] = (lado[l][q[0]] || 0) + 1; const v = /^(pn|ma|sb)_/.test(q[0]); if (l !== 'vulcao') { if (B.D[i] && B.D[i] <= 4) { viz.pertoN++; viz.perto += v; } else if (!B.D[i]) viz.longe += v; } } if (o === O.BUSH) { const p = n2Planta(o, x, y); if (p && COLHE.plantas[p[0]]) col++; } }
+  out.push('     ' + JSON.stringify(n) + ' sorteio ' + ms + ' ms'); out.push('     ' + JSON.stringify(lado) + JSON.stringify(viz));
+  ok(!fora, 'só a Mata Brava muda'); ok(!dois, 'nenhuma casa recebe desenho de duas regiões'); ok(!past, 'Herdades não mudam, e no litoral quente só as árvores'); ok(!sem, 'todo desenho sorteado tem modelo'); ok(!semArv && arv > 5000, 'toda árvore tem desenho (' + arv + ')'); ok(!feto, 'nenhuma samambaia some'); ok(!col, 'moita que dá fruto continua com a sua cara');
+  ok(copas.length > 800 && copas.length < arv * 0.42, 'copas grandes: ' + copas.length + ' de ' + arv); ok(['carvalho', 'castanheiro', 'betula', 'bravo', 'tramazeira', 'fetao', 'fetal', 'silvado', 'malmequer', 'capim', 'xisto', 'tronco', 'cepo', 'jovem'].every(k => n['mb_' + k] > 0), 'todos os modelos aparecem');
+  const prin = l => Object.entries(lado[l]).filter(e => e[0].startsWith('mb_')).sort((a, b) => b[1] - a[1])[0][0]; ok(prin('mar') === 'mb_bravo' && prin('norte') === 'mb_betula' && prin('oeste') === 'mb_carvalho', 'cada lado tem a sua árvore: ' + ['mar', 'norte', 'oeste'].map(l => l + ' ' + prin(l)).join(', '));
+  ok(viz.perto > viz.pertoN * 0.5 && !viz.longe, 'encostado nas regiões vizinhas entram as árvores de lá (' + viz.perto + ' de ' + viz.pertoN + ') e longe nenhuma');
+  { const C = new Map(); let min = 99; for (const a of copas) { const k = (a[0] >> 3) + '|' + (a[1] >> 3); for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const q of C.get(((a[0] >> 3) + b) + '|' + ((a[1] >> 3) + c)) || []) min = Math.min(min, Math.hypot(a[0] - q[0], a[1] - q[1])); if (!C.has(k)) C.set(k, []); C.get(k).push(a); } ok(min >= MB_DIST.tramazeira, 'copas separadas (o par mais perto: ' + min.toFixed(1) + ' casas)'); }
+  { const foto = () => { const L = []; for (const [x0, y0] of [[90, 330], [600, 90], [520, 480]]) for (let y = y0; y < y0 + 130; y++) for (let x = x0; x < x0 + 150; x++) L.push(mbPlanta(antes[y * MAP_W + x], x, y)); return JSON.stringify(L); }, q = foto(); let k = 0; for (const [x, y] of copas) WORLD.obj[y * MAP_W + x] = [O.STUMP, O.BROTO, O.MUDA][k++ % 3]; MB_MAPA = null; MB_PL.clear(); ok(mbPlanta(O.STUMP, ...copas[0]) === null, 'árvore cortada vira toco'); const q2 = foto(); for (const [x, y] of copas) WORLD.obj[y * MAP_W + x] = antes[y * MAP_W + x]; ok(q === q2, 'e volta igual, mesmo para quem entrou depois do corte'); }
+  window.mbOff = 1; ok(mbPlanta(O.PINE, copas[0][0], copas[0][1]) === null, 'mbOff volta ao desenho antigo'); window.mbOff = 0;
+  ok(antes.every((v, i) => v === WORLD.obj[i]), 'o mundo não foi alterado');
+  } catch (er) { ok(false, 'erro: ' + (er && er.stack || er)); }
+  console.log(out.join('\\n'));
+})();`);
