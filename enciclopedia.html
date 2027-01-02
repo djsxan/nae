@@ -8,9 +8,9 @@
 <meta name="description" content="A enciclopédia do jogo Nae: itens, monstros, lugares, moradores, máquinas, magias e regras, com busca e links.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Cinzel:wght@600;700;900&display=swap">
-<link rel="stylesheet" href="wiki/guia.css?v=1.441.0">
+<link rel="stylesheet" href="wiki/guia.css?v=1.442.0">
 <style>
-/* 30/12: visual novo. Claro de pergaminho limpo ou noite de taverna; latão e vermelho de selo continuam. As variáveis são usadas também por wiki/guia.css?v=1.441.0 e pelo Compêndio. */
+/* 30/12: visual novo. Claro de pergaminho limpo ou noite de taverna; latão e vermelho de selo continuam. As variáveis são usadas também por wiki/guia.css?v=1.442.0 e pelo Compêndio. */
 :root{--mesa:#f3ede1;--perg:#fffdf8;--perg2:#e9dcc2;--tinta:#241d15;--apag:#6e6151;--fio:#dccdb0;--rubro:#9b2417;--azul:#2a4f7e;--ouro:#a9781b;--link:#8a3216;--nota:#fffdf8;--barra:#1b1510;--sel:#9b2417;--halo:rgba(169,120,27,.13);--barra-t:#f3e6c8;--som:0 1px 2px rgba(60,40,15,.06),0 6px 18px rgba(60,40,15,.07);--r0:#a8743a;--r1:#3f9a3b;--r2:#2f78cf;--r3:#8f45cf;--r4:#cf9b12;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--mesa:#12100d;--perg:#1c1814;--perg2:#28221b;--tinta:#ece2d0;--apag:#ab9c85;--fio:#3a3127;--rubro:#e8806a;--azul:#86aede;--ouro:#dcae52;--link:#edb879;--nota:#211c17;--barra:#0c0a08;--sel:#9b2f20;--halo:rgba(246,226,184,.2);--som:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.35);--r0:#b98a52;--r1:#5fbf5a;--r2:#5aa2f0;--r3:#b678ec;--r4:#f0c93a;color-scheme:dark}}
 :root[data-theme=dark]{--mesa:#12100d;--perg:#1c1814;--perg2:#28221b;--tinta:#ece2d0;--apag:#ab9c85;--fio:#3a3127;--rubro:#e8806a;--azul:#86aede;--ouro:#dcae52;--link:#edb879;--nota:#211c17;--barra:#0c0a08;--sel:#9b2f20;--halo:rgba(246,226,184,.2);--som:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.35);--r0:#b98a52;--r1:#5fbf5a;--r2:#5aa2f0;--r3:#b678ec;--r4:#f0c93a;color-scheme:dark}
@@ -106,7 +106,7 @@ ol.tl{list-style:none;padding:0;margin:10px 0 22px;max-width:78ch;position:relat
   <nav><a href="#mapa">Mapa</a><a href="#acaso">Artigo ao acaso</a><a href="index.html">Jogar</a></nav><button class="tema" id="tema" aria-label="Trocar entre claro e escuro" title="Claro ou escuro">◐</button>
 </header>
 <div class="folha"><aside class="lado" id="lado"></aside><main id="m"><p>Abrindo a enciclopédia…</p></main></div>
-<script src="wiki/dados.js?v=1.441.0"></script>
+<script src="wiki/dados.js?v=1.442.0"></script>
 <script>
 { const W = window.WIKI || { ver: '', a: [] }, AL = W.al || {}, EX = W.ex || {}, A = W.a, $ = i => document.getElementById(i), M = $('m'), por = {}; for (const a of A) por[a.i] = a;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), nu = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
