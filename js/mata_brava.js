@@ -79,7 +79,7 @@ NATURE.n2_mb_fetal = [NATURE.n2_mb_fetao[0], 0.95];
    Perto do Pinhal, da Mata Antiga e dos Sobreiros entram as árvores de lá, cada vez menos, para a passagem não ter corte. */
 const MB_DIST = { castanheiro: 21, carvalho: 6.6, betula: 5.2, bravo: 5.6, tramazeira: 4.8, viz: 5.6, copa: 6.2 }, MB_BEIRA = 15;
 const MB_LADO = { mar: [['bravo', 0.64], ['carvalho', 0.2], ['tramazeira', 0.06], ['betula', 0.1]], norte: [['betula', 0.48], ['tramazeira', 0.22], ['bravo', 0.18], ['carvalho', 0.12]], oeste: [['carvalho', 0.58], ['betula', 0.24], ['tramazeira', 0.1], ['bravo', 0.08]], vulcao: [['bravo', 0.6], ['pn_vento', 0.28], ['pn_raio', 0.12]] };
-const MB_VIZ = { [Z.FOREST]: [['pn_silvestre', 0.8], ['pn_abeto', 0.2]], [Z.OLD]: [['ma_faia', 0.75], ['ma_teixo', 0.25]], [Z.CORK]: [['sb_sobreiro', 0.7], ['sb_azinheira', 0.3]] };
+const MB_VIZ = { [Z.FOREST]: [['pn_silvestre', 0.8], ['pn_abeto', 0.2]], [Z.OLD]: [['ma_faia', 0.75], ['ma_teixo', 0.25]], [Z.CORK]: [['sb_sobreiro', 0.7], ['sb_azinheira', 0.3]], [Z.ORCS]: [['on_pinheiro', 0.7], ['on_espinheiro', 0.3]] };
 let MB_MAPA = null;
 const mbClareira = (x, y) => vnoise(x / 14, y / 14, 9501) < 0.36, mbTira = (L, h) => { for (const [k, p] of L) { if (h < p) return k; h -= p; } return L[0][0]; };
 /* distância ao mar, em quadros de 4 casas; e distância às regiões vizinhas, casa a casa até MB_BEIRA */
